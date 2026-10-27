@@ -94,6 +94,9 @@ export function NavMenu() {
           <div className="flex items-center gap-4">
             {isAuthenticated ? (
               <div className="flex items-center gap-3">
+                <Link href="/profile" className="text-xs text-cine-secondary/70 hover:text-cine-accent hidden sm:inline">
+                  Perfil
+                </Link>
                 <span className="text-xs text-cine-secondary/70 hidden sm:inline">
                   {userDisplayName()}
                 </span>
