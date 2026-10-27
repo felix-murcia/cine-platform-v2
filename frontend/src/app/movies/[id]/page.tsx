@@ -5,6 +5,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { VideoPlayer } from '@/components/VideoPlayer'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
+import { CommentList } from '@/components/CommentList'
+import { CommentForm } from '@/components/CommentForm'
 import Link from 'next/link'
 
 interface MovieDetail {
@@ -161,6 +163,8 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
               </p>
             </div>
           )}
+          <CommentList movieId={id} />
+          {userId && <CommentForm movieId={id} />}
         </div>
       </div>
     </div>
