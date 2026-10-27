@@ -21,9 +21,7 @@ class IOAuth2Client:
 
 
 class IAuthService:
-    """Puerto para servicio de autenticación"""
-
-    def verify_credentials(self, email: str, password: str) -> Tuple[bool, Optional[Dict]]: ...
+    """Puerto para servicio de autenticación (tokens)."""
 
     def verify_token(self, token: str) -> Optional[Dict]: ...
 
