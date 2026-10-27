@@ -38,6 +38,26 @@ export function NavMenu() {
             >
               Series
             </Link>
+            <Link
+              href="/history"
+              className={`px-3 py-2 rounded-md transition ${
+                typeof window !== 'undefined' && window.location.pathname === '/history'
+                  ? 'bg-cine-accent text-white'
+                  : 'text-cine-secondary/70 hover:text-cine-accent'
+              }`}
+            >
+              Historial
+            </Link>
+            <Link
+              href="/continue-watching"
+              className={`px-3 py-2 rounded-md transition ${
+                typeof window !== 'undefined' && window.location.pathname === '/continue-watching'
+                  ? 'bg-cine-accent text-white'
+                  : 'text-cine-secondary/70 hover:text-cine-accent'
+              }`}
+            >
+              Continuar viendo
+            </Link>
             <div className="relative">
               <button
                 className="flex items-center gap-1 px-3 py-2 rounded-md transition text-cine-secondary/70 hover:bg-cine-secondary/10"
