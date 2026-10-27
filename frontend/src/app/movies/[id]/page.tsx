@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { VideoPlayer } from '@/components/VideoPlayer'
+import { FavoriteToggle } from '@/components/FavoriteToggle'
 import Link from 'next/link'
 
 interface MovieDetail {
@@ -56,6 +57,19 @@ export function useStreamSource(movieId: string, userId: string | null) {
   })
 }
 
+export function useIsFavorite(userId: string | null, mediaType: string, mediaId: string) {
+  return useQuery({
+    queryKey: ['favorite', userId, mediaType, mediaId],
+    queryFn: async () => {
+      const data = await apiClient.get<{ favorite: boolean }>(
+        `/watchlist/favorites/${encodeURIComponent(userId || '')}/${encodeURIComponent(mediaType)}/${encodeURIComponent(mediaId)}`
+      )
+      return data.favorite
+    },
+    enabled: !!userId && !!mediaId,
+  })
+}
+
 interface MovieDetailPageProps {
   params: { id: string }
 }
@@ -67,8 +81,9 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
 
   const movieQuery = useMovieDetail(id)
   const streamQuery = useStreamSource(id, userId)
+  const favoriteQuery = useIsFavorite(userId, 'movie', id)
 
-  if (movieQuery.isLoading || streamQuery.isLoading) {
+  if (movieQuery.isLoading || streamQuery.isLoading || favoriteQuery.isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <p className="text-cine-secondary/70">Cargando película...</p>
@@ -127,6 +142,16 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
             <h2 className="text-xl font-semibold text-cine-secondary mb-4">Reproductor</h2>
             <VideoPlayer streamUrl={stream.stream_url} poster={movie.poster} />
           </div>
+          {userId && favoriteQuery.data !== undefined && (
+            <div className="mb-8">
+              <FavoriteToggle
+                userId={userId}
+                mediaType="movie"
+                mediaId={id}
+                isFavorited={favoriteQuery.data}
+              />
+            </div>
+          )}
           {stream.progress?.can_resume && (
             <div className="bg-cine-accent/10 border border-cine-accent/20 text-cine-accent px-4 py-3 rounded mb-6">
               <p className="text-sm">
