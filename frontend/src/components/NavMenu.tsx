@@ -39,6 +39,16 @@ export function NavMenu() {
               Series
             </Link>
             <Link
+              href="/search"
+              className={`px-3 py-2 rounded-md transition ${
+                typeof window !== 'undefined' && window.location.pathname === '/search'
+                  ? 'bg-cine-accent text-white'
+                  : 'text-cine-secondary/70 hover:text-cine-accent'
+              }`}
+            >
+              Buscar
+            </Link>
+            <Link
               href="/history"
               className={`px-3 py-2 rounded-md transition ${
                 typeof window !== 'undefined' && window.location.pathname === '/history'
