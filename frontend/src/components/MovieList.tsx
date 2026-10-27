@@ -17,24 +17,49 @@ interface MoviePage {
   offset: number
 }
 
-export function useMovies(limit = 20, offset = 0) {
+interface MovieListProps {
+  limit?: number
+  genre?: string
+  year?: number
+  optimized_only?: boolean
+}
+
+export function useMovies({
+  limit = 20,
+  offset = 0,
+  genre,
+  year,
+  optimized_only,
+}: MovieListProps = {}) {
+  const hasFilters = !!genre || !!year || optimized_only
   return useQuery({
-    queryKey: ['movies', limit, offset],
+    queryKey: ['movies', limit, offset, genre, year, optimized_only],
     queryFn: async () => {
-      const data = await apiClient.get<MoviePage>(
-        `/catalog/movies?limit=${limit}&offset=${offset}`
-      )
+      const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+      if (genre) params.set('genre', genre)
+      if (year) params.set('year', String(year))
+      if (optimized_only) params.set('optimized_only', 'true')
+      const path = hasFilters
+        ? `/catalog/movies/filter?${params.toString()}`
+        : `/catalog/movies?${params.toString()}`
+      const data = await apiClient.get<MoviePage>(path)
       return data
     },
   })
 }
 
-interface MovieListProps {
-  limit?: number
-}
-
-export function MovieList({ limit = 20 }: MovieListProps = {}) {
-  const { data, isLoading, error } = useMovies(limit, 0)
+export function MovieList({
+  limit = 20,
+  genre,
+  year,
+  optimized_only,
+}: MovieListProps = {}) {
+  const { data, isLoading, error } = useMovies({
+    limit,
+    genre,
+    year,
+    optimized_only,
+  })
 
   if (isLoading) {
     return (
