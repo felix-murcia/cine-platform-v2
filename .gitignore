@@ -59,3 +59,5 @@ venv_cine/
 logs/
 deploy/*.yml
 !deploy/docker-compose.yml
+.env.local
+tsconfig.tsbuildinfo
