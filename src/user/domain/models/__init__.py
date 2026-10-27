@@ -1,0 +1,68 @@
+"""Modelos del dominio del usuario"""
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import Enum
+from typing import Dict, List, Optional
+from uuid import UUID
+
+
+class UserRole(str, Enum):
+    """Roles de usuario en el sistema"""
+    ADMIN = "admin"
+    USER = "user"
+    GUEST = "guest"
+
+
+def determine_user_role(roles: List[str]) -> str:
+    """Determina el rol basado en JWT"""
+    if 'ROLE_ADMIN' in roles:
+        return 'admin'
+    return 'user'
+
+
+class UserPreferences:
+    """Preferencias del usuario"""
+    def __init__(
+        self,
+        default_quality: str = "balanced",
+        autoplay: bool = True,
+        default_playback_speed: float = 1.0,
+        subtitles: bool = True,
+        subtitle_language: str = "es",
+        language: str = "es",
+        preferred_genres: List[str] = None,
+        hide_watched: bool = False,
+        notification_email: bool = True
+    ):
+        self.default_quality = default_quality
+        self.autoplay = autoplay
+        self.default_playback_speed = default_playback_speed
+        self.subtitles = subtitles
+        self.subtitle_language = subtitle_language
+        self.language = language
+        self.preferred_genres = preferred_genres if preferred_genres is not None else []
+        self.hide_watched = hide_watched
+        self.notification_email = notification_email
+
+
+@dataclass
+class User:
+    """Entidad que representa un usuario del sistema"""
+    id: Optional[UUID] = None
+    email: str = ""
+    username: str = ""
+    role: UserRole = UserRole.USER
+    roles: List[str] = field(default_factory=list)
+    is_active: bool = True
+    preferences: UserPreferences = field(default_factory=UserPreferences)
+    oauth_provider: Optional[str] = None
+    oauth_id: Optional[str] = None
+    avatar_url: Optional[str] = None
+    created_at: Optional[datetime] = None
+    last_login: Optional[datetime] = None
+
+    def is_admin(self) -> bool:
+        return self.role == UserRole.ADMIN
+
+    def display_name(self) -> str:
+        return self.username or self.email.split('@')[0]

@@ -1,0 +1,70 @@
+"""
+Cine Platform V2 - Configuration
+Environment variables configuration
+"""
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+# Base directories
+BASE_DIR = Path(__file__).parent.parent.parent
+SRC_DIR = BASE_DIR / "src"
+FRONTEND_DIR = BASE_DIR / "frontend"
+
+# Application configuration
+APP_ENV = os.getenv("APP_ENV", "development")
+DEBUG = os.getenv("DEBUG", "True") == "True"
+SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
+
+# Database configuration
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    f"postgresql://cine_user:{os.getenv('POSTGRES_PASSWORD', 'dev_pass')}@localhost:5432/cine_platform"
+)
+
+# PostgreSQL connection pool settings
+DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "10"))
+DB_MAX_OVERFLOW = int(os.getenv("DB_MAX_OVERFLOW", "5"))
+
+# Redis configuration
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+CACHE_TTL = int(os.getenv("CACHE_TTL", "300"))
+
+# OAuth2 configuration
+OAUTH2_URL = os.getenv("OAUTH2_URL", "http://localhost:8000/oauth2")
+OAUTH2_CLIENT_ID = os.getenv("OAUTH2_CLIENT_ID", "dev-client-id")
+OAUTH2_CLIENT_SECRET = os.getenv("OAUTH2_CLIENT_SECRET", "dev-client-secret")
+PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", "http://localhost:5000")
+
+# OMDB API configuration
+OMDB_API_KEY = os.getenv("OMDB_API_KEY", "dev-omdb-key")
+
+# FFmpeg API configuration
+FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:5001/optimize")
+FFMPEG_API_KEY = os.getenv("FFMPEG_API_KEY", "dev-ffmpeg-key")
+
+# External services
+PROWLARR_URL = os.getenv("PROWLARR_URL", "http://localhost:9090/api/prowlarr")
+PROWLARR_API_KEY = os.getenv("PROWLARR_API_KEY", "dev-prowlarr-key")
+JACKETT_URL = os.getenv("JACKETT_URL", "http://localhost:3000/api/jackett")
+JACKETT_API_KEY = os.getenv("JACKETT_API_KEY", "dev-jackett-key")
+TRANSMISSION_URL = os.getenv("TRANSMISSION_URL", "http://localhost:9091/transmission")
+TRANSMISSION_PASS = os.getenv("TRANSMISSION_PASS", "dev-transmission-pass")
+
+# Media folders
+MOVIES_FOLDER = os.getenv("MOVIES_FOLDER", "/mnt/DATA_2TB/audiovisual/movies")
+SERIES_FOLDER = os.getenv("SERIES_FOLDER", "/mnt/DATA_2TB/audiovisual/series")
+ADMIN_FOLDER = os.getenv("ADMIN_FOLDER", "/mnt/DATA_2TB/audiovisual/admin")
+
+# Server configuration
+HOST = os.getenv("HOST", "0.0.0.0")
+PORT = int(os.getenv("PORT", "5000"))
+WORKERS = int(os.getenv("WORKERS", "1" if APP_ENV == "development" else "4"))
+
+# Feature flags
+FEATURE_ENABLE_RECOMMENDATIONS = os.getenv("FEATURE_ENABLE_RECOMMENDATIONS", "true") == "true"
+FEATURE_ENABLE_COMMENTS = os.getenv("FEATURE_ENABLE_COMMENTS", "true") == "true"
+FEATURE_ENABLE_OPTIMIZER = os.getenv("FEATURE_ENABLE_OPTIMIZER", "true") == "true"

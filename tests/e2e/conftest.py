@@ -1,0 +1,42 @@
+"""Configuración y fixtures para los tests E2E de la API.
+
+Fuerza el contenedor DI a usar una base de datos SQLite (archivo temporal)
+fresca por test, de modo que las rutas de FastAPI puedan probarse sin
+PostgreSQL y se compartan entre hilos (TestClient usa un hilo separado).
+"""
+import os
+import tempfile
+
+os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.orm import sessionmaker  # noqa: E402
+
+import adapters.config.container as container_module  # noqa: E402
+from adapters.config.container import Container  # noqa: E402
+from infrastructure.database.models.base import Base  # noqa: E402
+import infrastructure.database.models  # noqa: F401  (registra modelos)
+
+from server import app  # noqa: E402
+
+
+@pytest.fixture
+def client():
+    fd, db_path = tempfile.mkstemp(suffix=".db")
+    os.close(fd)
+    db_url = f"sqlite:///{db_path}"
+
+    container_module._engine = None
+    container_module._Session = None
+    engine = create_engine(db_url, pool_pre_ping=True, connect_args={"check_same_thread": False})
+    Session = sessionmaker(bind=engine, expire_on_commit=False)
+    container_module._engine = engine
+    container_module._Session = Session
+    Base.metadata.create_all(engine)
+    yield TestClient(app)
+    Base.metadata.drop_all(engine)
+    engine.dispose()
+    os.unlink(db_path)
+    Container.clear()

@@ -1,0 +1,22 @@
+"""Modelos SQLAlchemy: Usuario"""
+from sqlalchemy import Column, String, Integer, Boolean, Text, DateTime
+
+from datetime import datetime
+import uuid
+
+from infrastructure.database.models.base import Base
+
+
+class UserModel(Base):
+    __tablename__ = "users"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    email = Column(String(255), nullable=False, unique=True, index=True)
+    username = Column(String(100), nullable=False, index=True)
+    role = Column(String(50), nullable=False, default="user")
+    is_active = Column(Boolean, nullable=False, default=True)
+    oauth_provider = Column(String(100), nullable=True)
+    oauth_id = Column(String(255), nullable=True)
+    avatar_url = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    last_login = Column(DateTime, nullable=True)

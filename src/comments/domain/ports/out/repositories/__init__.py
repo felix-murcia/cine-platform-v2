@@ -1,0 +1,17 @@
+"""Puertos de salida - Repositorio de comentarios"""
+from typing import List, Optional
+from src.comments.domain.models import Comment
+
+
+class ICommentRepository:
+    """Puerto para persistencia de comentarios"""
+
+    def find_by_id(self, comment_id: str) -> Optional[Comment]: ...
+
+    def find_by_movie(self, movie_id: str, limit: int, offset: int) -> List[Comment]: ...
+
+    def save(self, comment: Comment) -> Comment: ...
+
+    def update(self, comment: Comment) -> Comment: ...
+
+    def delete(self, comment_id: str) -> bool: ...

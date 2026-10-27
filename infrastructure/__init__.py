@@ -1,0 +1,1 @@
+"""Configuración de infraestructura de Cine Platform V2"""
