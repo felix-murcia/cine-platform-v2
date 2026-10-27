@@ -14,7 +14,7 @@ describe('authStore', () => {
   })
 
   it('login establece token y user', () => {
-    useAuthStore.getState().login('tok-123', { id: 'u1', email: 'a@b.c', username: 'ana', role: 'user' })
+    useAuthStore.getState().login({ token: 'tok-123', user: { id: 'u1', email: 'a@b.c', username: 'ana', role: 'user' } })
     const s = useAuthStore.getState()
     expect(s.isAuthenticated).toBe(true)
     expect(s.token).toBe('tok-123')
