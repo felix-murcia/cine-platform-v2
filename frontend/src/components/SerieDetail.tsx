@@ -1,7 +1,7 @@
 "use client"
 
 import Link from 'next/link'
-import { useSerie } from '@/app/series/[id]/page'
+import { useSerie } from '@/hooks/useSeries'
 
 interface Episode {
   id: string

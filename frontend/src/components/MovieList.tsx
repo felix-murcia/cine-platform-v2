@@ -19,6 +19,7 @@ interface MoviePage {
 
 interface MovieListProps {
   limit?: number
+  offset?: number
   genre?: string
   year?: number
   optimized_only?: boolean
