@@ -143,7 +143,13 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
           <div className="mb-8">
             <h2 className="text-xl font-semibold text-cine-secondary mb-4">Reproductor</h2>
             {stream ? (
-              <VideoPlayer streamUrl={stream.stream_url} poster={movie.poster} />
+              <VideoPlayer
+                streamUrl={stream.stream_url}
+                poster={movie.poster}
+                mediaId={id}
+                mediaType="movie"
+                initialTime={stream.progress?.position || 0}
+              />
             ) : (
               <p className="text-cine-secondary/70">
                 Inicia sesión para reproducir este contenido.

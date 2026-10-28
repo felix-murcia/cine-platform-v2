@@ -2,9 +2,38 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { VideoPlayer } from '@/components/VideoPlayer'
 
+vi.mock('@/lib/api', () => ({
+  apiClient: {
+    post: vi.fn(),
+  },
+}))
+vi.mock('@/stores/authStore', () => ({
+  useAuthStore: vi.fn(),
+}))
+
+import { apiClient } from '@/lib/api'
+import { useAuthStore } from '@/stores/authStore'
+
+const mockPost = vi.mocked(apiClient.post)
+const mockUseAuthStore = vi.mocked(useAuthStore)
+
+const mockUser = { id: 'user-1', email: 'a@b.c', username: 'ana', role: 'user' }
+
 describe('VideoPlayer', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockPost.mockResolvedValue(undefined)
+    mockUseAuthStore.mockImplementation((selector?: any) => {
+      const state = { user: mockUser, token: 'tok', isAuthenticated: true, login: vi.fn(), logout: vi.fn() }
+      return selector ? selector(state) : state
+    })
+    mockUseAuthStore.getState = () => ({
+      user: mockUser,
+      token: 'tok',
+      isAuthenticated: true,
+      login: vi.fn(),
+      logout: vi.fn(),
+    })
   })
 
   afterEach(() => {
@@ -40,8 +69,41 @@ describe('VideoPlayer', () => {
     render(<VideoPlayer streamUrl="/stream/movie/1.m3u8" poster="/poster.jpg" />)
 
     const video = screen.getByTestId('video-player')
-    // play() está disponible y no se ha llamado automáticamente
     expect(typeof video.play).toBe('function')
     expect(playSpy).not.toHaveBeenCalled()
+  })
+
+  it('registra progreso al pausar la reproducción', async () => {
+    render(
+      <VideoPlayer
+        streamUrl="/stream/movie/1.m3u8"
+        poster="/poster.jpg"
+        mediaId="movie-1"
+        mediaType="movie"
+      />
+    )
+
+    const video = screen.getByTestId('video-player')
+    fireEvent.pause(video)
+
+    await vi.waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith(
+        '/player/progress',
+        expect.objectContaining({
+          user_id: 'user-1',
+          media_type: 'movie',
+          media_id: 'movie-1',
+        })
+      )
+    })
+  })
+
+  it('no registra progreso cuando no hay usuario autenticado ni mediaId', () => {
+    render(<VideoPlayer streamUrl="/stream/movie/1.m3u8" poster="/poster.jpg" />)
+
+    const video = screen.getByTestId('video-player')
+    fireEvent.pause(video)
+
+    expect(mockPost).not.toHaveBeenCalled()
   })
 })

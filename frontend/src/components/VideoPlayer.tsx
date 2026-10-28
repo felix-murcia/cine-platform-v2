@@ -1,19 +1,119 @@
 "use client"
 
+import { useEffect, useRef, useCallback } from 'react'
+import { useAuthStore } from '@/stores/authStore'
+import { apiClient } from '@/lib/api'
+
+type MediaType = 'movie' | 'serie' | 'episode'
+
 interface VideoPlayerProps {
   streamUrl: string
   poster?: string | null
+  mediaId?: string
+  mediaType?: MediaType
+  initialTime?: number
 }
 
-export function VideoPlayer({ streamUrl, poster }: VideoPlayerProps) {
+export function VideoPlayer({
+  streamUrl,
+  poster,
+  mediaId,
+  mediaType = 'movie',
+  initialTime,
+}: VideoPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const { user } = useAuthStore.getState()
+  const userId = user?.id || null
+  const durationRef = useRef(0)
+  const pendingPositionRef = useRef(0)
+  const lastSaveRef = useRef(0)
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isCompletedRef = useRef(false)
+  const mountedRef = useRef(false)
+
+  const flushProgress = useCallback(async () => {
+    if (!userId || !mediaId) return
+    const position = pendingPositionRef.current
+    const now = Date.now()
+    if (now - lastSaveRef.current < 3000 && position === 0) return
+    lastSaveRef.current = now
+
+    try {
+      await apiClient.post('/player/progress', {
+        user_id: userId,
+        media_type: mediaType,
+        media_id: mediaId,
+        position: Math.floor(position),
+        duration: Math.floor(durationRef.current),
+        is_completed: isCompletedRef.current,
+        watch_count: 1,
+      })
+    } catch (err) {
+      console.error('Error guardando progreso de reproducción:', err)
+    }
+  }, [userId, mediaId, mediaType])
+
+  const scheduleSave = useCallback(() => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
+    saveTimeoutRef.current = setTimeout(() => {
+      saveTimeoutRef.current = null
+      void flushProgress()
+    }, 3000)
+  }, [flushProgress])
+
+  const handleLoadedMetadata = useCallback(() => {
+    const video = videoRef.current
+    if (video) {
+      durationRef.current = video.duration
+      // Restaurar posición guardada (continuar viendo) si corresponde
+      if (initialTime && initialTime > 0 && !isCompletedRef.current) {
+        video.currentTime = initialTime
+      }
+    }
+  }, [initialTime])
+
+  const handleTimeUpdate = useCallback(() => {
+    const video = videoRef.current
+    if (!video) return
+    pendingPositionRef.current = video.currentTime
+    durationRef.current = video.duration || durationRef.current
+    scheduleSave()
+  }, [scheduleSave])
+
+  const handlePause = useCallback(() => {
+    void flushProgress()
+  }, [flushProgress])
+
+  const handleEnded = useCallback(() => {
+    isCompletedRef.current = true
+    void flushProgress()
+  }, [flushProgress])
+
+  // Limpiar timeouts al desmontar
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current)
+        saveTimeoutRef.current = null
+      }
+    }
+  }, [])
+
   return (
-    <div className="bg-black w-full aspect-video flex items-center justify-center">
+    <div className="bg-black w-full aspect-video flex items-center justify-center rounded-lg overflow-hidden">
       <video
+        ref={videoRef}
         data-testid="video-player"
         preload="none"
         poster={poster || undefined}
         controls
         className="w-full h-full"
+        onLoadedMetadata={handleLoadedMetadata}
+        onTimeUpdate={handleTimeUpdate}
+        onPause={handlePause}
+        onEnded={handleEnded}
       >
         <source src={streamUrl} type="application/x-mpegURL" />
         Tu navegador no soporta la reproducción de video.
