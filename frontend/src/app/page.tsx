@@ -65,7 +65,7 @@ export default function HomePage() {
               <div className="carousel-item flex-shrink-0 min-w-[200px]">
                 <div className="card-gradient-wrapper">
                   <div className="media-card new-movie">
-                    <img className="movie-thumb loaded" alt="Rage of Stars" loading="lazy" src="https://via.placeholder.com/200x300?text=Rage+of+Stars" data-movie-title="Rage of Stars" data-movie-year="2026" data-poster-id="832" />
+                    <img className="movie-thumb loaded" alt="Rage of Stars" loading="lazy" src="/images/default.avif" data-movie-title="Rage of Stars" data-movie-year="2026" data-poster-id="832" />
                     <div className="movie-title">Rage of Stars</div>
                     <span className="new-badge hoy">HOY</span>
                     <span className="lang-badge lang-en">Inglés</span>
@@ -75,7 +75,7 @@ export default function HomePage() {
               <div className="carousel-item flex-shrink-0 min-w-[200px]">
                 <div className="card-gradient-wrapper">
                   <div className="media-card new-movie">
-                    <img className="movie-thumb loaded" alt="Colony" loading="lazy" src="https://via.placeholder.com/200x300?text=Colony" data-movie-title="Colony" data-movie-year="2026" data-poster-id="831" />
+                    <img className="movie-thumb loaded" alt="Colony" loading="lazy" src="/images/default.avif" data-movie-title="Colony" data-movie-year="2026" data-poster-id="831" />
                     <div className="movie-title">Colony</div>
                     <span className="new-badge ayer">AYER</span>
                     <span className="lang-badge lang-en">Inglés</span>
@@ -85,7 +85,7 @@ export default function HomePage() {
               <div className="carousel-item flex-shrink-0 min-w-[200px]">
                 <div className="card-gradient-wrapper">
                   <div className="media-card new-movie">
-                    <img className="movie-thumb loaded" alt="Hostel" loading="lazy" src="https://via.placeholder.com/200x300?text=Hostel" data-movie-title="Hostel" data-movie-year="2005" data-poster-id="830" />
+                    <img className="movie-thumb loaded" alt="Hostel" loading="lazy" src="/images/default.avif" data-movie-title="Hostel" data-movie-year="2005" data-poster-id="830" />
                     <div className="movie-title">Hostel</div>
                     <span className="new-badge semana">HACE 2 DÍAS</span>
                     <span className="lang-badge lang-en">Inglés</span>

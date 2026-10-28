@@ -121,7 +121,7 @@ export default function CatalogPage() {
                   {movie.poster ? (
                     <img className="movie-thumb" alt={movie.title} loading="lazy" src={movie.poster} data-movie-title={movie.title} data-movie-year={movie.year} />
                   ) : (
-                    <img className="movie-thumb" alt={movie.title} loading="lazy" src="https://via.placeholder.com/200x300?text=Sin+Portada" data-movie-title={movie.title} data-movie-year={movie.year} />
+                    <img className="movie-thumb" alt={movie.title} loading="lazy" src="/images/default.avif" data-movie-title={movie.title} data-movie-year={movie.year} />
                   )}
                   <div className="movie-title">{movie.title}</div>
                   {movie.is_new && movie.new_label && (
