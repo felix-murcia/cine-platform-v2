@@ -35,7 +35,7 @@ interface StreamSource {
   } | null
 }
 
-export function useMovieDetail(movieId: string) {
+function useMovieDetail(movieId: string) {
   return useQuery({
     queryKey: ['movie', movieId],
     queryFn: async () => {
@@ -46,7 +46,7 @@ export function useMovieDetail(movieId: string) {
   })
 }
 
-export function useStreamSource(movieId: string, userId: string | null) {
+ function useStreamSource(movieId: string, userId: string | null) {
   return useQuery({
     queryKey: ['stream', movieId],
     queryFn: async () => {
@@ -59,7 +59,7 @@ export function useStreamSource(movieId: string, userId: string | null) {
   })
 }
 
-export function useIsFavorite(userId: string | null, mediaType: string, mediaId: string) {
+ function useIsFavorite(userId: string | null, mediaType: string, mediaId: string) {
   return useQuery({
     queryKey: ['favorite', userId, mediaType, mediaId],
     queryFn: async () => {

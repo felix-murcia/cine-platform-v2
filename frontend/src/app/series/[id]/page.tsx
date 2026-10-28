@@ -23,7 +23,7 @@ interface Serie {
   }>
 }
 
-export function useSerie(serieId: string) {
+ function useSerie(serieId: string) {
   return useQuery({
     queryKey: ['serie', serieId],
     queryFn: async () => {

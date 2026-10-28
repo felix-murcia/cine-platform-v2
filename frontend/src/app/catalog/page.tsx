@@ -1,34 +1,25 @@
-"use client"
-
-import { useState } from 'react'
-import { MovieList } from '@/components/MovieList'
-import { FilterBar } from '@/components/FilterBar'
-
+"use client";
+import AdminLayout from "../layout";
+import Link from "next/link";
 export default function CatalogPage() {
-  const [filters, setFilters] = useState({
-    genre: '' as string,
-    year: undefined as number | undefined,
-    optimized_only: false as boolean,
-  })
-
+  const movies = [
+    { title: "Inception", genre: "Ciencia Ficción", year: 2010, id: "m1" },
+    { title: "The Matrix", genre: "Ciencia Ficción", year: 1999, id: "m2" },
+    { title: "Dune", genre: "Sci-Fi", year: 2021, id: "m3" },
+  ];
   return (
-    <main className="min-h-screen bg-cine-primary text-cine-secondary">
-      <section className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold text-cine-secondary mb-8">
-          Catálogo de Películas
-        </h1>
-        <FilterBar
-          onFilterChange={(next) => {
-            setFilters((prev) => ({ ...prev, ...next }))
-          }}
-        />
-        <MovieList
-          limit={24}
-          genre={filters.genre || undefined}
-          year={filters.year}
-          optimized_only={filters.optimized_only}
-        />
-      </section>
-    </main>
-  )
+    <AdminLayout>
+      <div className="space-y-4">
+        <h2 className="text-3xl font-black text-amber-100">Películas</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {movies.map(m => (
+            <Link key={m.id} href={`/movies/${m.id}`} className="group p-6 rounded-2xl border border-amber-900/20 bg-gradient-to-br from-slate-900 to-slate-950 shadow-lg shadow-black/20 hover:border-amber-400/50 transition-all">
+              <h3 className="text-lg font-black text-amber-100 group-hover:text-amber-300">{m.title}</h3>
+              <div className="text-sm text-slate-400">{m.genre} • {m.year}</div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </AdminLayout>
+  );
 }

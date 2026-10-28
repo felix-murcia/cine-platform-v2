@@ -1,12 +1,23 @@
+import AdminLayout from "../layout";
 export default function AdminPage() {
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold text-cine-secondary mb-8">Panel de Administración</h1>
-      <div className="bg-cine-secondary/10 border border-cine-secondary/20 rounded-lg p-6">
-        <p className="text-cine-secondary/70">
-          Gestión del catálogo, usuarios y configuración del sistema.
-        </p>
+    <AdminLayout>
+      <div className="space-y-6">
+        <div><h2 className="text-2xl font-black text-amber-100">Panel Admin</h2><p className="text-slate-400">Control central del sistema.</p></div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[
+            { title: "Películas", val: "142", label: "En catálogo" },
+            { title: "Series", val: "38", label: "En catálogo" },
+            { title: "Usuarios", val: "1.210", label: "Registrados" },
+          ].map(s => (
+            <div key={s.title} className="bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900/20 rounded-2xl p-6 shadow-lg shadow-black/20">
+              <div className="text-3xl font-black text-amber-300">{s.val}</div>
+              <div className="font-bold text-slate-200">{s.title}</div>
+              <div className="text-sm text-slate-500">{s.label}</div>
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
-  )
+    </AdminLayout>
+  );
 }

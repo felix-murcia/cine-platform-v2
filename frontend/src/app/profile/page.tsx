@@ -15,7 +15,7 @@ interface User {
   created_at?: string | null
 }
 
-export function useUser(userId: string) {
+ function useUser(userId: string) {
   return useQuery({
     queryKey: ['user', userId],
     queryFn: async () => {

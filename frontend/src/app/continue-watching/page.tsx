@@ -16,7 +16,7 @@ interface ProgressItem {
   watch_count: number
 }
 
-export function useContinueWatching(userId: string | null) {
+function useContinueWatching(userId: string | null) {
   return useQuery({
     queryKey: ['continue-watching', userId],
     queryFn: async () => {

@@ -19,7 +19,7 @@ interface SeriePage {
   offset: number
 }
 
-export function useSeries(limit = 20, offset = 0) {
+ function useSeries(limit = 20, offset = 0) {
   return useQuery({
     queryKey: ['series', limit, offset],
     queryFn: async () => {
