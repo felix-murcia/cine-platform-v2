@@ -21,6 +21,20 @@ services:
       - oauth2-server
       - ffmpeg-api
 
+  # Frontend Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:5000/api/v1
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
   # PostgreSQL Database
   postgres:
     image: postgres:16-alpine
@@ -40,6 +54,8 @@ services:
 
   # Redis (Cache/Queue)
   redis:
+    image: redis:7-alpine
+    ports:
     image: redis:7-alpine
     volumes:
       - redis-data:/data

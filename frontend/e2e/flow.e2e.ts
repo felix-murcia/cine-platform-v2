@@ -12,7 +12,7 @@ const MOVIE_ID = '550e8400-e29b-41d4-a716-446655440001'
  * 4. OAuth2 redirige al callback de Cine Platform
  * 5. Callback intercambia code por token, obtiene perfil, redirige a /
  */
-async function doOAuth2Login(page) {
+async function doOAuth2Login(page: any) {
   // Paso 1: ir a la página de login
   await page.goto('/login')
   await expect(page.getByRole('button', { name: /iniciar sesión/i })).toBeVisible()

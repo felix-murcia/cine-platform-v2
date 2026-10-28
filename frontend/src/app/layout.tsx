@@ -1,7 +1,6 @@
-export const metadata = {
-  title: "Cine Platform V2",
-  description: "Plataforma de streaming de películas y series",
-};
+import '@/app/globals.css';
+
+import { Providers } from '@/components/Providers';
 
 export default function RootLayout({
   children,
@@ -16,7 +15,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
       </head>
       <body className="dark-mode">
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

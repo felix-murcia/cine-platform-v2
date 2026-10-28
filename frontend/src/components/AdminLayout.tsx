@@ -268,7 +268,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <textarea 
               id="chatbotInput" 
               placeholder="¿Qué tipo de película buscas?" 
-              rows="1" 
+              rows={1} 
               className="flex-1 bg-slate-800 border border-amber-900/30 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 text-sm resize-none focus:outline-none focus:border-amber-400"
               aria-label="Escribe tu mensaje"
             />

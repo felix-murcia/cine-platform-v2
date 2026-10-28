@@ -4,6 +4,11 @@ const nextConfig = {
   images: {
     domains: ['images.weserv.nl', 'm.media-amazon.com'],
   },
+  allowedDevOrigins: ['http://localhost:3000', 'http://localhost:3001', 'http://100.91.167.17:3001'],
+  assetPrefix: '',  // use relative paths for all assets
+  devIndicators: {
+    position: 'bottom-right',
+  },
 }
 
 export default nextConfig
