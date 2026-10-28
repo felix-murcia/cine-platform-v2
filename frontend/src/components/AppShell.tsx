@@ -61,9 +61,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar */}
       <aside
-        className={`side-menu z-50 shadow-xl shadow-black/50 border-r border-white/7 ${collapsed ? "collapsed" : ""} lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0 open" : "-translate-x-full lg:translate-x-0"
-        }`}
+        className={`side-menu z-50 shadow-xl shadow-black/50 border-r border-white/7 ${collapsed ? "collapsed" : ""} lg:static ${mobileOpen ? "open" : ""}`}
       >
         {/* Collapse button */}
         <div className="relative">
@@ -81,7 +79,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Logo */}
-        <div className="flex items-center gap-3 px-4 pb-8 border-b border-white/7">
+        <div className="menu-header flex items-center gap-3 px-4 pb-8 border-b border-white/7">
           <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shrink-0 shadow-md shadow-amber-500/30">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="10" stroke="#C9A84C" strokeWidth="1.5" />
@@ -97,14 +95,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* User info */}
         {!collapsed && (
-          <div className="px-4 py-4 border-b border-white/7">
+          <div className="menu-user px-4 py-4 border-b border-white/7">
             <div className="menu-user-email text-sm font-medium text-amber-200">admin@cine.local</div>
             <div className="menu-user-role text-xs text-slate-400 uppercase tracking-wide">Administrador</div>
           </div>
         )}
 
         {/* Nav items */}
-        <nav className="flex-1 px-2 py-4 overflow-y-auto">
+        <nav className="menu-items flex-1 px-2 py-4 overflow-y-auto">
           {!collapsed && (
             <>
               <div className="menu-section-title text-xs font-bold text-slate-500 uppercase tracking-widest px-3 mb-3">
@@ -116,9 +114,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     key={n.tab}
                     href={n.href}
                     onClick={(e) => { e.preventDefault(); navToTab(n.tab); }}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-sm text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-amber-300 transition-all ${
-                      activeTab(n.tab) ? "bg-white/10 text-amber-400" : ""
-                    }`}
+                    className={`menu-item ${activeTab(n.tab) ? "active" : ""}`}
                     role="tab"
                     aria-selected={activeTab(n.tab)}
                   >
@@ -137,7 +133,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       key={item.label}
                       href={item.href}
-                      className="flex items-center gap-2 px-3 py-2 rounded-sm text-sm text-slate-300 hover:bg-white/5 hover:text-amber-300 transition-colors"
+                      className="menu-item menu-item-secondary"
                     >
                       <item.icon size={16} className="text-amber-300 flex-shrink-0" />
                       <span className="menu-item-text">{item.label}</span>
@@ -150,10 +146,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Logout */}
-        <div className="p-3 border-t border-white/7">
+        <div className="menu-logout-wrapper p-3 border-t border-white/7">
           <a
             href="/logout"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-sm text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-amber-300 transition-colors"
+            className="menu-logout"
           >
             <svg className="menu-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
