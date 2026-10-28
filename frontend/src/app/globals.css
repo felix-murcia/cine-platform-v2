@@ -1248,6 +1248,44 @@ img { display: block; max-width: 100%; }
 .backdrop-blur-sm { backdrop-filter: blur(4px); }
 .sticky { position: sticky; }
 
+/* ── Tablas (admin) ── */
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.data-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+.data-table td {
+  padding: 10px 12px;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-color);
+}
+.data-table tr:last-child td {
+  border-bottom: none;
+}
+.data-table tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+.empty-state {
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 24px;
+}
+
 /* ── Clases de utilidad adicionales (opacidad, gradientes, división) ── */
 .bg-cine-secondary-20 { background-color: rgba(245,245,245,0.2); }
 .bg-cine-secondary-30 { background-color: rgba(245,245,245,0.3); }
