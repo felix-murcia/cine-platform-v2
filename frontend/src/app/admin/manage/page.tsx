@@ -22,7 +22,7 @@ export default function AdminManagePage() {
             </h1>
             <p className="text-slate-400">admin@cine.local</p>
           </div>
-          <button className="refresh-btn flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-slate-900 to-slate-950 border border-amber-900/30 text-amber-200 hover:bg-amber-900/20 hover:text-amber-300 transition-colors">
+          <button className="refresh-btn flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-slate-900 to-slate-950 border border-amber-900-30 text-amber-200 hover:bg-amber-900-20 hover:text-amber-300 transition-colors">
             <RefreshCw size={16} className="animate-spin" />
             Actualizar
           </button>
@@ -30,7 +30,7 @@ export default function AdminManagePage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           {statCards.map(s => (
-            <div key={s.title} className="stat-card p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900/30 shadow-lg shadow-black/20 text-center">
+            <div key={s.title} className="stat-card p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900-30 shadow-lg shadow-black-20 text-center">
               <div className="stat-icon w-12 h-12 mx-auto rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center mb-3">
                 <s.icon size={22} className="text-slate-950" />
               </div>
@@ -45,7 +45,7 @@ export default function AdminManagePage() {
           <h2 className="text-xl font-bold text-amber-100 mb-4 flex items-center gap-2"><Download size={16} /> Estado de Servicios</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {["Transmission", "Base de Datos", "Disco", "Prowlarr", "Jackett", "FFmpeg API"].map(s => (
-              <div key={s} className="service-card p-4 rounded-xl bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900/30 shadow-lg shadow-black/20 flex items-center justify-between">
+              <div key={s} className="service-card p-4 rounded-xl bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900-30 shadow-lg shadow-black-20 flex items-center justify-between">
                 <strong className="text-slate-200">{s}</strong>
                 <span className="service-dot w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
               </div>
@@ -55,8 +55,8 @@ export default function AdminManagePage() {
 
         <div className="admin-section">
           <h2 className="text-xl font-bold text-amber-100 mb-4 flex items-center gap-2"><Tv size={16} /> Optimizaciones</h2>
-          <div className="tabs flex border-b border-amber-900/30 mb-4 gap-2">
-            <button className="tab-btn px-4 py-2 rounded-t-xl bg-amber-900/20 text-amber-200 font-medium">Activos</button>
+          <div className="tabs flex border-b border-amber-900-30 mb-4 gap-2">
+            <button className="tab-btn px-4 py-2 rounded-t-xl bg-amber-900-20 text-amber-200 font-medium">Activos</button>
             <button className="tab-btn px-4 py-2 rounded-t-xl text-slate-400 hover:text-amber-200 transition-colors">Historial</button>
           </div>
           <div className="jobs-list text-center py-12 text-slate-400">

@@ -49,7 +49,7 @@ function AdminMovieCard({ movie, onDelete }: AdminMovieCardProps) {
   }
 
   return (
-    <div className="bg-cine-secondary/10 rounded-lg overflow-hidden border border-cine-secondary/20 flex flex-col h-full">
+    <div className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 flex flex-col h-full">
       <Link href={`/movies/${movie.id}`} className="block">
         {movie.poster ? (
           <img
@@ -58,15 +58,15 @@ function AdminMovieCard({ movie, onDelete }: AdminMovieCardProps) {
             className="w-full h-64 object-cover"
           />
         ) : (
-          <div className="w-full h-64 bg-cine-secondary/20 flex items-center justify-center">
-            <span className="text-cine-secondary/50">{movie.title}</span>
+          <div className="w-full h-64 bg-cine-secondary-20 flex items-center justify-center">
+            <span className="text-cine-secondary-50">{movie.title}</span>
           </div>
         )}
       </Link>
       <div className="p-3 flex items-center justify-between">
         <div>
           <h3 className="font-semibold text-cine-secondary">{movie.title}</h3>
-          <p className="text-xs text-cine-secondary/60">
+          <p className="text-xs text-cine-secondary-60">
             {movie.year || ''} {movie.genre ? '· ' + movie.genre : ''}
           </p>
         </div>
@@ -88,7 +88,7 @@ export function AdminMovieList() {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">Cargando películas...</p>
+        <p className="text-cine-secondary-70">Cargando películas...</p>
       </div>
     )
   }
@@ -119,7 +119,7 @@ export function AdminMovieList() {
         </Link>
       </div>
       {items.length === 0 ? (
-        <p className="text-cine-secondary/70">No hay películas</p>
+        <p className="text-cine-secondary-70">No hay películas</p>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
           {items.map((movie) => (

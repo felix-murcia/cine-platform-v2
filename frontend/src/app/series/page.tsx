@@ -37,7 +37,7 @@ export default function SeriesPage() {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">Cargando series...</p>
+        <p className="text-cine-secondary-70">Cargando series...</p>
       </div>
     )
   }
@@ -53,7 +53,7 @@ export default function SeriesPage() {
   if (!data || data.items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">No hay series disponibles</p>
+        <p className="text-cine-secondary-70">No hay series disponibles</p>
       </div>
     )
   }

@@ -61,7 +61,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar */}
       <aside
-        className={`side-menu z-50 shadow-xl shadow-black/50 border-r border-white/7 ${collapsed ? "collapsed" : ""} lg:static ${mobileOpen ? "open" : ""}`}
+        className={`side-menu z-50 shadow-xl shadow-black-50 border-r border-white-7 ${collapsed ? "collapsed" : ""} lg:static ${mobileOpen ? "open" : ""}`}
       >
         {/* Collapse button */}
         <div className="relative">
@@ -79,8 +79,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Logo */}
-        <div className="menu-header flex items-center gap-3 px-4 pb-8 border-b border-white/7">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shrink-0 shadow-md shadow-amber-500/30">
+        <div className="menu-header flex items-center gap-3 px-4 pb-8 border-b border-white-7">
+          <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shrink-0 shadow-md shadow-amber-500-30">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="10" stroke="#C9A84C" strokeWidth="1.5" />
               <polygon points="10,8 16,12 10,16" fill="#C9A84C" />
@@ -95,7 +95,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* User info */}
         {!collapsed && (
-          <div className="menu-user px-4 py-4 border-b border-white/7">
+          <div className="menu-user px-4 py-4 border-b border-white-7">
             <div className="menu-user-email text-sm font-medium text-amber-200">admin@cine.local</div>
             <div className="menu-user-role text-xs text-slate-400 uppercase tracking-wide">Administrador</div>
           </div>
@@ -146,7 +146,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Logout */}
-        <div className="menu-logout-wrapper p-3 border-t border-white/7">
+        <div className="menu-logout-wrapper p-3 border-t border-white-7">
           <a
             href="/logout"
             className="menu-logout"
@@ -185,7 +185,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Chatbot panel */}
       <div id="chatbotPanel" className={`z-50 flex flex-col ${chatOpen ? "open" : ""}`} role="dialog" aria-label="Chatbot de recomendaciones" aria-modal="true">
-        <div id="chatbotHeader" className="flex items-center gap-3 p-4 border-b border-white/7 bg-gradient-to-r from-slate-950 to-slate-900 rounded-t-2xl">
+        <div id="chatbotHeader" className="flex items-center gap-3 p-4 border-b border-white-7 bg-gradient-to-r from-slate-950 to-slate-900 rounded-t-2xl">
           <div className="cb-avatar w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-950">
               <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
@@ -206,13 +206,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <p>Cuéntame qué te apetece ver hoy y te busco algo del catálogo que te encaje.</p>
           </div>
         </div>
-        <div id="chatbotInputArea" className="p-4 border-t border-white/7 bg-gradient-to-t from-[#0A0A0A] to-transparent">
+        <div id="chatbotInputArea" className="p-4 border-t border-white-7 bg-gradient-to-t from-[#0A0A0A] to-transparent">
           <div className="flex gap-2">
             <textarea
               id="chatbotInput"
               placeholder="¿Qué tipo de película buscas?"
               rows={1}
-              className="flex-1 bg-[#111111] border border-white/7 rounded-lg px-3 py-2 text-white placeholder-slate-500 text-sm resize-none focus:outline-none focus:border-amber-400"
+              className="flex-1 bg-[#111111] border border-white-7 rounded-lg px-3 py-2 text-white placeholder-slate-500 text-sm resize-none focus:outline-none focus:border-amber-400"
               aria-label="Escribe tu mensaje"
             />
             <button id="chatbotSend" className="w-10 h-10 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center hover:scale-105 transition-transform" title="Enviar" aria-label="Enviar mensaje">

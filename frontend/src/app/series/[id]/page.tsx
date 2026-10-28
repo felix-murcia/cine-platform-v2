@@ -14,7 +14,7 @@ export default function SeriePage({ params }: SeriePageProps) {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">Cargando serie...</p>
+        <p className="text-cine-secondary-70">Cargando serie...</p>
       </div>
     )
   }

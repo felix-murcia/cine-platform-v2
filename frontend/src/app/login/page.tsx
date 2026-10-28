@@ -9,7 +9,7 @@ export default function LoginPage() {
           <div className="flex flex-col gap-4">
             <LoginButton />
           </div>
-          <p className="mt-8 text-sm text-cine-secondary/70 text-center">
+          <p className="mt-8 text-sm text-cine-secondary-70 text-center">
             Al iniciar sesión, aceptas los términos de uso.
           </p>
         </div>

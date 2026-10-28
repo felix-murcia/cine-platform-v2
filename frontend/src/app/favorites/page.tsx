@@ -9,7 +9,7 @@ export default function FavoritesPage() {
   if (!user) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-cine-secondary/70 mb-4">Inicia sesión para ver tus favoritos</p>
+        <p className="text-cine-secondary-70 mb-4">Inicia sesión para ver tus favoritos</p>
         <a
           href="/login"
           className="bg-cine-accent text-white px-6 py-3 rounded inline-block"

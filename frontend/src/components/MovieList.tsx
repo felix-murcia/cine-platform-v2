@@ -65,7 +65,7 @@ export function MovieList({
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">Cargando catálogo...</p>
+        <p className="text-cine-secondary-70">Cargando catálogo...</p>
       </div>
     )
   }
@@ -81,7 +81,7 @@ export function MovieList({
   if (!data || data.items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">No hay películas disponibles</p>
+        <p className="text-cine-secondary-70">No hay películas disponibles</p>
       </div>
     )
   }

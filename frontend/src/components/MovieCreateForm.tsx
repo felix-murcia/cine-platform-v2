@@ -52,14 +52,14 @@ export function MovieCreateForm({ onSuccess }: MovieCreateFormProps = {}) {
 
   if (created) {
     return (
-      <div className="bg-cine-secondary/5 border border-cine-secondary/20 rounded-lg p-6 text-center">
+      <div className="bg-cine-secondary-5 border border-cine-secondary-20 rounded-lg p-6 text-center">
         <p className="text-green-400 font-medium">Película creada correctamente</p>
       </div>
     )
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-cine-secondary/5 border border-cine-secondary/20 rounded-lg p-6 max-w-lg mx-auto">
+    <form onSubmit={handleSubmit} className="bg-cine-secondary-5 border border-cine-secondary-20 rounded-lg p-6 max-w-lg mx-auto">
       <h3 className="font-semibold text-cine-secondary mb-6">Crear Película</h3>
 
       {error && (
@@ -70,7 +70,7 @@ export function MovieCreateForm({ onSuccess }: MovieCreateFormProps = {}) {
 
       <div className="space-y-4">
         <div>
-          <label htmlFor="create-title" className="block text-sm text-cine-secondary/70 mb-1">
+          <label htmlFor="create-title" className="block text-sm text-cine-secondary-70 mb-1">
             Título *
           </label>
           <input
@@ -79,13 +79,13 @@ export function MovieCreateForm({ onSuccess }: MovieCreateFormProps = {}) {
             value={form.title}
             onChange={(e) => handleChange('title', e.target.value)}
             placeholder="Ej. Matrix"
-            className="w-full bg-cine-secondary border border-cine-secondary/20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
+            className="w-full bg-cine-secondary border border-cine-secondary-20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="create-year" className="block text-sm text-cine-secondary/70 mb-1">
+            <label htmlFor="create-year" className="block text-sm text-cine-secondary-70 mb-1">
               Año
             </label>
             <input
@@ -94,11 +94,11 @@ export function MovieCreateForm({ onSuccess }: MovieCreateFormProps = {}) {
               value={form.year}
               onChange={(e) => handleChange('year', e.target.value)}
               placeholder="Ej. 2024"
-              className="w-full bg-cine-secondary border border-cine-secondary/20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
+              className="w-full bg-cine-secondary border border-cine-secondary-20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
             />
           </div>
           <div>
-            <label htmlFor="create-genre" className="block text-sm text-cine-secondary/70 mb-1">
+            <label htmlFor="create-genre" className="block text-sm text-cine-secondary-70 mb-1">
               Género
             </label>
             <input
@@ -107,13 +107,13 @@ export function MovieCreateForm({ onSuccess }: MovieCreateFormProps = {}) {
               value={form.genre}
               onChange={(e) => handleChange('genre', e.target.value)}
               placeholder="Ej. Drama"
-              className="w-full bg-cine-secondary border border-cine-secondary/20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
+              className="w-full bg-cine-secondary border border-cine-secondary-20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="create-poster" className="block text-sm text-cine-secondary/70 mb-1">
+          <label htmlFor="create-poster" className="block text-sm text-cine-secondary-70 mb-1">
             Poster (URL)
           </label>
           <input
@@ -122,12 +122,12 @@ export function MovieCreateForm({ onSuccess }: MovieCreateFormProps = {}) {
             value={form.poster}
             onChange={(e) => handleChange('poster', e.target.value)}
             placeholder="https://..."
-            className="w-full bg-cine-secondary border border-cine-secondary/20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
+            className="w-full bg-cine-secondary border border-cine-secondary-20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
           />
         </div>
 
         <div>
-          <label htmlFor="create-plot" className="block text-sm text-cine-secondary/70 mb-1">
+          <label htmlFor="create-plot" className="block text-sm text-cine-secondary-70 mb-1">
             Sinopsis
           </label>
           <textarea
@@ -136,7 +136,7 @@ export function MovieCreateForm({ onSuccess }: MovieCreateFormProps = {}) {
             onChange={(e) => handleChange('plot', e.target.value)}
             rows={3}
             placeholder="Descripción de la película..."
-            className="w-full bg-cine-secondary border border-cine-secondary/20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
+            className="w-full bg-cine-secondary border border-cine-secondary-20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
           />
         </div>
 
@@ -146,7 +146,7 @@ export function MovieCreateForm({ onSuccess }: MovieCreateFormProps = {}) {
           className={`w-full py-2 rounded-md font-medium disabled:opacity-50 transition ${
             form.title.trim()
               ? 'bg-cine-accent text-white hover:opacity-90'
-              : 'bg-cine-secondary/20 text-cine-secondary/50'
+              : 'bg-cine-secondary-20 text-cine-secondary-50'
           }`}
         >
           {submitting ? 'Creando...' : 'Crear Película'}

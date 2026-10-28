@@ -10,7 +10,7 @@ export default function AdminPage() {
             { title: "Series", val: "38", label: "En catálogo" },
             { title: "Usuarios", val: "1.210", label: "Registrados" },
           ].map(s => (
-            <div key={s.title} className="bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900/20 rounded-2xl p-6 shadow-lg shadow-black/20">
+            <div key={s.title} className="bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900-20 rounded-2xl p-6 shadow-lg shadow-black-20">
               <div className="text-3xl font-black text-amber-300">{s.val}</div>
               <div className="font-bold text-slate-200">{s.title}</div>
               <div className="text-sm text-slate-500">{s.label}</div>

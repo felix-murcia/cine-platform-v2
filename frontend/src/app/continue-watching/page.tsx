@@ -44,7 +44,7 @@ export default function ContinueWatchingPage() {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">Cargando continuar viendo...</p>
+        <p className="text-cine-secondary-70">Cargando continuar viendo...</p>
       </div>
     )
   }
@@ -60,7 +60,7 @@ export default function ContinueWatchingPage() {
   if (!userId) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-cine-secondary/70 mb-4">Inicia sesión para ver tu progreso</p>
+        <p className="text-cine-secondary-70 mb-4">Inicia sesión para ver tu progreso</p>
         <a href="/login" className="bg-cine-accent text-white px-6 py-3 rounded inline-block">
           Iniciar sesión
         </a>
@@ -71,7 +71,7 @@ export default function ContinueWatchingPage() {
   if (!data || data.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-cine-secondary/70">No hay contenido en progreso</p>
+        <p className="text-cine-secondary-70">No hay contenido en progreso</p>
         <Link
           href="/catalog"
           className="mt-6 bg-cine-accent text-white px-6 py-3 rounded inline-block"
@@ -89,14 +89,14 @@ export default function ContinueWatchingPage() {
         <div className="flex flex-col items-center justify-center py-20 text-center">
           {!userId && (
             <>
-              <p className="text-cine-secondary/70 mb-4">Inicia sesión para ver tu progreso</p>
+              <p className="text-cine-secondary-70 mb-4">Inicia sesión para ver tu progreso</p>
               <a href="/login" className="bg-cine-accent text-white px-6 py-3 rounded inline-block">
                 Iniciar sesión
               </a>
             </>
           )}
           {userId && (!data || data.length === 0) && (
-            <p className="text-cine-secondary/70">No hay contenido en progreso</p>
+            <p className="text-cine-secondary-70">No hay contenido en progreso</p>
           )}
           {userId && data && data.length > 0 && false && null}
         </div>
@@ -108,11 +108,11 @@ export default function ContinueWatchingPage() {
             return (
               <div
                 key={item.id}
-                className="bg-cine-secondary/10 rounded-lg overflow-hidden border border-cine-secondary/20"
+                className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20"
               >
                 <Link href={`/movies/${item.media_id}`} className="block">
-                  <div className="h-48 bg-cine-secondary/20 flex items-center justify-center relative">
-                    <span className="text-cine-secondary/50 text-sm">
+                  <div className="h-48 bg-cine-secondary-20 flex items-center justify-center relative">
+                    <span className="text-cine-secondary-50 text-sm">
                       {item.media_type === 'movie' ? 'Película' : 'Contenido'}
                     </span>
                     {canResume && (
@@ -121,7 +121,7 @@ export default function ContinueWatchingPage() {
                       </div>
                     )}
                     <div
-                      className="absolute bottom-0 left-0 right-0 h-1 bg-cine-secondary/30"
+                      className="absolute bottom-0 left-0 right-0 h-1 bg-cine-secondary-30"
                     >
                       <div
                         className="h-full bg-cine-accent"
@@ -132,7 +132,7 @@ export default function ContinueWatchingPage() {
                 </Link>
                 <div className="p-3">
                   <h3 className="font-semibold text-cine-secondary">{item.media_id}</h3>
-                  <p className="text-sm text-cine-secondary/70">
+                  <p className="text-sm text-cine-secondary-70">
                     {formatTime(item.position)} / {formatTime(item.duration)}
                   </p>
                   {canResume && (

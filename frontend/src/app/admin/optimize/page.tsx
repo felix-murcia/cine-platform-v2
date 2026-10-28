@@ -5,7 +5,7 @@ export default function OptimizePage() {
     <AdminLayout>
       <div className="space-y-6">
         <div><h2 className="text-2xl font-black text-amber-100">Optimizador de Video</h2><p className="text-slate-400">Optimiza videos para streaming y almacenamiento.</p></div>
-        <div className="bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900/20 rounded-2xl p-8 shadow-lg shadow-black/20">
+        <div className="bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900-20 rounded-2xl p-8 shadow-lg shadow-black-20">
           <h3 className="font-bold text-slate-100 mb-4 flex items-center gap-2"><Sparkles size={20} className="text-amber-400" /> Estado del optimizador</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
@@ -20,7 +20,7 @@ export default function OptimizePage() {
             ))}
           </div>
         </div>
-        <div className="bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900/20 rounded-2xl p-6 shadow-lg shadow-black/20">
+        <div className="bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900-20 rounded-2xl p-6 shadow-lg shadow-black-20">
           <h3 className="font-bold text-slate-100">Cola de tareas</h3>
           <div className="text-sm text-slate-400 mt-2">La optimización de videos está lista para ejecutarse.</div>
         </div>

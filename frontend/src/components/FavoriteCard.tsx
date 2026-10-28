@@ -21,7 +21,7 @@ export function FavoriteCard({
   isFavorited,
 }: FavoriteCardProps) {
   return (
-    <div className="bg-cine-secondary/10 rounded-lg overflow-hidden border border-cine-secondary/20 flex flex-col h-full">
+    <div className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 flex flex-col h-full">
       <Link href={`/movies/${mediaId}`} className="block">
         {poster ? (
           <img
@@ -30,8 +30,8 @@ export function FavoriteCard({
             className="w-full h-64 object-cover group-hover:opacity-90 transition"
           />
         ) : (
-          <div className="w-full h-64 bg-cine-secondary/20 flex items-center justify-center">
-            <span className="text-cine-secondary/50">{title}</span>
+          <div className="w-full h-64 bg-cine-secondary-20 flex items-center justify-center">
+            <span className="text-cine-secondary-50">{title}</span>
           </div>
         )}
       </Link>

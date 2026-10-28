@@ -49,7 +49,7 @@ export function HistoryList({ userId }: HistoryListProps) {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">Cargando historial...</p>
+        <p className="text-cine-secondary-70">Cargando historial...</p>
       </div>
     )
   }
@@ -65,7 +65,7 @@ export function HistoryList({ userId }: HistoryListProps) {
   if (!history || history.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-cine-secondary/70 mb-4">No hay historial de reproducción</p>
+        <p className="text-cine-secondary-70 mb-4">No hay historial de reproducción</p>
         <a
           href="/catalog"
           className="bg-cine-accent text-white px-6 py-3 rounded inline-block"
@@ -101,16 +101,16 @@ function HistoryMovieItem({
 
   if (isLoading) {
     return (
-      <div className="bg-cine-secondary/10 rounded-lg overflow-hidden border border-cine-secondary/20 h-96 flex items-center justify-center">
-        <p className="text-cine-secondary/70">Cargando...</p>
+      <div className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 h-96 flex items-center justify-center">
+        <p className="text-cine-secondary-70">Cargando...</p>
       </div>
     )
   }
 
   if (error || !movie) {
     return (
-      <div className="bg-cine-secondary/10 rounded-lg overflow-hidden border border-cine-secondary/20 h-96 flex items-center justify-center">
-        <span className="text-cine-secondary/50 text-sm">{item.media_id}</span>
+      <div className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 h-96 flex items-center justify-center">
+        <span className="text-cine-secondary-50 text-sm">{item.media_id}</span>
       </div>
     )
   }

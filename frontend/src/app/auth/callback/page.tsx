@@ -104,7 +104,7 @@ function AuthCallbackContent() {
       <main className="min-h-screen bg-cine-primary text-cine-secondary flex items-center justify-center p-4">
         <div className="max-w-md mx-auto text-center">
           <h2 className="text-lg font-semibold mb-2">Error al iniciar sesión</h2>
-          <p className="text-sm text-cine-secondary/80">{error}</p>
+          <p className="text-sm text-cine-secondary-80">{error}</p>
           <button
             onClick={() => router.replace('/login')}
             className="mt-6 underline text-cine-accent"

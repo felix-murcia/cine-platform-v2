@@ -34,18 +34,18 @@ export function FilterBar({ onFilterChange }: FilterBarProps) {
   }
 
   return (
-    <div className="bg-cine-secondary/5 border border-cine-secondary/20 rounded-lg p-4 mb-6">
+    <div className="bg-cine-secondary-5 border border-cine-secondary-20 rounded-lg p-4 mb-6">
       <h3 className="font-semibold text-cine-secondary mb-4">Filtrar</h3>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label htmlFor="filter-genre" className="block text-sm text-cine-secondary/70 mb-1">
+          <label htmlFor="filter-genre" className="block text-sm text-cine-secondary-70 mb-1">
             Género
           </label>
           <select
             id="filter-genre"
             value={genre}
             onChange={handleGenreChange}
-            className="w-full bg-cine-secondary border border-cine-secondary/20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
+            className="w-full bg-cine-secondary border border-cine-secondary-20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
           >
             <option value="">Todos</option>
             <option value="Drama">Drama</option>
@@ -56,7 +56,7 @@ export function FilterBar({ onFilterChange }: FilterBarProps) {
           </select>
         </div>
         <div>
-          <label htmlFor="filter-year" className="block text-sm text-cine-secondary/70 mb-1">
+          <label htmlFor="filter-year" className="block text-sm text-cine-secondary-70 mb-1">
             Año
           </label>
           <input
@@ -65,7 +65,7 @@ export function FilterBar({ onFilterChange }: FilterBarProps) {
             value={year}
             onChange={handleYearChange}
             placeholder="Ej. 2023"
-            className="w-full bg-cine-secondary border border-cine-secondary/20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
+            className="w-full bg-cine-secondary border border-cine-secondary-20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -74,9 +74,9 @@ export function FilterBar({ onFilterChange }: FilterBarProps) {
             type="checkbox"
             checked={optimizedOnly}
             onChange={handleOptimizedChange}
-            className="rounded border-cine-secondary/30 text-cine-accent focus:ring-cine-accent"
+            className="rounded border-cine-secondary-30 text-cine-accent focus:ring-cine-accent"
           />
-          <label htmlFor="filter-optimized" className="text-sm text-cine-secondary/70 cursor-pointer">
+          <label htmlFor="filter-optimized" className="text-sm text-cine-secondary-70 cursor-pointer">
             Solo optimizado
           </label>
         </div>
@@ -89,7 +89,7 @@ export function FilterBar({ onFilterChange }: FilterBarProps) {
             setOptimizedOnly(false)
             onFilterChange({})
           }}
-          className="text-xs text-cine-secondary/70 hover:text-cine-accent underline"
+          className="text-xs text-cine-secondary-70 hover:text-cine-accent underline"
         >
           Limpiar filtros
         </button>

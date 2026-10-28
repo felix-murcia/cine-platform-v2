@@ -88,7 +88,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
   if (movieQuery.isLoading || streamQuery.isLoading || favoriteQuery.isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">Cargando película...</p>
+        <p className="text-cine-secondary-70">Cargando película...</p>
       </div>
     )
   }
@@ -126,15 +126,15 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
               className="w-full rounded-lg shadow-lg"
             />
           ) : (
-            <div className="w-full h-96 bg-cine-secondary/10 rounded-lg flex items-center justify-center">
-              <span className="text-cine-secondary/50">{movie.title}</span>
+            <div className="w-full h-96 bg-cine-secondary-10 rounded-lg flex items-center justify-center">
+              <span className="text-cine-secondary-50">{movie.title}</span>
             </div>
           )}
         </div>
         <div className="md:col-span-8">
           <h1 className="text-3xl font-bold text-cine-secondary mb-4">{movie.title}</h1>
-          <p className="text-cine-secondary/70 mb-6">{movie.plot || 'Sin sinopsis disponible'}</p>
-          <div className="flex gap-4 text-sm text-cine-secondary/70 mb-8">
+          <p className="text-cine-secondary-70 mb-6">{movie.plot || 'Sin sinopsis disponible'}</p>
+          <div className="flex gap-4 text-sm text-cine-secondary-70 mb-8">
             <span>{movie.year}</span>
             <span>{movie.genre}</span>
             <span>{movie.director}</span>
@@ -151,7 +151,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
                 initialTime={stream.progress?.position || 0}
               />
             ) : (
-              <p className="text-cine-secondary/70">
+              <p className="text-cine-secondary-70">
                 Inicia sesión para reproducir este contenido.
               </p>
             )}
@@ -167,7 +167,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
             </div>
           )}
           {stream?.progress?.can_resume && (
-            <div className="bg-cine-accent/10 border border-cine-accent/20 text-cine-accent px-4 py-3 rounded mb-6">
+            <div className="bg-cine-accent-10 border border-cine-accent-20 text-cine-accent px-4 py-3 rounded mb-6">
               <p className="text-sm">
                 Puedes continuar desde el minuto {Math.floor(stream.progress.position / 60)}:{String(
                   Math.floor(stream.progress.position % 60)

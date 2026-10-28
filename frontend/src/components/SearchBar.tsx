@@ -34,7 +34,7 @@ export function SearchBar({ onResults, debounceMs = 400 }: SearchBarProps = {}) 
         placeholder="Buscar películas..."
         value={query}
         onChange={handleChange}
-        className="w-full bg-cine-secondary/5 border border-cine-secondary/20 text-cine-secondary rounded-lg px-4 py-3 focus:outline-none focus:border-cine-accent focus:ring-1 focus:ring-cine-accent transition placeholder-cine-secondary/50"
+        className="w-full bg-cine-secondary-5 border border-cine-secondary-20 text-cine-secondary rounded-lg px-4 py-3 focus:outline-none focus:border-cine-accent focus:ring-1 focus:ring-cine-accent transition placeholder-cine-secondary-50"
       />
     </div>
   )

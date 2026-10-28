@@ -39,7 +39,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Mobile hamburger */}
       <button 
         onClick={() => setMobileOpen(!mobileOpen)} 
-        className="lg:hidden fixed top-4 left-4 z-50 bg-amber-600 hover:bg-amber-500 text-white p-2 rounded-lg shadow-lg shadow-amber-900/40"
+        className="lg:hidden fixed top-4 left-4 z-50 bg-amber-600 hover:bg-amber-500 text-white p-2 rounded-lg shadow-lg shadow-amber-900-40"
         aria-label={mobileOpen ? "Cerrar menú" : "Abrir menú"}
       >
         <svg width="20" height="14" viewBox="0 0 20 14" fill="none" aria-hidden="true">
@@ -53,13 +53,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {mobileOpen && (
         <div 
           onClick={() => setMobileOpen(false)} 
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm"
+          className="fixed inset-0 bg-black-60 z-40 lg:hidden backdrop-blur-sm"
         />
       )}
 
       {/* Sidebar */}
       <aside 
-        className={`${collapsed ? "w-20" : "w-72"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"} fixed top-0 left-0 h-full bg-gradient-to-b from-slate-950 to-slate-900 border-r border-amber-900/30 z-50 flex flex-col transition-all duration-300 lg:translate-x-0 shadow-2xl shadow-black/50`}
+        className={`${collapsed ? "w-20" : "w-72"} ${mobileOpen ? "translate-x-0" : "-translate-x-full"} fixed top-0 left-0 h-full bg-gradient-to-b from-slate-950 to-slate-900 border-r border-amber-900-30 z-50 flex flex-col transition-all duration-300 lg:translate-x-0 shadow-2xl shadow-black-50`}
       >
         {/* Collapse button */}
         <div className="relative">
@@ -76,8 +76,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
 
         {/* Logo */}
-        <div className="menu-header h-16 flex items-center gap-3 px-4 border-b border-amber-900/20 bg-gradient-to-r from-slate-900 to-slate-950">
-          <div className="menu-logo w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shrink-0 shadow-md shadow-amber-500/30">
+        <div className="menu-header h-16 flex items-center gap-3 px-4 border-b border-amber-900-20 bg-gradient-to-r from-slate-900 to-slate-950">
+          <div className="menu-logo w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shrink-0 shadow-md shadow-amber-500-30">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="10" stroke="#C9A84C" strokeWidth="1.5"/>
               <polygon points="10,8 16,12 10,16" fill="#C9A84C"/>
@@ -92,7 +92,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* User info */}
         {!collapsed && (
-          <div className="menu-user px-4 py-4 border-b border-amber-900/20">
+          <div className="menu-user px-4 py-4 border-b border-amber-900-20">
             <div className="menu-user-email text-sm font-medium text-amber-200">admin@cine.local</div>
             <div className="menu-user-role text-xs text-slate-400 uppercase tracking-wide">Administrador</div>
           </div>
@@ -109,7 +109,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     key={n.tab} 
                     href={n.href} 
                     onClick={(e) => { e.preventDefault(); navToTab(n.tab); }}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-amber-900/20 hover:text-amber-200 hover:shadow-[inset_0_0_10px_0_rgba(245,158,11,0.15)] transition-all"
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-amber-900-20 hover:text-amber-200 hover:shadow-[inset_0_0_10px_0_rgba(245,158,11,0.15)] transition-all"
                     role="tab"
                     aria-selected={pathname.startsWith(n.href) || pathname.startsWith(n.tab)}
                   >
@@ -126,7 +126,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     <Link 
                       key={item.label} 
                       href={item.href}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-amber-900/20 hover:text-amber-200 transition-colors"
+                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-amber-900-20 hover:text-amber-200 transition-colors"
                     >
                       <item.icon size={16} className="text-amber-300 flex-shrink-0" />
                       <span className="menu-item-text">{item.label}</span>
@@ -139,8 +139,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </nav>
 
         {/* Logout */}
-        <div className="p-3 border-t border-amber-900/20">
-          <a href="/logout" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-amber-900/20 hover:text-amber-200 transition-colors">
+        <div className="p-3 border-t border-amber-900-20">
+          <a href="/logout" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-amber-900-20 hover:text-amber-200 transition-colors">
             <svg className="menu-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
               <polyline points="16 17 21 12 16 7"/>
@@ -153,8 +153,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Mobile sidebar overlay */}
       {mobileOpen && (
-        <aside className="fixed top-0 left-0 w-72 h-full bg-gradient-to-b from-slate-950 to-slate-900 border-r border-amber-900/30 z-50 flex flex-col transition-transform lg:hidden shadow-2xl">
-          <div className="h-16 flex items-center gap-3 px-4 border-b border-amber-900/20 bg-gradient-to-r from-slate-900 to-slate-950">
+        <aside className="fixed top-0 left-0 w-72 h-full bg-gradient-to-b from-slate-950 to-slate-900 border-r border-amber-900-30 z-50 flex flex-col transition-transform lg:hidden shadow-2xl">
+          <div className="h-16 flex items-center gap-3 px-4 border-b border-amber-900-20 bg-gradient-to-r from-slate-900 to-slate-950">
             <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="12" r="10" stroke="#C9A84C" strokeWidth="1.5"/>
@@ -171,7 +171,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   key={n.tab} 
                   href={n.href} 
                   onClick={(e) => { e.preventDefault(); navToTab(n.tab); setMobileOpen(false); }}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-amber-900/20"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-amber-900-20"
                 >
                   <n.icon size={18} className="text-amber-300" />
                   <span>{n.label}</span>
@@ -186,7 +186,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     key={item.label} 
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-amber-900/20"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-amber-900-20"
                   >
                     <item.icon size={16} className="text-amber-300" />
                     <span>{item.label}</span>
@@ -200,10 +200,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main content */}
       <main className="flex-1 min-w-0 flex flex-col lg:ml-72">
-        <header className="h-16 flex items-center justify-between px-6 lg:px-8 border-b border-amber-900/20 bg-gradient-to-r from-slate-950/80 to-slate-900/60 backdrop-blur-md sticky top-0 z-30 shadow-md shadow-black/20">
+        <header className="h-16 flex items-center justify-between px-6 lg:px-8 border-b border-amber-900-20 bg-gradient-to-r from-slate-950-80 to-slate-900-60 backdrop-blur-md sticky top-0 z-30 shadow-md shadow-black-20">
           <button 
             onClick={() => setCollapsed(!collapsed)} 
-            className="lg:hidden text-amber-300 hover:text-amber-200 p-1 rounded-md hover:bg-amber-900/20 transition-colors"
+            className="lg:hidden text-amber-300 hover:text-amber-200 p-1 rounded-md hover:bg-amber-900-20 transition-colors"
             aria-label="Toggle sidebar"
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -230,7 +230,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Chatbot floating button - matching legacy */}
       <button 
         id="chatbotToggle" 
-        className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shadow-lg shadow-amber-500/40 hover:shadow-xl hover:shadow-amber-500/60 hover:scale-105 transition-all"
+        className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shadow-lg shadow-amber-500-40 hover:shadow-xl hover:shadow-amber-500/60 hover:scale-105 transition-all"
         title="CineGuru — Tu guía personal de cine"
         aria-label="Abrir CineGuru"
       >
@@ -241,8 +241,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </button>
 
       {/* Chatbot panel - matching legacy */}
-      <div id="chatbotPanel" className="fixed bottom-20 right-6 w-80 h-96 bg-slate-900 border border-amber-900/30 rounded-2xl shadow-2xl shadow-black/50 hidden z-50 flex flex-col" role="dialog" aria-label="Chatbot de recomendaciones">
-        <div id="chatbotHeader" className="flex items-center gap-3 p-4 border-b border-amber-900/20 bg-gradient-to-r from-slate-950 to-slate-900 rounded-t-2xl">
+      <div id="chatbotPanel" className="fixed bottom-20 right-6 w-80 h-96 bg-slate-900 border border-amber-900-30 rounded-2xl shadow-2xl shadow-black-50 hidden z-50 flex flex-col" role="dialog" aria-label="Chatbot de recomendaciones">
+        <div id="chatbotHeader" className="flex items-center gap-3 p-4 border-b border-amber-900-20 bg-gradient-to-r from-slate-950 to-slate-900 rounded-t-2xl">
           <div className="cb-avatar w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-950">
               <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
@@ -263,13 +263,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <p>Cuéntame qué te apetece ver hoy y te busco algo del catálogo que te encaje.</p>
           </div>
         </div>
-        <div id="chatbotInputArea" className="p-4 border-t border-amber-900/20 bg-gradient-to-t from-slate-950 to-transparent">
+        <div id="chatbotInputArea" className="p-4 border-t border-amber-900-20 bg-gradient-to-t from-slate-950 to-transparent">
           <div className="flex gap-2">
             <textarea 
               id="chatbotInput" 
               placeholder="¿Qué tipo de película buscas?" 
               rows={1} 
-              className="flex-1 bg-slate-800 border border-amber-900/30 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 text-sm resize-none focus:outline-none focus:border-amber-400"
+              className="flex-1 bg-slate-800 border border-amber-900-30 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 text-sm resize-none focus:outline-none focus:border-amber-400"
               aria-label="Escribe tu mensaje"
             />
             <button id="chatbotSend" className="w-10 h-10 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center hover:scale-105 transition-transform" title="Enviar" aria-label="Enviar mensaje">

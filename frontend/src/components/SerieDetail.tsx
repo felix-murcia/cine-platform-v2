@@ -21,7 +21,7 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">Cargando serie...</p>
+        <p className="text-cine-secondary-70">Cargando serie...</p>
       </div>
     )
   }
@@ -53,8 +53,8 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
               className="w-full rounded-lg shadow-lg"
             />
           ) : (
-            <div className="w-full h-96 bg-cine-secondary/10 rounded-lg flex items-center justify-center">
-              <span className="text-cine-secondary/50">{serie.name}</span>
+            <div className="w-full h-96 bg-cine-secondary-10 rounded-lg flex items-center justify-center">
+              <span className="text-cine-secondary-50">{serie.name}</span>
             </div>
           )}
         </div>
@@ -68,7 +68,7 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
           <h1 className="text-3xl font-bold text-cine-secondary mb-2">
             {serie.name}
           </h1>
-          <div className="flex gap-4 text-sm text-cine-secondary/70 mb-6">
+          <div className="flex gap-4 text-sm text-cine-secondary-70 mb-6">
             {serie.year_start && (
               <span>
                 {serie.year_start}{serie.year_end ? ` – ${serie.year_end}` : ''}
@@ -77,7 +77,7 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
             {serie.genre && <span>· {serie.genre}</span>}
             {serie.total_seasons && <span>· {serie.total_seasons} temporadas</span>}
           </div>
-          <p className="text-cine-secondary/70 mb-8">
+          <p className="text-cine-secondary-70 mb-8">
             {serie.plot || 'Sin sinopsis disponible'}
           </p>
 
@@ -89,9 +89,9 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
               {serie.episodes.map((ep) => (
                 <div
                   key={ep.id}
-                  className="flex items-center gap-4 bg-cine-secondary/5 rounded-lg p-3 hover:bg-cine-secondary/10 transition"
+                  className="flex items-center gap-4 bg-cine-secondary-5 rounded-lg p-3 hover:bg-cine-secondary-10 transition"
                 >
-                  <span className="text-cine-secondary/50 text-xs font-mono">
+                  <span className="text-cine-secondary-50 text-xs font-mono">
                     S{ep.season}E{ep.episode_number}
                   </span>
                   <Link
@@ -101,7 +101,7 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
                     {ep.title}
                   </Link>
                   {ep.duration && (
-                    <span className="text-xs text-cine-secondary/50 ml-auto">
+                    <span className="text-xs text-cine-secondary-50 ml-auto">
                       {ep.duration} min
                     </span>
                   )}
@@ -109,7 +109,7 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
               ))}
             </div>
           ) : (
-            <p className="text-cine-secondary/70">Sin episodios disponibles</p>
+            <p className="text-cine-secondary-70">Sin episodios disponibles</p>
           )}
         </div>
       </div>

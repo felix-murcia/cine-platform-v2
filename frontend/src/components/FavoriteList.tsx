@@ -46,7 +46,7 @@ export function FavoriteList({ userId }: FavoriteListProps) {
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary/70">Cargando favoritos...</p>
+        <p className="text-cine-secondary-70">Cargando favoritos...</p>
       </div>
     )
   }
@@ -62,7 +62,7 @@ export function FavoriteList({ userId }: FavoriteListProps) {
   if (!favorites || favorites.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-cine-secondary/70 mb-4">No hay favoritos aún</p>
+        <p className="text-cine-secondary-70 mb-4">No hay favoritos aún</p>
         <a
           href="/catalog"
           className="bg-cine-accent text-white px-6 py-3 rounded inline-block"
@@ -96,16 +96,16 @@ function FavoriteMovieItem({ fav, userId }: { fav: FavoriteItem; userId: string 
 
   if (isLoading) {
     return (
-      <div className="bg-cine-secondary/10 rounded-lg overflow-hidden border border-cine-secondary/20 h-96 flex items-center justify-center">
-        <p className="text-cine-secondary/70">Cargando...</p>
+      <div className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 h-96 flex items-center justify-center">
+        <p className="text-cine-secondary-70">Cargando...</p>
       </div>
     )
   }
 
   if (error || !movie) {
     return (
-      <div className="bg-cine-secondary/10 rounded-lg overflow-hidden border border-cine-secondary/20 h-96 flex items-center justify-center">
-        <p className="text-cine-secondary/50">{fav.media_id}</p>
+      <div className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 h-96 flex items-center justify-center">
+        <p className="text-cine-secondary-50">{fav.media_id}</p>
       </div>
     )
   }

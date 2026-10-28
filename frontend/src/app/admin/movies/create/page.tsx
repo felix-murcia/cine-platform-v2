@@ -13,7 +13,7 @@ export default function CreateMoviePage() {
         <h1 className="text-3xl font-bold text-cine-secondary">Nueva Película</h1>
         <Link
           href="/admin/movies"
-          className="text-cine-secondary/70 hover:text-cine-accent underline inline-block"
+          className="text-cine-secondary-70 hover:text-cine-accent underline inline-block"
         >
           ← Volver al listado
         </Link>

@@ -27,7 +27,7 @@ export function FavoriteToggle({ userId, mediaType, mediaId, isFavorited }: Favo
       onClick={toggleFavorite}
       className={`flex items-center gap-2 px-4 py-2 rounded border font-medium transition ${isFavorited
         ? 'bg-cine-accent text-white border-cine-accent'
-        : 'bg-cine-secondary/5 text-cine-secondary border-cine-secondary/30 hover:bg-cine-secondary/10'
+        : 'bg-cine-secondary-5 text-cine-secondary border-cine-secondary-30 hover:bg-cine-secondary-10'
       }`}
     >
       {isFavorited ? 'Quitar de favoritos' : 'Agregar a favoritos'}
