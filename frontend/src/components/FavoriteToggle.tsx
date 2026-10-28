@@ -7,10 +7,12 @@ interface FavoriteToggleProps {
   mediaType: string
   mediaId: string
   isFavorited: boolean
+  className?: string
 }
 
-export function FavoriteToggle({ userId, mediaType, mediaId, isFavorited }: FavoriteToggleProps) {
-  const toggleFavorite = async () => {
+export function FavoriteToggle({ userId, mediaType, mediaId, isFavorited, className }: FavoriteToggleProps) {
+  const toggleFavorite = async (e: React.MouseEvent) => {
+    e.stopPropagation()
     if (isFavorited) {
       await apiClient.delete(`/watchlist/favorites/${userId}/${mediaType}/${mediaId}`)
     } else {
@@ -25,7 +27,7 @@ export function FavoriteToggle({ userId, mediaType, mediaId, isFavorited }: Favo
   return (
     <button
       onClick={toggleFavorite}
-      className={`flex items-center gap-2 px-4 py-2 rounded border font-medium transition ${isFavorited
+      className={`flex items-center gap-2 px-4 py-2 rounded border font-medium transition text-sm ${className ?? ''} ${isFavorited
         ? 'bg-cine-accent text-white border-cine-accent'
         : 'bg-cine-secondary-5 text-cine-secondary border-cine-secondary-30 hover:bg-cine-secondary-10'
       }`}

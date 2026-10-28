@@ -266,6 +266,20 @@ img { display: block; max-width: 100%; }
 .leading-none   { line-height: 1; }
 .text-center    { text-align: center; }
 .whitespace-nowrap { white-space: nowrap; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.line-clamp-1 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+.line-clamp-2 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 
 .mx-auto { margin-left: auto; margin-right: auto; }
 
