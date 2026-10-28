@@ -16,6 +16,7 @@ sqlalchemy = "^2.0.29"
 alembic = "^1.13.0"
 pydantic = "^2.8.0"
 pydantic-core = "^2.26.0"
+prometheus_client = "^0.20.0"
 
 [project.optional-dependencies]
 dev = [

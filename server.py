@@ -1,8 +1,14 @@
 """FastAPI application entrypoint - Cine Platform V2"""
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 
 from src.shared.config import APP_ENV, DEBUG
+from src.shared.observability.middleware import ObservabilityMiddleware
+from src.shared.observability.metrics import (
+    generate_latest,
+    CONTENT_TYPE_LATEST,
+)
 
 from adapters.incoming.api.v1 import router as api_v1_router
 
@@ -26,6 +32,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Observability middleware: request/correlation ID, structured logs, Prometheus metrics.
+app.add_middleware(ObservabilityMiddleware)
+
 # REST API routes (hexagonal incoming adapter layer)
 app.include_router(api_v1_router)
 
@@ -40,6 +49,16 @@ async def health_check():
     return {"status": "healthy", "env": APP_ENV}
 
 
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    """Endpoint de métricas Prometheus para scraping."""
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST,
+    )
+
+
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=5000)
