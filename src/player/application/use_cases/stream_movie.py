@@ -45,8 +45,6 @@ class StreamMovieUseCase:
         user_id = (user_id or "").strip()
         if not movie_id:
             raise ValueError("movie_id no puede estar vacío")
-        if not user_id:
-            raise ValueError("user_id no puede estar vacío")
 
         movie: Movie = self._movie_reader.get_by_id(movie_id)
         if movie is None:
@@ -54,9 +52,11 @@ class StreamMovieUseCase:
         if not self._file_finder.file_exists(movie.path):
             raise ContentNotPlayableException("Movie", movie_id)
 
-        progress = self._progress_repository.get_by_user_and_media(
-            user_id, MediaType.MOVIE, movie_id
-        )
+        progress = None
+        if user_id:
+            progress = self._progress_repository.get_by_user_and_media(
+                user_id, MediaType.MOVIE, movie_id
+            )
         return StreamSource(
             movie=movie,
             stream_path=STREAM_MOVIE_PATH.format(movie_id=movie_id),

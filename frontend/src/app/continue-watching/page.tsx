@@ -85,50 +85,67 @@ export default function ContinueWatchingPage() {
   return (
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold text-cine-secondary mb-8">Continuar viendo</h1>
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
-        {data.map((item) => {
-          const canResume = item.position > 0 && !item.is_completed
-          const progressPct = item.duration > 0 ? (item.position / item.duration) * 100 : 0
-          return (
-            <div
-              key={item.id}
-              className="bg-cine-secondary/10 rounded-lg overflow-hidden border border-cine-secondary/20"
-            >
-              <Link href={`/movies/${item.media_id}`} className="block">
-                <div className="h-48 bg-cine-secondary/20 flex items-center justify-center relative">
-                  <span className="text-cine-secondary/50 text-sm">
-                    {item.media_type === 'movie' ? 'Película' : 'Contenido'}
-                  </span>
-                  {canResume && (
-                    <div className="absolute top-2 right-2 bg-cine-accent text-white text-xs px-2 py-1 rounded">
-                      Reanudar
-                    </div>
-                  )}
-                  <div
-                    className="absolute bottom-0 left-0 right-0 h-1 bg-cine-secondary/30"
-                  >
+      {!userId || !data || data.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          {!userId && (
+            <>
+              <p className="text-cine-secondary/70 mb-4">Inicia sesión para ver tu progreso</p>
+              <a href="/login" className="bg-cine-accent text-white px-6 py-3 rounded inline-block">
+                Iniciar sesión
+              </a>
+            </>
+          )}
+          {userId && (!data || data.length === 0) && (
+            <p className="text-cine-secondary/70">No hay contenido en progreso</p>
+          )}
+          {userId && data && data.length > 0 && false && null}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+          {data.map((item) => {
+            const canResume = item.position > 0 && !item.is_completed
+            const progressPct = item.duration > 0 ? (item.position / item.duration) * 100 : 0
+            return (
+              <div
+                key={item.id}
+                className="bg-cine-secondary/10 rounded-lg overflow-hidden border border-cine-secondary/20"
+              >
+                <Link href={`/movies/${item.media_id}`} className="block">
+                  <div className="h-48 bg-cine-secondary/20 flex items-center justify-center relative">
+                    <span className="text-cine-secondary/50 text-sm">
+                      {item.media_type === 'movie' ? 'Película' : 'Contenido'}
+                    </span>
+                    {canResume && (
+                      <div className="absolute top-2 right-2 bg-cine-accent text-white text-xs px-2 py-1 rounded">
+                        Reanudar
+                      </div>
+                    )}
                     <div
-                      className="h-full bg-cine-accent"
-                      style={{ width: `${Math.min(progressPct, 100)}%` }}
-                    />
+                      className="absolute bottom-0 left-0 right-0 h-1 bg-cine-secondary/30"
+                    >
+                      <div
+                        className="h-full bg-cine-accent"
+                        style={{ width: `${Math.min(progressPct, 100)}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
-              </Link>
-              <div className="p-3">
-                <h3 className="font-semibold text-cine-secondary">{item.media_id}</h3>
-                <p className="text-sm text-cine-secondary/70">
-                  {formatTime(item.position)} / {formatTime(item.duration)}
-                </p>
-                {canResume && (
-                  <p className="text-xs text-cine-accent mt-1">
-                    ✓ Puedes continuar viendo
+                </Link>
+                <div className="p-3">
+                  <h3 className="font-semibold text-cine-secondary">{item.media_id}</h3>
+                  <p className="text-sm text-cine-secondary/70">
+                    {formatTime(item.position)} / {formatTime(item.duration)}
                   </p>
-                )}
+                  {canResume && (
+                    <p className="text-xs text-cine-accent mt-1">
+                      ✓ Puedes continuar viendo
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

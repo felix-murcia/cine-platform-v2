@@ -55,7 +55,7 @@ export function useStreamSource(movieId: string, userId: string | null) {
       )
       return data
     },
-    enabled: !!movieId && !!userId,
+    enabled: !!movieId,
   })
 }
 
@@ -166,7 +166,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
               />
             </div>
           )}
-          {stream.progress?.can_resume && (
+          {stream?.progress?.can_resume && (
             <div className="bg-cine-accent/10 border border-cine-accent/20 text-cine-accent px-4 py-3 rounded mb-6">
               <p className="text-sm">
                 Puedes continuar desde el minuto {Math.floor(stream.progress.position / 60)}:{String(
