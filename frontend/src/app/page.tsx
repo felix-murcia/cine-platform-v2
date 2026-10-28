@@ -32,7 +32,7 @@ export default function Home() {
               href="/login"
               className="btn-login bg-cine-accent text-white px-6 py-3 rounded inline-block"
             >
-              Iniciar sesión con Google
+              Iniciar sesión
             </a>
           </>
         )}

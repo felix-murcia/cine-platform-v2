@@ -34,9 +34,3 @@ class IJWTService:
     def decode_token(self, token: str) -> Optional[Dict]: ...
 
     def sign_token(self, payload: Dict) -> str: ...
-
-
-class IGoogleAuthProvider:
-    """Puerto para verificar un ID token de Google y obtener el perfil del usuario."""
-
-    def verify_id_token(self, id_token: str) -> Optional[Dict]: ...

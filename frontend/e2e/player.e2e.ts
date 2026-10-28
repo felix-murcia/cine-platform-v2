@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test'
 
+// Película insertada en BD con UUID válido (el backend valida MovieOut.id como UUID estricto)
+const MOVIE_ID = '550e8400-e29b-41d4-a716-446655440001'
+
 test('pagina de detalle muestra reproductor con preload=none', async ({ page }) => {
-  // Asume que existe una pelicula con id '1'; si no, la prueba se salta graciafully
-  await page.goto('/movies/1')
+  await page.goto(`/movies/${MOVIE_ID}`)
   await expect(page.locator('h1')).toBeVisible({ timeout: 10000 })
   const video = page.locator('[data-testid="video-player"] video')
   if ((await video.count()) > 0) {

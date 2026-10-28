@@ -104,7 +104,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
   const movie = movieQuery.data
   const stream = streamQuery.data
 
-  if (!movie || !stream) {
+  if (!movie) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <p className="text-red-500">Película no encontrada</p>
@@ -142,7 +142,13 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
           </div>
           <div className="mb-8">
             <h2 className="text-xl font-semibold text-cine-secondary mb-4">Reproductor</h2>
-            <VideoPlayer streamUrl={stream.stream_url} poster={movie.poster} />
+            {stream ? (
+              <VideoPlayer streamUrl={stream.stream_url} poster={movie.poster} />
+            ) : (
+              <p className="text-cine-secondary/70">
+                Inicia sesión para reproducir este contenido.
+              </p>
+            )}
           </div>
           {userId && favoriteQuery.data !== undefined && (
             <div className="mb-8">

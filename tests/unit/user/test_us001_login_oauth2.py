@@ -37,31 +37,36 @@ class TestUS001LoginOAuth2:
     """US-001 - Iniciar sessions mediante OAuth2"""
 
     def test_login_oauth2_initiates_flow(self):
-        """RED: El caso de uso debe iniciar el flujo OAuth2"""
+        """El caso de uso debe iniciar el flujo OAuth2"""
         fake_client = FakeOAuth2Client()
         use_case = LoginOAuth2UseCase(fake_client)
 
         result = use_case.execute()
 
-        assert result == "http://oauth2/auth?client_id=dev&code_challenge=test-challenge-abc&state=test-state-xyz"
+        assert result is not None
+        assert result["authorization_url"] == "http://oauth2/auth?client_id=dev&code_challenge=test-challenge-abc&state=test-state-xyz"
+        assert result["code_verifier"] == "test-verifier-123"
+        assert result["state"] == "test-state-xyz"
 
     def test_login_oauth2_uses_pkce(self):
-        """RED: El flujo debe usar PKCE (verifier + challenge)"""
+        """El flujo debe usar PKCE (verifier + challenge)"""
         fake_client = FakeOAuth2Client()
         use_case = LoginOAuth2UseCase(fake_client)
 
         result = use_case.execute()
 
         # PKCE debe incluir challenge en la URL de autorización
-        assert "test-challenge-abc" in result
-        assert "test-state-xyz" in result
+        assert result is not None
+        assert "test-challenge-abc" in result["authorization_url"]
+        assert result["code_verifier"] == "test-verifier-123"
 
     def test_login_oauth2_generates_state(self):
-        """RED: Debe generarse state para protección CSRF"""
+        """Debe generarse state para protección CSRF"""
         fake_client = FakeOAuth2Client()
         use_case = LoginOAuth2UseCase(fake_client)
 
         result = use_case.execute()
 
-        assert "state=" in result
-        assert "test-state-xyz" in result
+        assert result is not None
+        assert "state=" in result["authorization_url"]
+        assert result["state"] == "test-state-xyz"

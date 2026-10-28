@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { LoginButton } from '@/components/LoginButton'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -16,56 +16,66 @@ import { apiClient } from '@/lib/api'
 
 const mockLogin = vi.fn()
 const mockPost = vi.mocked(apiClient.post)
+let mockHref = ''
 
 beforeEach(() => {
   vi.clearAllMocks()
+  sessionStorage.clear()
+  mockHref = ''
+  // Mock de window.location: capturar asignaciones a href (sin navegar de verdad)
+  Object.defineProperty(window, 'location', {
+    value: {
+      get href() { return mockHref },
+      set href(v) { mockHref = v },
+    },
+    configurable: true,
+  })
+
   vi.mocked(useAuthStore).mockImplementation((selector?: any) => {
     const state = { login: mockLogin, user: null, token: null, isAuthenticated: false }
     return selector ? selector(state) : state
   })
   mockPost.mockResolvedValue({
-    access_token: 'backend-token',
-    user: { id: 'u1', email: 'a@b.c', username: 'ana', role: 'user' },
+    authorization_url: 'http://oauth2:8000/authorize?code_challenge=xyz&state=abc',
+    code_verifier: 'verifier-123',
+    state: 'abc',
   })
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
-  delete (window as any).google
+  sessionStorage.clear()
 })
 
-describe('LoginButton', () => {
-  it('renderiza botón de inicio de sesión con Google', () => {
+describe('LoginButton (OAuth2 PKCE)', () => {
+  it('renderiza botón de inicio de sesión (sin referencia a Google)', () => {
     render(<LoginButton />)
     expect(
-      screen.getByRole('button', { name: /iniciar sesi[oó]n con google/i })
+      screen.getByRole('button', { name: /iniciar sesión/i })
     ).toBeInTheDocument()
   })
 
-  it('llama al login del store con token y user del backend', async () => {
-    let googleCallback: ((credential: string) => void) | null = null
-    ;(window as any).google = {
-      accounts: {
-        id: {
-          initialize: vi.fn((config: { callback: (credential: string) => void }) => {
-            googleCallback = config.callback
-          }),
-          prompt: vi.fn(() => {
-            googleCallback?.('fake-id-token')
-          }),
-        },
-      },
-    }
-
+  it('no muestra texto de Google', () => {
     render(<LoginButton />)
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    // Invoca directamente el callback de Google (simula respuesta de Google)
-    googleCallback?.('fake-id-token')
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(
+      screen.queryByText(/google/i)
+    ).not.toBeInTheDocument()
+  })
+
+  it('llama a login-url, guarda verifier/state en sessionStorage y redirige', async () => {
+    render(<LoginButton />)
+    await fireEvent.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
     expect(mockPost).toHaveBeenCalledTimes(1)
-    expect(mockLogin).toHaveBeenCalledWith(
-      expect.objectContaining({ token: 'backend-token', user: expect.objectContaining({ email: 'a@b.c' }) })
-    )
+    expect(mockPost).toHaveBeenCalledWith('/users/auth/login-url')
+
+    // Debe persistir verifier y state antes de redirigir
+    await waitFor(() => {
+      expect(sessionStorage.getItem('cine_pkce_verifier')).toBe('verifier-123')
+      expect(sessionStorage.getItem('cine_oauth_state')).toBe('abc')
+    })
+
+    // Redirige a la URL de autorización del servidor OAuth2
+    expect(mockHref).toBe('http://oauth2:8000/authorize?code_challenge=xyz&state=abc')
   })
 })
