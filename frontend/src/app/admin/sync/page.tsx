@@ -4,8 +4,17 @@ import { Film } from "lucide-react";
 export default function SyncPage() {
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        <div><h2 className="text-2xl font-black text-amber-100">Sincronizar</h2><p className="text-slate-400">Sincroniza el catálogo con proveedores externos.</p></div>
+      <div className="space-y-8">
+        {/* Page topbar */}
+        <div className="page-topbar">
+          <div className="page-topbar-left">
+            <span className="page-label">Sincronizar</span>
+            <h1 className="page-heading">Sincronizar Catálogo</h1>
+          </div>
+          <div className="page-topbar-right flex items-center gap-4"></div>
+        </div>
+
+        <p className="text-slate-400">Sincroniza el catálogo con proveedores externos.</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[
             { label: "Películas", href: "/catalog", icon: Film },

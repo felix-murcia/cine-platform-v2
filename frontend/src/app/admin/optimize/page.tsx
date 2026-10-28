@@ -3,8 +3,17 @@ import { Film, Tv, Sparkles, Download } from "lucide-react";
 export default function OptimizePage() {
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        <div><h2 className="text-2xl font-black text-amber-100">Optimizador de Video</h2><p className="text-slate-400">Optimiza videos para streaming y almacenamiento.</p></div>
+      <div className="space-y-8">
+        {/* Page topbar */}
+        <div className="page-topbar">
+          <div className="page-topbar-left">
+            <span className="page-label">Optimizador</span>
+            <h1 className="page-heading">Optimizador de Video</h1>
+          </div>
+          <div className="page-topbar-right flex items-center gap-4"></div>
+        </div>
+
+        <p className="text-slate-400">Optimiza videos para streaming y almacenamiento.</p>
         <div className="bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900-20 rounded-2xl p-8 shadow-lg shadow-black-20">
           <h3 className="font-bold text-slate-100 mb-4 flex items-center gap-2"><Sparkles size={20} className="text-amber-400" /> Estado del optimizador</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

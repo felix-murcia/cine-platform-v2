@@ -8,16 +8,23 @@ export default function CreateMoviePage() {
   const router = useRouter()
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold text-cine-secondary">Nueva Película</h1>
-        <Link
-          href="/admin/movies"
-          className="text-cine-secondary-70 hover:text-cine-accent underline inline-block"
-        >
-          ← Volver al listado
-        </Link>
+    <div className="space-y-8">
+      {/* Page topbar */}
+      <div className="page-topbar">
+        <div className="page-topbar-left">
+          <span className="page-label">Películas</span>
+          <h1 className="page-heading">Nueva Película</h1>
+        </div>
+        <div className="page-topbar-right flex items-center gap-4">
+          <Link
+            href="/admin/movies"
+            className="text-cine-secondary-70 hover:text-cine-accent underline inline-block"
+          >
+            ← Volver al listado
+          </Link>
+        </div>
       </div>
+
       <MovieCreateForm onSuccess={() => router.push('/admin/movies')} />
     </div>
   )

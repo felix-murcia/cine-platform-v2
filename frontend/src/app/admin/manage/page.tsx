@@ -14,18 +14,21 @@ export default function AdminManagePage() {
   return (
     <AdminLayout>
       <div className="space-y-8">
-        <div className="admin-header flex items-center justify-between flex-wrap gap-4">
-          <div>
+        {/* Page topbar */}
+        <div className="page-topbar">
+          <div className="page-topbar-left">
             <h1 className="flex items-center gap-3 text-3xl font-playfair font-bold text-amber-100">
               <RefreshCw size={24} className="text-amber-300" />
               Panel de Administración
             </h1>
             <p className="text-slate-400">admin@cine.local</p>
           </div>
-          <button className="refresh-btn flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-slate-900 to-slate-950 border border-amber-900-30 text-amber-200 hover:bg-amber-900-20 hover:text-amber-300 transition-colors">
-            <RefreshCw size={16} className="animate-spin" />
-            Actualizar
-          </button>
+          <div className="page-topbar-right flex items-center gap-4">
+            <button className="refresh-btn flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-slate-900 to-slate-950 border border-amber-900-30 text-amber-200 hover:bg-amber-900-20 hover:text-amber-300 transition-colors">
+              <RefreshCw size={16} className="animate-spin" />
+              Actualizar
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">

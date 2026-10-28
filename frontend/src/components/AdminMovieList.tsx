@@ -108,15 +108,20 @@ export function AdminMovieList() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold text-cine-secondary">Administrar Películas</h1>
-        <Link
-          href="/admin/movies/create"
-          className="bg-cine-accent text-white px-6 py-3 rounded-md font-medium hover:opacity-90 transition"
-        >
-          + Nueva película
-        </Link>
+    <div className="space-y-8">
+      <div className="page-topbar">
+        <div className="page-topbar-left">
+          <span className="page-label">Películas</span>
+          <h1 className="page-heading">Administrar Películas</h1>
+        </div>
+        <div className="page-topbar-right flex items-center gap-4">
+          <Link
+            href="/admin/movies/create"
+            className="bg-cine-accent text-white px-6 py-3 rounded-md font-medium hover:opacity-90 transition"
+          >
+            + Nueva película
+          </Link>
+        </div>
       </div>
       {items.length === 0 ? (
         <p className="text-cine-secondary-70">No hay películas</p>
