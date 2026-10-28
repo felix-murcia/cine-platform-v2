@@ -1,0 +1,56 @@
+"""Caso de uso: actualizar usuario"""
+from pydantic import BaseModel
+
+from src.user.domain.models import User, UserRole
+from src.user.domain.ports.out.repositories import IUserRepository, IUserWriter
+from src.shared.exceptions import NotFoundException
+
+
+class UpdateUserPayload(BaseModel):
+    """Datos de entrada para actualizar un usuario (todos opcionales)."""
+
+    email: str | None = None
+    username: str | None = None
+    role: str | None = None
+    is_active: bool | None = None
+    oauth_provider: str | None = None
+    oauth_id: str | None = None
+    avatar_url: str | None = None
+
+
+class UpdateUserUseCase:
+    """Actualiza los datos de un usuario existente."""
+
+    def __init__(self, user_reader: IUserRepository, user_writer: IUserWriter):
+        self._user_reader = user_reader
+        self._user_writer = user_writer
+
+    def execute(self, user_id: str, payload: UpdateUserPayload) -> User:
+        """Actualiza los campos enviados de un usuario.
+
+        Args:
+            user_id: Identificador del usuario a actualizar.
+            payload: Campos a actualizar (solo los enviados se aplican).
+
+        Returns:
+            Usuario actualizado.
+
+        Raises:
+            ValueError: si user_id está vacío.
+            NotFoundException: si el usuario no existe.
+        """
+        user_id = (user_id or "").strip()
+        if not user_id:
+            raise ValueError("user_id no puede estar vacío")
+
+        user = self._user_reader.find_by_id(user_id)
+        if user is None:
+            raise NotFoundException("User", user_id)
+
+        data = payload.model_dump(exclude_unset=True)
+        for field, value in data.items():
+            if field == "role" and value is not None:
+                value = UserRole(value)
+            setattr(user, field, value)
+
+        return self._user_writer.update(user)
