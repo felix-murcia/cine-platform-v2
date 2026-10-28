@@ -1,14 +1,18 @@
 """Modelos del dominio del reproductor"""
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
 from typing import Optional
 from uuid import UUID
 
+from src.shared.kernel import MediaType
 
-class MediaType(str, Enum):
-    MOVIE = "movie"
-    EPISODE = "episode"
+
+__all__ = [
+    "MediaType",
+    "Progress",
+    "WatchHistory",
+    "Favorite",
+]
 
 
 @dataclass

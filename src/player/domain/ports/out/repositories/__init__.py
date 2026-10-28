@@ -1,7 +1,8 @@
 """Puertos de salida - Repositorios del reproductor"""
 from typing import List, Optional
 
-from src.player.domain.models import MediaType, Progress
+from src.player.domain.models import Progress
+from src.shared.kernel import MediaType
 
 
 class IProgressRepository:

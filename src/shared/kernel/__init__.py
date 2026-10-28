@@ -1,8 +1,9 @@
 """Shared kernel components"""
 
-
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Optional, TypeVar, Generic
+
+from src.shared.kernel.media_type import MediaType
 
 T = TypeVar('T')
 
@@ -27,3 +28,12 @@ class UseCase(ABC):
 class Port(ABC):
     """Clase base para puertos"""
     pass
+
+
+__all__ = [
+    "Entity",
+    "ValueObject",
+    "UseCase",
+    "Port",
+    "MediaType",
+]

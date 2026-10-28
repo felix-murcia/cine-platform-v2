@@ -4,12 +4,14 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from enum import Enum
+from src.shared.kernel import MediaType
 
 
-class MediaType(str, Enum):
-    MOVIE = "movie"
-    EPISODE = "episode"
+__all__ = [
+    "MediaType",
+    "WatchHistory",
+    "Favorite",
+]
 
 
 @dataclass

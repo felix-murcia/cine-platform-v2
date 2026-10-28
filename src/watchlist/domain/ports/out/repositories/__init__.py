@@ -1,7 +1,8 @@
 """Puertos de salida - Repositorios de watchlist"""
 from typing import List, Optional
 
-from src.watchlist.domain.models import Favorite, MediaType, WatchHistory
+from src.watchlist.domain.models import Favorite, WatchHistory
+from src.shared.kernel import MediaType
 
 
 class IWatchHistoryRepository:
