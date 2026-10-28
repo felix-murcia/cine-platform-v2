@@ -20,6 +20,7 @@ const ADMINISTRACION = [
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -60,8 +61,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 left-0 h-full bg-[#0D0D0D] border-r border-white/7 z-50 flex flex-col transition-all duration-300 lg:relative w-[260px] shadow-xl shadow-black/50 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed top-0 left-0 h-full bg-[#0D0D0D] border-r border-white/7 z-50 flex flex-col transition-all duration-300 lg:relative w-[260px] shadow-xl shadow-black/50 lg:translate-x-0 ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
         {/* Collapse button */}
@@ -185,7 +186,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </button>
 
       {/* Chatbot panel */}
-      <div id="chatbotPanel" className="fixed bottom-20 right-6 w-80 h-96 bg-[#0A0A0A] border border-white/7 rounded-2xl shadow-xl shadow-black/50 hidden z-50 flex flex-col" role="dialog" aria-label="Chatbot de recomendaciones">
+      <div id="chatbotPanel" className={`fixed bottom-20 right-6 w-80 h-96 bg-[#0A0A0A] border border-white/7 rounded-2xl shadow-xl shadow-black/50 z-50 flex flex-col ${chatOpen ? "" : "hidden"}`} role="dialog" aria-label="Chatbot de recomendaciones">
         <div id="chatbotHeader" className="flex items-center gap-3 p-4 border-b border-white/7 bg-gradient-to-r from-slate-950 to-slate-900 rounded-t-2xl">
           <div className="cb-avatar w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-950">
@@ -196,7 +197,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <div className="cb-name font-bold text-white text-sm">CineGuru</div>
             <div className="cb-status text-slate-400 text-xs">Tu guía personal de cine</div>
           </div>
-          <button id="chatbotClose" className="text-slate-400 hover:text-amber-300" aria-label="Cerrar chatbot">
+          <button id="chatbotClose" onClick={() => setChatOpen(false)} className="text-slate-400 hover:text-amber-300" aria-label="Cerrar chatbot">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
           </button>
         </div>
