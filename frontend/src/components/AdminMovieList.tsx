@@ -49,7 +49,7 @@ function AdminMovieCard({ movie, onDelete }: AdminMovieCardProps) {
   }
 
   return (
-    <div className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 flex flex-col h-full">
+    <div className="bg-slate-900 border border-white-7 rounded-none p-4 shadow-sm flex flex-col h-full min-w-[200px]">
       <Link href={`/movies/${movie.id}`} className="block">
         {movie.poster ? (
           <img
@@ -126,7 +126,7 @@ export function AdminMovieList() {
       {items.length === 0 ? (
         <p className="text-cine-secondary-70">No hay películas</p>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div className="flex flex-wrap gap-8">
           {items.map((movie) => (
             <AdminMovieCard
               key={movie.id}

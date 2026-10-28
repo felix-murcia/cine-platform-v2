@@ -31,10 +31,10 @@ export default function AdminManagePage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="flex flex-wrap gap-8">
           {statCards.map(s => (
-            <div key={s.title} className="stat-card p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900-30 shadow-lg shadow-black-20 text-center">
-              <div className="stat-icon w-12 h-12 mx-auto rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center mb-3">
+            <div key={s.title} className="flex-1 min-w-[160px] bg-slate-900 border border-white-7 rounded-none p-6 shadow-md">
+              <div className="stat-icon w-10 h-10 mx-auto rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center mb-3">
                 <s.icon size={22} className="text-slate-950" />
               </div>
               <h3 className="text-3xl font-black text-amber-100">{s.value}</h3>
@@ -46,9 +46,9 @@ export default function AdminManagePage() {
 
         <div className="admin-section">
           <h2 className="text-xl font-bold text-amber-100 mb-4 flex items-center gap-2"><Download size={16} /> Estado de Servicios</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="flex flex-wrap gap-6">
             {["Transmission", "Base de Datos", "Disco", "Prowlarr", "Jackett", "FFmpeg API"].map(s => (
-              <div key={s} className="service-card p-4 rounded-xl bg-gradient-to-br from-slate-900 to-slate-950 border border-amber-900-30 shadow-lg shadow-black-20 flex items-center justify-between">
+              <div key={s} className="flex-1 min-w-[140px] p-4 bg-slate-900 border border-white-7 rounded-none shadow-md flex items-center justify-between">
                 <strong className="text-slate-200">{s}</strong>
                 <span className="service-dot w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
               </div>
