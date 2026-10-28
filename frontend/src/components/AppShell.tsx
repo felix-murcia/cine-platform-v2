@@ -41,7 +41,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile hamburger */}
       <button
         onClick={() => setMobileOpen((o) => !o)}
-        className="lg:hidden fixed top-4 left-4 z-50 bg-amber-700 hover:bg-amber-600 text-white p-2 rounded-lg shadow-lg"
+        className="menu-toggle lg:hidden z-[999] bg-amber-700 hover:bg-amber-600 text-white p-2 rounded-lg shadow-lg"
         aria-label={mobileOpen ? "Cerrar menú" : "Abrir menú"}
       >
         <svg width="20" height="14" viewBox="0 0 20 14" fill="none" aria-hidden="true">
@@ -55,21 +55,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-sm"
+          className="menu-overlay active backdrop-blur-sm"
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 left-0 h-full bg-[#0D0D0D] border-r border-white/7 z-50 flex flex-col transition-all duration-300 lg:relative w-[260px] shadow-xl shadow-black/50 lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+        className={`side-menu z-50 shadow-xl shadow-black/50 border-r border-white/7 ${collapsed ? "collapsed" : ""} lg:translate-x-0 ${
+          mobileOpen ? "translate-x-0 open" : "-translate-x-full lg:translate-x-0"
         }`}
       >
         {/* Collapse button */}
         <div className="relative">
           <button
             onClick={() => setCollapsed((c) => !c)}
-            className="absolute right-2 top-4 lg:hidden"
+            className="menu-collapse-btn absolute right-2 top-4 lg:hidden"
             title={collapsed ? "Expandir menú" : "Colapsar menú"}
             role="button"
             aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}
@@ -116,7 +116,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     key={n.tab}
                     href={n.href}
                     onClick={(e) => { e.preventDefault(); navToTab(n.tab); }}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-amber-300 transition-all ${
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-sm text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-amber-300 transition-all ${
                       activeTab(n.tab) ? "bg-white/10 text-amber-400" : ""
                     }`}
                     role="tab"
@@ -137,7 +137,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       key={item.label}
                       href={item.href}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-amber-300 transition-colors"
+                      className="flex items-center gap-2 px-3 py-2 rounded-sm text-sm text-slate-300 hover:bg-white/5 hover:text-amber-300 transition-colors"
                     >
                       <item.icon size={16} className="text-amber-300 flex-shrink-0" />
                       <span className="menu-item-text">{item.label}</span>
@@ -153,7 +153,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className="p-3 border-t border-white/7">
           <a
             href="/logout"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-amber-300 transition-colors"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-sm text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-amber-300 transition-colors"
           >
             <svg className="menu-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -166,7 +166,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main content */}
-      <main className="ml-[260px] lg:ml-[260px] min-h-screen bg-[#0A0A0A] px-4 lg:px-8 py-8">
+      <main className="main-content lg:ml-[260px] min-h-screen bg-[#0A0A0A] px-4 lg:px-8 py-8">
         {children}
       </main>
 

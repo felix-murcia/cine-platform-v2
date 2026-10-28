@@ -508,20 +508,274 @@
 
   /* Scrollbar */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
 
   ::-webkit-scrollbar-track {
-    background: var(--bg-tertiary);
+    background: transparent;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--accent-color);
-    border-radius: 4px;
+    background: var(--border-color);
+    border-radius: 3px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--accent-hover);
+    background: var(--text-muted);
+  }
+
+  /* ===== LEGACY SIDEBAR CLASSES ===== */
+  .side-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    width: var(--menu-width-expanded);
+    background: var(--menu-bg);
+    border-right: 1px solid var(--menu-border-color);
+    padding: 24px 0;
+    display: flex;
+    flex-direction: column;
+    z-index: var(--z-menu);
+    transition: width var(--menu-transition), transform var(--menu-transition);
+    box-shadow: var(--shadow);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .side-menu.collapsed {
+    width: var(--menu-width-collapsed);
+  }
+
+  .side-menu.collapsed .menu-header h2 span,
+  .side-menu.collapsed .menu-user-email,
+  .side-menu.collapsed .menu-user-role,
+  .side-menu.collapsed .menu-section-title,
+  .side-menu.collapsed .menu-item span:last-child,
+  .side-menu.collapsed .menu-logout span:last-child {
+    display: none;
+  }
+
+  .side-menu.collapsed .menu-item,
+  .side-menu.collapsed .menu-logout {
+    justify-content: center;
+    padding: 14px 0;
+    margin: 0 8px;
+  }
+
+  .side-menu.collapsed .menu-icon-collapsed {
+    display: block !important;
+  }
+
+  .menu-icon-collapsed {
+    display: none;
+  }
+
+  /* ===== LEGACY MAIN CONTENT ===== */
+  .main-content {
+    margin-left: var(--menu-width-expanded);
+    transition: margin-left var(--menu-transition);
+    min-height: 100vh;
+    background: var(--bg-primary);
+    padding: 20px;
+    box-sizing: border-box;
+  }
+
+  .main-content.expanded {
+    margin-left: var(--menu-width-collapsed);
+  }
+
+  /* ===== LEGACY MENU COLLAPSE BTN ===== */
+  .menu-collapse-btn {
+    position: absolute;
+    top: 28px;
+    right: 0px;
+    width: 20px;
+    height: 20px;
+    background: none;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 1001;
+    color: #b6b0b0;
+    transition: color var(--duration-base) var(--ease);
+  }
+
+  .menu-collapse-btn:hover {
+    color: var(--text-primary);
+  }
+
+  /* ===== LEGACY HAMBURGER ===== */
+  .menu-toggle {
+    display: none;
+    position: fixed;
+    top: 18px;
+    left: 16px;
+    z-index: calc(var(--z-menu) - 1);
+    background: none;
+    border: none;
+    padding: 6px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    align-items: center;
+    justify-content: center;
+    transition: color var(--duration-base) var(--ease),
+                opacity var(--duration-base) var(--ease);
+    line-height: 0;
+  }
+
+  .menu-toggle:hover {
+    color: var(--text-primary);
+  }
+
+  @media (max-width: 768px) {
+    .menu-toggle {
+      display: flex;
+    }
+    .side-menu {
+      transform: translateX(-100%);
+      width: var(--menu-width-expanded) !important;
+    }
+    .side-menu.open {
+      transform: translateX(0);
+    }
+    .menu-collapse-btn {
+      display: none;
+    }
+    .main-content {
+      margin-left: 0 !important;
+      padding-top: 70px;
+    }
+  }
+
+  /* ===== LEGACY MENU OVERLAY ===== */
+  .menu-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 999;
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .menu-overlay.active {
+    display: block;
+    opacity: 1;
+  }
+
+  /* ===== LEGACY PAGE TOPBAR ===== */
+  .page-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-color);
+    gap: 12px;
+    min-height: 48px;
+  }
+
+  .page-label {
+    font-family: var(--font-sans);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent-color);
+    opacity: 0.75;
+  }
+
+  .page-heading {
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  /* ===== LEGACY PROFILE BUTTON ===== */
+  .profile-button {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: none;
+    border: none;
+    border-radius: 50%;
+    padding: 0;
+    cursor: pointer;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition: outline-color var(--duration-base) var(--ease);
+  }
+
+  .profile-button:hover {
+    outline-color: var(--border-color-hover);
+  }
+
+  .profile-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* ===== LEGACY DROPDOWN ===== */
+  .dropdown-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    min-width: 220px;
+    box-shadow: var(--shadow-hover);
+    z-index: var(--z-overlay);
+    display: none;
+    overflow: hidden;
+  }
+
+  .dropdown-menu.open {
+    display: block;
+  }
+
+  /* ===== LEGACY CHATBOT (match legacy sizes) ===== */
+  #chatbotToggle {
+    bottom: 28px;
+    right: 28px;
+    width: 52px;
+    height: 52px;
+  }
+
+  #chatbotPanel {
+    bottom: 90px;
+    right: 28px;
+    width: 360px;
+    max-width: calc(100vw - 32px);
+    height: 520px;
+    max-height: calc(100vh - 110px);
+    border-radius: 14px;
+  }
+
+  @media (max-width: 480px) {
+    #chatbotPanel {
+      right: 8px;
+      bottom: 80px;
+      width: calc(100vw - 16px);
+    }
+    #chatbotToggle {
+      right: 16px;
+      bottom: 16px;
+    }
   }
 }
