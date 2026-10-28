@@ -3,9 +3,13 @@
 Fuerza el contenedor DI a usar una base de datos SQLite (archivo temporal)
 fresca por test, de modo que las rutas de FastAPI puedan probarse sin
 PostgreSQL y se compartan entre hilos (TestClient usa un hilo separado).
+
+También overrride las dependencias globales de adapters de búsqueda y descarga para mockearlas,
+para que las integraciones puedan probarse sin servidores externos.
 """
 import os
 import tempfile
+from unittest.mock import MagicMock, patch
 
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 
@@ -20,6 +24,30 @@ from infrastructure.database.models.base import Base  # noqa: E402
 import infrastructure.database.models  # noqa: F401  (registra modelos)
 
 from server import app  # noqa: E402
+
+
+@pytest.fixture
+def mock_prowlarr_indexer():
+    with patch("adapters.incoming.api.v1.deps.prowlarr_indexer") as mock:
+        yield mock
+
+
+@pytest.fixture
+def mock_jackett_indexer():
+    with patch("adapters.incoming.api.v1.deps.jackett_indexer") as mock:
+        yield mock
+
+
+@pytest.fixture
+def mock_torrent_client():
+    with patch("adapters.incoming.api.v1.deps.torrent_client") as mock:
+        yield mock
+
+
+@pytest.fixture
+def mock_metadata_provider():
+    with patch("adapters.incoming.api.v1.deps.metadata_provider") as mock:
+        yield mock
 
 
 @pytest.fixture
