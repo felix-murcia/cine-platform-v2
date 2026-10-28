@@ -173,20 +173,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* Chatbot floating button */}
       <button
         id="chatbotToggle"
-        className="fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shadow-lg shadow-amber-500/40 hover:shadow-xl hover:shadow-amber-500/60 hover:scale-105 transition-all"
+        onClick={() => setChatOpen((o) => !o)}
+        className="z-40 rounded-full flex items-center justify-center"
         title="CineGuru — Tu guía personal de cine"
         aria-label="Abrir CineGuru"
+        aria-expanded={chatOpen}
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-950">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
-        <span id="chatbotBadge" className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center hidden">
+        <span id="chatbotBadge" className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">
           1
         </span>
       </button>
 
       {/* Chatbot panel */}
-      <div id="chatbotPanel" className={`fixed bottom-20 right-6 w-80 h-96 bg-[#0A0A0A] border border-white/7 rounded-2xl shadow-xl shadow-black/50 z-50 flex flex-col ${chatOpen ? "" : "hidden"}`} role="dialog" aria-label="Chatbot de recomendaciones">
+      <div id="chatbotPanel" className={`z-50 flex flex-col ${chatOpen ? "open" : ""}`} role="dialog" aria-label="Chatbot de recomendaciones" aria-modal="true">
         <div id="chatbotHeader" className="flex items-center gap-3 p-4 border-b border-white/7 bg-gradient-to-r from-slate-950 to-slate-900 rounded-t-2xl">
           <div className="cb-avatar w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-950">
