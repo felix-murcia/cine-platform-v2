@@ -41,6 +41,7 @@ PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", "http://localhost:5000")
 
 # OMDB API configuration
 OMDB_API_KEY = os.getenv("OMDB_API_KEY", "dev-omdb-key")
+OMDB_LANGUAGE = os.getenv("OMDB_LANGUAGE", "")
 
 # FFmpeg API configuration
 FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:5001/optimize")

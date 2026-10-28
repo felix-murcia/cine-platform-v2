@@ -26,11 +26,23 @@ class IOptimizationJobWriter:
 
 
 class IEncoderService:
-    """Puerto para servicio de codificación FFmpeg"""
+    """Puerto para servicio de codificación FFmpeg (optimización de video)."""
 
     def encode(self, input_path: str, output_path: str, profile: str) -> dict: ...
 
     def estimate_size(self, input_path: str, profile: str) -> int: ...
+
+    def probe(self, file_path: str) -> dict:
+        """Obtiene información técnica de un archivo de video vía API FFmpeg."""
+        ...
+
+    def get_video_info(self, file_path: str) -> dict:
+        """Devuelve metadatos normalizados de un video (codec, resolución, duración)."""
+        ...
+
+    def check_health(self) -> bool:
+        """Verifica que la API de FFmpeg está disponible."""
+        ...
 
 
 class IOptimizationQueue:

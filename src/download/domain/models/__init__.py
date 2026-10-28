@@ -1,0 +1,47 @@
+"""Modelos del dominio de descargas."""
+from dataclasses import dataclass, field
+from typing import List, Optional
+
+
+@dataclass
+class Torrent:
+    """Entidad que representa una descarga de torrent de Transmission."""
+
+    id: Optional[int] = None
+    name: str = ""
+    hash_string: str = ""
+    status: str = ""
+    progress: float = 0.0
+    size_when_done: int = 0
+    downloaded_ever: int = 0
+    upload_ratio: float = 0.0
+    rate_upload: int = 0
+    rate_download: int = 0
+    eta: int = -1
+    added_date: int = 0
+    done_date: Optional[int] = None
+    magnet_link: Optional[str] = None
+    files: List[dict] = field(default_factory=list)
+    category: Optional[str] = None
+    download_dir: Optional[str] = None
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "hash": self.hash_string,
+            "status": self.status,
+            "progress": round(self.progress * 100, 1),
+            "size_total": self.size_when_done,
+            "size_downloaded": self.downloaded_ever,
+            "upload_ratio": round(self.upload_ratio, 2),
+            "rate_upload": self.rate_upload,
+            "rate_download": self.rate_download,
+            "eta": self.eta,
+            "added_date": self.added_date,
+            "done_date": self.done_date,
+            "magnet_link": self.magnet_link,
+            "files": self.files,
+            "category": self.category,
+            "download_dir": self.download_dir,
+        }

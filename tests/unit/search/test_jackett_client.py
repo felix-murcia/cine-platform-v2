@@ -1,0 +1,128 @@
+"""Tests unitarios para JackettIndexerAdapter (TDD: Red -> Green)."""
+from typing import Dict, List
+from unittest.mock import patch
+
+import httpx
+import pytest
+
+from src.search.domain.models import SearchResult
+from src.search.domain.ports.out import IIndexerService
+
+
+class TestJackettIndexerAdapter:
+    """Tests para el adaptador saliente de Jackett."""
+
+    def test_implements_port(self):
+        """JackettIndexerAdapter implementa IIndexerService."""
+        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+
+        assert issubclass(JackettIndexerAdapter, IIndexerService)
+
+    def test_search_returns_mapped_list(self):
+        """search mapea Results de Jackett a lista de SearchResult."""
+        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+
+        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_client_cls:
+            mock_client = mock_client_cls.return_value
+            mock_response = mock_client.get.return_value
+            mock_response.status_code = 200
+            mock_response.raise_for_status.return_value = None
+            mock_response.json.return_value = {
+                "Results": [
+                    {
+                        "Guid": "magnet:?xt=urn:btih:abc123",
+                        "Title": "Inception 1080p",
+                        "Tracker": "ThePirateBay",
+                        "Size": 1500000000,
+                        "Seeders": 42,
+                        "Peers": 10,
+                        "Leechers": 3,
+                        "MagnetUri": "magnet:?xt=urn:btih:abc123",
+                        "DownloadUri": "http://jackett/download/1.torrent",
+                        "PublishDate": "2024-01-15",
+                        "Category": 101,
+                    }
+                ]
+            }
+
+            adapter = JackettIndexerAdapter(api_key="test-key")
+            results = adapter.search("inception", limit=10)
+
+            assert len(results) == 1
+            item = results[0]
+            assert isinstance(item, SearchResult)
+            assert item.guid == "magnet:?xt=urn:btih:abc123"
+            assert item.title == "Inception 1080p"
+            assert item.indexer == "ThePirateBay"
+            assert item.size == 1500000000
+            assert item.seeders == 42
+            assert item.leechers == 10
+            assert item.magnet_url == "magnet:?xt=urn:btih:abc123"
+            assert item.torrent_url == "http://jackett/download/1.torrent"
+            assert item.publish_date == "2024-01-15"
+            assert item.categories == ["101"]
+            assert item.source == "jackett"
+
+            mock_client.get.assert_called_once()
+            args, kwargs = mock_client.get.call_args
+            assert args[0] == "/api/v2.0/indexers/all/results"
+            assert kwargs["params"]["t"] == "search"
+            assert kwargs["params"]["q"] == "inception"
+            assert kwargs["params"]["limit"] == 10
+
+    def test_search_empty_query_returns_empty_without_request(self):
+        """query vacia -> [] sin consultar a Jackett."""
+        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+
+        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_client_cls:
+            mock_client = mock_client_cls.return_value
+
+            adapter = JackettIndexerAdapter(api_key="test-key")
+            assert adapter.search("") == []
+            assert adapter.search("   ") == []
+            mock_client.get.assert_not_called()
+
+    def test_health_true(self):
+        """health devuelve True cuando Jackett responde 200."""
+        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+
+        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_client_cls:
+            mock_client = mock_client_cls.return_value
+            mock_response = mock_client.get.return_value
+            mock_response.status_code = 200
+
+            adapter = JackettIndexerAdapter(api_key="test-key")
+            assert adapter.health() is True
+
+            mock_client.get.assert_called_once_with("/api/v2/health")
+
+    def test_health_false(self):
+        """health devuelve False cuando Jackett no responde 200."""
+        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+
+        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_client_cls:
+            mock_client = mock_client_cls.return_value
+            mock_response = mock_client.get.return_value
+            mock_response.status_code = 500
+
+            adapter = JackettIndexerAdapter(api_key="test-key")
+            assert adapter.health() is False
+
+    def test_search_without_api_key_raises_value_error(self):
+        """sin api_key, search lanza ValueError."""
+        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+
+        adapter = JackettIndexerAdapter(api_key=None)
+        with pytest.raises(ValueError):
+            adapter.search("inception")
+
+    def test_search_error_returns_empty_list(self):
+        """error de red en search devuelve [] en lugar de lanzar."""
+        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+
+        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_client_cls:
+            mock_client = mock_client_cls.return_value
+            mock_client.get.side_effect = httpx.RequestError("caida")
+
+            adapter = JackettIndexerAdapter(api_key="test-key")
+            assert adapter.search("inception") == []
