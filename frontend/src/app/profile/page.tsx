@@ -11,6 +11,8 @@ interface User {
   username: string
   role: string
   avatar_url?: string | null
+  last_login?: string | null
+  created_at?: string | null
 }
 
 export function useUser(userId: string) {

@@ -6,6 +6,8 @@ interface User {
   username: string
   role: string
   avatar_url?: string | null
+  last_login?: string | null
+  created_at?: string | null
 }
 
 interface ProfileCardProps {
@@ -60,7 +62,32 @@ export function ProfileCard({ user }: ProfileCardProps) {
           <h3 className="text-sm font-semibold text-cine-secondary/70 mb-3 uppercase tracking-wider">
             Fecha de registro
           </h3>
-          <p className="text-cine-secondary">{new Date().toLocaleDateString('es-ES')}</p>
+          <p className="text-cine-secondary">{user.created_at ? new Date(user.created_at).toLocaleDateString('es-ES') : '—'}</p>
+        </div>
+      </div>
+
+      <div className="bg-cine-secondary/5 rounded-lg p-4 mt-4 md:mt-0 md:col-span-2">
+        <h3 className="text-sm font-semibold text-cine-secondary/70 mb-3 uppercase tracking-wider">
+          Sesión actual
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div>
+            <p className="text-cine-secondary/70 text-xs uppercase tracking-wider mb-1">Estado</p>
+            <p className="text-cine-secondary flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-cine-accent"></span>
+              Activa
+            </p>
+          </div>
+          <div>
+            <p className="text-cine-secondary/70 text-xs uppercase tracking-wider mb-1">Último acceso</p>
+            <p className="text-cine-secondary">
+              {user.last_login ? new Date(user.last_login).toLocaleString('es-ES') : '—'}
+            </p>
+          </div>
+          <div>
+            <p className="text-cine-secondary/70 text-xs uppercase tracking-wider mb-1">Rol de sesión</p>
+            <p className="text-cine-secondary">{user.role}</p>
+          </div>
         </div>
       </div>
 
