@@ -55,3 +55,24 @@ class TestPostgresUserRepository:
 
         users = repo.list_all()
         assert len(users) == 2
+
+    def test_list_paginated(self, session):
+        repo = PostgresUserRepository(session)
+        for i in range(5):
+            repo.save(User(email=f"u{i}@b.com", username=f"user{i}"))
+
+        items, total = repo.list_paginated(limit=2, offset=0)
+        assert len(items) == 2
+        assert total == 5
+
+        items, total = repo.list_paginated(limit=2, offset=2)
+        assert len(items) == 2
+        assert total == 5
+
+        items, total = repo.list_paginated(limit=2, offset=4)
+        assert len(items) == 1
+        assert total == 5
+
+        items, total = repo.list_paginated(limit=10, offset=0)
+        assert len(items) == 5
+        assert total == 5

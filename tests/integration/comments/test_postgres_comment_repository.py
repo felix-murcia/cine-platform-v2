@@ -51,6 +51,17 @@ class TestPostgresCommentRepository:
         items = repo.find_by_movie(str(MID1), limit=10, offset=0)
         assert len(items) == 2
 
+    def test_count_by_movie(self, session):
+        repo = PostgresCommentRepository(session)
+        repo.save(Comment(user_id=str(UID1), username="a", movie_id=str(MID1), movie_title="Dune", comment_text="c1"))
+        repo.save(Comment(user_id=str(UID1), username="b", movie_id=str(MID1), movie_title="Dune", comment_text="c2"))
+        MID2 = UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
+        repo.save(Comment(user_id=str(UID1), username="c", movie_id=str(MID2), movie_title="X", comment_text="c3"))
+
+        assert repo.count_by_movie(str(MID1)) == 2
+        assert repo.count_by_movie(str(MID2)) == 1
+        assert repo.count_by_movie("00000000-0000-0000-0000-000000000000") == 0
+
     def test_delete(self, session):
         repo = PostgresCommentRepository(session)
         c = repo.save(

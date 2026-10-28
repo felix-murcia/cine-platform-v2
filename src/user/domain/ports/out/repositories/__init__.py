@@ -1,5 +1,5 @@
 """Puertos de salida - Repositorios de usuario"""
-from typing import List, Optional
+from typing import List, Optional, Tuple
 from src.user.domain.models import User
 
 
@@ -11,6 +11,8 @@ class IUserRepository:
     def find_by_id(self, user_id: str) -> Optional[User]: ...
 
     def find_by_oauth(self, provider: str, oauth_id: str) -> Optional[User]: ...
+
+    def list_paginated(self, limit: int, offset: int) -> Tuple[List[User], int]: ...
 
 
 class IUserWriter:
