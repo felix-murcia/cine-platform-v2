@@ -109,16 +109,17 @@ export default function SeriesPage() {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+      <div className="flex flex-wrap gap-8">
         {data.items.map((serie) => (
-          <SerieCard
-            key={serie.id}
-            id={serie.id}
-            name={serie.name}
-            poster={serie.poster}
-            year_start={serie.year_start}
-            genre={serie.genre}
-          />
+          <div key={serie.id} className="min-w-[200px]">
+            <SerieCard
+              id={serie.id}
+              name={serie.name}
+              poster={serie.poster}
+              year_start={serie.year_start}
+              genre={serie.genre}
+            />
+          </div>
         ))}
       </div>
     </div>
