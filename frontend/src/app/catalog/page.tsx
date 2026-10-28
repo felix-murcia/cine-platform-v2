@@ -60,12 +60,13 @@ export default function CatalogPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <span className="text-slate-400 text-sm font-medium uppercase tracking-wide">Catálogo</span>
-          <h1 className="font-playfair font-black text-2xl text-white tracking-tight">Películas</h1>
+      {/* Page topbar */}
+      <div className="page-topbar">
+        <div className="page-topbar-left">
+          <span className="page-label">Catálogo</span>
+          <h1 className="page-heading">Películas</h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="page-topbar-right flex items-center gap-4">
           <div className="relative group">
             <button className="flex items-center gap-2 px-3 py-2 rounded-lg border border-white-7 bg-[#111111] hover:bg-[#141414] hover:border-amber-500/50 transition-all">
               <img src="/static/images/default.avif" alt="Perfil" className="w-8 h-8 rounded-full object-cover border border-white-7" />
