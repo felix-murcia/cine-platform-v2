@@ -46,3 +46,6 @@ jobs:
 
       - name: Ejecutar tests contra Postgres real
         run: pytest tests -q
+
+      - name: Verificar reversibilidad de migraciones (downgrade base)
+        run: alembic downgrade base
