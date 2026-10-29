@@ -19,7 +19,7 @@ MOVIE_PATH = os.path.join(
 )
 
 USER_ID = "e2e-user-1"
-USER_EMAIL = "e2e@test.c"
+USER_EMAIL = "ana@example.com"
 USER_USERNAME = "e2euser"
 USER_OAUTH_ID = "oauth-user-1"  # coincide con el sub del OAuth2 mock de Fase 9
 
