@@ -68,3 +68,22 @@ def client():
     engine.dispose()
     os.unlink(db_path)
     Container.clear()
+
+
+@pytest.fixture
+def admin_client(client):
+    """TestClient con get_current_user sobreescrito para devolver un admin."""
+    from adapters.incoming.api.v1 import auth_deps
+    from src.user.domain.models import User, UserRole
+
+    admin = User(
+        id="admin-1",
+        email="admin@test.c",
+        username="admin",
+        role=UserRole.ADMIN,
+        roles=["ROLE_ADMIN"],
+        is_active=True,
+    )
+    app.dependency_overrides[auth_deps.get_current_user] = lambda: admin
+    yield client
+    app.dependency_overrides.clear()
