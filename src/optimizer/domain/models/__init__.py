@@ -17,3 +17,25 @@ class OptimizationJob:
     completed_at: Optional[datetime] = None
     result_file_path: Optional[str] = None
     error_message: Optional[str] = None
+
+    # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
+
+    def update_status(self, value: str) -> None:
+        self.status = value or "queued"
+
+    def start(self) -> None:
+        from datetime import datetime
+        self.started_at = datetime.now()
+        self.status = "started"
+
+    def complete(self, result_file_path: str) -> None:
+        from datetime import datetime
+        self.completed_at = datetime.now()
+        self.result_file_path = result_file_path
+        self.status = "completed"
+
+    def set_error(self, error_message: str) -> None:
+        from datetime import datetime
+        self.completed_at = datetime.now()
+        self.error_message = error_message
+        self.status = "failed"

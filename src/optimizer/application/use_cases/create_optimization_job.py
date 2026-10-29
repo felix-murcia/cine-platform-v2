@@ -1,0 +1,36 @@
+"""Caso de uso: crear trabajo de optimización"""
+from src.optimizer.domain.models import OptimizationJob
+from src.optimizer.domain.ports.out.repositories import IOptimizationJobWriter
+
+
+class CreateOptimizationJobUseCase:
+    """Crea un trabajo de optimización de video."""
+
+    def __init__(self, job_writer: IOptimizationJobWriter):
+        self._job_writer = job_writer
+
+    def execute(self, movie_id, status: str, profile: str) -> OptimizationJob:
+        """
+        Crea y persiste un trabajo de optimización.
+
+        Args:
+            movie_id: Identificador de la película a optimizar.
+            status: Estado inicial del trabajo.
+            profile: Perfil de optimización a aplicar.
+
+        Returns:
+            Trabajo creado y persistido.
+
+        Raises:
+            ValueError: si movie_id está vacío.
+        """
+        movie_id = (movie_id or "").strip()
+        if not movie_id:
+            raise ValueError("movie_id no puede estar vacío")
+
+        job = OptimizationJob(
+            movie_id=movie_id,
+            status=status or "queued",
+            profile=profile or "",
+        )
+        return self._job_writer.save(job)
