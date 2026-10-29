@@ -53,11 +53,11 @@ function AuthCallbackContent() {
         // Intercambiar code por sesión. El backend fija la cookie httpOnly;
         // el cuerpo devuelve el perfil, no el token.
         const tokenRes: TokenResponse = await apiClient.post<TokenResponse>(
-          `/api/v1/users/auth/token?code=${encodeURIComponent(code)}&code_verifier=${encodeURIComponent(codeVerifier)}`
+          `/users/auth/token?code=${encodeURIComponent(code)}&code_verifier=${encodeURIComponent(codeVerifier)}`
         )
 
         // Obtener perfil del usuario autenticado (la cookie viaja automáticamente)
-        const meRes: any = await apiClient.get('/api/v1/users/auth/me')
+        const meRes: any = await apiClient.get('/users/auth/me')
 
         const user: User = {
           id: String(meRes.id ?? meRes.sub ?? ''),

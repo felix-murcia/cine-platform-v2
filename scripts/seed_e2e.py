@@ -1,0 +1,85 @@
+"""Seed reproducible de la base de datos E2E para el test de streaming (B1 paso 5).
+
+Inserta una pelicula y un usuario de prueba cuyo `media_id` coincide con el UUID
+del fixture de video en `tests/fixtures/movie/11111111-1111-1111-1111-111111111111.mp4`,
+de modo que el endpoint de emision `/player/stream/movie/{id}` encuentre el fichero
+y firme un token de stream para consumirlo.
+
+Idempotente: si los registros ya existen, no los duplica.
+"""
+import os
+import sys
+
+import psycopg2
+
+MOVIE_ID = "11111111-1111-1111-1111-111111111111"
+MOVIE_TITLE = "E2E Stream Test"
+MOVIE_PATH = os.path.join(
+    os.environ.get("MOVIES_FOLDER", "tests/fixtures/movies"), "movie", f"{MOVIE_ID}.mp4"
+)
+
+USER_ID = "e2e-user-1"
+USER_EMAIL = "e2e@test.c"
+USER_USERNAME = "e2euser"
+USER_OAUTH_ID = "oauth-user-1"  # coincide con el sub del OAuth2 mock de Fase 9
+
+
+def main() -> None:
+    database_url = os.environ.get(
+        "DATABASE_URL",
+        "postgresql://cine_user:cine_pass@localhost:5436/cine_platform",
+    )
+    conn = psycopg2.connect(database_url)
+    try:
+        with conn.cursor() as cur:
+            # Tabla de usuarios (infrastructure.database.models.user.UserModel)
+            cur.execute(
+                """
+                INSERT INTO users (id, email, username, role, oauth_provider, oauth_id, is_active)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO UPDATE SET
+                    email = EXCLUDED.email,
+                    username = EXCLUDED.username,
+                    oauth_id = EXCLUDED.oauth_id,
+                    is_active = EXCLUDED.is_active
+                """,
+                (
+                    USER_ID,
+                    USER_EMAIL,
+                    USER_USERNAME,
+                    "user",
+                    "oauth2",
+                    USER_OAUTH_ID,
+                    True,
+                ),
+            )
+            # Tabla de peliculas (infrastructure.database.models.movie.MovieModel)
+            cur.execute(
+                """
+                INSERT INTO movies (id, title, path, filename, genre, year, poster)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO UPDATE SET
+                    title = EXCLUDED.title,
+                    path = EXCLUDED.path,
+                    filename = EXCLUDED.filename
+                """,
+                (
+                    MOVIE_ID,
+                    MOVIE_TITLE,
+                    MOVIE_PATH,
+                    f"{MOVIE_ID}.mp4",
+                    "E2E",
+                    2024,
+                    None,
+                ),
+            )
+        conn.commit()
+        print(
+            f"Seed E2E OK: usuario {USER_ID}, pelicula {MOVIE_ID} ({MOVIE_TITLE}) en {MOVIE_PATH}"
+        )
+    finally:
+        conn.close()
+
+
+if __name__ == "__main__":
+    main()

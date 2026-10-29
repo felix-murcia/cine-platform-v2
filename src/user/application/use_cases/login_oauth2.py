@@ -20,7 +20,7 @@ class LoginOAuth2UseCase:
         code_verifier, code_challenge = self._oauth2_client.generate_pkce_pair()
         state = self._oauth2_client.generate_state()
         authorization_url = self._oauth2_client.get_authorization_url(
-            code_challenge, state
+            code_verifier, state
         )
         if not authorization_url:
             return None

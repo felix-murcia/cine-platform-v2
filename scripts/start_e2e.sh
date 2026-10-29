@@ -35,8 +35,14 @@ done
 
 echo "==> Aplicando migraciones Alembic contra PostgreSQL real..."
 export DATABASE_URL="postgresql://cine_user:cine_pass@localhost:${E2E_POSTGRES_PORT}/cine_platform"
+export MOVIES_FOLDER="$REPO_ROOT/tests/fixtures/movies"
 cd "$REPO_ROOT"
 alembic upgrade head 2>&1 | tail -3
+
+echo "==> Ejecutando seed E2E (pelicula de prueba para streaming)..."
+export DATABASE_URL="postgresql://cine_user:cine_pass@localhost:${E2E_POSTGRES_PORT}/cine_platform"
+export MOVIES_FOLDER="$REPO_ROOT/tests/fixtures/movies"
+python3 "$REPO_ROOT/scripts/seed_e2e.py" 2>&1 | tail -3
 
 echo "==> Levantando oauth2-mock (puerto $E2E_OAUTH2_PORT)..."
 export OAUTH2_URL="http://localhost:${E2E_OAUTH2_PORT}/oauth2"
@@ -49,6 +55,7 @@ echo "   oauth2-mock PID=$OAUTH2_PID (puerto $E2E_OAUTH2_PORT)"
 echo "==> Levantando backend (puerto $E2E_BACKEND_PORT)..."
 export APP_ENV=development
 export DATABASE_URL="postgresql://cine_user:cine_pass@localhost:${E2E_POSTGRES_PORT}/cine_platform"
+export MOVIES_FOLDER="$REPO_ROOT/tests/fixtures/movies"
 export SECRET_KEY="$E2E_SECRET_KEY"
 export ACCESS_TOKEN_TTL_MINUTES=1
 export REFRESH_TOKEN_TTL_DAYS=7
@@ -71,6 +78,7 @@ done
 echo "==> Levantando frontend (puerto $E2E_FRONTEND_PORT)..."
 cd "$REPO_ROOT/frontend"
 export NEXT_PUBLIC_API_URL="http://localhost:${E2E_BACKEND_PORT}/api/v1"
+export PORT="$E2E_FRONTEND_PORT"
 nohup npm run dev > /tmp/frontend.log 2>&1 &
 FRONTEND_PID=$!
 cd "$REPO_ROOT"
