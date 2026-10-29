@@ -110,35 +110,43 @@ export default function CatalogPage() {
         </div>
       </div>
 
-      <div className="carousel-container relative">
-        <button className="carousel-btn prev absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-[#111111] border border-white-7 hover:bg-[#141414] hover:border-amber-400 rounded-full transition-all">
-          <span>&lsaquo;</span>
-        </button>
-        <div className="carousel-track flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
-          {data.items.map((movie) => (
-            <div key={movie.id} className="carousel-item flex-shrink-0 min-w-[200px]">
-              <div className="card-gradient-wrapper">
-                <div className={`media-card ${movie.is_new ? "new-movie" : ""}`}>
-                  {movie.poster ? (
-                    <img className="movie-thumb" alt={movie.title} loading="lazy" src={movie.poster} data-movie-title={movie.title} data-movie-year={movie.year} />
-                  ) : (
-                    <img className="movie-thumb" alt={movie.title} loading="lazy" src="/images/default.avif" data-movie-title={movie.title} data-movie-year={movie.year} />
-                  )}
-                  <div className="movie-title">{movie.title}</div>
-                  {movie.is_new && movie.new_label && (
-                    <span className={`new-badge ${movie.new_label.toLowerCase()}`}>{movie.new_label}</span>
-                  )}
-                  {movie.language && (
-                    <span className={`lang-badge lang-${movie.language}`}>{movie.language.toUpperCase()}</span>
-                  )}
+      {/* Carruseles de categorías */}
+      <div className="grid grid-cols-1 gap-8">
+        <div className="category-section">
+          <div className="category-header mb-4">
+            <h3 className="font-playfair font-black text-xl text-amber-400">Novedades</h3>
+          </div>
+          <div className="carousel-container relative">
+            <button className="carousel-btn prev absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-[#111111] border border-white-7 hover:bg-[#141414] hover:border-amber-400 rounded-full transition-all">
+              <span>&lsaquo;</span>
+            </button>
+            <div className="carousel-track flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+              {data.items.map((movie) => (
+                <div key={movie.id} className="carousel-item flex-shrink-0 min-w-[200px]">
+                  <div className="card-gradient-wrapper">
+                    <div className={`media-card ${movie.is_new ? "new-movie" : ""}`}>
+                      {movie.poster ? (
+                        <img className="movie-thumb" alt={movie.title} loading="lazy" src={movie.poster} data-movie-title={movie.title} data-movie-year={movie.year} />
+                      ) : (
+                        <img className="movie-thumb" alt={movie.title} loading="lazy" src="/images/default.avif" data-movie-title={movie.title} data-movie-year={movie.year} />
+                      )}
+                      <div className="movie-title">{movie.title}</div>
+                      {movie.is_new && movie.new_label && (
+                        <span className={`new-badge ${movie.new_label.toLowerCase()}`}>{movie.new_label}</span>
+                      )}
+                      {movie.language && (
+                        <span className={`lang-badge lang-${movie.language}`}>{movie.language.toUpperCase()}</span>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ))}
             </div>
-          ))}
+            <button className="carousel-btn next absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-[#111111] border border-white-7 hover:bg-[#141414] hover:border-amber-400 rounded-full transition-all">
+              <span>&rsaquo;</span>
+            </button>
+          </div>
         </div>
-        <button className="carousel-btn next absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-[#111111] border border-white-7 hover:bg-[#141414] hover:border-amber-400 rounded-full transition-all">
-          <span>&rsaquo;</span>
-        </button>
       </div>
     </div>
   );
