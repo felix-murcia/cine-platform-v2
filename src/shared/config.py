@@ -45,6 +45,35 @@ COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "Lax")
 COOKIE_NAME = "cine_access_token"
 ACCESS_TOKEN_TTL_MINUTES = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "10080"))
 
+# CSRF configuration (double-submit cookie, Fase 6 de Sprint A)
+CSRF_COOKIE_NAME = "cine_csrf_token"
+CSRF_HEADER_NAME = "X-CSRF-Token"
+
+# CORS configuration (credenciales => origenes explicitos, nunca '*')
+_CORS_ALLOWED_ORIGINS_RAW = os.getenv("CORS_ALLOWED_ORIGINS", "")
+CORS_ALLOWED_ORIGINS = [o.strip() for o in _CORS_ALLOWED_ORIGINS_RAW.split(",") if o.strip()]
+CORS_ALLOWED_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+CORS_ALLOWED_HEADERS = ["Authorization", "Content-Type", "X-CSRF-Token", "X-Request-ID"]
+
+
+def validate_cors_config() -> None:
+    """Valida la configuracion de CORS antes de arrancar el servidor.
+
+    Fallo temprano si:
+    - CORS_ALLOWED_ORIGINS esta vacio (sin orígenes permitidos con credenciales).
+    - Contiene '*' (invalido combinado con allow_credentials=True).
+    """
+    if not CORS_ALLOWED_ORIGINS:
+        raise ValueError(
+            "CORS_ALLOWED_ORIGINS no puede estar vacio con allow_credentials=True. "
+            "Define al menos un origen explícito, ej. http://localhost:3000"
+        )
+    if "*" in CORS_ALLOWED_ORIGINS:
+        raise ValueError(
+            "CORS_ALLOWED_ORIGINS no puede contener '*' con allow_credentials=True. "
+            "Usa origenes explícitos."
+        )
+
 # OMDB API configuration
 OMDB_API_KEY = os.getenv("OMDB_API_KEY", "dev-omdb-key")
 OMDB_LANGUAGE = os.getenv("OMDB_LANGUAGE", "")

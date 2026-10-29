@@ -4,7 +4,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import Response
 
-from src.shared.config import APP_ENV, DEBUG
+from src.shared.config import (
+    APP_ENV,
+    CORS_ALLOWED_HEADERS,
+    CORS_ALLOWED_METHODS,
+    CORS_ALLOWED_ORIGINS,
+    DEBUG,
+    validate_cors_config,
+)
 from src.shared.observability.middleware import ObservabilityMiddleware
 from src.shared.observability.metrics import (
     generate_latest,
@@ -50,13 +57,20 @@ def custom_openapi():
 
 app.openapi = custom_openapi
 
-# CORS middleware
+# Validar configuracion de CORS antes de montar el middleware.
+# Fallo temprano en arranque si CORS_ALLOWED_ORIGINS esta vacio o contiene '*'.
+validate_cors_config()
+
+# CORS middleware: origenes explicitos, credenciales, metodos y cabeceras cerradas.
+# Prohibido '*' con allow_credentials=True (validado arriba).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=CORS_ALLOWED_METHODS,
+    allow_headers=CORS_ALLOWED_HEADERS,
+    expose_headers=[],
+    max_age=600,
 )
 
 # Observability middleware: request/correlation ID, structured logs, Prometheus metrics.
