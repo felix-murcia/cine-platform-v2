@@ -37,8 +37,12 @@ class UpdateMovieUseCase:
             raise NotFoundException("Movie", identifier)
 
         for field_name, value in self._payload_data(payload_dto).items():
-            if value is not None:
-                setattr(movie, field_name, value)
+            if value is None:
+                continue
+            setter = getattr(movie, f"update_{field_name}", None)
+            if setter is None:
+                raise ValueError(f"Campo no actualizable: {field_name}")
+            setter(value)
 
         return self._movie_writer.update(movie)
 

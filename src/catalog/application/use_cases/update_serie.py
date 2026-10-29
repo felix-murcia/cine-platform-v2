@@ -37,8 +37,12 @@ class UpdateSerieUseCase:
             raise NotFoundException("Serie", identifier)
 
         for field_name, value in self._payload_data(payload_dto).items():
-            if value is not None:
-                setattr(serie, field_name, value)
+            if value is None:
+                continue
+            setter = getattr(serie, f"update_{field_name}", None)
+            if setter is None:
+                raise ValueError(f"Campo no actualizable: {field_name}")
+            setter(value)
 
         return self._serie_writer.update(serie)
 
