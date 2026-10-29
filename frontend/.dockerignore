@@ -1,0 +1,7 @@
+node_modules
+.next
+e2e
+*.db
+*.log
+.env
+.env.*
