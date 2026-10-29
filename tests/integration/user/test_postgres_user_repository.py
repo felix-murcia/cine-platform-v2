@@ -1,25 +1,11 @@
-"""Tests de integración - PostgresUserRepository"""
-import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+"""Tests de integración - PostgresUserRepository
 
-from adapters.outgoing.repositories.postgresql.user_repository import PostgresUserRepository
-from infrastructure.database.models.base import Base
+Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
+"""
+from adapters.outgoing.repositories.postgresql.user_repository import (
+    PostgresUserRepository,
+)
 from src.user.domain.models import User, UserRole
-
-
-@pytest.fixture
-def engine():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(engine)
-    yield engine
-    Base.metadata.drop_all(engine)
-
-
-@pytest.fixture
-def session(engine):
-    Session = sessionmaker(bind=engine)
-    return Session()
 
 
 class TestPostgresUserRepository:

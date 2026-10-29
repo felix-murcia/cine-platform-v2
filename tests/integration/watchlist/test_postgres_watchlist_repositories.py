@@ -1,33 +1,18 @@
-"""Tests de integración - PostgresWatchHistoryRepository + PostgresFavoriteRepository"""
-import pytest
+"""Tests de integración - PostgresWatchHistoryRepository + PostgresFavoriteRepository
+
+Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
+"""
 from uuid import UUID
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 
 from adapters.outgoing.repositories.postgresql.watchlist_repository import (
     PostgresWatchHistoryRepository,
     PostgresFavoriteRepository,
 )
-from infrastructure.database.models.base import Base
 from src.watchlist.domain.models import WatchHistory, Favorite, MediaType
 
 UID1 = UUID("11111111-1111-1111-1111-111111111111")
 MID1 = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 MID2 = UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
-
-
-@pytest.fixture
-def engine():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(engine)
-    yield engine
-    Base.metadata.drop_all(engine)
-
-
-@pytest.fixture
-def session(engine):
-    Session = sessionmaker(bind=engine)
-    return Session()
 
 
 class TestPostgresWatchHistoryRepository:

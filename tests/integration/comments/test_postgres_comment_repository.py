@@ -1,29 +1,16 @@
-"""Tests de integración - PostgresCommentRepository"""
-import pytest
-from uuid import UUID
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+"""Tests de integración - PostgresCommentRepository
 
-from adapters.outgoing.repositories.postgresql.comment_repository import PostgresCommentRepository
-from infrastructure.database.models.base import Base
+Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
+"""
+from uuid import UUID
+
+from adapters.outgoing.repositories.postgresql.comment_repository import (
+    PostgresCommentRepository,
+)
 from src.comments.domain.models import Comment
 
 UID1 = UUID("11111111-1111-1111-1111-111111111111")
 MID1 = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
-
-
-@pytest.fixture
-def engine():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(engine)
-    yield engine
-    Base.metadata.drop_all(engine)
-
-
-@pytest.fixture
-def session(engine):
-    Session = sessionmaker(bind=engine)
-    return Session()
 
 
 class TestPostgresCommentRepository:

@@ -1,28 +1,15 @@
-"""Tests de integración - PostgresOptimizationJobRepository"""
-import pytest
-from uuid import UUID
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+"""Tests de integración - PostgresOptimizationJobRepository
 
-from adapters.outgoing.repositories.postgresql.optimizer_repository import PostgresOptimizationJobRepository
-from infrastructure.database.models.base import Base
+Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
+"""
+from uuid import UUID
+
+from adapters.outgoing.repositories.postgresql.optimizer_repository import (
+    PostgresOptimizationJobRepository,
+)
 from src.optimizer.domain.models import OptimizationJob
 
 MID1 = UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
-
-
-@pytest.fixture
-def engine():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(engine)
-    yield engine
-    Base.metadata.drop_all(engine)
-
-
-@pytest.fixture
-def session(engine):
-    Session = sessionmaker(bind=engine)
-    return Session()
 
 
 class TestPostgresOptimizationJobRepository:

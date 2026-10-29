@@ -1,28 +1,12 @@
-"""Tests de integración TDD - PostgresMovieRepository (prioridad 1-3)"""
-import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+"""Tests de integración TDD - PostgresMovieRepository (prioridad 1-3)
 
+Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
+"""
 from adapters.outgoing.repositories.postgresql.movie_repository import (
     PostgresMovieRepository,
 )
-from infrastructure.database.models.base import Base
 from infrastructure.database.models.movie import MovieModel
 from src.catalog.domain.models import Movie
-
-
-@pytest.fixture
-def engine():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(engine)
-    yield engine
-    Base.metadata.drop_all(engine)
-
-
-@pytest.fixture
-def session(engine):
-    Session = sessionmaker(bind=engine)
-    return Session()
 
 
 class TestPostgresMovieRepository:
