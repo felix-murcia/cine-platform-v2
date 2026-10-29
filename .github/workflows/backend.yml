@@ -23,7 +23,7 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-    environment:
+    env:
       DATABASE_URL: postgresql://test:test@localhost:5432/cine_platform_test
     steps:
       - uses: actions/checkout@v4
@@ -43,3 +43,6 @@ jobs:
 
       - name: Ejecutar migraciones Alembic contra Postgres real
         run: alembic upgrade head
+
+      - name: Ejecutar tests contra Postgres real
+        run: pytest tests -q
