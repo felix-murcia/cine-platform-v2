@@ -4,6 +4,7 @@ Verifica que en una misma request HTTP, las dependencias de repositorio que
 reciben el UoW comparten la misma sesion SQLAlchemy.
 """
 import os
+import tempfile
 
 import pytest
 from fastapi import Depends
@@ -37,9 +38,13 @@ from infrastructure.database.models import Base
 
 
 @pytest.fixture
-def client() -> TestClient:
-    """TestClient con get_uow sobreescrito para usar sesion SQLite en memoria."""
-    engine = create_engine("sqlite:///:memory:")
+def client():
+    """TestClient con get_uow sobreescrito para usar SQLite en archivo temporal.
+    Devuelve (client, uow_session) para que los tests puedan crear datos
+    directamente en la misma BD que usa la app."""
+    fd, db_path = tempfile.mkstemp(suffix=".db")
+    os.close(fd)
+    engine = create_engine(f"sqlite:///{db_path}")
     Base.metadata.create_all(engine)
     SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
     uow_session = SessionLocal()
@@ -56,15 +61,17 @@ def client() -> TestClient:
 
     app.dependency_overrides[get_uow] = _get_uow_test
     try:
-        yield TestClient(app)
+        yield TestClient(app), uow_session
     finally:
         app.dependency_overrides.clear()
         uow_session.close()
+        os.unlink(db_path)
 
 
-def test_uow_dependency_shares_session_across_repositories(client: TestClient):
+def test_uow_dependency_shares_session_across_repositories(client):
     """get_user_repository y get_movie_reader comparten la misma sesion
     cuando dependen de get_uow en la misma request."""
+    test_client, _ = client
     from fastapi import APIRouter
 
     test_router = APIRouter()
@@ -79,7 +86,7 @@ def test_uow_dependency_shares_session_across_repositories(client: TestClient):
 
     app.include_router(test_router)
     try:
-        resp = client.get("/test/uow/shared-session")
+        resp = test_client.get("/test/uow/shared-session")
         assert resp.status_code == 200, resp.text
         assert resp.json()["same_session"] is True
     finally:
@@ -88,3 +95,81 @@ def test_uow_dependency_shares_session_across_repositories(client: TestClient):
             for r in app.router.routes
             if getattr(r, "path", "") != "/test/uow/shared-session"
         ]
+
+
+def test_get_current_user_and_usecase_share_uow_session(client):
+    """get_current_user real + caso de uso real en la misma request
+    comparten la misma sesion SQLAlchemy a traves del UoW."""
+    from adapters.incoming.api.v1.auth_deps import get_current_user
+    from adapters.outgoing.services.jwt_service import JWTService
+    from adapters.outgoing.services.auth_service import AuthService
+    from infrastructure.database.models.user import UserModel
+    from src.shared.config import SECRET_KEY
+    from src.user.domain.models import User as DomainUser
+
+    test_client, uow_session = client
+
+    # 1. Crear un usuario directamente en la BD compartida con el TestClient
+    uow_session.add(UserModel(
+        id="u-share-test",
+        email="share@example.com",
+        username="shareuser",
+        role="user",
+        is_active=True,
+    ))
+    uow_session.commit()
+
+    # 2. Generar un JWT valido (como lo haría /auth/token)
+    jwt_service = JWTService(secret_key=SECRET_KEY)
+    auth_service = AuthService(jwt_service)
+    token = jwt_service.sign_token({
+        "sub": "u-share-test",
+        "id": "u-share-test",
+        "email": "share@example.com",
+        "username": "shareuser",
+        "role": "user",
+        "roles": ["ROLE_USER"],
+        "iss": "cine-platform",
+        "aud": "cine-platform-api",
+    })
+
+    # 3. Endpoint de prueba que usa get_current_user (via uow.users)
+    #    y uow.movies (mismo UoW) en la misma request.
+    from fastapi import APIRouter
+
+    test_router = APIRouter()
+
+    @test_router.get("/test/uow/get-current-user-plus-usecase")
+    def _route(
+        current_user: DomainUser = Depends(get_current_user),
+        uow=Depends(get_uow),
+    ):
+        # get_current_user ya resuelto via uow.users.
+        # uow.movies usa la misma sesion del mismo UoW.
+        same_session = uow.users._session is uow.movies._session
+        return {
+            "same_session": same_session,
+            "user_id": str(current_user.id),
+            "user_email": current_user.email,
+        }
+
+    app.include_router(test_router)
+    try:
+        resp = test_client.get(
+            "/test/uow/get-current-user-plus-usecase",
+            cookies={"cine_access_token": token},
+        )
+        assert resp.status_code == 200, resp.text
+        data = resp.json()
+        assert data["same_session"] is True, \
+            "get_current_user y el caso de uso no comparten sesion"
+        assert data["user_id"] == "u-share-test"
+        assert data["user_email"] == "share@example.com"
+    finally:
+        app.router.routes[:] = [
+            r
+            for r in app.router.routes
+            if getattr(r, "path", "")
+            != "/test/uow/get-current-user-plus-usecase"
+        ]
+
