@@ -4,6 +4,7 @@ import '@/app/globals.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/queryClient';
+import { AuthProvider } from '@/components/AuthProvider';
 import AppShell from '@/components/AppShell';
 
 export default function RootLayout({
@@ -21,7 +22,9 @@ export default function RootLayout({
       </head>
       <body className="dark-mode">
         <QueryClientProvider client={queryClient}>
-          <AppShell>{children}</AppShell>
+          <AuthProvider>
+            <AppShell>{children}</AppShell>
+          </AuthProvider>
         </QueryClientProvider>
       </body>
     </html>

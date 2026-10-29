@@ -1,6 +1,7 @@
 "use client"
 
 import { useQuery } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { ProfileCard } from '@/components/ProfileCard'
@@ -15,34 +16,30 @@ interface User {
   created_at?: string | null
 }
 
- function useUser(userId: string) {
+function useMe() {
   return useQuery({
-    queryKey: ['user', userId],
+    queryKey: ['me'],
     queryFn: async () => {
-      return apiClient.get<User>(`/users/${userId}`)
+      return apiClient.get<User>('/users/auth/me')
     },
-    enabled: !!userId,
+    retry: false,
   })
 }
 
 export default function ProfilePage() {
-  const { user } = useAuthStore.getState()
+  const { logout } = useAuthStore()
+  const router = useRouter()
+  const { data, isLoading, error } = useMe()
 
-  if (!user) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-cine-secondary-70 mb-4">Inicia sesión para ver tu perfil</p>
-        <a
-          href="/login"
-          className="bg-cine-accent text-white px-6 py-3 rounded inline-block"
-        >
-          Iniciar sesión
-        </a>
-      </div>
-    )
+  const handleLogout = async () => {
+    try {
+      await apiClient.post('/users/auth/logout')
+    } catch {
+      // Si la peticion falla, igual limpiamos el store localmente.
+    }
+    logout()
+    router.push('/login')
   }
-
-  const { data, isLoading, error } = useUser(user.id)
 
   if (isLoading) {
     return (
@@ -54,8 +51,14 @@ export default function ProfilePage() {
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-red-500">Error cargando el perfil</p>
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <p className="text-cine-secondary-70 mb-4">Inicia sesion para ver tu perfil</p>
+        <a
+          href="/login"
+          className="bg-cine-accent text-white px-6 py-3 rounded inline-block"
+        >
+          Iniciar sesion
+        </a>
       </div>
     )
   }
@@ -68,5 +71,17 @@ export default function ProfilePage() {
     )
   }
 
-  return <ProfileCard user={data} />
+  return (
+    <div className="max-w-2xl mx-auto py-8">
+      <ProfileCard user={data} />
+      <div className="mt-6 flex justify-end">
+        <button
+          onClick={handleLogout}
+          className="bg-cine-accent text-white px-6 py-3 rounded-lg font-medium hover:opacity-90 transition inline-block"
+        >
+          Cerrar sesion
+        </button>
+      </div>
+    </div>
+  )
 }
