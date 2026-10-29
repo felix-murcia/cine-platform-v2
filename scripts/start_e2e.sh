@@ -1,65 +1,83 @@
 #!/bin/bash
 # Levantar entorno E2E para Fase 9: postgres + oauth2-mock + backend + frontend.
 # Todo en localhost. Reproducible en clone limpio.
+# Idempotente: se puede ejecutar varias veces; detiene lo previo antes de levantar.
 set -e
 
-echo "==> Levantando postgres (Docker)..."
-docker compose up -d postgres
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+E2E_POSTGRES_PORT=5436
+E2E_OAUTH2_PORT=9999
+E2E_BACKEND_PORT=5000
+E2E_FRONTEND_PORT=3001
+E2E_SECRET_KEY="e2e-session-secret-key-change-in-ci"
+
+echo "==> Deteniendo entorno E2E previo (idempotencia)..."
+"$SCRIPT_DIR/stop_e2e.sh" > /dev/null 2>&1 || true
+
+echo "==> Levantando postgres (Docker, puerto $E2E_POSTGRES_PORT)..."
+docker run -d --name cine-e2e-postgres \
+  -e POSTGRES_DB=cine_platform \
+  -e POSTGRES_USER=cine_user \
+  -e POSTGRES_PASSWORD=cine_pass \
+  -p "${E2E_POSTGRES_PORT}:5432" \
+  postgres:16-alpine > /dev/null 2>&1
 
 echo "==> Esperando a postgres..."
 for i in $(seq 1 30); do
-  if docker compose exec postgres pg_isready -U cine_user -d cine_platform > /dev/null 2>&1; then
-    echo "   postgres listo"
+  if docker exec cine-e2e-postgres pg_isready -U cine_user -d cine_platform > /dev/null 2>&1; then
+    echo "   postgres listo (puerto $E2E_POSTGRES_PORT)"
     break
   fi
   sleep 1
 done
 
-echo "==> Aplicando migraciones Alembic..."
-export DATABASE_URL=postgresql://cine_user:e2e_pass@localhost:5432/cine_platform
+echo "==> Aplicando migraciones Alembic contra PostgreSQL real..."
+export DATABASE_URL="postgresql://cine_user:cine_pass@localhost:${E2E_POSTGRES_PORT}/cine_platform"
+cd "$REPO_ROOT"
 alembic upgrade head 2>&1 | tail -3
 
-echo "==> Levantando oauth2-mock (puerto 3000)..."
-export OAUTH2_URL=http://localhost:3000/oauth2
-nohup python tests/e2e/oauth2_mock.py > /tmp/oauth2-mock.log 2>&1 &
-OAUTH2_PID=$!
-echo "   oauth2-mock PID=$OAUTH2_PID"
-
-echo "==> Levantando backend (puerto 5000)..."
-export APP_ENV=development
-export DATABASE_URL=postgresql://cine_user:e2e_pass@localhost:5432/cine_platform
-export OAUTH2_URL=http://localhost:3000/oauth2
+echo "==> Levantando oauth2-mock (puerto $E2E_OAUTH2_PORT)..."
+export OAUTH2_URL="http://localhost:${E2E_OAUTH2_PORT}/oauth2"
 export OAUTH2_CLIENT_ID=dev-client-id
 export OAUTH2_CLIENT_SECRET=dev-client-secret
-export CORS_ALLOWED_ORIGINS=http://localhost:3001
-export SECRET_KEY=e2e-secret-key-for-testing-only
+nohup python3 tests/e2e/oauth2_mock.py --port "$E2E_OAUTH2_PORT" > /tmp/oauth2-mock.log 2>&1 &
+OAUTH2_PID=$!
+echo "   oauth2-mock PID=$OAUTH2_PID (puerto $E2E_OAUTH2_PORT)"
+
+echo "==> Levantando backend (puerto $E2E_BACKEND_PORT)..."
+export APP_ENV=development
+export DATABASE_URL="postgresql://cine_user:cine_pass@localhost:${E2E_POSTGRES_PORT}/cine_platform"
+export SECRET_KEY="$E2E_SECRET_KEY"
 export ACCESS_TOKEN_TTL_MINUTES=1
 export REFRESH_TOKEN_TTL_DAYS=7
 export COOKIE_SECURE=False
 export COOKIE_SAMESITE=Lax
-nohup uvicorn server:app --host 0.0.0.0 --port 5000 > /tmp/backend.log 2>&1 &
+export CORS_ALLOWED_ORIGINS=http://localhost:$E2E_FRONTEND_PORT
+nohup uvicorn server:app --host 0.0.0.0 --port "$E2E_BACKEND_PORT" > /tmp/backend.log 2>&1 &
 BACKEND_PID=$!
-echo "   backend PID=$BACKEND_PID"
+echo "   backend PID=$BACKEND_PID (puerto $E2E_BACKEND_PORT)"
 
 echo "==> Esperando a que el backend responda..."
 for i in $(seq 1 30); do
-  if curl -sf http://localhost:5000/health > /dev/null 2>&1; then
+  if curl -sf "http://localhost:${E2E_BACKEND_PORT}/health" > /dev/null 2>&1; then
     echo "   backend listo"
     break
   fi
   sleep 1
 done
 
-echo "==> Levantando frontend (puerto 3001)..."
-cd frontend
-export NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+echo "==> Levantando frontend (puerto $E2E_FRONTEND_PORT)..."
+cd "$REPO_ROOT/frontend"
+export NEXT_PUBLIC_API_URL="http://localhost:${E2E_BACKEND_PORT}/api/v1"
 nohup npm run dev > /tmp/frontend.log 2>&1 &
 FRONTEND_PID=$!
-cd ..
+cd "$REPO_ROOT"
 
 echo "==> Esperando a que el frontend responda..."
 for i in $(seq 1 30); do
-  if curl -sf http://localhost:3001 > /dev/null 2>&1; then
+  if curl -sf "http://localhost:${E2E_FRONTEND_PORT}" > /dev/null 2>&1; then
     echo "   frontend listo"
     break
   fi
@@ -68,13 +86,12 @@ done
 
 echo ""
 echo "=============================================="
-echo "  ENTORNO E2E LISTO"
-echo "  Backend:      http://localhost:5000"
-echo "  Frontend:     http://localhost:3001"
-echo "  OAuth2 mock:  http://localhost:3000/oauth2"
-echo "  Postgres:     localhost:5432"
-echo "  PIDs: oauth2=$OAUTH2_PID backend=$BACKEND_PID frontend=$FRONTEND_PID"
-echo "  SECRET_KEY=e2e-secret-key-for-testing-only"
+echo "  ENTORNO E2E LISTO (idempotente)"
+echo "  Backend:      http://localhost:${E2E_BACKEND_PORT}"
+echo "  Frontend:     http://localhost:${E2E_FRONTEND_PORT}"
+echo "  OAuth2 mock:  http://localhost:${E2E_OAUTH2_PORT}/oauth2"
+echo "  Postgres:     localhost:${E2E_POSTGRES_PORT}"
+echo "  SECRET_KEY:   $E2E_SECRET_KEY  (especifico de E2E, no es el de .env)"
 echo "  ACCESS_TOKEN_TTL_MINUTES=1"
 echo "=============================================="
 echo ""

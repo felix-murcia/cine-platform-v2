@@ -23,7 +23,9 @@ import { test, expect } from '@playwright/test'
 import * as crypto from 'crypto'
 import jwt from 'jsonwebtoken'
 
-const SECRET_KEY = 'dev-secret-key-change-in-production'
+// SECRET_KEY del entorno E2E (definido por scripts/start_e2e.sh y .env.e2e.example).
+// Nunca es el SECRET_KEY de .env ni de producción.
+const SECRET_KEY = process.env.SECRET_KEY ?? 'e2e-session-secret-key-change-in-ci'
 const API_URL = 'http://localhost:5000/api/v1'
 const FRONTEND_URL = 'http://localhost:3001'
 const OAUTH2_URL = 'http://localhost:9999/oauth2'
