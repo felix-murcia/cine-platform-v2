@@ -1,0 +1,354 @@
+"""Tests de integracion de autorizacion de stream (ADR-018, bloque B1 paso 3).
+
+Endpoints:
+- Emision:   GET /api/v1/player/stream/{media_type}/{media_id}  (cookie, get_current_user)
+- Consumo:   GET /api/v1/stream/{media_type}/{media_id}?token=  (token firmado, sin cookie)
+
+Se mocker get_current_user (emision), movie_reader (emision) y _stream_service/_token_service
+modulo (consumo). Los fixtures de video estan en tests/fixtures/{movie,episode}/.
+"""
+import os
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+import jwt
+import pytest
+from fastapi.testclient import TestClient
+
+from adapters.outgoing.services.stream_token_service import StreamTokenService
+from adapters.outgoing.services.file_finder import FileFinder
+from src.player.application.services.media_stream_service import MediaStreamService
+from src.player.domain.models import MediaType
+from src.shared.config import DEFAULT_SECRET_KEY, STREAM_SIGNING_KEY
+from src.user.domain.models import User, UserRole
+from server import app
+
+FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "fixtures")
+MOVIE_ID = "11111111-1111-1111-1111-111111111111"
+EPISODE_ID = "22222222-2222-2222-2222-222222222222"
+
+USER = User(
+    id="u1", email="a@b.c", username="usuario_a",
+    role=UserRole.USER, roles=["ROLE_USER"], is_active=True,
+)
+
+
+class _FakeMovieReader:
+    def __init__(self, movie=None):
+        self._movie = movie
+
+    def get_by_id(self, movie_id):
+        return self._movie
+
+
+def _build_client():
+    return TestClient(app)
+
+
+def _emission_url(media_type, media_id):
+    return f"/api/v1/player/stream/{media_type}/{media_id}"
+
+
+def _consumption_url(media_type, media_id):
+    return f"/api/v1/stream/{media_type}/{media_id}"
+
+
+def _valid_stream_token(user_id="u1", media_id=MOVIE_ID, media_type="movie"):
+    return StreamTokenService().sign(user_id, media_id, media_type)
+
+
+def _expired_stream_token():
+    now = int(datetime.now(timezone.utc).timestamp())
+    payload = {
+        "sub": "u1", "media_id": MOVIE_ID, "media_type": "movie",
+        "iat": now - 20 * 60, "exp": now - 10 * 60,
+        "iss": "cine-platform-stream", "aud": "cine-platform-stream",
+    }
+    return jwt.encode(payload, STREAM_SIGNING_KEY, algorithm="HS256")
+
+
+def _session_token():
+    """JWT de sesion (SECRET_KEY, iss=cine-platform). No sirve como token de stream."""
+    from adapters.outgoing.services.jwt_service import JWTService
+
+    return JWTService(secret_key=DEFAULT_SECRET_KEY).sign_token(
+        {"sub": "u1", "role": "user"}
+    )
+
+
+class TestStreamEmission:
+    """GET /api/v1/player/stream/{media_type}/{media_id} (con cookie)."""
+
+    def test_sin_cookie_401(self):
+        client = _build_client()
+        resp = client.get(_emission_url("movie", MOVIE_ID))
+        assert resp.status_code == 401, resp.text
+
+    def test_con_cookie_devuelve_stream_url_y_expires_at(self):
+        client = _build_client()
+        movie = type("Movie", (), {"id": MOVIE_ID, "title": "Dune", "poster": "dune.jpg"})()
+        with patch(
+            "adapters.incoming.api.v1.deps.movie_reader",
+            new=lambda: _FakeMovieReader(movie),
+        ):
+            app.dependency_overrides[
+                __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+            ] = lambda: USER
+            try:
+                resp = client.get(_emission_url("movie", MOVIE_ID))
+            finally:
+                app.dependency_overrides.clear()
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert "stream_url" in body
+        assert f"/api/v1/stream/movie/{MOVIE_ID}?token=" in body["stream_url"]
+        assert "expires_at" in body
+        # expires_at es ISO 8601 con zona (termina en +00:00 o Z)
+        assert body["expires_at"].endswith("+00:00") or body["expires_at"].endswith("Z")
+        assert body["movie_id"] == MOVIE_ID
+        assert body["title"] == "Dune"
+
+    def test_user_id_en_query_es_400(self):
+        client = _build_client()
+        app.dependency_overrides[
+            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+        ] = lambda: USER
+        try:
+            resp = client.get(
+                _emission_url("movie", MOVIE_ID), params={"user_id": "otro"}
+            )
+        finally:
+            app.dependency_overrides.clear()
+        assert resp.status_code == 400, resp.text
+
+    def test_media_type_invalido_400(self):
+        client = _build_client()
+        app.dependency_overrides[
+            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+        ] = lambda: USER
+        try:
+            resp = client.get(_emission_url("documental", MOVIE_ID))
+        finally:
+            app.dependency_overrides.clear()
+        assert resp.status_code == 400, resp.text
+
+    def test_media_id_no_uuid_400(self):
+        client = _build_client()
+        app.dependency_overrides[
+            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+        ] = lambda: USER
+        try:
+            resp = client.get(_emission_url("movie", "not-a-uuid"))
+        finally:
+            app.dependency_overrides.clear()
+        assert resp.status_code == 400, resp.text
+
+    def test_medio_inexistente_404(self):
+        client = _build_client()
+        inexistente = "00000000-0000-0000-0000-000000000000"
+        with patch(
+            "adapters.incoming.api.v1.deps.movie_reader",
+            new=lambda: _FakeMovieReader(None),
+        ):
+            app.dependency_overrides[
+                __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+            ] = lambda: USER
+            try:
+                resp = client.get(_emission_url("movie", inexistente))
+            finally:
+                app.dependency_overrides.clear()
+        assert resp.status_code == 404, resp.text
+
+
+class TestStreamConsumption:
+    """GET /api/v1/stream/{media_type}/{media_id}?token= (sin cookie, token firmado)."""
+
+    def setup_method(self):
+        # _stream_service apunta a los fixtures reales (no a ./data/movies).
+        self._real_stream_service = MediaStreamService(
+            file_finder=FileFinder(base_path=FIXTURES_DIR), base_path=FIXTURES_DIR
+        )
+
+    def test_sin_token_401(self):
+        client = _build_client()
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(_consumption_url("movie", MOVIE_ID))
+        assert resp.status_code == 401, resp.text
+
+    def test_cookie_valida_sin_token_es_401(self):
+        """La cookie de sesion NO autoriza el consumo del stream."""
+        client = _build_client()
+        app.dependency_overrides[
+            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+        ] = lambda: USER
+        try:
+            with patch(
+                "adapters.incoming.api.v1.stream._stream_service",
+                new=self._real_stream_service,
+            ):
+                resp = client.get(_consumption_url("movie", MOVIE_ID))
+        finally:
+            app.dependency_overrides.clear()
+        assert resp.status_code == 401, resp.text
+
+    def test_token_valido_sin_range_200(self):
+        client = _build_client()
+        token = _valid_stream_token()
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("movie", MOVIE_ID), params={"token": token}
+            )
+        assert resp.status_code == 200, resp.text
+        assert resp.headers.get("accept-ranges") == "bytes"
+        assert resp.headers.get("content-length") == "10240"
+        assert len(resp.content) == 10240
+
+    def test_token_valido_con_range_206(self):
+        client = _build_client()
+        token = _valid_stream_token()
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("movie", MOVIE_ID),
+                params={"token": token},
+                headers={"Range": "bytes=0-0"},
+            )
+        assert resp.status_code == 206, resp.text
+        assert resp.headers.get("content-range") == f"bytes 0-0/10240"
+        assert resp.headers.get("content-length") == "1"
+        assert len(resp.content) == 1
+
+    def test_token_caducado_401(self):
+        client = _build_client()
+        token = _expired_stream_token()
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("movie", MOVIE_ID), params={"token": token}
+            )
+        assert resp.status_code == 401, resp.text
+
+    def test_token_con_iss_de_sesion_401(self):
+        """Token de sesion (iss=cine-platform) no autoriza consumo de stream."""
+        client = _build_client()
+        token = _session_token()
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("movie", MOVIE_ID), params={"token": token}
+            )
+        assert resp.status_code == 401, resp.text
+
+    def test_token_de_otro_media_id_403(self):
+        client = _build_client()
+        token = _valid_stream_token(media_id="otro-media-id")
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("movie", MOVIE_ID), params={"token": token}
+            )
+        assert resp.status_code == 403, resp.text
+
+    def test_token_de_otro_media_type_403(self):
+        client = _build_client()
+        token = _valid_stream_token(media_type="episode")
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("movie", MOVIE_ID), params={"token": token}
+            )
+        assert resp.status_code == 403, resp.text
+
+    def test_media_type_invalido_400(self):
+        client = _build_client()
+        token = _valid_stream_token()
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("documental", MOVIE_ID), params={"token": token}
+            )
+        assert resp.status_code == 400, resp.text
+
+    def test_media_id_no_uuid_400(self):
+        client = _build_client()
+        token = _valid_stream_token()
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("movie", "not-a-uuid"), params={"token": token}
+            )
+        assert resp.status_code == 400, resp.text
+
+    def test_fichero_inexistente_404(self):
+        client = _build_client()
+        token = _valid_stream_token(media_id="00000000-0000-0000-0000-000000000000")
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("movie", "00000000-0000-0000-0000-000000000000"),
+                params={"token": token},
+            )
+        assert resp.status_code == 404, resp.text
+
+    def test_episode_con_token_valido_200(self):
+        client = _build_client()
+        token = _valid_stream_token(media_id=EPISODE_ID, media_type="episode")
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("episode", EPISODE_ID), params={"token": token}
+            )
+        assert resp.status_code == 200, resp.text
+
+
+class TestStreamCross:
+    """Cruzados: token de stream no sirve para sesion y viceversa."""
+
+    def setup_method(self):
+        self._real_stream_service = MediaStreamService(
+            file_finder=FileFinder(base_path=FIXTURES_DIR), base_path=FIXTURES_DIR
+        )
+
+    def test_token_de_stream_en_auth_me_es_401(self):
+        client = _build_client()
+        token = _valid_stream_token()
+        resp = client.get(
+            "/api/v1/users/auth/me", headers={"Authorization": f"Bearer {token}"}
+        )
+        assert resp.status_code == 401, resp.text
+
+    def test_token_de_sesion_en_stream_es_401(self):
+        client = _build_client()
+        token = _session_token()
+        with patch(
+            "adapters.incoming.api.v1.stream._stream_service",
+            new=self._real_stream_service,
+        ):
+            resp = client.get(
+                _consumption_url("movie", MOVIE_ID), params={"token": token}
+            )
+        assert resp.status_code == 401, resp.text

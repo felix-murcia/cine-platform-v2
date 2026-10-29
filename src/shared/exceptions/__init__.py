@@ -38,3 +38,24 @@ class ContentNotPlayableException(DomainException):
         if entity_id:
             message = f"{entity} with id '{entity_id}' is not playable"
         super().__init__(message)
+
+
+class StreamTokenError(DomainException):
+    """Token de stream invalido o caducado (firma, exp, iss, aud o claims faltantes)."""
+    pass
+
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class StreamTokenClaims:
+    """Claims de un token de stream (ADR-018)."""
+
+    sub: str  # user_id
+    media_id: str
+    media_type: str
+    iss: str
+    aud: str
+    iat: int
+    exp: int

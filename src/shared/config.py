@@ -53,6 +53,25 @@ REFRESH_COOKIE_PATH = "/api/v1/users/auth"
 # Valor por defecto de desarrollo (no para produccion).
 DEFAULT_SECRET_KEY = "dev-secret-key-change-in-production"
 
+# Clave separada para firmar tokens de stream (ADR-018).
+# NO se reutiliza SECRET_KEY (firma JWT de sesión). Si falta, falla explícito:
+# no cae a SECRET_KEY.
+STREAM_SIGNING_KEY = os.getenv("STREAM_SIGNING_KEY", "dev-stream-key-change-in-production")
+DEFAULT_STREAM_SIGNING_KEY = "dev-stream-key-change-in-production"
+
+
+def validate_stream_signing_key() -> None:
+    """Valida que STREAM_SIGNING_KEY no sea el valor por defecto en produccion.
+
+    Fallo temprano si APP_ENV=production y STREAM_SIGNING_KEY conserva el
+    valor predeterminado de desarrollo.
+    """
+    if APP_ENV == "production" and STREAM_SIGNING_KEY == DEFAULT_STREAM_SIGNING_KEY:
+        raise ValueError(
+            "STREAM_SIGNING_KEY no puede ser el valor por defecto en produccion. "
+            "Define STREAM_SIGNING_KEY en el entorno antes de arrancar."
+        )
+
 # CSRF configuration (double-submit cookie, Fase 6 de Sprint A)
 CSRF_COOKIE_NAME = "cine_csrf_token"
 CSRF_HEADER_NAME = "X-CSRF-Token"

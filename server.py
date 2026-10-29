@@ -12,6 +12,7 @@ from src.shared.config import (
     DEBUG,
     validate_cors_config,
     validate_secret_key,
+    validate_stream_signing_key,
 )
 from src.shared.observability.middleware import ObservabilityMiddleware
 from src.shared.observability.metrics import (
@@ -64,6 +65,10 @@ validate_cors_config()
 
 # Validar SECRET_KEY en produccion (no aceptar el valor por defecto).
 validate_secret_key()
+
+# Validar STREAM_SIGNING_KEY en produccion (no aceptar el valor por defecto).
+# Clave separada de SECRET_KEY para firmar tokens de stream (ADR-018).
+validate_stream_signing_key()
 
 # CORS middleware: origenes explicitos, credenciales, metodos y cabeceras cerradas.
 # Prohibido '*' con allow_credentials=True (validado arriba).
