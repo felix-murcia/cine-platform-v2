@@ -37,12 +37,29 @@ class FakeUserRepository:
         return [], 0
 
 
+class FakeUoW:
+    """Unit of Work en memoria para tests de get_current_user."""
+
+    def __init__(self, user_repo):
+        self.users = user_repo
+
+    def commit(self) -> None:
+        pass
+
+    def rollback(self) -> None:
+        pass
+
+    def flush(self) -> None:
+        pass
+
+
 class TestGetCurrentUser:
     """get_current_user - identificacion del usuario autenticado."""
 
     def setup_method(self):
         self.auth_service = Mock(spec=IAuthService)
         self.user_repo = FakeUserRepository()
+        self.fake_uow = FakeUoW(self.user_repo)
         self.active_user = User(
             id="u1",
             email="ana@example.com",
@@ -102,7 +119,7 @@ class TestGetCurrentUser:
             request=self._request_with_cookie("cookie-valida"),
             authorization=None,
             auth_service=self.auth_service,
-            user_repository=self.user_repo,
+            uow=self.fake_uow,
         )
 
         assert isinstance(usuario, User)
@@ -124,7 +141,7 @@ class TestGetCurrentUser:
                 request=self._request_with_cookie("cookie-invalida"),
                 authorization=None,
                 auth_service=self.auth_service,
-                user_repository=self.user_repo,
+                uow=self.fake_uow,
             )
 
         assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -141,7 +158,7 @@ class TestGetCurrentUser:
             request=self._request_without_cookie(),
             authorization="Bearer bearer-valido",
             auth_service=self.auth_service,
-            user_repository=self.user_repo,
+            uow=self.fake_uow,
         )
 
         assert isinstance(usuario, User)
@@ -162,7 +179,7 @@ class TestGetCurrentUser:
                 request=self._request_with_cookie("cookie-invalida"),
                 authorization="Bearer bearer-valido",
                 auth_service=self.auth_service,
-                user_repository=self.user_repo,
+                uow=self.fake_uow,
             )
 
         assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -180,7 +197,7 @@ class TestGetCurrentUser:
                 request=self._request_without_cookie(),
                 authorization=None,
                 auth_service=self.auth_service,
-                user_repository=self.user_repo,
+                uow=self.fake_uow,
             )
 
         assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -199,7 +216,7 @@ class TestGetCurrentUser:
                 request=self._request_with_cookie("cookie-valida"),
                 authorization=None,
                 auth_service=self.auth_service,
-                user_repository=self.user_repo,
+                uow=self.fake_uow,
             )
 
         assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -216,7 +233,7 @@ class TestGetCurrentUser:
                 request=self._request_with_cookie("cookie-valida"),
                 authorization=None,
                 auth_service=self.auth_service,
-                user_repository=self.user_repo,
+                uow=self.fake_uow,
             )
 
         assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED

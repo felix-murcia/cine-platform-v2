@@ -1,5 +1,14 @@
 """Tests TDD para US-001: Inicio sesión OAuth2"""
+import hashlib
+import base64
+
 from src.user.application.use_cases.login_oauth2 import LoginOAuth2UseCase
+
+
+def _expected_challenge(code_verifier: str) -> str:
+    """Challenge S256 de un code_verifier (mismo algoritmo que el cliente real)."""
+    digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
 class FakeOAuth2Client:
@@ -16,9 +25,15 @@ class FakeOAuth2Client:
     def generate_state(self):
         return self.generated_state
 
-    def get_authorization_url(self, code_challenge, state=""):
-        # El parámetro code_challenge es el valor a enviar al proveedor OAuth2
-        return f"http://oauth2/auth?client_id=dev&code_challenge={code_challenge}&state={state}"
+    def get_authorization_url(self, code_verifier, state=""):
+        # Calcular challenge S256 a partir del verifier, como hace el cliente
+        # OAuth2 real (adapters/outgoing/services/oauth2_client.py).
+        import hashlib
+        import base64
+
+        digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
+        challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+        return f"http://oauth2/auth?client_id=dev&code_challenge={challenge}&state={state}"
 
     def exchange_code_for_token(self, code, code_verifier):
         return {"access_token": "fake-token"}
@@ -44,7 +59,11 @@ class TestUS001LoginOAuth2:
         result = use_case.execute()
 
         assert result is not None
-        assert result["authorization_url"] == "http://oauth2/auth?client_id=dev&code_challenge=test-challenge-abc&state=test-state-xyz"
+        expected_challenge = _expected_challenge("test-verifier-123")
+        assert result["authorization_url"] == (
+            f"http://oauth2/auth?client_id=dev&code_challenge={expected_challenge}"
+            f"&state=test-state-xyz"
+        )
         assert result["code_verifier"] == "test-verifier-123"
         assert result["state"] == "test-state-xyz"
 
@@ -57,7 +76,8 @@ class TestUS001LoginOAuth2:
 
         # PKCE debe incluir challenge en la URL de autorización
         assert result is not None
-        assert "test-challenge-abc" in result["authorization_url"]
+        expected_challenge = _expected_challenge("test-verifier-123")
+        assert expected_challenge in result["authorization_url"]
         assert result["code_verifier"] == "test-verifier-123"
 
     def test_login_oauth2_generates_state(self):

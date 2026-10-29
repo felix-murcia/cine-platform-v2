@@ -37,6 +37,22 @@ class FakeUserRepository:
         return [], 0
 
 
+class FakeUoW:
+    """Unit of Work en memoria para tests de puente."""
+
+    def __init__(self, user_repo):
+        self.users = user_repo
+
+    def commit(self) -> None:
+        pass
+
+    def rollback(self) -> None:
+        pass
+
+    def flush(self) -> None:
+        pass
+
+
 class TestPuenteEmisionVerificacion:
     """Un token emitido por JWTService pasa por get_current_user."""
 
@@ -52,6 +68,7 @@ class TestPuenteEmisionVerificacion:
             is_active=True,
         )
         self.user_repo = FakeUserRepository({"u1": self.user})
+        self.fake_uow = FakeUoW(self.user_repo)
 
     def _request_with_cookie(self, token):
         import types
@@ -69,7 +86,7 @@ class TestPuenteEmisionVerificacion:
             request=self._request_with_cookie(token),
             authorization=None,
             auth_service=self.auth_service,
-            user_repository=self.user_repo,
+            uow=self.fake_uow,
         )
 
     def test_token_emitido_por_sign_token_pasa_get_current_user(self):
