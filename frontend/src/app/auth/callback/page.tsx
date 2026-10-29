@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 
 interface TokenResponse {
-  access_token: string
+  access_token?: string
   token_type?: string
 }
 
@@ -50,30 +50,24 @@ function AuthCallbackContent() {
           throw new Error('Falta el code_verifier de PKCE')
         }
 
-        // Intercambiar code por access token
+        // Intercambiar code por sesión. El backend fija la cookie httpOnly;
+        // el cuerpo devuelve el perfil, no el token.
         const tokenRes: TokenResponse = await apiClient.post<TokenResponse>(
-          `/users/auth/token?code=${encodeURIComponent(code)}&code_verifier=${encodeURIComponent(codeVerifier)}`
+          `/api/v1/users/auth/token?code=${encodeURIComponent(code)}&code_verifier=${encodeURIComponent(codeVerifier)}`
         )
 
-        const accessToken = tokenRes.access_token
-        if (!accessToken) {
-          throw new Error('El servidor OAuth2 no devolvió access_token')
-        }
-
-        // Obtener perfil del usuario autenticado
-        const meRes: any = await apiClient.get('/users/auth/me', {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        })
+        // Obtener perfil del usuario autenticado (la cookie viaja automáticamente)
+        const meRes: any = await apiClient.get('/api/v1/users/auth/me')
 
         const user: User = {
-          id: String(meRes.sub ?? meRes.id ?? ''),
+          id: String(meRes.id ?? meRes.sub ?? ''),
           email: String(meRes.email ?? ''),
           username: String(meRes.username ?? meRes.email ?? ''),
           role: String(meRes.role ?? 'user'),
           avatar_url: meRes.avatar_url ?? null,
         }
 
-        useAuthStore.getState().login({ token: accessToken, user })
+        useAuthStore.getState().login({ user })
 
         // Limpiar datos de PKCE
         sessionStorage.removeItem('cine_pkce_verifier')

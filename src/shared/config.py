@@ -39,6 +39,12 @@ OAUTH2_CLIENT_ID = os.getenv("OAUTH2_CLIENT_ID", "dev-client-id")
 OAUTH2_CLIENT_SECRET = os.getenv("OAUTH2_CLIENT_SECRET", "dev-client-secret")
 PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", "http://localhost:5000")
 
+# Session cookie configuration
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "True") == "True"
+COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "Lax")
+COOKIE_NAME = "cine_access_token"
+ACCESS_TOKEN_TTL_MINUTES = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "10080"))
+
 # OMDB API configuration
 OMDB_API_KEY = os.getenv("OMDB_API_KEY", "dev-omdb-key")
 OMDB_LANGUAGE = os.getenv("OMDB_LANGUAGE", "")
