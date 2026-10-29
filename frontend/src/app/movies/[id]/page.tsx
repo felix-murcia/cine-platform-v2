@@ -7,6 +7,7 @@ import { VideoPlayer } from '@/components/VideoPlayer'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { CommentList } from '@/components/CommentList'
 import { CommentForm } from '@/components/CommentForm'
+import { useStreamSource } from '@/hooks/useStreamSource'
 import Link from 'next/link'
 
 interface MovieDetail {
@@ -22,37 +23,11 @@ interface MovieDetail {
   imdb_rating?: number | null
 }
 
-interface StreamSource {
-  stream_url: string
-  movie_id: string
-  title: string
-  poster?: string | null
-  progress?: {
-    position: number
-    duration: number
-    is_completed: boolean
-    can_resume: boolean
-  } | null
-}
-
 function useMovieDetail(movieId: string) {
   return useQuery({
     queryKey: ['movie', movieId],
     queryFn: async () => {
       const data = await apiClient.get<MovieDetail>(`/catalog/movies/${movieId}`)
-      return data
-    },
-    enabled: !!movieId,
-  })
-}
-
- function useStreamSource(movieId: string, userId: string | null) {
-  return useQuery({
-    queryKey: ['stream', movieId],
-    queryFn: async () => {
-      const data = await apiClient.get<StreamSource>(
-        `/player/stream/movie/${movieId}?user_id=${encodeURIComponent(userId || '')}`
-      )
       return data
     },
     enabled: !!movieId,
@@ -82,7 +57,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
   const userId = user?.id || null
 
   const movieQuery = useMovieDetail(id)
-  const streamQuery = useStreamSource(id, userId)
+  const streamQuery = useStreamSource(id)
   const favoriteQuery = useIsFavorite(userId, 'movie', id)
 
   if (movieQuery.isLoading || streamQuery.isLoading || favoriteQuery.isLoading) {
