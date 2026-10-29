@@ -1,7 +1,7 @@
 """Caso de uso US-014: Registrar actividad de visualización"""
 from typing import Optional
 
-from src.watchlist.domain.models import WatchHistory
+from src.watchlist.domain.models import WatchHistory, MediaType
 from src.watchlist.domain.ports.out.repositories import IWatchHistoryRepository
 
 
@@ -11,29 +11,44 @@ class RecordWatchHistoryUseCase:
     def __init__(self, watch_history_repository: IWatchHistoryRepository):
         self._watch_history_repository = watch_history_repository
 
-    def execute(self, history: WatchHistory) -> WatchHistory:
+    def execute(
+        self,
+        user_id: str,
+        media_type: MediaType,
+        media_id: str,
+        duration_watched: int = 0,
+    ) -> WatchHistory:
         """
         Registra un evento de visualización.
 
-        Valida consistencia de datos antes de persistir:
-        - `media_id` no puede estar vacío.
-        - `duration_watched` debe ser >= 0.
+        Ensambla la entidad WatchHistory a partir de los datos de entrada,
+        valida consistencia y persiste.
 
         Args:
-            history: Evento de visualización a registrar.
+            user_id: Usuario autenticado.
+            media_type: Tipo de contenido (movie/episode).
+            media_id: Identificador del contenido.
+            duration_watched: Segundos reproducidos (>= 0).
 
         Returns:
             Evento persistido.
 
         Raises:
-            ValueError: si los datos son inconsistentes.
+            ValueError: si user_id o media_id están vacíos, o duration_watched < 0.
         """
-        self._validate(history)
-        return self._watch_history_repository.save(history)
-
-    @staticmethod
-    def _validate(history: WatchHistory) -> None:
-        if not (history.media_id or "").strip():
+        user_id = (user_id or "").strip()
+        media_id = (media_id or "").strip()
+        if not user_id:
+            raise ValueError("user_id no puede estar vacío")
+        if not media_id:
             raise ValueError("media_id no puede estar vacío")
-        if history.duration_watched < 0:
+        if duration_watched < 0:
             raise ValueError("duration_watched no puede ser negativo")
+
+        history = WatchHistory(
+            user_id=user_id,
+            media_type=media_type,
+            media_id=media_id,
+            duration_watched=duration_watched,
+        )
+        return self._watch_history_repository.save(history)

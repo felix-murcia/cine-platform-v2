@@ -1,8 +1,6 @@
 """Tests TDD para US-014: Registrar actividad"""
-from datetime import datetime
-
 from src.watchlist.application.use_cases.record_watch_history import RecordWatchHistoryUseCase
-from src.watchlist.domain.models import MediaType, WatchHistory
+from src.watchlist.domain.models import MediaType
 
 
 class FakeWatchHistoryRepository:
@@ -25,34 +23,21 @@ class TestUS014RecordActivity:
         repo = FakeWatchHistoryRepository()
         use_case = RecordWatchHistoryUseCase(repo)
 
-        now = datetime.now()
-        history = WatchHistory(
-            media_type=MediaType.MOVIE,
-            media_id="m1",
-            watch_date=now,
-            duration_watched=850,
-        )
-
-        result = use_case.execute(history)
+        result = use_case.execute("u1", MediaType.MOVIE, "m1", 850)
 
         assert result.media_type == MediaType.MOVIE
         assert result.media_id == "m1"
         assert result.duration_watched == 850
+        assert result.user_id == "u1"
         assert len(repo.saved) == 1
 
     def test_data_is_consistent(self):
-        """RED: Los datos deben ser consistentes (positivos, timestamps válidos)"""
+        """RED: Los datos deben ser consistentes (duración no negativa)"""
         repo = FakeWatchHistoryRepository()
         use_case = RecordWatchHistoryUseCase(repo)
 
-        history = WatchHistory(
-            media_type=MediaType.EPISODE,
-            media_id="s1e2",
-            duration_watched=-10,  # inválido
-        )
-
         try:
-            use_case.execute(history)
+            use_case.execute("u1", MediaType.EPISODE, "s1e2", -10)
             assert False, "Debe rechazar duración negativa"
         except ValueError:
             pass
@@ -60,15 +45,21 @@ class TestUS014RecordActivity:
         assert repo.saved == []
 
     def test_rejects_empty_identifiers(self):
-        """RED: Sin medio o usuario no hay evento válido"""
+        """RED: Sin usuario o medio no hay evento válido"""
         repo = FakeWatchHistoryRepository()
         use_case = RecordWatchHistoryUseCase(repo)
 
-        history = WatchHistory(media_type=MediaType.MOVIE, media_id="")
+        try:
+            use_case.execute("u1", MediaType.MOVIE, "", 0)
+            assert False, "Debe rechazar media_id vacío"
+        except ValueError:
+            pass
+
+        assert repo.saved == []
 
         try:
-            use_case.execute(history)
-            assert False, "Debe rechazar media_id vacío"
+            use_case.execute("", MediaType.MOVIE, "m1", 0)
+            assert False, "Debe rechazar user_id vacío"
         except ValueError:
             pass
 
