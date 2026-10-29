@@ -29,3 +29,11 @@ class Comment:
     can_edit: bool = False
     can_delete: bool = False
     replies: Optional[List['Comment']] = None
+
+    # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
+
+    def update_comment_text(self, value: str) -> None:
+        self.comment_text = (value or "").strip()
+
+    def update_is_spoiler(self, value: bool) -> None:
+        self.is_spoiler = bool(value)

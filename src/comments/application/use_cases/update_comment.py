@@ -43,7 +43,7 @@ class UpdateCommentUseCase:
         if comment is None:
             raise NotFoundException("Comment", comment_id)
 
-        comment.comment_text = payload_dto.comment_text
-        comment.is_spoiler = payload_dto.is_spoiler
+        comment.update_comment_text(payload_dto.comment_text)
+        comment.update_is_spoiler(payload_dto.is_spoiler)
 
         return self._comment_repository.update(comment)
