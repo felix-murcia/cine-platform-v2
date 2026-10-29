@@ -89,6 +89,28 @@ class FakeAuthService:
         return self._service.extract_roles_from_token(token)
 
 
+class FakeRefreshTokenRepository:
+    """Refresh token en memoria para tests que no prueban refresh."""
+
+    def save(self, user_id, jti, family_id, expires_at):
+        return "fake-refresh-token"
+
+    def rotate(self, token_plain, ttl_days):
+        return ("fake-refresh-token-nuevo", user_id)
+
+    def mark_revoked(self, token_hash):
+        pass
+
+    def revoke_family(self, family_id):
+        return 0
+
+    def revoke_by_user(self, user_id):
+        return 0
+
+    def find_by_hash(self, token_hash):
+        return None
+
+
 def _build_client(cookie_secure="true"):
     """Construye un TestClient con fakes inyectados en el módulo de rutas y
     en las dependencias de auth (para get_current_user)."""
@@ -99,10 +121,12 @@ def _build_client(cookie_secure="true"):
     auth_service = FakeAuthService()
     user_repo = FakeUserRepository()
     oauth2_client = FakeOAuth2Client()
+    refresh_repo = FakeRefreshTokenRepository()
 
     user_module.oauth2_client = lambda: oauth2_client
     user_module.jwt_service = lambda: jwt_service
     user_module.user_repository = lambda: user_repo
+    user_module.refresh_token_repository = lambda: refresh_repo
     # Sincronizar constantes de cookie leídas de config (recarga no las
     # actualiza automáticamente en el namespace del módulo ya importado)
     user_module.COOKIE_SECURE = shared_config.COOKIE_SECURE

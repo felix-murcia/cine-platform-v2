@@ -11,6 +11,7 @@ from src.shared.config import (
     CORS_ALLOWED_ORIGINS,
     DEBUG,
     validate_cors_config,
+    validate_secret_key,
 )
 from src.shared.observability.middleware import ObservabilityMiddleware
 from src.shared.observability.metrics import (
@@ -60,6 +61,9 @@ app.openapi = custom_openapi
 # Validar configuracion de CORS antes de montar el middleware.
 # Fallo temprano en arranque si CORS_ALLOWED_ORIGINS esta vacio o contiene '*'.
 validate_cors_config()
+
+# Validar SECRET_KEY en produccion (no aceptar el valor por defecto).
+validate_secret_key()
 
 # CORS middleware: origenes explicitos, credenciales, metodos y cabeceras cerradas.
 # Prohibido '*' con allow_credentials=True (validado arriba).

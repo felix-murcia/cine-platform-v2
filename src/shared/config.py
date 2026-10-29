@@ -43,7 +43,15 @@ PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", "http://localhost:5000")
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "True") == "True"
 COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "Lax")
 COOKIE_NAME = "cine_access_token"
-ACCESS_TOKEN_TTL_MINUTES = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "10080"))
+ACCESS_TOKEN_TTL_MINUTES = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "15"))
+
+# Refresh token configuration (opaco, Fase 8 de Sprint A)
+REFRESH_TOKEN_TTL_DAYS = int(os.getenv("REFRESH_TOKEN_TTL_DAYS", "7"))
+REFRESH_COOKIE_NAME = "cine_refresh_token"
+REFRESH_COOKIE_PATH = "/api/v1/users/auth"
+
+# Valor por defecto de desarrollo (no para produccion).
+DEFAULT_SECRET_KEY = "dev-secret-key-change-in-production"
 
 # CSRF configuration (double-submit cookie, Fase 6 de Sprint A)
 CSRF_COOKIE_NAME = "cine_csrf_token"
@@ -104,3 +112,16 @@ WORKERS = int(os.getenv("WORKERS", "1" if APP_ENV == "development" else "4"))
 FEATURE_ENABLE_RECOMMENDATIONS = os.getenv("FEATURE_ENABLE_RECOMMENDATIONS", "true") == "true"
 FEATURE_ENABLE_COMMENTS = os.getenv("FEATURE_ENABLE_COMMENTS", "true") == "true"
 FEATURE_ENABLE_OPTIMIZER = os.getenv("FEATURE_ENABLE_OPTIMIZER", "true") == "true"
+
+
+def validate_secret_key() -> None:
+    """Valida que SECRET_KEY no sea el valor por defecto en produccion.
+
+    Fallo temprano si APP_ENV=production y SECRET_KEY conserva el valor
+    predeterminado de desarrollo.
+    """
+    if APP_ENV == "production" and SECRET_KEY == DEFAULT_SECRET_KEY:
+        raise ValueError(
+            "SECRET_KEY no puede ser el valor por defecto en produccion. "
+            "Define SECRET_KEY en el entorno antes de arrancar."
+        )
