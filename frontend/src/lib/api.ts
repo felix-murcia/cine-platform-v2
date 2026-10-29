@@ -1,0 +1,138 @@
+import { useAuthStore } from '@/stores/authStore'
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1'
+
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+export interface ApiClient {
+  get<T>(path: string, init?: RequestInit): Promise<T>
+  post<T>(path: string, body?: unknown, init?: RequestInit): Promise<T>
+  delete<T>(path: string, init?: RequestInit): Promise<T>
+  put<T>(path: string, body?: unknown, init?: RequestInit): Promise<T>
+  patch<T>(path: string, body?: unknown, init?: RequestInit): Promise<T>
+}
+
+/** Rutas de autenticacion que no deben pasar por el interceptor de refresh. */
+const AUTH_PATHS = ['/auth/token', '/auth/refresh', '/auth/logout']
+
+function esRutaAuth(path: string): boolean {
+  return AUTH_PATHS.some((p) => path.startsWith(`/users${p}`) || path.startsWith(p))
+}
+
+/** Lee el valor de una cookie por nombre (navegador). */
+function getCookie(name: string): string | undefined {
+  if (typeof document === 'undefined') {
+    return undefined
+  }
+  const value = `; ${document.cookie}`
+  const parts = value.split(`; ${name}=`)
+  if (parts.length === 2) {
+    return parts.pop()?.split(';').shift()
+  }
+  return undefined
+}
+
+/** Estado del refresh: evita llamadas concurrentes a /auth/refresh. */
+let refreshInFlight: Promise<void> | null = null
+let refreshFailed = false
+
+async function refreshSession(): Promise<void> {
+  if (refreshInFlight) {
+    return refreshInFlight
+  }
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_URL}/users/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+      if (!res.ok) {
+        throw new Error(`Refresh failed ${res.status}`)
+      }
+      refreshFailed = false
+    } catch {
+      refreshFailed = true
+      const authStore = useAuthStore.getState()
+      authStore.logout()
+      if (typeof window !== 'undefined') {
+        window.location.replace('/login')
+      }
+    } finally {
+      refreshInFlight = null
+    }
+  })()
+  return refreshInFlight
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method || 'GET').toUpperCase()
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(init.headers as Record<string, string>),
+  }
+
+  // CSRF double-submit: enviar el token de la cookie cine_csrf_token en
+  // cabecera X-CSRF-Token para peticiones mutantes. Si no hay cookie de
+  // sesion (Swagger, Bearer puro, scripts), no se añade la cabecera y el
+  // backend no exige CSRF.
+  if (MUTATING_METHODS.has(method)) {
+    const csrfToken = getCookie('cine_csrf_token')
+    if (csrfToken) {
+      headers['X-CSRF-Token'] = csrfToken
+    }
+  }
+
+  const res = await fetch(`${API_URL}${path}`, {
+    ...init,
+    method,
+    headers,
+    // La sesion viaja en la cookie httpOnly fijada por el backend. Las
+    // credenciales (cookies) deben enviarse en peticiones cross-origin.
+    credentials: 'include',
+  })
+
+  // Interceptor de refresh (Fase 8, Opcion A1): ante 401 en rutas no-auth,
+  // llamar a /auth/refresh una vez y reintentar la peticion original.
+  if (res.status === 401 && !esRutaAuth(path) && !refreshFailed) {
+    await refreshSession()
+    if (!refreshFailed) {
+      const retry = await fetch(`${API_URL}${path}`, {
+        ...init,
+        method,
+        headers,
+        credentials: 'include',
+      })
+      if (retry.ok) {
+        if (retry.status === 204) {
+          return undefined as T
+        }
+        return retry.json()
+      }
+      // Si el reintento tambien falla, seguir con el manejo de error abajo.
+      const body = await retry.text().catch(() => '')
+      throw new Error(`API error ${retry.status}: ${body}`)
+    }
+    // refresh falló: refreshSession ya limpio authStore y redirigió.
+    throw new Error(`API error 401: sesion expirada`)
+  }
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => '')
+    throw new Error(`API error ${res.status}: ${body}`)
+  }
+  if (res.status === 204) {
+    return undefined as T
+  }
+  return res.json()
+}
+
+export const apiClient: ApiClient = {
+  get: <T>(path: string, init?: RequestInit) => request<T>(path, { ...init, method: 'GET' }),
+  post: <T>(path: string, body?: unknown, init?: RequestInit) =>
+    request<T>(path, { ...init, method: 'POST', body: body ? JSON.stringify(body) : undefined }),
+  put: <T>(path: string, body?: unknown, init?: RequestInit) =>
+    request<T>(path, { ...init, method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
+  patch: <T>(path: string, body?: unknown, init?: RequestInit) =>
+    request<T>(path, { ...init, method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
+  delete: <T>(path: string, init?: RequestInit) => request<T>(path, { ...init, method: 'DELETE' }),
+}
