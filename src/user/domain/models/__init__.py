@@ -66,3 +66,26 @@ class User:
 
     def display_name(self) -> str:
         return self.username or self.email.split('@')[0]
+
+    # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
+
+    def update_email(self, value: str) -> None:
+        self.email = (value or "").strip()
+
+    def update_username(self, value: str) -> None:
+        self.username = (value or "").strip()
+
+    def update_role(self, value) -> None:
+        self.role = UserRole(value)
+
+    def update_is_active(self, value: bool) -> None:
+        self.is_active = bool(value)
+
+    def update_oauth_provider(self, value) -> None:
+        self.oauth_provider = value
+
+    def update_oauth_id(self, value) -> None:
+        self.oauth_id = value
+
+    def update_avatar_url(self, value) -> None:
+        self.avatar_url = value

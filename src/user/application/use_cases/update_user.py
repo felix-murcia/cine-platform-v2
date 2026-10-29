@@ -49,8 +49,11 @@ class UpdateUserUseCase:
 
         data = payload.model_dump(exclude_unset=True)
         for field, value in data.items():
-            if field == "role" and value is not None:
-                value = UserRole(value)
-            setattr(user, field, value)
+            if value is None:
+                continue
+            setter = getattr(user, f"update_{field}", None)
+            if setter is None:
+                raise ValueError(f"Campo no actualizable: {field}")
+            setter(value)
 
         return self._user_writer.update(user)
