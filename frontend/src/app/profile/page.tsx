@@ -1,6 +1,5 @@
 "use client"
 
-import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
@@ -16,40 +15,21 @@ interface User {
   created_at?: string | null
 }
 
-function useMe() {
-  return useQuery({
-    queryKey: ['me'],
-    queryFn: async () => {
-      return apiClient.get<User>('/users/auth/me')
-    },
-    retry: false,
-  })
-}
-
 export default function ProfilePage() {
-  const { logout } = useAuthStore()
+  const { user, isLoading, logout } = useAuthStore()
   const router = useRouter()
-  const { data, isLoading, error } = useMe()
 
-  const handleLogout = async () => {
-    try {
-      await apiClient.post('/users/auth/logout')
-    } catch {
-      // Si la peticion falla, igual limpiamos el store localmente.
-    }
-    logout()
-    router.push('/login')
-  }
-
+  // Mientras se resuelve la sesion, mostramos skeleton en lugar de
+  // "Inicia sesion" -> flash evitable tras un F5.
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary-70">Cargando perfil...</p>
+        <p className="text-cine-secondary-70 animate-pulse">Cargando perfil...</p>
       </div>
     )
   }
 
-  if (error) {
+  if (!user) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <p className="text-cine-secondary-70 mb-4">Inicia sesion para ver tu perfil</p>
@@ -63,17 +43,19 @@ export default function ProfilePage() {
     )
   }
 
-  if (!data) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-red-500">Usuario no encontrado</p>
-      </div>
-    )
+  const handleLogout = async () => {
+    try {
+      await apiClient.post('/users/auth/logout')
+    } catch {
+      // Si la peticion falla, igual limpiamos el store localmente.
+    }
+    logout()
+    router.push('/login')
   }
 
   return (
     <div className="max-w-2xl mx-auto py-8">
-      <ProfileCard user={data} />
+      <ProfileCard user={user as User} />
       <div className="mt-6 flex justify-end">
         <button
           onClick={handleLogout}

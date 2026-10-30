@@ -4,7 +4,31 @@ import Link from 'next/link'
 import { useAuthStore } from '@/stores/authStore'
 
 export function NavMenu() {
-  const { isAuthenticated, logout } = useAuthStore.getState()
+  const { isAuthenticated, isLoading, user, logout } = useAuthStore()
+
+  // Mientras se resuelve la sesion, no mostramos ni "Iniciar sesion" ni
+  // "Perfil": evitamos el flash de estado incorrecto tras un F5.
+  if (isLoading) {
+    return (
+      <nav className="bg-cine-secondary-5 border-b border-cine-secondary-20 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-2">
+              <span className="text-xl font-bold text-cine-secondary tracking-tighter">
+                CINE
+              </span>
+              <span className="text-sm font-semibold text-cine-accent">V2</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <span className="text-xs text-cine-secondary-70 animate-pulse">
+                Cargando sesion…
+              </span>
+            </div>
+          </div>
+        </div>
+      </nav>
+    )
+  }
 
   return (
     <nav className="bg-cine-secondary-5 border-b border-cine-secondary-20 sticky top-0 z-50">
@@ -98,7 +122,7 @@ export function NavMenu() {
                   Perfil
                 </Link>
                 <span className="text-xs text-cine-secondary-70 hidden sm:inline">
-                  {userDisplayName()}
+                  {user?.username || user?.email || 'Usuario'}
                 </span>
                 <button
                   onClick={logout}
@@ -117,9 +141,4 @@ export function NavMenu() {
       </div>
     </nav>
   )
-}
-
-function userDisplayName(): string {
-  const { user } = useAuthStore.getState()
-  return user?.username || user?.email || 'Usuario'
 }

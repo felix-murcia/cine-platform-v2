@@ -24,15 +24,25 @@ describe('VideoPlayer', () => {
     vi.clearAllMocks()
     mockPost.mockResolvedValue(undefined)
     mockUseAuthStore.mockImplementation((selector?: any) => {
-      const state = { user: mockUser, token: 'tok', isAuthenticated: true, login: vi.fn(), logout: vi.fn() }
+      const state = {
+        user: mockUser,
+        token: 'tok',
+        isAuthenticated: true,
+        isLoading: false,
+        login: vi.fn(),
+        logout: vi.fn(),
+        setLoading: vi.fn(),
+      }
       return selector ? selector(state) : state
     })
     mockUseAuthStore.getState = () => ({
       user: mockUser,
       token: 'tok',
       isAuthenticated: true,
+      isLoading: false,
       login: vi.fn(),
       logout: vi.fn(),
+      setLoading: vi.fn(),
     })
   })
 

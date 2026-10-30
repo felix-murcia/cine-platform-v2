@@ -12,15 +12,22 @@ export type { User } from '@/stores/authStore'
  *
  * Al montar, si no hay usuario en el store, llama a GET /users/auth/me para
  * rehidratar el authStore desde la cookie de sesion (cerra el gap de US-002:
- * "el frontend no sabe quien es el usuario tras un F5"). Si la peticion falla
- * (401 / sin sesion), el store se queda vacio y la app sigue como no autenticada.
+ * "el frontend no sabe quien es el usuario tras un F5").
+ *
+ * No bloquea el render: expone `isLoading` en el store para que los
+ * componentes que requieran sesion muestren un skeleton mientras se resuelve
+ * la peticion, evitando el flash de "no logueado" -> "logueado".
  */
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const login = useAuthStore((state) => state.login)
+  const setLoading = useAuthStore((state) => state.setLoading)
   const user = useAuthStore((state) => state.user)
 
   useEffect(() => {
-    if (user) return
+    if (user) {
+      setLoading(false)
+      return
+    }
 
     let cancelled = false
 
@@ -41,11 +48,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         // Sin sesion valida: el store se queda vacio (no autenticado).
         // No redirigimos aqui; cada pagina decide que mostrar.
       })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
 
     return () => {
       cancelled = true
     }
-  }, [login, user])
+  }, [login, setLoading, user])
 
   return <>{children}</>
 }
