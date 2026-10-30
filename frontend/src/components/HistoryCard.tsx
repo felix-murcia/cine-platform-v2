@@ -6,16 +6,22 @@ interface HistoryCardProps {
   mediaId: string
   title: string
   poster?: string | null
-  position: number
-  duration: number
-  isCompleted: boolean
-  watchCount: number
+  watchDate: string
 }
 
-function formatTime(seconds: number): string {
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
+/**
+ * Formatea watch_date (ISO 8601 con zona, p. ej. 2026-10-30T12:00:00Z) en hora
+ * local del usuario. El backend ya devuelve la fecha con zona (fix de backend
+ * 89768c1), así que new Date(iso) se interpreta correctamente y no hay
+ * desplazamiento. Formato: dd/mm/aaaa hh:mm (local).
+ */
+function formatWatchDate(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) {
+    return iso
+  }
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 export function HistoryCard({
@@ -24,17 +30,11 @@ export function HistoryCard({
   mediaId,
   title,
   poster,
-  position,
-  duration,
-  isCompleted,
-  watchCount,
+  watchDate,
 }: HistoryCardProps) {
-  const canResume = position > 0 && !isCompleted
-  const progressPct = duration > 0 ? (position / duration) * 100 : 0
-
   return (
     <div className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 hover:border-cine-accent-50 transition group">
-      <Link href={`/movies/${mediaId}`} className="block">
+      <Link href={`/movies/${mediaId}`} className="block" title={title}>
         <div className="relative h-48 bg-cine-secondary-20 flex items-center justify-center">
           {poster ? (
             <img
@@ -45,35 +45,19 @@ export function HistoryCard({
           ) : (
             <span className="text-cine-secondary-50 text-sm">{title}</span>
           )}
-          {canResume && (
-            <div className="absolute top-2 right-2 bg-cine-accent text-white text-xs px-2 py-1 rounded">
-              Reanudar
-            </div>
-          )}
-          <div className="absolute bottom-0 left-0 right-0 h-1 bg-cine-secondary-30">
-            <div
-              className="h-full bg-cine-accent"
-              style={{ width: `${Math.min(progressPct, 100)}%` }}
-            />
-          </div>
         </div>
       </Link>
       <div className="p-3">
         <h3 className="font-semibold text-cine-secondary">{title}</h3>
         <p className="text-sm text-cine-secondary-70 mt-1">
-          {formatTime(position)} / {formatTime(duration)}
+          {formatWatchDate(watchDate)}
         </p>
-        {isCompleted && (
-          <p className="text-xs text-green-400 mt-1">Completada</p>
-        )}
-        {canResume && (
-          <p className="text-xs text-cine-accent mt-1">
-            ✓ Puedes continuar viendo
-          </p>
-        )}
-        <p className="text-xs text-cine-secondary-50 mt-2">
-          {watchCount} reproducción{watchCount !== 1 ? 'es' : ''}
-        </p>
+        <Link
+          href={`/movies/${mediaId}`}
+          className="text-xs text-cine-accent mt-2 inline-block underline hover:text-cine-accent-80"
+        >
+          Ver detalle
+        </Link>
       </div>
     </div>
   )

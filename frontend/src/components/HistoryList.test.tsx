@@ -25,12 +25,26 @@ beforeEach(() => {
 })
 
 describe('HistoryList', () => {
-  it('renderiza lista de historial de reproducción', async () => {
+  it('renderiza lista de historial de reproduccion (poster, titulo, fecha, link a detalle)', async () => {
     mockGet.mockImplementation((url: string) => {
-      if (url === '/player/progress/u1') {
+      if (url === '/watchlist/history/me') {
         return Promise.resolve([
-          { id: 'p1', user_id: 'u1', media_type: 'movie', media_id: 'm1', position: 300, duration: 3600, is_completed: false, watch_count: 2 },
-          { id: 'p2', user_id: 'u1', media_type: 'movie', media_id: 'm2', position: 7200, duration: 7200, is_completed: true, watch_count: 1 },
+          {
+            id: 'h1',
+            user_id: 'u1',
+            media_type: 'movie',
+            media_id: 'm1',
+            watch_date: '2026-10-30T12:00:00Z',
+            duration_watched: 3600,
+          },
+          {
+            id: 'h2',
+            user_id: 'u1',
+            media_type: 'movie',
+            media_id: 'm2',
+            watch_date: '2026-10-29T08:30:00Z',
+            duration_watched: 1800,
+          },
         ] as any)
       }
       if (url === '/catalog/movies/m1') {
@@ -49,12 +63,20 @@ describe('HistoryList', () => {
       expect(screen.getByText('Pelicula 2')).toBeInTheDocument()
     })
 
-    expect(mockGet).toHaveBeenCalledWith('/player/progress/u1')
+    // Fecha formateada en hora local (una fecha por tarjeta).
+    await waitFor(() => {
+      expect(screen.getAllByText(/\d{2}\/\d{2}\/\d{4}/)).toHaveLength(2)
+    })
+
+    // Link a detalle de pelicula (uno por tarjeta).
+    expect(screen.getAllByRole('link', { name: /ver detalle/i })).toHaveLength(2)
+
+    expect(mockGet).toHaveBeenCalledWith('/watchlist/history/me')
   })
 
-  it('muestra estado vacío cuando no hay historial', async () => {
+  it('muestra estado vacio con link al catalogo cuando no hay historial', async () => {
     mockGet.mockImplementation((url: string) => {
-      if (url === '/player/progress/u1') {
+      if (url === '/watchlist/history/me') {
         return Promise.resolve([] as any)
       }
       return Promise.resolve(null)
@@ -63,7 +85,11 @@ describe('HistoryList', () => {
     renderWithQueryClient(<HistoryList userId="u1" />)
 
     await waitFor(() => {
-      expect(screen.getByText(/no hay historial/i)).toBeInTheDocument()
+      expect(screen.getByText(/no hay historial de reproduccion/i)).toBeInTheDocument()
     })
+
+    const catalogoLink = screen.getByRole('link', { name: /ir al catalogo/i })
+    expect(catalogoLink).toBeInTheDocument()
+    expect(catalogoLink).toHaveAttribute('href', '/catalog')
   })
 })
