@@ -1,11 +1,19 @@
 "use client"
 
+import type { Metadata } from 'next';
+
 import '@/app/globals.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/queryClient';
 import { AuthProvider } from '@/components/AuthProvider';
 import AppShell from '@/components/AppShell';
+
+export const metadata: Metadata = {
+  title: 'Cine Platform V2',
+  description:
+    'Plataforma de streaming de cine: catálogo, reproducción, favoritos e historial.',
+};
 
 export default function RootLayout({
   children,
