@@ -30,7 +30,7 @@ beforeEach(() => {
 describe('FavoriteList', () => {
   it('renderiza lista de películas favoritas', async () => {
     mockGet.mockImplementation((url: string) => {
-      if (url === '/watchlist/favorites/u1') {
+      if (url === '/watchlist/favorites/me') {
         return Promise.resolve([
           { id: 'f1', user_id: 'u1', media_type: 'movie', media_id: 'm1', created_at: '2024-01-01T00:00:00Z' },
           { id: 'f2', user_id: 'u1', media_type: 'movie', media_id: 'm2', created_at: '2024-01-02T00:00:00Z' },
@@ -52,7 +52,7 @@ describe('FavoriteList', () => {
       expect(screen.getByText('Pelicula 2')).toBeInTheDocument()
     })
 
-    expect(mockGet).toHaveBeenCalledWith('/watchlist/favorites/u1')
+    expect(mockGet).toHaveBeenCalledWith('/watchlist/favorites/me')
   })
 
   it('muestra estado vacío cuando no hay favoritos', async () => {
@@ -81,7 +81,7 @@ describe('FavoriteList', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(mockDelete).toHaveBeenCalledWith(
-      '/watchlist/favorites/u1/movie/m1'
+      '/watchlist/favorites/me/movie/m1'
     )
   })
 })

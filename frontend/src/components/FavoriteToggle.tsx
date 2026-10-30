@@ -47,9 +47,11 @@ export function FavoriteToggle({
     },
     onSuccess: () => {
       setError(null)
-      // Refetch simple: invalidar queries de favoritos para que se refresquen.
-      queryClient.invalidateQueries({ queryKey: ['favorite', userId] })
+      // Refetch simple: invalido queries de favoritos para que se refresquen
+      // tras la mutacion. 'favorite' + mediaType + mediaId coincide con
+      // useIsFavorite; 'favorites' + userId coincide con useFavorites.
       queryClient.invalidateQueries({ queryKey: ['favorites', userId] })
+      queryClient.invalidateQueries({ queryKey: ['favorite', mediaType, mediaId] })
     },
     onError: (err: Error) => {
       setError(err.message)

@@ -24,7 +24,7 @@ export function useFavorites(userId: string) {
   return useQuery({
     queryKey: ['favorites', userId],
     queryFn: async () => {
-      return apiClient.get<FavoriteItem[]>(`/watchlist/favorites/${userId}`)
+      return apiClient.get<FavoriteItem[]>(`/watchlist/favorites/me`)
     },
     enabled: !!userId,
   })

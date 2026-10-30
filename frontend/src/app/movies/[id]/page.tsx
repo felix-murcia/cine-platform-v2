@@ -1,7 +1,6 @@
 "use client"
 
 import { useQuery } from '@tanstack/react-query'
-import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { VideoPlayer } from '@/components/VideoPlayer'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
@@ -34,16 +33,16 @@ function useMovieDetail(movieId: string) {
   })
 }
 
- function useIsFavorite(userId: string | null, mediaType: string, mediaId: string) {
+ function useIsFavorite(mediaType: string, mediaId: string) {
   return useQuery({
-    queryKey: ['favorite', userId, mediaType, mediaId],
+    queryKey: ['favorite', mediaType, mediaId],
     queryFn: async () => {
       const data = await apiClient.get<{ favorite: boolean }>(
         `/watchlist/favorites/me/${encodeURIComponent(mediaType)}/${encodeURIComponent(mediaId)}`
       )
       return data.favorite
     },
-    enabled: !!userId && !!mediaId,
+    enabled: !!mediaId,
   })
 }
 
@@ -53,14 +52,33 @@ interface MovieDetailPageProps {
 
 export default function MovieDetailPage({ params }: MovieDetailPageProps) {
   const { id } = params
-  const { user } = useAuthStore.getState()
+  const meQuery = useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      return apiClient.get<{
+        id: string
+        email: string
+        username: string
+        role: string
+        avatar_url?: string | null
+      }>('/users/auth/me')
+    },
+    retry: false,
+  })
+  const user = meQuery.data
   const userId = user?.id || null
+  const authLoading = meQuery.isLoading
 
   const movieQuery = useMovieDetail(id)
   const streamQuery = useStreamSource(id)
-  const favoriteQuery = useIsFavorite(userId, 'movie', id)
+  const favoriteQuery = useIsFavorite('movie', id)
 
-  if (movieQuery.isLoading || streamQuery.isLoading || favoriteQuery.isLoading) {
+  if (
+    authLoading ||
+    movieQuery.isLoading ||
+    streamQuery.isLoading ||
+    favoriteQuery.isLoading
+  ) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <p className="text-cine-secondary-70">Cargando película...</p>
