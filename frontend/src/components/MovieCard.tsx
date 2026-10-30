@@ -1,7 +1,7 @@
 "use client"
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { FavoriteToggle } from './FavoriteToggle'
@@ -15,18 +15,20 @@ export interface MovieCardProps {
 }
 
 export function MovieCard({ id, title, poster, year, genre }: MovieCardProps) {
-  const user = useAuthStore((state) => state.user)
-  const [isFavorited, setIsFavorited] = useState<boolean | null>(null)
+  const { user, isLoading: authLoading } = useAuthStore()
 
-  useEffect(() => {
-    if (!user) {
-      setIsFavorited(null)
-      return
-    }
-    apiClient.get(`/watchlist/favorites/${user.id}/movie/${id}`)
-      .then((res: any) => setIsFavorited(!!res?.data?.favorite))
-      .catch(() => setIsFavorited(null))
-  }, [user, id])
+  const favoriteQuery = useQuery({
+    queryKey: ['favorite', user?.id, 'movie', id],
+    queryFn: async () => {
+      const data = await apiClient.get<{ favorite: boolean }>(
+        `/watchlist/favorites/me/movie/${id}`
+      )
+      return data.favorite
+    },
+    enabled: !!user && !authLoading,
+  })
+
+  const isFavorited = favoriteQuery.data ?? false
 
   return (
     <Link href={`/movies/${id}`} className="block w-[200px] flex-shrink-0">
@@ -48,12 +50,12 @@ export function MovieCard({ id, title, poster, year, genre }: MovieCardProps) {
             {year || ''} {genre ? '· ' + genre : ''}
           </p>
         </div>
-        {user && (
+        {user && !authLoading && (
           <FavoriteToggle
             userId={user.id}
             mediaType="movie"
             mediaId={id}
-            isFavorited={isFavorited ?? false}
+            isFavorited={isFavorited}
             className="absolute top-3 right-3 z-10"
           />
         )}

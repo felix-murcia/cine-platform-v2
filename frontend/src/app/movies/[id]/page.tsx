@@ -39,7 +39,7 @@ function useMovieDetail(movieId: string) {
     queryKey: ['favorite', userId, mediaType, mediaId],
     queryFn: async () => {
       const data = await apiClient.get<{ favorite: boolean }>(
-        `/watchlist/favorites/${encodeURIComponent(userId || '')}/${encodeURIComponent(mediaType)}/${encodeURIComponent(mediaId)}`
+        `/watchlist/favorites/me/${encodeURIComponent(mediaType)}/${encodeURIComponent(mediaId)}`
       )
       return data.favorite
     },
