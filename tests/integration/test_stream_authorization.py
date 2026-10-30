@@ -27,6 +27,11 @@ FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "fixtures")
 MOVIE_ID = "11111111-1111-1111-1111-111111111111"
 EPISODE_ID = "22222222-2222-2222-2222-222222222222"
 
+# Tamano real del fixture de streaming (bytes), leido del fichero en lugar
+# de hardcodear.
+movie_path = os.path.join(FIXTURES_DIR, "movie", f"{MOVIE_ID}.mp4")
+FILE_SIZE = os.path.getsize(movie_path)
+
 USER = User(
     id="u1", email="a@b.c", username="usuario_a",
     role=UserRole.USER, roles=["ROLE_USER"], is_active=True,
@@ -206,8 +211,8 @@ class TestStreamConsumption:
             )
         assert resp.status_code == 200, resp.text
         assert resp.headers.get("accept-ranges") == "bytes"
-        assert resp.headers.get("content-length") == "127374"
-        assert len(resp.content) == 127374
+        assert resp.headers.get("content-length") == str(FILE_SIZE)
+        assert len(resp.content) == FILE_SIZE
 
     def test_token_valido_con_range_206(self):
         client = _build_client()
@@ -222,7 +227,7 @@ class TestStreamConsumption:
                 headers={"Range": "bytes=0-0"},
             )
         assert resp.status_code == 206, resp.text
-        assert resp.headers.get("content-range") == f"bytes 0-0/127374"
+        assert resp.headers.get("content-range") == f"bytes 0-0/{FILE_SIZE}"
         assert resp.headers.get("content-length") == "1"
         assert len(resp.content) == 1
 

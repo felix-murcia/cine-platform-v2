@@ -19,7 +19,13 @@ MOVIE_ID = "11111111-1111-1111-1111-111111111111"
 EPISODE_ID = "22222222-2222-2222-2222-222222222222"
 
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures")
-FILE_SIZE = 127374  # tamaño real del fixture de streaming (bytes)
+MOVIE_ID = "11111111-1111-1111-1111-111111111111"
+EPISODE_ID = "22222222-2222-2222-2222-222222222222"
+
+# Tamano real del fixture de streaming (bytes), leido del fichero en lugar
+# de hardcodear (evita que los tests fallen si el fixture cambia).
+movie_path = os.path.join(FIXTURES_DIR, "movie", f"{MOVIE_ID}.mp4")
+FILE_SIZE = os.path.getsize(movie_path)
 
 
 def build_service():
