@@ -1,6 +1,7 @@
 """Caso de uso US-015: Añadir favorito"""
 from typing import Optional
 
+from src.watchlist.domain.exceptions import FavoriteAlreadyExistsException
 from src.watchlist.domain.models import Favorite, MediaType
 from src.watchlist.domain.ports.out.repositories import IFavoriteRepository
 
@@ -17,7 +18,10 @@ class AddFavoriteUseCase:
         """
         Añade contenido a favoritos.
 
-        Si ya es favorito, no crea duplicados y devuelve None.
+        Si ya es favorito, no crea duplicados y devuelve None. La
+        comprobacion previa cubre el caso normal; si otra peticion gana la
+        carrera, el adaptador lanza ``FavoriteAlreadyExistsException`` y
+        aqui se traduce tambien a None.
 
         Args:
             user_id: Usuario autenticado.
@@ -45,4 +49,10 @@ class AddFavoriteUseCase:
             media_type=media_type,
             media_id=media_id,
         )
-        return self._favorite_repository.save(favorite)
+        try:
+            return self._favorite_repository.save(favorite)
+        except FavoriteAlreadyExistsException:
+            # Carrera entre el is_favorite anterior y el INSERT: otra
+            # peticion creo el favorito primero. Mismo resultado que si
+            # is_favorite hubiera devuelto True.
+            return None

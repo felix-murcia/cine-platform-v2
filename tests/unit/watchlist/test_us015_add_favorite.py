@@ -1,11 +1,15 @@
 """Tests TDD para US-015: Añadir favorito"""
+import pytest
+
 from src.watchlist.application.use_cases.add_favorite import AddFavoriteUseCase
+from src.watchlist.domain.exceptions import FavoriteAlreadyExistsException
 from src.watchlist.domain.models import MediaType, Favorite
 
 
 class FakeFavoriteRepository:
-    def __init__(self, is_fav=False):
+    def __init__(self, is_fav=False, save_error=None):
         self._is_fav = is_fav
+        self._save_error = save_error
         self.saved = []
         self.is_favorite_calls = []
 
@@ -14,6 +18,8 @@ class FakeFavoriteRepository:
         return self._is_fav
 
     def save(self, favorite):
+        if self._save_error is not None:
+            raise self._save_error
         self.saved.append(favorite)
         return favorite
 
@@ -50,6 +56,26 @@ class TestUS015AddFavorite:
 
         use_case.execute("user-1", MediaType.MOVIE, "movie-1")
 
+        assert repo.is_favorite_calls == [("user-1", MediaType.MOVIE, "movie-1")]
+
+    def test_returns_none_when_save_detects_concurrent_duplicate(self):
+        """RED: si el INSERT choca con el unique, no se propaga el error.
+
+        `is_favorite` puede devolver False a dos peticiones simultaneas; la
+        segunda choca con el constraint unique al guardar. El caso de uso lo
+        trata como "ya existe" (409 en la ruta), no como 500.
+        """
+        repo = FakeFavoriteRepository(
+            is_fav=False,
+            save_error=FavoriteAlreadyExistsException(
+                "user-1", MediaType.MOVIE, "movie-1"
+            ),
+        )
+        use_case = AddFavoriteUseCase(repo)
+
+        result = use_case.execute("user-1", MediaType.MOVIE, "movie-1")
+
+        assert result is None
         assert repo.is_favorite_calls == [("user-1", MediaType.MOVIE, "movie-1")]
 
     def test_rejects_empty_identifiers(self):

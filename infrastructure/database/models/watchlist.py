@@ -1,5 +1,5 @@
 """Modelos SQLAlchemy: Historial y favoritos"""
-from sqlalchemy import Column, String, Integer, DateTime, ForeignKey
+from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, UniqueConstraint
 
 from datetime import datetime
 import uuid
@@ -20,6 +20,11 @@ class WatchHistoryModel(Base):
 
 class FavoriteModel(Base):
     __tablename__ = "favorites"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "media_type", "media_id", name="uq_favorites_user_media"
+        ),
+    )
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(String(36), nullable=False, index=True)

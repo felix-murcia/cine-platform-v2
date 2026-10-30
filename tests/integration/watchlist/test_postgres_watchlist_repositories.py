@@ -44,10 +44,9 @@ class TestPostgresFavoriteRepository:
         repo = PostgresFavoriteRepository(session)
         repo.save(Favorite(user_id=str(UID1), media_type=MediaType.MOVIE, media_id=str(MID1)))
         repo.save(Favorite(user_id=str(UID1), media_type=MediaType.MOVIE, media_id=str(MID2)))
-        repo.save(Favorite(user_id=str(UID1), media_type=MediaType.MOVIE, media_id=str(MID1)))
 
         items = repo.find_by_user(str(UID1))
-        assert len(items) == 3
+        assert len(items) == 2
 
     def test_delete(self, session):
         repo = PostgresFavoriteRepository(session)
