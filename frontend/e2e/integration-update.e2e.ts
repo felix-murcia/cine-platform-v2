@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
 
 test('Sprint 5c Update: New frontend shows admin sidebar and admin pages', async ({ page }) => {
-  // Main page should show title and cards
+  // Main page should show canonical brand in the page title.
   await page.goto('http://localhost:3001/')
-  await expect(page.locator('text=CINE V2')).toBeVisible()
+  await expect(page).toHaveTitle(/Cine Platform V2/)
   await page.screenshot({ path: 'docs/evidence/sprint5c/home-updated.png', fullPage: true })
   
   // Admin manage page
