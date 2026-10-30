@@ -1,6 +1,6 @@
 import { useAuthStore } from '@/stores/authStore'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1'
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1'
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
@@ -13,10 +13,19 @@ export interface ApiClient {
 }
 
 /** Rutas de autenticacion que no deben pasar por el interceptor de refresh. */
-const AUTH_PATHS = ['/auth/token', '/auth/refresh', '/auth/logout']
+const AUTH_PATHS = [
+  '/auth/token',
+  '/auth/refresh',
+  '/auth/logout',
+  '/users/auth/token',
+  '/users/auth/refresh',
+  '/users/auth/logout',
+]
 
 function esRutaAuth(path: string): boolean {
-  return AUTH_PATHS.some((p) => path.startsWith(`/users${p}`) || path.startsWith(p))
+  // Las peticiones pueden ir con prefijo /api/v1 (proxy en dev) o sin él.
+  const normalized = path.replace(/^\/api\/v1/, '')
+  return AUTH_PATHS.some((p) => normalized.startsWith(p))
 }
 
 /** Lee el valor de una cookie por nombre (navegador). */
