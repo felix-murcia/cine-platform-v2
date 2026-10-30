@@ -29,6 +29,16 @@ import { NextResponse, type NextRequest } from 'next/server'
  * Cabeceras: se forward TODAS las cabeceras de request y response para no
  * romper observabilidad (X-Request-ID), streaming (Accept-Ranges,
  * Content-Range, 206) ni CSRF (X-CSRF-Token).
+ *
+ * Nota de mantenibilidad:
+ *  - Este middleware existe SOLO en desarrollo/E2E. En produccion frontend
+ *    y API comparten dominio registrable (ADR-015); no debe ir a prod.
+ *  - Las cabeceras reenviadas son las que entran del navegador (request)
+ *    y las que devuelve el backend (response), excepto hop-by-hop.
+ *  - Si se añade una cabecera nueva al backend (p. ej. If-None-Match para
+ *    cache, X-Stream-Token, etc.) y el E2E falla de forma confusa, revisar
+ *    primero este middleware: es el primer filtro de todas las peticiones
+ *    a /api/v1 y puede estar descartando la cabecera nueva.
  */
 export async function middleware(request: NextRequest) {
   if (!request.nextUrl.pathname.startsWith('/api/v1')) {
