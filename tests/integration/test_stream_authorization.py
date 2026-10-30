@@ -206,8 +206,8 @@ class TestStreamConsumption:
             )
         assert resp.status_code == 200, resp.text
         assert resp.headers.get("accept-ranges") == "bytes"
-        assert resp.headers.get("content-length") == "10240"
-        assert len(resp.content) == 10240
+        assert resp.headers.get("content-length") == "127374"
+        assert len(resp.content) == 127374
 
     def test_token_valido_con_range_206(self):
         client = _build_client()
@@ -222,7 +222,7 @@ class TestStreamConsumption:
                 headers={"Range": "bytes=0-0"},
             )
         assert resp.status_code == 206, resp.text
-        assert resp.headers.get("content-range") == f"bytes 0-0/10240"
+        assert resp.headers.get("content-range") == f"bytes 0-0/127374"
         assert resp.headers.get("content-length") == "1"
         assert len(resp.content) == 1
 

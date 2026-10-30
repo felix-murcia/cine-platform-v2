@@ -19,7 +19,7 @@ MOVIE_ID = "11111111-1111-1111-1111-111111111111"
 EPISODE_ID = "22222222-2222-2222-2222-222222222222"
 
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "fixtures")
-FILE_SIZE = 10240  # 10 KB de fixture
+FILE_SIZE = 127374  # tamaño real del fixture de streaming (bytes)
 
 
 def build_service():
@@ -170,7 +170,10 @@ class TestMediaStreamService:
         client = build_client(service)
         resp = get(client, "episode", EPISODE_ID)
         assert resp.status_code == 200, resp.text
-        assert resp.headers.get("content-length") == str(FILE_SIZE)
+        # Lee el tamaño real del fichero de episodio en lugar de hardcodear
+        # FILE_SIZE (que es el tamaño del movie, 127374).
+        episode_path = os.path.join(FIXTURES_DIR, "episode", f"{EPISODE_ID}.mp4")
+        assert resp.headers.get("content-length") == str(os.path.getsize(episode_path))
 
     def test_usa_streaming_response_no_carga_en_memoria(self):
         """Revision de codigo: MediaStreamService devuelve StreamingResponse (Starlette),
