@@ -2,6 +2,7 @@
 
 Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
 """
+from datetime import datetime, timezone
 from uuid import UUID
 
 from adapters.outgoing.repositories.postgresql.watchlist_repository import (
@@ -18,16 +19,21 @@ MID2 = UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
 class TestPostgresWatchHistoryRepository:
     def test_save_and_find_by_user(self, session):
         repo = PostgresWatchHistoryRepository(session)
+        watched_at = datetime(2026, 10, 30, 12, 0, 0, tzinfo=timezone.utc)
         hist = WatchHistory(
             user_id=str(UID1), media_type=MediaType.MOVIE,
             media_id=str(MID1), duration_watched=500,
+            watch_date=watched_at,
         )
         saved = repo.save(hist)
 
         assert saved.id is not None
+        assert saved.watch_date is not None
+        assert saved.watch_date.tzinfo is not None  # zona horaria preservada
         items = repo.find_by_user(str(UID1))
         assert len(items) == 1
         assert items[0].duration_watched == 500
+        assert items[0].watch_date == watched_at
 
 
 class TestPostgresFavoriteRepository:
