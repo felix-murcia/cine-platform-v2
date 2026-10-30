@@ -178,17 +178,18 @@ class FakeUoW:
     """Unit of Work en memoria con repositorios falsos.
 
     Sirve para rutas que ya leen de uow.favorites / uow.watch_history /
-    uow.progress / uow.movies (watchlist.py y player.py tras R-002a/b).
-    Los tests crean datos directamente en los repos del FakeUoW antes de
-    hacer el request, y la ruta los lee del mismo FakeUoW.
+    uow.progress / uow.movies / uow.comments (watchlist, player y comments
+    tras R-002a/b/c). Los tests crean datos directamente en los repos del
+    FakeUoW antes de hacer el request, y la ruta los lee del mismo FakeUoW.
     """
 
     def __init__(self, favorites=None, watch_history=None,
-                 progress=None, movies=None):
+                 progress=None, movies=None, comments=None):
         self.favorites = favorites or FakeFavoriteRepo()
         self.watch_history = watch_history or FakeWatchHistoryRepo()
         self.progress = progress or FakeProgressRepo()
         self.movies = movies or FakeMovieRepo()
+        self.comments = comments or FakeCommentRepo()
 
 
 class FakeMovieRepo:
@@ -406,12 +407,8 @@ class TestComments:
         return c
 
     def test_post_comentario_autor_es_sesion(self):
-        repo = FakeCommentRepo()
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.comments":
-                                   {"comment_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/comments",
                                json={"movie_id": "m1",
                                      "movie_title": "Peli",
@@ -435,48 +432,48 @@ class TestComments:
             assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
 
     def test_put_comentario_ajeno_no_admin_es_403(self):
-        repo = FakeCommentRepo()
-        c = self._crear_comentario(repo, USER_A.id, texto="original")
-        with _build_client(usuario=USER_B,
-                           fake_repos={
-                               "adapters.incoming.api.v1.comments":
-                                   {"comment_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=USER_A.id, username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=USER_B, fake_uow=fake_uow) as (client, _):
             resp = client.put(f"/api/v1/comments/{c.id}",
                               json={"comment_text": "modificado",
                                     "movie_id": "m1", "movie_title": "Peli"})
             assert resp.status_code == status.HTTP_403_FORBIDDEN, resp.text
 
     def test_delete_comentario_ajeno_no_admin_es_403(self):
-        repo = FakeCommentRepo()
-        c = self._crear_comentario(repo, USER_A.id)
-        with _build_client(usuario=USER_B,
-                           fake_repos={
-                               "adapters.incoming.api.v1.comments":
-                                   {"comment_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=USER_A.id, username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=USER_B, fake_uow=fake_uow) as (client, _):
             resp = client.delete(f"/api/v1/comments/{c.id}")
             assert resp.status_code == status.HTTP_403_FORBIDDEN, resp.text
 
     def test_delete_comentario_ajeno_por_admin_es_204(self):
-        repo = FakeCommentRepo()
-        c = self._crear_comentario(repo, USER_A.id)
-        with _build_client(usuario=ADMIN,
-                           fake_repos={
-                               "adapters.incoming.api.v1.comments":
-                                   {"comment_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=USER_A.id, username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=ADMIN, fake_uow=fake_uow) as (client, _):
             resp = client.delete(f"/api/v1/comments/{c.id}")
             assert resp.status_code == status.HTTP_204_NO_CONTENT, resp.text
 
     def test_put_comentario_propio_es_200(self):
-        repo = FakeCommentRepo()
-        c = self._crear_comentario(repo, USER_A.id, texto="original")
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.comments":
-                                   {"comment_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=USER_A.id, username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.put(f"/api/v1/comments/{c.id}",
                               json={"comment_text": "modificado",
                                     "movie_id": "m1", "movie_title": "Peli"})
