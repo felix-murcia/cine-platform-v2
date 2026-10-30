@@ -51,14 +51,14 @@ export async function middleware(request: NextRequest) {
   // Forward todas las cabeceras de request (incluye cookie, x-csrf-token,
   // accept-range, origin, referer, etc.) excepto las que Next.js gestiona.
   const headers = new Headers()
-  for (const [key, value] of request.headers.entries()) {
+  request.headers.forEach((value, key) => {
     // host, connection y content-length las gestiona fetch al crear el nuevo body.
     const lower = key.toLowerCase()
     if (lower === 'host' || lower === 'connection' || lower === 'content-length') {
-      continue
+      return
     }
     headers.set(key, value)
-  }
+  })
 
   const init: RequestInit = {
     method: request.method,
@@ -95,13 +95,13 @@ export async function middleware(request: NextRequest) {
     'transfer-encoding',
     'upgrade',
   ])
-  for (const [key, value] of res.headers.entries()) {
+  res.headers.forEach((value, key) => {
     const lower = key.toLowerCase()
     if (hopByHop.has(lower)) {
-      continue
+      return
     }
     response.headers.set(key, value)
-  }
+  })
 
   return response
 }
