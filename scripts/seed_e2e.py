@@ -18,7 +18,7 @@ MOVIE_PATH = os.path.join(
     os.environ.get("MOVIES_FOLDER", "tests/fixtures/movies"), "movie", f"{MOVIE_ID}.mp4"
 )
 
-USER_ID = "e2e-user-1"
+USER_ID = "00000000-0000-4000-8000-000000000001"
 USER_EMAIL = "ana@example.com"
 USER_USERNAME = "e2euser"
 USER_OAUTH_ID = "oauth-user-1"  # coincide con el sub del OAuth2 mock de Fase 9

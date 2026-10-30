@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 // UUID de la pelicula de seed (coincide con tests/fixtures/movie/<UUID>.mp4)
 const MOVIE_ID = '11111111-1111-1111-1111-111111111111'
 // Usuario creado por scripts/seed_e2e.py en el Postgres del entorno E2E.
-const USER_ID = 'e2e-user-1'
+const USER_ID = '00000000-0000-4000-8000-000000000001'
 // SECRET_KEY del backend E2E (scripts/start_e2e.sh).
 const SECRET_KEY = 'e2e-session-secret-key-change-in-ci'
 
