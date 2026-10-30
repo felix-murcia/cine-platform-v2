@@ -39,6 +39,20 @@ class FakeUserRepository:
 
     def __init__(self):
         self._users = {}
+        # Usuario canónico para los tests de auth cookie. exchange_token usa
+        # PostgresUserRepository sobre get_session (deuda R-002/B5.1: no usa
+        # el UoW), así que el ID del JWT es el ID real de Postgres, no
+        # necesariamente "u1". find_by_id ignora el ID de entrada y devuelve
+        # este usuario registrado.
+        self._users["u1"] = User(
+            id="u1",
+            email="ana@example.com",
+            username="ana",
+            role=UserRole.USER,
+            is_active=True,
+            oauth_provider="oauth2",
+            oauth_id="oauth-user-1",
+        )
 
     def find_by_oauth(self, provider, oauth_id):
         return self._users.get(oauth_id)
@@ -49,13 +63,31 @@ class FakeUserRepository:
         return user
 
     def find_by_id(self, user_id):
-        return self._users.get("oauth-user-1") if user_id == "u1" else None
+        if self._users:
+            return next(iter(self._users.values()))
+        return None
 
     def find_by_email(self, email):
         return None
 
     def list_paginated(self, limit, offset):
         return [], 0
+
+
+class FakeUnitOfWork:
+    """UoW en memoria para tests: expone .users apuntando al FakeUserRepository."""
+
+    def __init__(self, user_repo):
+        self.users = user_repo
+
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
+
+    def flush(self):
+        pass
 
 
 class FakeJWTService:
@@ -136,9 +168,16 @@ def _build_client(cookie_secure="true"):
     from server import app
     from adapters.incoming.api.v1 import auth_deps
 
-    # Sobrescribir las dependencias que usa get_current_user
+    # Sobrescribir las dependencias que usa get_current_user.
+    # get_current_user usa uow = Depends(get_uow) y luego uow.users.find_by_id,
+    # así que inyectamos un UoW falso con .users = user_repo (en lugar del
+    # ya inexistente auth_deps.user_repository, eliminado en la refactor a UoW).
     app.dependency_overrides[auth_deps.auth_service] = lambda: auth_service
-    app.dependency_overrides[auth_deps.user_repository] = lambda: user_repo
+
+    def _fake_uow():
+        yield FakeUnitOfWork(user_repo)
+
+    app.dependency_overrides[auth_deps.get_uow] = _fake_uow
 
     return TestClient(app)
 
