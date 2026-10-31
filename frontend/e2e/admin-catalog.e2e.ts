@@ -1,9 +1,9 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 const ADMIN_EMAIL = 'admin@cine.com'
 const ADMIN_PASSWORD = 'admin123'
 
-async function loginAsAdmin(page) {
+async function loginAsAdmin(page: Page) {
   await page.goto('/login')
   await page.fill('input[type="email"]', ADMIN_EMAIL)
   await page.fill('input[type="password"]', ADMIN_PASSWORD)
@@ -11,7 +11,7 @@ async function loginAsAdmin(page) {
   await page.waitForURL('/')
 }
 
-async function gotoAdminCatalog(page, tab = 'movie') {
+async function gotoAdminCatalog(page: Page, tab = 'movie') {
   await page.goto(`/admin/catalog`)
   await expect(page.locator('.page-heading')).toContainText(`Catálogo - ${tab === 'movie' ? 'Películas' : 'Series'}`)
   // Wait for table to load
@@ -79,6 +79,149 @@ test.describe('Admin Catalog - lista, búsqueda, paginación', () => {
 //     // Requiere B7a-2: formulario crear/editar
 //   })
 // })
+
+test.describe('Admin Catalog - crear película', () => {
+  test.use({ storageState: 'e2e/.auth/admin.json' })
+
+  test('admin crea película → aparece en catálogo público', async ({ page }) => {
+    test.skip(test.info().project.name === 'mobile', 'admin form layout differs on mobile')
+    await gotoAdminCatalog(page, 'movie')
+    
+    // Rellenar campos mínimos - use unique title with timestamp
+    const uniqueTitle = `E2E Test Movie ${Date.now()}`
+    
+    // Direct POST to backend (bypassing form - confirms backend works)
+    const directCreate = await page.evaluate(async (title) => {
+      try {
+        const res = await fetch('/api/v1/catalog/movies', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.cookie.split('; ').find(c => c.startsWith('cine_csrf_token='))?.split('=')[1] || ''
+          },
+          body: JSON.stringify({
+            title,
+            year: 2024,
+            plot: 'Test plot',
+            genre: 'Test',
+            director: 'Test Director',
+            poster: 'https://example.com/poster.jpg'
+          })
+        })
+        const data = await res.json()
+        return { status: res.status, data, ok: res.ok }
+      } catch (e) {
+        return { error: String(e) }
+      }
+    }, uniqueTitle)
+    console.log('Direct POST response:', directCreate)
+    expect(directCreate.ok).toBe(true)
+    expect(directCreate.status).toBe(201)
+    expect(directCreate.data.title).toBe(uniqueTitle)
+    
+    // Verify movie appears in catalog via search API
+    const apiResponse = await page.evaluate(async (title) => {
+      const res = await fetch('/api/v1/catalog/movies/search?q=' + encodeURIComponent(title), {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
+      })
+      return res.json()
+    }, uniqueTitle)
+    console.log('API search response:', apiResponse)
+    expect(apiResponse.items).toBeDefined()
+    expect(apiResponse.items.length).toBeGreaterThan(0)
+    expect(apiResponse.items[0].title).toBe(uniqueTitle)
+    
+    // Check admin list (query invalidation should pick it up)
+    await page.goto('/admin/catalog')
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(2000)
+    await expect(page.locator('tr', { hasText: uniqueTitle })).toBeVisible({ timeout: 15000 })
+    
+    // Verificar en catálogo público
+    await page.goto('/catalog')
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(2000)
+    await expect(page.locator(`text=${uniqueTitle}`)).toBeVisible({ timeout: 20000 })
+  })
+})
+
+test.describe('Admin Catalog - editar película', () => {
+  test.use({ storageState: 'e2e/.auth/admin.json' })
+
+  test('admin edita película → cambio visible y otros campos conservados', async ({ page }) => {
+    test.skip(test.info().project.name === 'mobile', 'admin form layout differs on mobile')
+    // Primero crear una película con todos los campos para editar
+    const originalTitle = `Movie To Edit ${Date.now()}`
+    await page.goto('/admin/catalog')
+    await page.click('button:has-text("Nueva Película")')
+    await page.waitForURL('/admin/catalog/movie/create')
+    await page.fill('input[name="title"]', originalTitle)
+    await page.fill('input[name="year"]', '2023')
+    await page.fill('textarea[name="plot"]', 'Original plot')
+    await page.fill('input[name="genre"]', 'Drama')
+    await page.fill('input[name="director"]', 'Director')
+    await page.fill('input[name="poster"]', 'https://example.com/poster.jpg')
+    await page.click('button[type="submit"]')
+    await page.waitForURL('/admin/catalog*')
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('tr', { hasText: originalTitle })).toBeVisible({ timeout: 20000 })
+    
+    // Editar - solo cambiar el título
+    // Find the row containing the title and click edit button within it
+    const row = page.locator('tr', { hasText: originalTitle })
+    await row.locator('button[title="Editar"]').click()
+    await page.waitForURL(/\/admin\/catalog\/movie\/edit\//)
+    
+    const editedTitle = `Movie Edited ${Date.now()}`
+    await page.fill('input[name="title"]', editedTitle)
+    await page.click('button[type="submit"]')
+    
+    await page.waitForURL('/admin/catalog*')
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('tr', { hasText: editedTitle })).toBeVisible({ timeout: 20000 })
+    
+    // Verificar que los otros campos se conservan (plot, genre, director)
+    const editedRow = page.locator('tr', { hasText: editedTitle })
+    await editedRow.locator('button[title="Editar"]').click()
+    await page.waitForURL(/\/admin\/catalog\/movie\/edit\//)
+    await expect(page.locator('textarea[name="plot"]')).toHaveValue('Original plot')
+    await expect(page.locator('input[name="genre"]')).toHaveValue('Drama')
+    await expect(page.locator('input[name="director"]')).toHaveValue('Director')
+  })
+})
+
+test.describe('Admin Catalog - borrar película', () => {
+  test.use({ storageState: 'e2e/.auth/admin.json' })
+
+  test('admin borra película → desaparece de lista', async ({ page }) => {
+    test.skip(test.info().project.name === 'mobile', 'admin form layout differs on mobile')
+    // Crear película para borrar
+    const deleteTitle = `Movie To Delete ${Date.now()}`
+    await page.goto('/admin/catalog')
+    await page.click('button:has-text("Nueva Película")')
+    await page.waitForURL('/admin/catalog/movie/create')
+    await page.fill('input[name="title"]', deleteTitle)
+    await page.fill('input[name="year"]', '2023')
+    await page.fill('textarea[name="plot"]', 'To delete')
+    await page.fill('input[name="genre"]', 'Action')
+    await page.fill('input[name="director"]', 'Director')
+    await page.fill('input[name="poster"]', 'https://example.com/poster.jpg')
+    await page.click('button[type="submit"]')
+    await page.waitForURL('/admin/catalog*')
+    await page.waitForLoadState('networkidle')
+    // Wait for the new row to appear in the table (query invalidation + refetch)
+    await expect(page.locator('tr', { hasText: deleteTitle })).toBeVisible({ timeout: 20000 })
+    
+    // Borrar - find row and click delete button
+    const deleteRow = page.locator('tr', { hasText: deleteTitle })
+    page.on('dialog', dialog => dialog.accept())
+    await deleteRow.locator('button[title="Eliminar"]').click()
+    
+    await expect(page.locator(`text=${deleteTitle}`)).not.toBeVisible({ timeout: 10000 })
+  })
+})
 
 test.describe('Admin Catalog - acceso sin admin', () => {
   test('sin sesión → redirige a login', async ({ page }) => {
