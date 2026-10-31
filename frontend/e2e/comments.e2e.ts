@@ -1,9 +1,13 @@
 /**
- * Tests E2E de B6: lista de comentarios en el detalle de pelicula.
+ * Tests E2E de B6: lista y formulario de comentarios en el detalle de pelicula.
  *
- * Alcance (commit 1 - lista, sin formulario ni editar/borrar):
- *  - Con sesion: ver comentarios en detalle, botones Editar/Borrar solo en el
- *    comentario del usuario autenticado (ana), no en el de un usuario ajeno.
+ * Alcance (commit 1 - lista; commit 2 - formulario):
+ *  - GET /comments/movie/{movie_id} con total y username. Orden del backend:
+ *    created_at.desc() (mas reciente primero).
+ *  - Con sesion: ver comentarios, botones Editar/Borrar solo en el comentario
+ *    del usuario autenticado, no en el de un usuario ajeno.
+ *  - Con sesion: publicar comentario nuevo (POST /comments con CSRF), aparece
+ *    en la lista y el textarea queda vacio. Textarea vacio -> boton deshabilitado.
  *  - Sin sesion: el detalle de pelicula requiere sesion (redirige a /login), por
  *    lo que no se expone ni la lista ni el formulario. El componente CommentList
  *    renderiza sin sesion (sin botones, sin formulario, mensaje de login) se
@@ -132,9 +136,48 @@ test.describe('Comentarios en detalle de pelicula (B6)', () => {
     await expect(page.getByText('El creador merece cr\u00e9dito')).toBeVisible()
 
     // Comentario de ana (sesion actual, es el autor): ve Editar y Borrar.
-    // Como el comentario de usuario ajeno NO renderiza botones, en toda la
-    // pagina hay exactamente un par Editar/Borrar (el del comentario de ana).
-    await expect(page.getByRole('button', { name: 'Editar' })).toHaveCount(1)
-    await expect(page.getByRole('button', { name: 'Borrar' })).toHaveCount(1)
+    // Usa >=1 porque la BD compartida puede tener comentarios suyos de tests
+    // previos; lo importante es que ve los botones en los suyos.
+    const textoAna = page.getByText('Gran pel\u00edcula')
+    const anaComentario = textoAna.locator('xpath=ancestor::div[1]')
+    const editarAna = await anaComentario.locator('button', { name: 'Editar' }).count()
+    const borrarAna = await anaComentario.locator('button', { name: 'Borrar' }).count()
+    expect(editarAna).toBeGreaterThanOrEqual(1)
+    expect(borrarAna).toBeGreaterThanOrEqual(1)
+
+    // Comentario de usuario ajeno: NO ve botones (dentro de su propio comentario)
+    const textoOtro = page.getByText('El creador merece cr\u00e9dito')
+    const otroComentario = textoOtro.locator('xpath=ancestor::div[1]')
+    await expect(otroComentario.locator('button', { name: 'Editar' })).toHaveCount(0)
+    await expect(otroComentario.locator('button', { name: 'Borrar' })).toHaveCount(0)
+  })
+
+  test('con sesion: publicar comentario nuevo aparece en la lista y textarea queda vacio', async ({
+    page,
+  }) => {
+    await doLogin(page)
+
+    await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
+
+    const textoNuevo = `Comentario nuevo E2E ${Date.now()}`
+
+    await page.getByPlaceholder('Escribe tu comentario...').fill(textoNuevo)
+    await page.getByRole('button', { name: /publicar/i }).click()
+
+    // Aparece en la lista (orden del backend: mas reciente primero)
+    await expect(page.getByText(textoNuevo)).toBeVisible()
+
+    // El textarea queda vacio tras publicar
+    await expect(page.getByPlaceholder('Escribe tu comentario...')).toHaveValue('')
+  })
+
+  test('con sesion: textarea vacio -> boton Publicar deshabilitado (no se envia)', async ({
+    page,
+  }) => {
+    await doLogin(page)
+
+    await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
+
+    await expect(page.getByRole('button', { name: /publicar/i })).toBeDisabled()
   })
 })
