@@ -66,6 +66,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
     retry: false,
   })
   const user = meQuery.data
+  const currentUser = user ? { id: user.id, role: user.role } : undefined
   const userId = user?.id || null
   const authLoading = meQuery.isLoading
 
@@ -168,7 +169,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
               </p>
             </div>
           )}
-          <CommentList movieId={id} />
+          <CommentList movieId={id} currentUser={currentUser} />
           {userId && <CommentForm movieId={id} />}
         </div>
       </div>

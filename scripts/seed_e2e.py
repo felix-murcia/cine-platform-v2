@@ -23,6 +23,14 @@ USER_EMAIL = "ana@example.com"
 USER_USERNAME = "e2euser"
 USER_OAUTH_ID = "oauth-user-1"  # coincide con el sub del OAuth2 mock de Fase 9
 
+OTHER_USER_ID = "00000000-0000-4000-8000-000000000002"
+OTHER_USER_EMAIL = "otro@example.com"
+OTHER_USER_USERNAME = "e2eother"
+OTHER_USER_OAUTH_ID = "oauth-user-2"
+
+COMMENT_ANA_ID = "aaaaaaaa-0000-4000-8000-000000000001"
+COMMENT_OTRO_ID = "bbbbbbbb-0000-4000-8000-000000000002"
+
 
 def main() -> None:
     database_url = os.environ.get(
@@ -77,6 +85,39 @@ def main() -> None:
         print(
             f"Seed E2E OK: usuario {USER_ID}, pelicula {MOVIE_ID} ({MOVIE_TITLE}) en {MOVIE_PATH}"
         )
+
+        # Insertar 2 comentarios para el test de la UI de comentarios (B6):
+        # uno del usuario E2E (ana, autor) y otro de un usuario ajeno (otro).
+        from datetime import datetime
+        now = datetime.utcnow()
+        with conn.cursor() as cur2:
+            cur2.execute(
+                """
+                INSERT INTO comments (id, user_id, username, avatar_url, movie_id, movie_title, tmdb_id,
+                    comment_text, parent_comment_id, is_spoiler, is_edited, likes_count, replies_count,
+                    is_reported, is_hidden, hidden_reason, created_at, updated_at)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                ON CONFLICT (id) DO UPDATE SET comment_text = EXCLUDED.comment_text, is_edited = EXCLUDED.is_edited
+                """,
+                (
+                    COMMENT_ANA_ID, USER_ID, USER_USERNAME, None, MOVIE_ID, MOVIE_TITLE, None,
+                    "Gran película", None, False, False, 0, 0, False, False, None, now, now,
+                ),
+            )
+            cur2.execute(
+                """
+                INSERT INTO comments (id, user_id, username, avatar_url, movie_id, movie_title, tmdb_id,
+                    comment_text, parent_comment_id, is_spoiler, is_edited, likes_count, replies_count,
+                    is_reported, is_hidden, hidden_reason, created_at, updated_at)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                ON CONFLICT (id) DO UPDATE SET comment_text = EXCLUDED.comment_text, is_edited = EXCLUDED.is_edited
+                """,
+                (
+                    COMMENT_OTRO_ID, OTHER_USER_ID, OTHER_USER_USERNAME, None, MOVIE_ID, MOVIE_TITLE, None,
+                    "El creador merece crédito", None, False, False, 0, 0, False, False, None, now, now,
+                ),
+            )
+        conn.commit()
     finally:
         conn.close()
 

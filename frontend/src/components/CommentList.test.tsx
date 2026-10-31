@@ -25,17 +25,35 @@ beforeEach(() => {
   queryClient.clear()
 })
 
+const comentariosMock = {
+  items: [
+    {
+      id: 'c1',
+      user_id: 'u1',
+      username: 'ana',
+      movie_id: 'm1',
+      movie_title: 'Matrix',
+      comment_text: 'Gran película',
+      created_at: '2024-01-01T00:00:00Z',
+    },
+    {
+      id: 'c2',
+      user_id: 'u2',
+      username: 'luis',
+      movie_id: 'm1',
+      movie_title: 'Matrix',
+      comment_text: 'Me gustó mucho',
+      created_at: '2024-01-02T00:00:00Z',
+    },
+  ],
+  total: 2,
+  limit: 20,
+  offset: 0,
+}
+
 describe('CommentList', () => {
   it('renderiza lista de comentarios de una película', async () => {
-    mockGet.mockResolvedValue({
-      items: [
-        { id: 'c1', user_id: 'u1', username: 'ana', movie_id: 'm1', movie_title: 'Matrix', text: 'Gran película', created_at: '2024-01-01T00:00:00Z' },
-        { id: 'c2', user_id: 'u2', username: 'luis', movie_id: 'm1', movie_title: 'Matrix', text: 'Me gustó mucho', created_at: '2024-01-02T00:00:00Z' },
-      ],
-      total: 2,
-      limit: 20,
-      offset: 0,
-    } as any)
+    mockGet.mockResolvedValue(comentariosMock as any)
 
     renderWithQueryClient(<CommentList movieId="m1" />)
 
@@ -64,5 +82,74 @@ describe('CommentList', () => {
     await waitFor(() => {
       expect(screen.getByText(/no hay comentarios/i)).toBeInTheDocument()
     })
+  })
+
+  it('usuario autor ve botones editar y borrar en su propio comentario', async () => {
+    mockGet.mockResolvedValue(comentariosMock as any)
+    const currentUser = { id: 'u1', role: 'ROLE_USER' }
+
+    renderWithQueryClient(
+      <CommentList movieId="m1" currentUser={currentUser} />
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Gran película')).toBeInTheDocument()
+    })
+
+    // El comentario de ana (u1) tiene botones; el de luis (u2) no.
+    const anaRow = screen.getByText('Gran película').closest('div')
+    expect(anaRow).toBeInTheDocument()
+    expect(anaRow).toContainElement(screen.getByText('Editar'))
+    expect(anaRow).toContainElement(screen.getByText('Borrar'))
+  })
+
+  it('usuario no autor NO ve botones en comentario ajeno', async () => {
+    mockGet.mockResolvedValue(comentariosMock as any)
+    const currentUser = { id: 'u99', role: 'ROLE_USER' }
+
+    renderWithQueryClient(
+      <CommentList movieId="m1" currentUser={currentUser} />
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Gran película')).toBeInTheDocument()
+    })
+
+    expect(screen.queryByText('Editar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Borrar')).not.toBeInTheDocument()
+  })
+
+  it('admin ve botones editar y borrar en todos los comentarios', async () => {
+    mockGet.mockResolvedValue(comentariosMock as any)
+    const currentUser = { id: 'u99', role: 'ROLE_ADMIN' }
+
+    renderWithQueryClient(
+      <CommentList movieId="m1" currentUser={currentUser} />
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Gran película')).toBeInTheDocument()
+    })
+
+    // Dos comentarios -> dos botones Editar y dos Borrar
+    const editarButtons = screen.getAllByText('Editar')
+    const borrarButtons = screen.getAllByText('Borrar')
+    expect(editarButtons.length).toBe(2)
+    expect(borrarButtons.length).toBe(2)
+  })
+
+  it('sin sesión no muestra botones ni formulario, muestra mensaje de login', async () => {
+    mockGet.mockResolvedValue(comentariosMock as any)
+
+    renderWithQueryClient(<CommentList movieId="m1" />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Gran película')).toBeInTheDocument()
+    })
+
+    expect(screen.queryByText('Editar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Borrar')).not.toBeInTheDocument()
+    expect(screen.getByText(/inicia sesión para comentar/i)).toBeInTheDocument()
+    expect(screen.getByText(/iniciar sesión/i)).toBeInTheDocument()
   })
 })
