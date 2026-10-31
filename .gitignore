@@ -61,3 +61,7 @@ deploy/*.yml
 !deploy/docker-compose.yml
 .env.local
 tsconfig.tsbuildinfo
+# Artefactos E2E generados
+frontend/e2e/.auth/
+frontend/test-results/
+frontend/playwright-report/
