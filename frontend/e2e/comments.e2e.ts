@@ -92,7 +92,7 @@ async function resetComments(page: Page): Promise<void> {
   console.log('resetComments: GET comments status:', resp.status())
   if (resp.ok()) {
     const data = await resp.json()
-    const toDelete = data.items.filter(c => !SEED_COMMENT_IDS.has(c.id))
+    const toDelete = data.items.filter((c: { id: string }) => !SEED_COMMENT_IDS.has(c.id))
     console.log('resetComments: found', data.items.length, 'total,', toDelete.length, 'non-seed to delete')
     for (const c of toDelete) {
       const delResp = await page.request.delete(`${FRONTEND_URL}/api/v1/comments/${c.id}`, { headers })

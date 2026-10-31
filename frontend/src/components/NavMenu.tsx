@@ -99,6 +99,9 @@ export function NavMenu() {
                 Administración <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7"></path></svg>
               </button>
               <div className="absolute right-0 mt-2 w-48 bg-cine-secondary border border-cine-secondary-20 rounded-lg shadow-lg py-2 z-50">
+                <Link href="/admin/catalog" className="block px-4 py-2 text-sm text-cine-secondary-70 hover:bg-cine-secondary-10 hover:text-cine-accent">
+                  Catálogo
+                </Link>
                 <Link href="/admin/sync" className="block px-4 py-2 text-sm text-cine-secondary-70 hover:bg-cine-secondary-10 hover:text-cine-accent">
                   Sincronizar
                 </Link>

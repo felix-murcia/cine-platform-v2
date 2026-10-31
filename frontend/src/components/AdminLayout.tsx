@@ -11,6 +11,7 @@ const adminNav = [
 ];
 
 const adminItems = [
+  { label: "Catálogo", href: "/admin/catalog", icon: Film },
   { label: "Sincronizar", href: "/admin/sync", icon: RefreshCw },
   { label: "Panel Admin", href: "/admin/manage", icon: LayoutDashboard },
   { label: "Optimizador", href: "/admin/optimize", icon: Sparkles },
