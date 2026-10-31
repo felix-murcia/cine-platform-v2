@@ -2,11 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { AdminGuard } from '@/components/AdminGuard'
 
-const mockUseAuthStore = vi.hoisted(() => {
-  const m = vi.fn()
-  m.getState = vi.fn()
-  return m
-})
+const mockUseAuthStore = vi.hoisted(() =>
+  Object.assign(vi.fn(), { getState: vi.fn() })
+)
 
 vi.mock('@/stores/authStore', () => ({
   useAuthStore: mockUseAuthStore,

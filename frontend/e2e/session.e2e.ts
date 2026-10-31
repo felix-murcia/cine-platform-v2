@@ -19,7 +19,7 @@
  * - Frontend en localhost:3001
  */
 
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import * as crypto from 'crypto'
 import jwt from 'jsonwebtoken'
 
@@ -52,13 +52,13 @@ function makeJwt(payload: Record<string, unknown>, expired = false): string {
   )
 }
 
-async function getCookie(page: Parameters<typeof test>[0]['page'], name: string): Promise<string | undefined> {
+async function getCookie(page: Page, name: string): Promise<string | undefined> {
   const cookies = await page.context().cookies()
   const found = cookies.find((c) => c.name === name)
   return found?.value
 }
 
-async function getCsrfToken(page: Parameters<typeof test>[0]['page']): Promise<string | undefined> {
+async function getCsrfToken(page: Page): Promise<string | undefined> {
   return getCookie(page, 'cine_csrf_token')
 }
 
@@ -68,7 +68,7 @@ async function getCsrfToken(page: Parameters<typeof test>[0]['page']): Promise<s
  * 2. Guarda code_verifier y state en sessionStorage vía page.evaluate
  * 3. Navega al callback del frontend (same-origin) -> intercambia code -> fija cookies -> redirige a /
  */
-async function doLogin(page: Parameters<typeof test>[0]['page']): Promise<void> {
+async function doLogin(page: Page): Promise<void> {
   // Generar PKCE pair igual que lo hace el frontend (base64url sha256)
   const codeVerifier = crypto
     .randomBytes(32)
@@ -104,7 +104,7 @@ async function doLogin(page: Parameters<typeof test>[0]['page']): Promise<void> 
   // 2. Llamar al backend /auth/token (mismo endpoint que usa el callback del frontend).
   //    El backend valida el code con el mock OAuth2, genera JWTs y devuelve Set-Cookie.
   const tokenRes = await page.request.post(`${API_URL}/users/auth/token`, {
-    params: { code, code_verifier: codeVerifier },
+    params: { code: code!, code_verifier: codeVerifier },
   })
   expect(tokenRes.status()).toBe(200)
 

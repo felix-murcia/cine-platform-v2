@@ -60,7 +60,7 @@ describe('VideoPlayer', () => {
     expect(video).toHaveAttribute('controls')
     const source = video.querySelector('source')
     expect(source).toHaveAttribute('src', '/stream/movie/1.m3u8')
-    expect(source).toHaveAttribute('type', 'application/x-mpegURL')
+    expect(source).toHaveAttribute('type', 'video/mp4')
   })
 
   it('no llama a play() automáticamente al montarse', () => {
@@ -78,7 +78,7 @@ describe('VideoPlayer', () => {
 
     render(<VideoPlayer streamUrl="/stream/movie/1.m3u8" poster="/poster.jpg" />)
 
-    const video = screen.getByTestId('video-player')
+    const video = screen.getByTestId('video-player') as HTMLVideoElement
     expect(typeof video.play).toBe('function')
     expect(playSpy).not.toHaveBeenCalled()
   })
@@ -100,7 +100,6 @@ describe('VideoPlayer', () => {
       expect(mockPost).toHaveBeenCalledWith(
         '/player/progress',
         expect.objectContaining({
-          user_id: 'user-1',
           media_type: 'movie',
           media_id: 'movie-1',
         })

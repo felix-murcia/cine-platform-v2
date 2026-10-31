@@ -33,7 +33,7 @@ function useMovieDetail(movieId: string) {
   })
 }
 
- function useIsFavorite(mediaType: string, mediaId: string) {
+function useIsFavorite(mediaType: string, mediaId: string, enabled: boolean) {
   return useQuery({
     queryKey: ['favorite', mediaType, mediaId],
     queryFn: async () => {
@@ -42,7 +42,8 @@ function useMovieDetail(movieId: string) {
       )
       return data.favorite
     },
-    enabled: !!mediaId,
+    // Dato privado: sin sesion no se consulta (R-27).
+    enabled: enabled && !!mediaId,
   })
 }
 
@@ -72,7 +73,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
 
   const movieQuery = useMovieDetail(id)
   const streamQuery = useStreamSource(id)
-  const favoriteQuery = useIsFavorite('movie', id)
+  const favoriteQuery = useIsFavorite('movie', id, !!userId)
 
   if (
     authLoading ||
@@ -87,7 +88,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
     )
   }
 
-  if (movieQuery.error || streamQuery.error) {
+  if (movieQuery.error) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <p className="text-red-500">Error cargando la película</p>

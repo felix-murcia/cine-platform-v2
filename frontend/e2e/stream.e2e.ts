@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 // UUID de la pelicula de seed (coincide con tests/fixtures/movie/<UUID>.mp4)
 const MOVIE_ID = '11111111-1111-1111-1111-111111111111'
@@ -18,7 +18,7 @@ function base64urlEncode(str: string): string {
     .replace(/=+$/, '')
 }
 
-async function setSessionCookie(page) {
+async function setSessionCookie(page: Page) {
   // Generar JWT de sesión igual que JWTService del backend:
   // HS256, iss="cine-platform", aud="cine-platform-api", exp=+1min, iat=now.
   const now = Math.floor(Date.now() / 1000)

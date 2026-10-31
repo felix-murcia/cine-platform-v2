@@ -45,6 +45,18 @@ function getCookie(name: string): string | undefined {
 let refreshInFlight: Promise<void> | null = null
 let refreshFailed = false
 
+/**
+ * Indica si hay una sesion que intentar refrescar.
+ *
+ * Sin sesion, un 401 es la respuesta normal de una ruta privada y no debe
+ * redirigir a /login: las rutas de lectura son publicas (R-27). La cookie
+ * CSRF es legible desde JS y se fija junto con la sesion, asi que sirve de
+ * pista; el store cubre el caso de sesion ya rehidratada.
+ */
+function hasSessionHint(): boolean {
+  return !!useAuthStore.getState().user || !!getCookie('cine_csrf_token')
+}
+
 async function refreshSession(): Promise<void> {
   if (refreshInFlight) {
     return refreshInFlight
@@ -102,7 +114,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   // Interceptor de refresh (Fase 8, Opcion A1): ante 401 en rutas no-auth,
   // llamar a /auth/refresh una vez y reintentar la peticion original.
-  if (res.status === 401 && !esRutaAuth(path) && !refreshFailed) {
+  if (
+    res.status === 401 &&
+    !esRutaAuth(path) &&
+    !refreshFailed &&
+    hasSessionHint()
+  ) {
     await refreshSession()
     if (!refreshFailed) {
       const retry = await fetch(`${API_URL}${path}`, {

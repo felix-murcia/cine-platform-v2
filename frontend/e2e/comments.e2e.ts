@@ -52,7 +52,6 @@ async function editarComentario(page: Page, textoActual: string, textoNuevo: str
 
 async function borrarComentario(page: Page, texto: string): Promise<void> {
   page.once('dialog', (dialog) => dialog.accept())
-  // El frontend hace DELETE a /api/v1/comments/{id} y luego refetch GET /comments/movie/{id}.
   const deletePromise = page.waitForResponse(
     (resp) => resp.url().includes('/api/v1/comments/') && resp.request().method() === 'DELETE',
   )
@@ -65,14 +64,56 @@ async function borrarComentario(page: Page, texto: string): Promise<void> {
   await expect(page.getByText(texto)).not.toBeVisible({ timeout: 10000 })
 }
 
+/** Borra todos los comentarios NO seed de la pelicula via API (para limpiar antes de tests). */
+async function resetComments(page: Page): Promise<void> {
+  // IDs de los comentarios seed que NO se deben borrar
+  const SEED_COMMENT_IDS = new Set([
+    'aaaaaaaa-0000-4000-8000-000000000001', // ana: "Gran película"
+    'bbbbbbbb-0000-4000-8000-000000000002', // otro: "El creador merece crédito"
+  ])
+  
+  // Usar el APIRequestContext de la pagina y añadir cookies
+  const cookies = await page.context().cookies()
+  console.log('resetComments: cookies found:', cookies.length)
+  for (const cookie of cookies) {
+    await page.request.addCookies([cookie])
+  }
+  
+  // Obtener CSRF token para las peticiones DELETE
+  const csrfCookie = cookies.find(c => c.name === 'cine_csrf_token')
+  const csrfToken = csrfCookie?.value
+  
+  const headers: Record<string, string> = {}
+  if (csrfToken) {
+    headers['X-CSRF-Token'] = csrfToken
+  }
+  
+  const resp = await page.request.get(`${FRONTEND_URL}/api/v1/comments/movie/${E2E_MOVIE_ID}?limit=100&offset=0`, { headers })
+  console.log('resetComments: GET comments status:', resp.status())
+  if (resp.ok()) {
+    const data = await resp.json()
+    const toDelete = data.items.filter(c => !SEED_COMMENT_IDS.has(c.id))
+    console.log('resetComments: found', data.items.length, 'total,', toDelete.length, 'non-seed to delete')
+    for (const c of toDelete) {
+      const delResp = await page.request.delete(`${FRONTEND_URL}/api/v1/comments/${c.id}`, { headers })
+      console.log('resetComments: DELETE', c.id, 'status:', delResp.status())
+    }
+  } else {
+    console.log('resetComments: GET failed, body:', await resp.text())
+  }
+}
+
 // =====================================================================
 // TESTS SIN SESION (sin storageState = contexto limpio por defecto)
 // =====================================================================
 
-test.describe('Comentarios - sin sesion', () => {
-  test('redirige a /login (detalle protegido, no expone lista ni formulario)', async ({ page }) => {
+test.describe('Comentarios - sin sesion (lectura publica, acciones privadas)', () => {
+  test('ve el detalle pero no la lista ni formulario de comentarios', async ({ page }) => {
     await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
-    await expect(page).toHaveURL(/.*\/login/)
+    await expect(page).not.toHaveURL(/.*\/login/)
+    // Sin sesion: el detalle es visible, pero la seccion de comentarios
+    // muestra mensaje de login en lugar de lista/formulario
+    await expect(page.locator('text=Inicia sesión para comentar')).toBeVisible()
   })
 })
 
@@ -84,8 +125,16 @@ test.describe('Comentarios - con ana (autor)', () => {
   test.use({ storageState: 'e2e/.auth/ana.json' })
   test.describe.configure({ retries: 0 })
 
+  test.beforeEach(async ({ page }) => {
+    // Limpiar comentarios antes de cada test para que los seed queden en primera pagina
+    await resetComments(page)
+  })
+
   test('ve comentarios, botones en el suyo, no en el ajeno', async ({ page }) => {
     await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
+
+    // Esperar a que carguen los comentarios (el indicador de carga desaparece)
+    await expect(page.locator('text=Cargando comentarios...')).toBeHidden({ timeout: 15000 })
 
     // Los dos comentarios seedados (ana + otro) son visibles
     await expect(page.getByText('Gran pel\u00edcula')).toBeVisible()
@@ -175,8 +224,16 @@ test.describe('Comentarios - con ana (autor)', () => {
 test.describe('Comentarios - admin ve botones en ajeno', () => {
   test.use({ storageState: 'e2e/.auth/admin.json' })
 
+  test.beforeEach(async ({ page }) => {
+    // Limpiar comentarios antes de cada test para que los seed queden en primera pagina
+    await resetComments(page)
+  })
+
   test('ve botones Editar y Borrar en comentario ajeno (seed)', async ({ page }) => {
     await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
+
+    // Esperar a que carguen los comentarios
+    await expect(page.locator('text=Cargando comentarios...')).toBeHidden({ timeout: 15000 })
 
     // El comentario de "otro" ya existe en el seed
     await expect(page.getByText('El creador merece cr\u00e9dito')).toBeVisible()

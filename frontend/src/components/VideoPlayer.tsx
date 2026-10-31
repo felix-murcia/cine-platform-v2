@@ -22,7 +22,8 @@ export function VideoPlayer({
   initialTime,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const { user } = useAuthStore.getState()
+  // Suscripcion al store: la sesion puede rehidratarse despues del montaje.
+  const user = useAuthStore((state) => state.user)
   const userId = user?.id || null
   const durationRef = useRef(0)
   const pendingPositionRef = useRef(0)
@@ -39,8 +40,8 @@ export function VideoPlayer({
     lastSaveRef.current = now
 
     try {
+      // user_id se toma de la sesion en el backend (ADR-016); enviarlo da 400.
       await apiClient.post('/player/progress', {
-        user_id: userId,
         media_type: mediaType,
         media_id: mediaId,
         position: Math.floor(position),
@@ -115,7 +116,7 @@ export function VideoPlayer({
         onPause={handlePause}
         onEnded={handleEnded}
       >
-        <source src={streamUrl} type="application/x-mpegURL" />
+        <source src={streamUrl} type="video/mp4" />
         Tu navegador no soporta la reproducción de video.
       </video>
     </div>

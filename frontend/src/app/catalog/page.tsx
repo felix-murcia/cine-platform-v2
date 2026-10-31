@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
+import Link from "next/link";
 
 interface MovieItem {
   id: string;
@@ -112,7 +113,7 @@ export default function CatalogPage() {
               <div className="carousel-track flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
                 {data.items.map((movie) => (
                   <div key={movie.id} className="carousel-item flex-shrink-0 min-w-[200px]">
-                    <div className="card-gradient-wrapper">
+                    <Link href={`/movies/${movie.id}`} className="card-gradient-wrapper block">
                       <div className={`media-card ${movie.is_new ? "new-movie" : ""}`}>
                         {movie.poster ? (
                           <img className="movie-thumb" alt={movie.title} loading="lazy" src={movie.poster} data-movie-title={movie.title} data-movie-year={movie.year} />
@@ -127,7 +128,7 @@ export default function CatalogPage() {
                           <span className={`lang-badge lang-${movie.language}`}>{movie.language.toUpperCase()}</span>
                         )}
                       </div>
-                    </div>
+                    </Link>
                   </div>
                 ))}
               </div>

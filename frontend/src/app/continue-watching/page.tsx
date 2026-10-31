@@ -21,7 +21,7 @@ function useContinueWatching(userId: string | null) {
     queryKey: ['continue-watching', userId],
     queryFn: async () => {
       const data = await apiClient.get<ProgressItem[]>(
-        `/player/continue-watching/${encodeURIComponent(userId || '')}`
+        '/player/continue-watching/me'
       )
       return data
     },
@@ -36,7 +36,8 @@ function formatTime(seconds: number): string {
 }
 
 export default function ContinueWatchingPage() {
-  const { user } = useAuthStore.getState()
+  // Suscripcion al store: al rehidratar la sesion debe re-renderizar (R-27a).
+  const user = useAuthStore((state) => state.user)
   const userId = user?.id || null
 
   const { data, isLoading, error } = useContinueWatching(userId)

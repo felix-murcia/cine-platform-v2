@@ -14,8 +14,8 @@ test('pagina de login no hace referencia a Google', async ({ page }) => {
   ).not.toBeVisible()
 })
 
-test('desde el home se puede ir a la pagina de login', async ({ page }) => {
+test('el home es publico y muestra el catalogo sin sesion', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: /iniciar sesi[oó]n/i }).first().click()
-  await expect(page).toHaveURL(/.*\/login/)
+  await expect(page).not.toHaveURL(/.*\/login/)
+  await expect(page.locator('h1')).toContainText('Películas')
 })

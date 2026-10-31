@@ -52,12 +52,13 @@ async function globalSetup() {
     const accessToken = makeJwt(user, 1) // 1 hora
 
     // Cookie de acceso (path=/ para que se envíe en todas las peticiones).
-    // Usamos 'url' para que Playwright lo envíe a localhost:3001.
+    // Usamos domain=localhost para que se envíe tanto a frontend (3001) como API (5000).
     await context.addCookies([
       {
         name: 'cine_access_token',
         value: accessToken,
-        url: FRONTEND_URL,
+        domain: 'localhost',
+        path: '/',
         expires: -1,
         httpOnly: true,
         secure: false,
@@ -67,7 +68,8 @@ async function globalSetup() {
       {
         name: 'cine_csrf_token',
         value: user.csrf,
-        url: FRONTEND_URL,
+        domain: 'localhost',
+        path: '/',
         expires: -1,
         httpOnly: false,
         secure: false,
