@@ -480,6 +480,35 @@ class TestComments:
             assert resp.status_code == status.HTTP_200_OK, resp.text
             assert resp.json()["comment_text"] == "modificado"
 
+    def test_put_comentario_propio_con_user_id_string_de_bd_es_200(self):
+        """Regresion B6: el repositorio Postgres devuelve `user_id` como str,
+        mientras `current_user.id` es UUID. La autoria debe compararlos aunque
+        los tipos difieran (antes comparaba str == UUID y siempre daba False).
+        """
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=str(USER_A.id), username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
+            resp = client.put(f"/api/v1/comments/{c.id}",
+                              json={"comment_text": "modificado",
+                                    "movie_id": "m1", "movie_title": "Peli"})
+            assert resp.status_code == status.HTTP_200_OK, resp.text
+
+    def test_delete_comentario_propio_con_user_id_string_de_bd_es_204(self):
+        """Misma regresion que el PUT, en la ruta de borrado."""
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=str(USER_A.id), username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
+            resp = client.delete(f"/api/v1/comments/{c.id}")
+            assert resp.status_code == status.HTTP_204_NO_CONTENT, resp.text
+
     def test_sin_sesion_es_401_en_todas_las_rutas_de_usuario(self):
         repo = FakeCommentRepo()
         rutas = [
