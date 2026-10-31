@@ -46,6 +46,13 @@ class _FakeMovieReader:
         return self._movie
 
 
+class _FakeUoW:
+    """UoW minimo: la emision lee la pelicula de uow.movies (R-002b)."""
+
+    def __init__(self, movie=None):
+        self.movies = _FakeMovieReader(movie)
+
+
 def _build_client():
     return TestClient(app)
 
@@ -92,17 +99,16 @@ class TestStreamEmission:
     def test_con_cookie_devuelve_stream_url_y_expires_at(self):
         client = _build_client()
         movie = type("Movie", (), {"id": MOVIE_ID, "title": "Dune", "poster": "dune.jpg"})()
-        with patch(
-            "adapters.incoming.api.v1.deps.movie_reader",
-            new=lambda: _FakeMovieReader(movie),
-        ):
-            app.dependency_overrides[
-                __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
-            ] = lambda: USER
-            try:
-                resp = client.get(_emission_url("movie", MOVIE_ID))
-            finally:
-                app.dependency_overrides.clear()
+        from adapters.incoming.api.v1.deps import get_uow
+
+        app.dependency_overrides[get_uow] = lambda: _FakeUoW(movie)
+        app.dependency_overrides[
+            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+        ] = lambda: USER
+        try:
+            resp = client.get(_emission_url("movie", MOVIE_ID))
+        finally:
+            app.dependency_overrides.clear()
         assert resp.status_code == 200, resp.text
         body = resp.json()
         assert "stream_url" in body
@@ -151,17 +157,16 @@ class TestStreamEmission:
     def test_medio_inexistente_404(self):
         client = _build_client()
         inexistente = "00000000-0000-0000-0000-000000000000"
-        with patch(
-            "adapters.incoming.api.v1.deps.movie_reader",
-            new=lambda: _FakeMovieReader(None),
-        ):
-            app.dependency_overrides[
-                __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
-            ] = lambda: USER
-            try:
-                resp = client.get(_emission_url("movie", inexistente))
-            finally:
-                app.dependency_overrides.clear()
+        from adapters.incoming.api.v1.deps import get_uow
+
+        app.dependency_overrides[get_uow] = lambda: _FakeUoW(None)
+        app.dependency_overrides[
+            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+        ] = lambda: USER
+        try:
+            resp = client.get(_emission_url("movie", inexistente))
+        finally:
+            app.dependency_overrides.clear()
         assert resp.status_code == 404, resp.text
 
 
