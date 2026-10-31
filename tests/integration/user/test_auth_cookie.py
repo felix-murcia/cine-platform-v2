@@ -40,10 +40,9 @@ class FakeUserRepository:
     def __init__(self):
         self._users = {}
         # Usuario canónico para los tests de auth cookie. exchange_token usa
-        # PostgresUserRepository sobre get_session (deuda R-002/B5.1: no usa
-        # el UoW), así que el ID del JWT es el ID real de Postgres, no
-        # necesariamente "u1". find_by_id ignora el ID de entrada y devuelve
-        # este usuario registrado.
+        # El ID del JWT es el ID real de la BD, no necesariamente "u1".
+        # find_by_id ignora el ID de entrada y devuelve este usuario
+        # registrado.
         self._users["u1"] = User(
             id="u1",
             email="ana@example.com",
@@ -77,8 +76,9 @@ class FakeUserRepository:
 class FakeUnitOfWork:
     """UoW en memoria para tests: expone .users apuntando al FakeUserRepository."""
 
-    def __init__(self, user_repo):
+    def __init__(self, user_repo, refresh_repo):
         self.users = user_repo
+        self.refresh_tokens = refresh_repo
 
     def commit(self):
         pass
@@ -157,8 +157,6 @@ def _build_client(cookie_secure="true"):
 
     user_module.oauth2_client = lambda: oauth2_client
     user_module.jwt_service = lambda: jwt_service
-    user_module.user_repository = lambda: user_repo
-    user_module.refresh_token_repository = lambda: refresh_repo
     # Sincronizar constantes de cookie leídas de config (recarga no las
     # actualiza automáticamente en el namespace del módulo ya importado)
     user_module.COOKIE_SECURE = shared_config.COOKIE_SECURE
@@ -175,7 +173,7 @@ def _build_client(cookie_secure="true"):
     app.dependency_overrides[auth_deps.auth_service] = lambda: auth_service
 
     def _fake_uow():
-        yield FakeUnitOfWork(user_repo)
+        yield FakeUnitOfWork(user_repo, refresh_repo)
 
     app.dependency_overrides[auth_deps.get_uow] = _fake_uow
 
