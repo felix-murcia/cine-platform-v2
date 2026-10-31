@@ -6,7 +6,12 @@ import { AdminMovieList } from '@/components/AdminMovieList'
 export default function AdminMoviesPage() {
   return (
     <AdminGuard>
-      <AdminMovieList />
+      <AdminMovieList
+        limit={20}
+        offset={0}
+        onEdit={() => {}}
+        onDelete={async () => {}}
+      />
     </AdminGuard>
   )
 }

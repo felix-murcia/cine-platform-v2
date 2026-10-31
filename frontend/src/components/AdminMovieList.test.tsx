@@ -41,7 +41,7 @@ describe('AdminMovieList', () => {
     } as any)
     mockDelete.mockResolvedValue(undefined)
 
-    renderWithQueryClient(<AdminMovieList />)
+    renderWithQueryClient(<AdminMovieList limit={20} offset={0} onEdit={vi.fn()} onDelete={vi.fn()} />)
 
     await waitFor(() => {
       expect(screen.getByText('Movie 1')).toBeInTheDocument()
@@ -60,7 +60,8 @@ describe('AdminMovieList', () => {
     } as any)
     mockDelete.mockResolvedValue(undefined)
 
-    renderWithQueryClient(<AdminMovieList />)
+    const onDelete = vi.fn()
+    renderWithQueryClient(<AdminMovieList limit={20} offset={0} onEdit={vi.fn()} onDelete={onDelete} />)
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /eliminar/i })).toBeInTheDocument()
@@ -69,8 +70,76 @@ describe('AdminMovieList', () => {
     fireEvent.click(screen.getByRole('button', { name: /eliminar/i }))
     await new Promise((resolve) => setTimeout(resolve, 0))
 
-    expect(mockDelete).toHaveBeenCalledWith(
-      '/catalog/movies/m1'
-    )
+    expect(onDelete).toHaveBeenCalledWith('m1', 'Movie 1')
+  })
+
+  it('muestra estado de carga', () => {
+    mockGet.mockImplementation(() => new Promise(() => {}))
+
+    renderWithQueryClient(<AdminMovieList limit={20} offset={0} onEdit={vi.fn()} onDelete={vi.fn()} />)
+
+    expect(screen.getByText('Cargando películas...')).toBeInTheDocument()
+  })
+
+  it('muestra estado vacío', async () => {
+    mockGet.mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+    } as any)
+
+    renderWithQueryClient(<AdminMovieList limit={20} offset={0} onEdit={vi.fn()} onDelete={vi.fn()} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('No hay películas disponibles')).toBeInTheDocument()
+    })
+  })
+
+  it('muestra error al fallar la carga', async () => {
+    mockGet.mockRejectedValue(new Error('Network error'))
+
+    renderWithQueryClient(<AdminMovieList limit={20} offset={0} onEdit={vi.fn()} onDelete={vi.fn()} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Error cargando películas')).toBeInTheDocument()
+    })
+  })
+
+  it('incluye query de búsqueda en la petición', async () => {
+    mockGet.mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+    } as any)
+
+    renderWithQueryClient(<AdminMovieList limit={20} offset={0} query="test" onEdit={vi.fn()} onDelete={vi.fn()} />)
+
+    await waitFor(() => {
+      expect(mockGet).toHaveBeenCalledWith(
+        expect.stringContaining('q=test')
+      )
+    })
+  })
+
+  it('incluye limit y offset en la petición', async () => {
+    mockGet.mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+    } as any)
+
+    renderWithQueryClient(<AdminMovieList limit={10} offset={20} onEdit={vi.fn()} onDelete={vi.fn()} />)
+
+    await waitFor(() => {
+      expect(mockGet).toHaveBeenCalledWith(
+        expect.stringContaining('limit=10')
+      )
+      expect(mockGet).toHaveBeenCalledWith(
+        expect.stringContaining('offset=20')
+      )
+    })
   })
 })
