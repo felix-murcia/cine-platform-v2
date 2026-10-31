@@ -37,6 +37,8 @@ export function MovieForm({ initialData }: MovieFormProps) {
     genre: "",
     director: "",
   });
+  // Track which fields the user has interacted with (for edit mode: send "" to clear)
+  const [touchedFields, setTouchedFields] = useState<Set<keyof MovieFormData>>(new Set());
   const [errors, setErrors] = useState<Partial<MovieFormData>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -45,6 +47,8 @@ export function MovieForm({ initialData }: MovieFormProps) {
   useEffect(() => {
     if (mode === "edit" && initialData) {
       setFormData(initialData);
+      // Reset touched fields on new initial data
+      setTouchedFields(new Set());
     }
   }, [mode, initialData]);
 
@@ -80,12 +84,28 @@ export function MovieForm({ initialData }: MovieFormProps) {
     if (data.title.trim()) payload.title = data.title.trim();
     if (data.year.trim()) payload.year = parseInt(data.year, 10);
     if (data.poster.trim()) payload.poster = data.poster.trim();
-    if (data.plot.trim()) payload.plot = data.plot.trim();
-    if (data.genre.trim()) payload.genre = data.genre.trim();
-    if (data.director.trim()) payload.director = data.director.trim();
+
+    // In edit mode: send "" for touched empty fields to clear them; omit untouched fields
+    // In create mode: omit empty fields
+    const isEdit = mode === "edit";
+    const fields = [
+      { key: "plot", value: data.plot.trim() },
+      { key: "genre", value: data.genre.trim() },
+      { key: "director", value: data.director.trim() },
+    ];
+
+    fields.forEach(({ key, value }) => {
+      const touched = touchedFields.has(key as keyof MovieFormData);
+      if (value) {
+        payload[key] = value;
+      } else if (isEdit && touched) {
+        payload[key] = ""; // User explicitly cleared this field
+      }
+      // If create or edit but untouched and empty: omit
+    });
 
     return payload;
-  }, []);
+  }, [mode, Array.from(touchedFields)]);
 
   const { mutate: submit, isPending } = useMutation({
     mutationFn: async (payload: Record<string, string | number>) => {
@@ -122,6 +142,8 @@ export function MovieForm({ initialData }: MovieFormProps) {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    // Mark field as touched (for edit mode: send "" to clear)
+    setTouchedFields((prev) => new Set(Array.from(prev).concat(name as keyof MovieFormData)));
     if (errors[name as keyof MovieFormData]) {
       setErrors((prev) => ({ ...prev, [name]: undefined }));
     }

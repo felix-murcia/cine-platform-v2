@@ -23,7 +23,14 @@ const mockPut = vi.mocked(apiClient.put)
 const mockUseRouter = vi.mocked(useRouter)
 const mockUseParams = vi.mocked(useParams)
 
-const mockRouter = { push: vi.fn() }
+const mockRouter = { 
+  push: vi.fn(),
+  back: vi.fn(),
+  forward: vi.fn(),
+  refresh: vi.fn(),
+  replace: vi.fn(),
+  prefetch: vi.fn(),
+}
 
 const renderWithProviders = (component: React.ReactElement, { initialData }: { initialData?: any } = {}) => {
   return render(
@@ -59,7 +66,7 @@ describe('MovieForm', () => {
 
     const initialData = {
       title: 'El Padrino',
-      year: 1972,
+      year: '1972',
       poster: 'https://example.com/poster.jpg',
       plot: 'Una historia de mafia',
       genre: 'Drama, Crimen',
@@ -69,6 +76,7 @@ describe('MovieForm', () => {
     renderWithProviders(<MovieForm initialData={initialData} />)
 
     expect(screen.getByLabelText(/título \*/i)).toHaveValue('El Padrino')
+    // input type="number" returns number
     expect(screen.getByLabelText(/año/i)).toHaveValue(1972)
     expect(screen.getByLabelText(/poster \(url\)/i)).toHaveValue('https://example.com/poster.jpg')
     expect(screen.getByLabelText(/sinopsis/i)).toHaveValue('Una historia de mafia')

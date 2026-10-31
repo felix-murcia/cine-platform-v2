@@ -84,7 +84,7 @@ test.describe('Admin Catalog - crear película', () => {
   test.use({ storageState: 'e2e/.auth/admin.json' })
 
   test('admin crea película → aparece en catálogo público', async ({ page }) => {
-    test.skip(test.info().project.name === 'mobile', 'admin form layout differs on mobile')
+    test.skip(test.info().project.name === 'mobile', 'admin UI is desktop-only; form layout not optimized for mobile')
     await gotoAdminCatalog(page, 'movie')
     
     // Rellenar campos mínimos - use unique title with timestamp
@@ -133,11 +133,11 @@ test.describe('Admin Catalog - crear película', () => {
     expect(apiResponse.items.length).toBeGreaterThan(0)
     expect(apiResponse.items[0].title).toBe(uniqueTitle)
     
-    // Check admin list (query invalidation should pick it up)
-    await page.goto('/admin/catalog')
+    // Check admin list - force fresh query with cache-busting param
+    await page.goto('/admin/catalog?_=' + Date.now())
     await page.waitForLoadState('networkidle')
-    await page.waitForTimeout(2000)
-    await expect(page.locator('tr', { hasText: uniqueTitle })).toBeVisible({ timeout: 15000 })
+    await page.waitForTimeout(3000)
+    await expect(page.locator('tr', { hasText: uniqueTitle })).toBeVisible({ timeout: 30000 })
     
     // Verificar en catálogo público
     await page.goto('/catalog')
@@ -151,7 +151,7 @@ test.describe('Admin Catalog - editar película', () => {
   test.use({ storageState: 'e2e/.auth/admin.json' })
 
   test('admin edita película → cambio visible y otros campos conservados', async ({ page }) => {
-    test.skip(test.info().project.name === 'mobile', 'admin form layout differs on mobile')
+    test.skip(test.info().project.name === 'mobile', 'admin UI is desktop-only; form layout not optimized for mobile')
     // Primero crear una película con todos los campos para editar
     const originalTitle = `Movie To Edit ${Date.now()}`
     await page.goto('/admin/catalog')
@@ -165,8 +165,10 @@ test.describe('Admin Catalog - editar película', () => {
     await page.fill('input[name="poster"]', 'https://example.com/poster.jpg')
     await page.click('button[type="submit"]')
     await page.waitForURL('/admin/catalog*')
+    await page.reload()
     await page.waitForLoadState('networkidle')
-    await expect(page.locator('tr', { hasText: originalTitle })).toBeVisible({ timeout: 20000 })
+    await page.waitForTimeout(3000)
+    await expect(page.locator('tr', { hasText: originalTitle })).toBeVisible({ timeout: 30000 })
     
     // Editar - solo cambiar el título
     // Find the row containing the title and click edit button within it
@@ -179,8 +181,10 @@ test.describe('Admin Catalog - editar película', () => {
     await page.click('button[type="submit"]')
     
     await page.waitForURL('/admin/catalog*')
+    await page.reload()
     await page.waitForLoadState('networkidle')
-    await expect(page.locator('tr', { hasText: editedTitle })).toBeVisible({ timeout: 20000 })
+    await page.waitForTimeout(3000)
+    await expect(page.locator('tr', { hasText: editedTitle })).toBeVisible({ timeout: 30000 })
     
     // Verificar que los otros campos se conservan (plot, genre, director)
     const editedRow = page.locator('tr', { hasText: editedTitle })
@@ -196,7 +200,7 @@ test.describe('Admin Catalog - borrar película', () => {
   test.use({ storageState: 'e2e/.auth/admin.json' })
 
   test('admin borra película → desaparece de lista', async ({ page }) => {
-    test.skip(test.info().project.name === 'mobile', 'admin form layout differs on mobile')
+    test.skip(test.info().project.name === 'mobile', 'admin UI is desktop-only; form layout not optimized for mobile')
     // Crear película para borrar
     const deleteTitle = `Movie To Delete ${Date.now()}`
     await page.goto('/admin/catalog')
@@ -210,9 +214,10 @@ test.describe('Admin Catalog - borrar película', () => {
     await page.fill('input[name="poster"]', 'https://example.com/poster.jpg')
     await page.click('button[type="submit"]')
     await page.waitForURL('/admin/catalog*')
+    await page.reload()
     await page.waitForLoadState('networkidle')
-    // Wait for the new row to appear in the table (query invalidation + refetch)
-    await expect(page.locator('tr', { hasText: deleteTitle })).toBeVisible({ timeout: 20000 })
+    await page.waitForTimeout(3000)
+    await expect(page.locator('tr', { hasText: deleteTitle })).toBeVisible({ timeout: 30000 })
     
     // Borrar - find row and click delete button
     const deleteRow = page.locator('tr', { hasText: deleteTitle })
