@@ -1,134 +1,90 @@
 /**
- * Tests E2E de B6: lista y formulario de comentarios en el detalle de pelicula.
+ * Tests E2E de B6: lista, creacion, edicion y borrado de comentarios en el
+ * detalle de pelicula.
  *
- * Alcance (commit 1 - lista; commit 2 - formulario):
- *  - GET /comments/movie/{movie_id} con total y username. Orden del backend:
- *    created_at.desc() (mas reciente primero).
- *  - Con sesion: ver comentarios, botones Editar/Borrar solo en el comentario
- *    del usuario autenticado, no en el de un usuario ajeno.
- *  - Con sesion: publicar comentario nuevo (POST /comments con CSRF), aparece
- *    en la lista y el textarea queda vacio. Textarea vacio -> boton deshabilitado.
- *  - Sin sesion: el detalle de pelicula requiere sesion (redirige a /login), por
- *    lo que no se expone ni la lista ni el formulario. El componente CommentList
- *    renderiza sin sesion (sin botones, sin formulario, mensaje de login) se
- *    cubre en el test unitario CommentList.test.tsx.
+ * Alcance (commit 1 lista; commit 2 formulario; commit 3 editar/borrar):
+ *  - GET /comments/movie/{movie_id}; orden del backend: created_at.desc()
+ *    (mas reciente primero). Los tests no asumen posicion salvo decir que
+ *    "aparece en la lista".
+ *  - Con sesion: ver comentarios; Editar/Borrar solo en comentarios propios
+ *    (o de admin).
+ *  - Con sesion: crear (POST), editar (PUT) y borrar (DELETE), todos con CSRF.
+ *  - Sin sesion: el detalle requiere sesion (redirige a /login).
  *
- * Ejecuta en los 3 proyectos de playwright.config.ts:
- *  - Desktop Chrome, Desktop Firefox, Pixel 5 movil.
+ * Usuarios reales de la base de datos E2E (scripts/seed_e2e.py), autenticados
+ * a traves del mock OAuth2 (tests/e2e/oauth2_mock.py) con su `sub` real.
+ * El globalSetup genera storageState para cada uno y los tests usan el
+ * correspondiente: ana (propietario), otro (ajeno), admin.
  *
- * Requisitos previos (scripts/start_e2e.sh):
- *  - Postgres en localhost:5436 (seed_e2e.py inserta pelicula + 2 comentarios)
- *  - OAuth2 mock en localhost:9999/oauth2
- *  - Backend en localhost:5000
- *  - Frontend en localhost:3001
+ * Ejecuta en los 3 proyectos de playwright.config.ts: Desktop Chrome,
+ * Desktop Firefox, Pixel 5 movil.
+ *
+ * Requisitos previos (scripts/start_e2e.sh): postgres :5436, oauth2-mock
+ * :9999, backend :5000, frontend :3001, y seed E2E ejecutado.
  */
 
-import { test, expect } from '@playwright/test'
-import * as crypto from 'crypto'
-import jwt from 'jsonwebtoken'
+import { test, expect, Page } from '@playwright/test'
 
 const E2E_MOVIE_ID = '11111111-1111-1111-1111-111111111111'
 
-const API_URL = 'http://localhost:5000/api/v1'
 const FRONTEND_URL = 'http://localhost:3001'
-const OAUTH2_URL = 'http://localhost:9999/oauth2'
-const REDIRECT_URI = 'http://localhost:3001/auth/callback'
-const CLIENT_ID = 'dev-client-id'
-const SECRET_KEY = process.env.SECRET_KEY ?? 'e2e-session-secret-key-change-in-ci'
 
-function makeJwt(payload: Record<string, unknown>, expired = false): string {
-  const now = expired ? 0 : 1_700_000_000
-  return jwt.sign(
-    {
-      sub: payload.sub ?? 'u1',
-      id: payload.id ?? 'u1',
-      email: payload.email ?? 'ana@example.com',
-      username: payload.username ?? 'ana',
-      role: payload.role ?? 'user',
-      roles: payload.roles ?? ['ROLE_USER'],
-      iss: 'cine-platform',
-      aud: 'cine-platform-api',
-      exp: expired ? now - 3600 : now + 3600,
-      iat: now,
-    },
-    SECRET_KEY,
-    { algorithm: 'HS256' },
+/** Contenedor del comentario que lleva el texto `texto`:
+ *  El <p> con el texto es HIJO DIRECTO del contenedor del comentario
+ *  (div.flex.flex-col.gap-2). Usamos .locator('..') para subir al padre. */
+function contenedorComentario(page: Page, texto: string) {
+  return page.getByText(texto).locator('..')
+}
+
+async function crearComentario(page: Page, texto: string): Promise<void> {
+  await page.getByPlaceholder('Escribe tu comentario...').fill(texto)
+  await page.getByRole('button', { name: /publicar/i }).click()
+  await expect(page.getByText(texto)).toBeVisible()
+}
+
+async function editarComentario(page: Page, textoActual: string, textoNuevo: string): Promise<void> {
+  await contenedorComentario(page, textoActual).getByRole('button', { name: 'Editar' }).click()
+  await page.getByPlaceholder('Editar comentario...').fill(textoNuevo)
+  await page.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByText(textoNuevo)).toBeVisible()
+  await expect(page.getByText(textoActual)).not.toBeVisible()
+}
+
+async function borrarComentario(page: Page, texto: string): Promise<void> {
+  page.once('dialog', (dialog) => dialog.accept())
+  // El frontend hace DELETE a /api/v1/comments/{id} y luego refetch GET /comments/movie/{id}.
+  const deletePromise = page.waitForResponse(
+    (resp) => resp.url().includes('/api/v1/comments/') && resp.request().method() === 'DELETE',
   )
-}
-
-async function getCookie(page: Parameters<typeof test>[0]['page'], name: string): Promise<string | undefined> {
-  const cookies = await page.context().cookies()
-  const found = cookies.find((c) => c.name === name)
-  return found?.value
-}
-
-/**
- * Login OAuth2 real (cookies de sesion en el navegador) usando el usuario
- * E2E ana@example.com (oauth-user-1), cuyo comentario esta seedado en la pelicula.
- */
-async function doLogin(page: Parameters<typeof test>[0]['page']): Promise<void> {
-  const codeVerifier = crypto.randomBytes(32).toString('base64url').replace(/=/g, '')
-  const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url').replace(/=/g, '')
-  const state = crypto.randomBytes(16).toString('base64url').replace(/=/g, '')
-
-  const authRes = await fetch(
-    `${OAUTH2_URL}/authorize?${new URLSearchParams({
-      response_type: 'code',
-      client_id: CLIENT_ID,
-      redirect_uri: REDIRECT_URI,
-      scope: 'openid profile email',
-      code_challenge: codeChallenge,
-      code_challenge_method: 'S256',
-      state,
-    })}`,
-    { redirect: 'manual' },
+  const refetchPromise = page.waitForResponse(
+    (resp) => resp.url().includes('/api/v1/comments/movie/') && resp.request().method() === 'GET',
   )
-  expect(authRes.status).toBe(307)
-  const code = new URL(authRes.headers.get('location') ?? '').searchParams.get('code')
-  expect(code).toBeTruthy()
-
-  const tokenRes = await page.request.post(`${API_URL}/users/auth/token`, {
-    params: { code, code_verifier: codeVerifier },
-  })
-  expect(tokenRes.status()).toBe(200)
-
-  const setCookieHeaders = tokenRes.headers()['set-cookie'] ?? []
-  const cookiesToSet = Array.isArray(setCookieHeaders) ? setCookieHeaders : [setCookieHeaders]
-  const parsedCookies = cookiesToSet.map((header: string) => {
-    const parts = header.split(';')
-    const [nameValue] = parts[0].split('=')
-    const [name, value] = [nameValue, parts[0].slice(nameValue.length + 1)]
-    const attrs: Record<string, string> = {}
-    parts.slice(1).forEach((p) => {
-      const [k, v] = p.trim().split('=')
-      if (k) attrs[k.toLowerCase()] = v ?? ''
-    })
-    return {
-      name,
-      value,
-      domain: 'localhost',
-      path: attrs.path ?? '/',
-      httpOnly: attrs.httponly === 'true' || attrs.httponly === '',
-      secure: attrs.secure === 'true',
-      sameSite: ((attrs.samesite as 'Lax' | 'Strict' | 'None') ?? 'Lax'),
-    }
-  })
-  await page.context().addCookies(parsedCookies)
+  await contenedorComentario(page, texto).getByRole('button', { name: 'Borrar' }).click()
+  await deletePromise
+  await refetchPromise
+  await expect(page.getByText(texto)).not.toBeVisible({ timeout: 10000 })
 }
 
-test.describe('Comentarios en detalle de pelicula (B6)', () => {
-  test('sin sesion: redirige a /login (detalle protegido, no expone lista ni formulario)', async ({
-    page,
-  }) => {
+// =====================================================================
+// TESTS SIN SESION (sin storageState = contexto limpio por defecto)
+// =====================================================================
+
+test.describe('Comentarios - sin sesion', () => {
+  test('redirige a /login (detalle protegido, no expone lista ni formulario)', async ({ page }) => {
     await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
     await expect(page).toHaveURL(/.*\/login/)
   })
+})
 
-  test('con sesion de autor: ve comentarios, botones en el suyo, no en el ajeno', async ({
-    page,
-  }) => {
-    await doLogin(page)
+// =====================================================================
+// TESTS CON ANA (propietaria de "Gran película") - storageState ana.json
+// =====================================================================
 
+test.describe('Comentarios - con ana (autor)', () => {
+  test.use({ storageState: 'e2e/.auth/ana.json' })
+  test.describe.configure({ retries: 0 })
+
+  test('ve comentarios, botones en el suyo, no en el ajeno', async ({ page }) => {
     await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
 
     // Los dos comentarios seedados (ana + otro) son visibles
@@ -136,33 +92,21 @@ test.describe('Comentarios en detalle de pelicula (B6)', () => {
     await expect(page.getByText('El creador merece cr\u00e9dito')).toBeVisible()
 
     // Comentario de ana (sesion actual, es el autor): ve Editar y Borrar.
-    // Usa >=1 porque la BD compartida puede tener comentarios suyos de tests
-    // previos; lo importante es que ve los botones en los suyos.
-    const textoAna = page.getByText('Gran pel\u00edcula')
-    const anaComentario = textoAna.locator('xpath=ancestor::div[1]')
-    const editarAna = await anaComentario.locator('button', { name: 'Editar' }).count()
-    const borrarAna = await anaComentario.locator('button', { name: 'Borrar' }).count()
-    expect(editarAna).toBeGreaterThanOrEqual(1)
-    expect(borrarAna).toBeGreaterThanOrEqual(1)
+    const ana = contenedorComentario(page, 'Gran pel\u00edcula')
+    await expect(ana.getByRole('button', { name: 'Editar' })).toHaveCount(1)
+    await expect(ana.getByRole('button', { name: 'Borrar' })).toHaveCount(1)
 
-    // Comentario de usuario ajeno: NO ve botones (dentro de su propio comentario)
-    const textoOtro = page.getByText('El creador merece cr\u00e9dito')
-    const otroComentario = textoOtro.locator('xpath=ancestor::div[1]')
-    await expect(otroComentario.locator('button', { name: 'Editar' })).toHaveCount(0)
-    await expect(otroComentario.locator('button', { name: 'Borrar' })).toHaveCount(0)
+    // Comentario de usuario ajeno: no ve botones
+    const otro = contenedorComentario(page, 'El creador merece cr\u00e9dito')
+    await expect(otro.getByRole('button', { name: 'Editar' })).toHaveCount(0)
+    await expect(otro.getByRole('button', { name: 'Borrar' })).toHaveCount(0)
   })
 
-  test('con sesion: publicar comentario nuevo aparece en la lista y textarea queda vacio', async ({
-    page,
-  }) => {
-    await doLogin(page)
-
+  test('crear comentario nuevo aparece en la lista y textarea queda vacio', async ({ page }) => {
     await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
 
     const textoNuevo = `Comentario nuevo E2E ${Date.now()}`
-
-    await page.getByPlaceholder('Escribe tu comentario...').fill(textoNuevo)
-    await page.getByRole('button', { name: /publicar/i }).click()
+    await crearComentario(page, textoNuevo)
 
     // Aparece en la lista (orden del backend: mas reciente primero)
     await expect(page.getByText(textoNuevo)).toBeVisible()
@@ -171,13 +115,76 @@ test.describe('Comentarios en detalle de pelicula (B6)', () => {
     await expect(page.getByPlaceholder('Escribe tu comentario...')).toHaveValue('')
   })
 
-  test('con sesion: textarea vacio -> boton Publicar deshabilitado (no se envia)', async ({
-    page,
-  }) => {
-    await doLogin(page)
-
+  test('textarea vacio -> boton Publicar deshabilitado (no se envia)', async ({ page }) => {
     await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
 
     await expect(page.getByRole('button', { name: /publicar/i })).toBeDisabled()
+  })
+
+  test('editar comentario propio -> guardar -> texto actualizado', async ({ page }) => {
+    await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
+
+    const textoActual = `Comentario para editar ${Date.now()}`
+    const textoNuevo = `Comentario editado ${Date.now()}`
+    await crearComentario(page, textoActual)
+
+    await editarComentario(page, textoActual, textoNuevo)
+  })
+
+  test('editar comentario propio -> cancelar -> sin cambios', async ({ page }) => {
+    await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
+
+    const textoActual = `Comentario para cancelar ${Date.now()}`
+    await crearComentario(page, textoActual)
+
+    await contenedorComentario(page, textoActual).getByRole('button', { name: 'Editar' }).click()
+    await page.getByPlaceholder('Editar comentario...').fill('texto que se descarta')
+    await page.getByRole('button', { name: 'Cancelar' }).click()
+
+    // Vuelve a modo lectura con el texto original
+    await expect(page.getByText(textoActual)).toBeVisible()
+    await expect(page.getByPlaceholder('Editar comentario...')).not.toBeVisible()
+    await expect(page.getByText('texto que se descarta')).not.toBeVisible()
+  })
+
+  test('borrar comentario propio -> confirmar -> desaparece', async ({ page }) => {
+    await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
+
+    const texto = `Comentario para borrar ${Date.now()}`
+    await crearComentario(page, texto)
+
+    await borrarComentario(page, texto)
+  })
+
+  test('borrar comentario propio -> cancelar confirmacion -> sigue', async ({ page }) => {
+    await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
+
+    const texto = `Comentario para no borrar ${Date.now()}`
+    await crearComentario(page, texto)
+
+    page.once('dialog', (dialog) => dialog.dismiss())
+    await contenedorComentario(page, texto).getByRole('button', { name: 'Borrar' }).click()
+    await expect(page.getByText(texto)).toBeVisible()
+  })
+})
+
+// =====================================================================
+// TESTS CON ADMIN (ve botones en ajeno) - storageState admin.json
+// =====================================================================
+
+test.describe('Comentarios - admin ve botones en ajeno', () => {
+  test.use({ storageState: 'e2e/.auth/admin.json' })
+
+  test('ve botones Editar y Borrar en comentario ajeno (seed)', async ({ page }) => {
+    await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
+
+    // El comentario de "otro" ya existe en el seed
+    await expect(page.getByText('El creador merece cr\u00e9dito')).toBeVisible()
+
+    // El admin ve botones Editar y Borrar en el comentario de otro
+    const otro = contenedorComentario(page, 'El creador merece cr\u00e9dito')
+    await expect(otro.getByRole('button', { name: 'Editar' })).toHaveCount(1)
+    await expect(otro.getByRole('button', { name: 'Borrar' })).toHaveCount(1)
+    // NO lo borra: el seed debe quedar intacto para otros tests/navegadores.
   })
 })

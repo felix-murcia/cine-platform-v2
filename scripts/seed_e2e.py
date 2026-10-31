@@ -28,6 +28,11 @@ OTHER_USER_EMAIL = "otro@example.com"
 OTHER_USER_USERNAME = "e2eother"
 OTHER_USER_OAUTH_ID = "oauth-user-2"
 
+ADMIN_USER_ID = "00000000-0000-4000-8000-000000000003"
+ADMIN_USER_EMAIL = "admin@example.com"
+ADMIN_USER_USERNAME = "admin"
+ADMIN_USER_OAUTH_ID = "oauth-admin"
+
 COMMENT_ANA_ID = "aaaaaaaa-0000-4000-8000-000000000001"
 COMMENT_OTRO_ID = "bbbbbbbb-0000-4000-8000-000000000002"
 
@@ -58,6 +63,28 @@ def main() -> None:
                     "user",
                     "oauth2",
                     USER_OAUTH_ID,
+                    True,
+                ),
+            )
+            # Usuario administrador (para E2E de B6: admin puede editar/borrar
+            # comentarios ajenos).
+            cur.execute(
+                """
+                INSERT INTO users (id, email, username, role, oauth_provider, oauth_id, is_active)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO UPDATE SET
+                    email = EXCLUDED.email,
+                    username = EXCLUDED.username,
+                    oauth_id = EXCLUDED.oauth_id,
+                    is_active = EXCLUDED.is_active
+                """,
+                (
+                    ADMIN_USER_ID,
+                    ADMIN_USER_EMAIL,
+                    ADMIN_USER_USERNAME,
+                    "admin",
+                    "oauth2",
+                    ADMIN_USER_OAUTH_ID,
                     True,
                 ),
             )

@@ -1,0 +1,25 @@
+{
+  "cookies": [
+    {
+      "name": "cine_access_token",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJpZCI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMiIsImVtYWlsIjoib3Ryb0BleGFtcGxlLmNvbSIsInVzZXJuYW1lIjoib3RybyIsInJvbGUiOiJ1c2VyIiwicm9sZXMiOlsiUk9MRV9VU0VSIl0sImlzcyI6ImNpbmUtcGxhdGZvcm0iLCJhdWQiOiJjaW5lLXBsYXRmb3JtLWFwaSIsImV4cCI6MTc5MzQ1MDc2OSwiaWF0IjoxNzkzNDQ3MTY5fQ.z7x4FHQtkUjcskSR6Kj3x_r4pVQ8CcEJr3rEhaXpWw4",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "cine_csrf_token",
+      "value": "csrf-otro-e2e-test",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

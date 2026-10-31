@@ -3,11 +3,8 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   testMatch: ['**/*.e2e.ts'],
-  // La suite E2E comparte estado real (misma DB y mismo usuario OAuth:
-  // el mock siempre devuelve oauth-user-1). Tests de favoritos/historial
-  // mutan ese estado, asi que ejecutarlos en paralelo produce carreras
-  // (p.ej. POST /watchlist/favorites -> 409 porque otro navegador ya lo
-  // anadio). Se ejecuta en serie para garantizar determinismo.
+  // globalSetup genera storageState para ana/otro/admin una vez al inicio.
+  globalSetup: './e2e/auth.setup.ts',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -21,16 +18,23 @@ export default defineConfig({
   },
   projects: [
     {
+      name: 'setup',
+      testMatch: /auth\.setup\.ts/,
+    },
+    {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      dependencies: ['setup'],
     },
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
+      dependencies: ['setup'],
     },
     {
       name: 'mobile',
       use: { ...devices['Pixel 5'] },
+      dependencies: ['setup'],
     },
   ],
 })
