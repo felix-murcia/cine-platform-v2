@@ -46,6 +46,23 @@ npx vitest run --pool=forks
 
 En este entorno, el pool por defecto de Vitest se cuelga. Usar `--pool=forks`.
 
+## Tipos de API
+
+`src/types/api.ts` es generado desde el OpenAPI del backend; no editarlo a mano.
+
+```bash
+# 1. En la raíz: exportar el esquema
+python3 scripts/export_openapi.py
+
+# 2. En frontend: regenerar tipos y verificar
+npm run types:api
+npm run typecheck
+```
+
+`openapi.json` y `src/types/api.ts` están versionados. CI falla si alguno deja de
+coincidir con el código. Los alias de dominio (`Movie`, `Comment`, `User`, ...)
+viven en `src/types/domain.ts`.
+
 ## E2E (Playwright)
 
 ### Arrancar el entorno
