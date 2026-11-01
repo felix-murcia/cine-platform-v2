@@ -47,6 +47,10 @@ jobs:
         run: ruff format --check src/
       - name: Type check
         run: mypy src/
+      - name: OpenAPI schema is up to date
+        run: |
+          python3 scripts/export_openapi.py
+          git diff --exit-code openapi.json
       - name: Run tests
         run: pytest -q --cov=src --cov-report=term-missing
 
@@ -64,13 +68,19 @@ jobs:
       - name: Install dependencies
         working-directory: ./frontend
         run: npm ci
-      - name: Lint
-        run: npm run lint
-      - name: Format check
-        run: npm run format -- --check
+      - name: Generated API types are up to date
+        working-directory: ./frontend
+        run: |
+          npm run types:api
+          git diff --exit-code src/types/api.ts
+      - name: Type check
+        working-directory: ./frontend
+        run: npm run typecheck
       - name: Unit tests
+        working-directory: ./frontend
         run: npm test -- --coverage
       - name: Build
+        working-directory: ./frontend
         run: npm run build
 
   # Integration / E2E

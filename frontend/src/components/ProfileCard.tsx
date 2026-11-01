@@ -1,14 +1,5 @@
 import Link from 'next/link'
-
-interface User {
-  id: string
-  email: string
-  username: string
-  role: string
-  avatar_url?: string | null
-  last_login?: string | null
-  created_at?: string | null
-}
+import type { User } from '@/types/domain'
 
 interface ProfileCardProps {
   user: User

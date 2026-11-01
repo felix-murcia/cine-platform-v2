@@ -5,23 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api'
 import { queryClient } from '@/lib/queryClient'
-
-interface Comment {
-  id: string
-  user_id: string
-  username: string
-  movie_id: string
-  movie_title?: string
-  comment_text: string
-  created_at?: string | null
-}
-
-interface CommentPage {
-  items: Comment[]
-  total: number
-  limit: number
-  offset: number
-}
+import type { Comment, CommentPage } from '@/types/domain'
 
 interface CurrentUser {
   id: string

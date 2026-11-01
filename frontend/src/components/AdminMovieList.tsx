@@ -2,24 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
+import type { MoviePage } from "@/types/domain";
 import { Film } from "lucide-react";
 import { Loader2, Edit, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
-
-interface MovieItem {
-  id: string;
-  title: string;
-  year?: number | null;
-  genre?: string | null;
-  is_optimized?: boolean;
-  poster?: string | null;
-}
-
-interface PageResponse<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
 
 interface AdminMovieListProps {
   limit: number;
@@ -43,7 +28,7 @@ export function AdminMovieList({
     queryFn: async () => {
       const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
       if (query) params.set("q", query);
-      const data = await apiClient.get<PageResponse<MovieItem>>(`/catalog/movies?${params.toString()}`);
+      const data = await apiClient.get<MoviePage>(`/catalog/movies?${params.toString()}`);
       return data;
     },
     retry: 0,
