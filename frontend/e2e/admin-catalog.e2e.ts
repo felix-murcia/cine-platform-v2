@@ -196,6 +196,67 @@ test.describe('Admin Catalog - editar película', () => {
   })
 })
 
+test.describe('Admin Catalog - campos avanzados', () => {
+  test.use({ storageState: 'e2e/.auth/admin.json' })
+
+  test('admin crea con campos avanzados, los ve en detalle y los edita', async ({ page }) => {
+    test.skip(test.info().project.name === 'mobile', 'admin UI is desktop-only; form layout not optimized for mobile')
+
+    const title = `Advanced Movie ${Date.now()}`
+
+    await page.goto('/admin/catalog/movie/create')
+    await page.fill('input[name="title"]', title)
+    await page.fill('input[name="year"]', '2024')
+    await page.click('button:has-text("Campos avanzados")')
+    await page.fill('input[name="imdb_rating"]', '8.7')
+    await page.fill('input[name="runtime"]', '120')
+    await page.fill('input[name="actors"]', 'Actor One, Actor Two')
+    await page.fill('input[name="language"]', 'en')
+    await page.fill('input[name="awards"]', '2 Oscars')
+    await page.click('button[type="submit"]')
+    await page.waitForURL('/admin/catalog*')
+
+    // Obtener el id creado a través de la API de búsqueda
+    const search = await page.evaluate(async (q) => {
+      const res = await fetch('/api/v1/catalog/movies/search?q=' + encodeURIComponent(q), {
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+      })
+      return res.json()
+    }, title)
+    expect(search.items?.[0]?.title).toBe(title)
+    const movieId = search.items[0].id as string
+
+    // El detalle público muestra el runtime
+    await page.goto(`/movies/${movieId}`)
+    await expect(page.locator('text=120 min')).toBeVisible({ timeout: 20000 })
+
+    // El formulario de edición rehidrata los campos avanzados
+    await page.goto(`/admin/catalog/movie/edit/${movieId}`)
+    await page.waitForSelector('input[name="title"]')
+
+    // Infraestructura: solo lectura y sin archivo asociado
+    const pathInput = page.locator('input[name="path"]')
+    await expect(pathInput).toHaveAttribute('readonly', '')
+    await expect(pathInput).toHaveValue('')
+
+    await page.click('button:has-text("Campos avanzados")')
+    await expect(page.locator('input[name="imdb_rating"]')).toHaveValue('8.7')
+    await expect(page.locator('input[name="runtime"]')).toHaveValue('120')
+    await expect(page.locator('input[name="actors"]')).toHaveValue('Actor One, Actor Two')
+    await expect(page.locator('input[name="awards"]')).toHaveValue('2 Oscars')
+
+    // Editar un campo avanzado
+    await page.fill('input[name="runtime"]', '130')
+    await page.click('button[type="submit"]')
+    await page.waitForURL('/admin/catalog*')
+
+    // El cambio se ve en el detalle
+    await page.goto(`/movies/${movieId}`)
+    await expect(page.locator('text=130 min')).toBeVisible({ timeout: 20000 })
+  })
+})
+
 test.describe('Admin Catalog - borrar película', () => {
   test.use({ storageState: 'e2e/.auth/admin.json' })
 
