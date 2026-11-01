@@ -1,6 +1,8 @@
 "use client"
 
 import { useQuery } from '@tanstack/react-query'
+
+export const dynamic = 'force-dynamic'
 import { apiClient } from '@/lib/api'
 import { VideoPlayer } from '@/components/VideoPlayer'
 import { FavoriteToggle } from '@/components/FavoriteToggle'

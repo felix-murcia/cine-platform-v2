@@ -1,5 +1,6 @@
-import AdminLayout from "../../layout";
+import AdminLayout from "@/components/AdminLayout";
 import Link from "next/link";
+export const dynamic = 'force-dynamic'
 import { Film } from "lucide-react";
 export default function SyncPage() {
   return (

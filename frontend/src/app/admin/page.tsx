@@ -1,5 +1,6 @@
-import AdminLayout from "../layout";
+import AdminLayout from "@/components/AdminLayout";
 import { RefreshCw } from "lucide-react";
+export const dynamic = 'force-dynamic'
 
 export default function AdminPage() {
   return (

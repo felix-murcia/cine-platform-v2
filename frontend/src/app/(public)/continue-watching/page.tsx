@@ -5,6 +5,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import Link from 'next/link'
 
+export const dynamic = 'force-dynamic'
+
 interface ProgressItem {
   id: string
   user_id: string

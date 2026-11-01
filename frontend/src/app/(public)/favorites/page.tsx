@@ -3,6 +3,8 @@
 import { FavoriteList } from '@/components/FavoriteList'
 import { useAuthStore } from '@/stores/authStore'
 
+export const dynamic = 'force-dynamic'
+
 export default function FavoritesPage() {
   const { user, isLoading } = useAuthStore()
 

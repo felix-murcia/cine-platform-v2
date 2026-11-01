@@ -1,5 +1,6 @@
 "use client"
 
+export const dynamic = 'force-dynamic'
 import { AdminGuard } from '@/components/AdminGuard'
 import { AdminMovieList } from '@/components/AdminMovieList'
 

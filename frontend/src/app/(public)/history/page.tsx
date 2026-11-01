@@ -3,6 +3,8 @@
 import { HistoryList } from '@/components/HistoryList'
 import { useAuthStore } from '@/stores/authStore'
 
+export const dynamic = 'force-dynamic'
+
 export default function HistoryPage() {
   const { user, isLoading } = useAuthStore()
 

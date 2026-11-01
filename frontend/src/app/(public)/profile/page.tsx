@@ -5,6 +5,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { ProfileCard } from '@/components/ProfileCard'
 
+export const dynamic = 'force-dynamic'
+
 interface User {
   id: string
   email: string
@@ -45,7 +47,10 @@ export default function ProfilePage() {
 
   const handleLogout = async () => {
     try {
-      await apiClient.post('/users/auth/logout')
+      const csrfToken = document.cookie.split('; ').find(row => row.startsWith('cine_csrf_token='))?.split('=')[1]
+      await apiClient.post('/users/auth/logout', {}, {
+        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+      })
     } catch {
       // Si la peticion falla, igual limpiamos el store localmente.
     }

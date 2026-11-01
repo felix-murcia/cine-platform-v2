@@ -1,5 +1,6 @@
 "use client";
 import AdminLayout from "@/components/AdminLayout";
+export const dynamic = 'force-dynamic'
 import { Film, Tv, RefreshCw, Sparkles, Download } from "lucide-react";
 
 const statCards = [
