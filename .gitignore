@@ -65,3 +65,8 @@ tsconfig.tsbuildinfo
 frontend/e2e/.auth/
 frontend/test-results/
 frontend/playwright-report/
+
+# Media para docker compose (montaje local). Solo se versiona el marcador.
+media/**
+!media/movies/.gitkeep
+!media/series/.gitkeep

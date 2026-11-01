@@ -37,7 +37,11 @@ CACHE_TTL = int(os.getenv("CACHE_TTL", "300"))
 OAUTH2_URL = os.getenv("OAUTH2_URL", "http://localhost:8000/oauth2")
 OAUTH2_CLIENT_ID = os.getenv("OAUTH2_CLIENT_ID", "dev-client-id")
 OAUTH2_CLIENT_SECRET = os.getenv("OAUTH2_CLIENT_SECRET", "dev-client-secret")
-PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", "http://localhost:5000")
+# URL del servidor OAuth2 alcanzable desde el navegador. En Docker la URL
+# interna (nombre de servicio) no resuelve desde el host.
+PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", OAUTH2_URL)
+# A dónde vuelve el navegador tras autorizar (callback del frontend).
+OAUTH2_REDIRECT_URI = os.getenv("OAUTH2_REDIRECT_URI", "http://localhost:3001/auth/callback")
 
 # Session cookie configuration
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "True") == "True"

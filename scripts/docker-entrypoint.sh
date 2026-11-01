@@ -1,0 +1,12 @@
+#!/bin/sh
+# Entrypoint del backend en Docker.
+#
+# Aplica las migraciones Alembic antes de servir. Sin esto, una base nueva
+# arranca sin tablas y la primera peticion falla (R-08).
+set -e
+
+echo "==> Aplicando migraciones (alembic upgrade head)"
+alembic upgrade head
+
+echo "==> Arrancando uvicorn en :5000"
+exec uvicorn server:app --host 0.0.0.0 --port 5000

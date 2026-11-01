@@ -24,6 +24,7 @@ import secrets
 from typing import Dict, Optional
 
 import argparse
+import os
 from fastapi import Depends, FastAPI, Form, HTTPException, Query, status
 from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -35,10 +36,13 @@ security = HTTPBasic()
 # Almacenamiento en memoria: code -> {code_challenge, redirect_uri, state, sub}
 _codes: Dict[str, dict] = {}
 
-# Credenciales aceptadas (coinciden con .env.example de desarrollo)
-EXPECTED_CLIENT_ID = "dev-client-id"
-EXPECTED_CLIENT_SECRET = "dev-client-secret"
-EXPECTED_REDIRECT_URI = "http://localhost:3001/auth/callback"
+# Credenciales aceptadas (coinciden con .env.example de desarrollo).
+# Configurables para reutilizar el mock fuera del entorno E2E (Compose).
+EXPECTED_CLIENT_ID = os.getenv("OAUTH2_CLIENT_ID", "dev-client-id")
+EXPECTED_CLIENT_SECRET = os.getenv("OAUTH2_CLIENT_SECRET", "dev-client-secret")
+EXPECTED_REDIRECT_URI = os.getenv(
+    "OAUTH2_REDIRECT_URI", "http://localhost:3001/auth/callback"
+)
 
 # Perfiles de usuario disponibles. La clave `sub` debe coincidir con el
 # `oauth_id` del usuario en la base de datos E2E (scripts/seed_e2e.py).

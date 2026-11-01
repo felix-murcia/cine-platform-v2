@@ -4,7 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-ENV NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+# URL del backend alcanzable desde el navegador. Se hornea en build.
+ARG NEXT_PUBLIC_API_URL=http://localhost:5003/api/v1
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npm run build
 
 FROM node:18-alpine AS runner
