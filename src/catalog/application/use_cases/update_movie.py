@@ -7,7 +7,13 @@ from src.shared.exceptions import NotFoundException
 
 
 class UpdateMovieUseCase:
-    """Actualiza una película existente aplicando solo los campos enviados."""
+    """Actualiza una película existente aplicando solo los campos enviados.
+
+    Un campo enviado como `null` borra el valor cuando es opcional (R-32). Los
+    campos que no admiten `null` se ignoran para no dejar la entidad inválida.
+    """
+
+    NON_NULLABLE_FIELDS = frozenset({"title", "metadata_source"})
 
     def __init__(self, movie_reader: IMovieReader, movie_writer: IMovieWriter):
         self._movie_reader = movie_reader
@@ -37,7 +43,7 @@ class UpdateMovieUseCase:
             raise NotFoundException("Movie", identifier)
 
         for field_name, value in self._payload_data(payload_dto).items():
-            if value is None:
+            if value is None and field_name in self.NON_NULLABLE_FIELDS:
                 continue
             setter = getattr(movie, f"update_{field_name}", None)
             if setter is None:
@@ -48,7 +54,14 @@ class UpdateMovieUseCase:
 
     @staticmethod
     def _payload_data(payload_dto):
+        """Devuelve solo los campos enviados.
+
+        Con DTOs Pydantic se usan los campos realmente fijados, para distinguir
+        "no enviado" de "enviado como null". Con dataclasses se mantiene el
+        comportamiento histórico: los `None` se consideran no enviados.
+        """
         dump = getattr(payload_dto, "model_dump", None)
         if callable(dump):
             return dump(exclude_unset=True)
-        return asdict(payload_dto)
+        return {name: value for name, value in asdict(payload_dto).items()
+                if value is not None}
