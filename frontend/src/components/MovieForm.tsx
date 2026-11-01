@@ -88,8 +88,8 @@ const TEXT_FIELDS: (keyof MovieFormData)[] = [
   "metadata_source",
 ];
 
-// Campos numéricos editables. En edición no se pueden vaciar: el caso de uso
-// del backend ignora `null`, así que un campo vaciado se omite del payload.
+// Campos numéricos editables. En edición, un campo vaciado se envía como
+// `null` para borrar el valor en el backend (R-32).
 const NUMERIC_FIELDS: { key: keyof MovieFormData; float: boolean }[] = [
   { key: "year", float: false },
   { key: "imdb_rating", float: true },
@@ -107,7 +107,7 @@ export function MovieForm({ initialData, infrastructure }: MovieFormProps) {
   const movieId = params.id as string | undefined;
 
   const [formData, setFormData] = useState<MovieFormData>({ ...EMPTY_FORM });
-  // Track which fields the user has interacted with (for edit mode: send "" to clear)
+  // Track which fields the user has interacted with (edit mode: "" or null clears)
   const [touchedFields, setTouchedFields] = useState<Set<keyof MovieFormData>>(new Set());
   const [errors, setErrors] = useState<Partial<Record<keyof MovieFormData, string>>>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -180,15 +180,19 @@ export function MovieForm({ initialData, infrastructure }: MovieFormProps) {
   }, []);
 
   const buildPayload = useCallback((data: MovieFormData) => {
-    const payload: Record<string, string | number> = {};
+    const payload: Record<string, string | number | null> = {};
     const isEdit = mode === "edit";
 
     if (data.title.trim()) payload.title = data.title.trim();
 
-    // Numéricos: solo se envían si tienen valor.
+    // Numéricos: se envían si tienen valor. En edición, un campo tocado y
+    // vaciado se envía como null para borrarlo (R-32). No tocado se omite.
     NUMERIC_FIELDS.forEach(({ key, float }) => {
       const raw = String(data[key] ?? "").trim();
-      if (!raw) return;
+      if (!raw) {
+        if (isEdit && touchedFields.has(key)) payload[key] = null;
+        return;
+      }
       payload[key] = float ? parseFloat(raw) : parseInt(raw, 10);
     });
 
@@ -207,7 +211,7 @@ export function MovieForm({ initialData, infrastructure }: MovieFormProps) {
   }, [mode, Array.from(touchedFields)]);
 
   const { mutate: submit, isPending } = useMutation({
-    mutationFn: async (payload: Record<string, string | number>) => {
+    mutationFn: async (payload: Record<string, string | number | null>) => {
       if (mode === "create") {
         return apiClient.post("/catalog/movies", payload);
       } else {

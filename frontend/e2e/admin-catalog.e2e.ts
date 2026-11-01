@@ -254,6 +254,18 @@ test.describe('Admin Catalog - campos avanzados', () => {
     // El cambio se ve en el detalle
     await page.goto(`/movies/${movieId}`)
     await expect(page.locator('text=130 min')).toBeVisible({ timeout: 20000 })
+
+    // Vaciado explícito de un numérico: se borra y deja de mostrarse (R-32)
+    await page.goto(`/admin/catalog/movie/edit/${movieId}`)
+    await page.waitForSelector('input[name="title"]')
+    await page.click('button:has-text("Campos avanzados")')
+    await page.fill('input[name="runtime"]', '')
+    await page.click('button[type="submit"]')
+    await page.waitForURL('/admin/catalog*')
+
+    await page.goto(`/movies/${movieId}`)
+    await expect(page.locator('h1')).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('text=130 min')).toHaveCount(0)
   })
 })
 

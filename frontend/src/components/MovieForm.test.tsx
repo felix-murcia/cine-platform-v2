@@ -471,6 +471,48 @@ describe('MovieForm', () => {
     expect(payload).not.toHaveProperty('optimized_profile')
   })
 
+  it('envía null al vaciar un campo numérico en edición', async () => {
+    mockUseParams.mockReturnValue({ id: 'movie-555' })
+    mockPut.mockResolvedValue({ id: 'movie-555', title: 'Dune' })
+
+    renderWithProviders(
+      <MovieForm initialData={{ title: 'Dune', runtime: '155', imdb_rating: '8.0' }} />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /campos avanzados/i }))
+    fireEvent.change(screen.getByLabelText(/runtime/i), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: /actualizar película/i }))
+
+    await waitFor(() => {
+      expect(mockPut).toHaveBeenCalled()
+    })
+
+    const payload = mockPut.mock.calls[0][1] as Record<string, unknown>
+    // Vaciado explícito: null borra el valor en el backend (R-32)
+    expect(payload.runtime).toBeNull()
+    // No tocado: se conserva
+    expect(payload.imdb_rating).toBe(8)
+  })
+
+  it('no envía null para numéricos vacíos no tocados en edición', async () => {
+    mockUseParams.mockReturnValue({ id: 'movie-556' })
+    mockPut.mockResolvedValue({ id: 'movie-556', title: 'Dune' })
+
+    renderWithProviders(
+      <MovieForm initialData={{ title: 'Dune', runtime: '', size: '' }} />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /actualizar película/i }))
+
+    await waitFor(() => {
+      expect(mockPut).toHaveBeenCalled()
+    })
+
+    const payload = mockPut.mock.calls[0][1] as Record<string, unknown>
+    expect(payload).not.toHaveProperty('runtime')
+    expect(payload).not.toHaveProperty('size')
+  })
+
   it('redirige a /admin/catalog tras crear con éxito', async () => {
     mockPost.mockResolvedValue({ id: 'new-id', title: 'Test Movie' })
 

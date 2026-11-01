@@ -133,7 +133,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
             <span>{movie.year}</span>
             <span>{movie.genre}</span>
             <span>{movie.director}</span>
-            <span>{movie.runtime} min</span>
+            {movie.runtime ? <span>{movie.runtime} min</span> : null}
           </div>
           <div className="mb-8">
             <h2 className="text-xl font-semibold text-cine-secondary mb-4">Reproductor</h2>
