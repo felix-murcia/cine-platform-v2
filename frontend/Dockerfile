@@ -4,8 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-# URL del backend alcanzable desde el navegador. Se hornea en build.
-ARG NEXT_PUBLIC_API_URL=http://localhost:5003/api/v1
+# URL del backend alcanzable desde el navegador. Vacía = same-origin proxy via middleware.
+# No hornear URL absoluta: el middleware proxea /api/v1 al backend interno.
+ARG NEXT_PUBLIC_API_URL=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npm run build
 

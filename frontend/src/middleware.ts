@@ -45,7 +45,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  const backendUrl = new URL(request.nextUrl.pathname, 'http://localhost:5000')
+  const backendBase = process.env.BACKEND_URL || 'http://localhost:5000'
+  const backendUrl = new URL(request.nextUrl.pathname, backendBase)
   backendUrl.search = request.nextUrl.search
 
   // Forward todas las cabeceras de request (incluye cookie, x-csrf-token,
@@ -85,6 +86,7 @@ export async function middleware(request: NextRequest) {
 
   // Forward TODAS las cabeceras de respuesta (observabilidad, streaming,
   // cookies, etc.) excepto las que Next.js gestiona o que son hop-by-hop.
+  // set-cookie puede aparecer varias veces: usar append para no perder cookies.
   const hopByHop = new Set([
     'connection',
     'keep-alive',
@@ -100,7 +102,11 @@ export async function middleware(request: NextRequest) {
     if (hopByHop.has(lower)) {
       return
     }
-    response.headers.set(key, value)
+    if (lower === 'set-cookie') {
+      response.headers.append(key, value)
+    } else {
+      response.headers.set(key, value)
+    }
   })
 
   return response
