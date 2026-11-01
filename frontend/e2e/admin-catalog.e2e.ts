@@ -1,16 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
 
-const ADMIN_EMAIL = 'admin@cine.com'
-const ADMIN_PASSWORD = 'admin123'
-
-async function loginAsAdmin(page: Page) {
-  await page.goto('/login')
-  await page.fill('input[type="email"]', ADMIN_EMAIL)
-  await page.fill('input[type="password"]', ADMIN_PASSWORD)
-  await page.click('button[type="submit"]')
-  await page.waitForURL('/')
-}
-
 async function gotoAdminCatalog(page: Page, tab = 'movie') {
   await page.goto(`/admin/catalog`)
   await expect(page.locator('.page-heading')).toContainText(`Catálogo - ${tab === 'movie' ? 'Películas' : 'Series'}`)
