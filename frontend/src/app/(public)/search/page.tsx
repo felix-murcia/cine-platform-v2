@@ -10,7 +10,7 @@ export default function SearchPage() {
 
   const handleSearch = async () => {
     if (!query.trim()) return;
-    const data = await apiClient.get("/api/v1/search?q=" + encodeURIComponent(query) + "&limit=20");
+    const data = await apiClient.get("/search?q=" + encodeURIComponent(query) + "&limit=20");
     setResults(Array.isArray(data) ? data : []);
   };
 
