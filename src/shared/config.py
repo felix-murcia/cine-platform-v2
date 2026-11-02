@@ -76,7 +76,6 @@ DEFAULT_SECRET_KEY = "dev-secret-key-change-in-production"
 STREAM_SIGNING_KEY = os.getenv("STREAM_SIGNING_KEY", "dev-stream-key-change-in-production")
 DEFAULT_STREAM_SIGNING_KEY = "dev-stream-key-change-in-production"
 
-
 def validate_stream_signing_key() -> None:
     """Valida que STREAM_SIGNING_KEY no sea el valor por defecto en produccion.
 
@@ -86,7 +85,7 @@ def validate_stream_signing_key() -> None:
     if APP_ENV == "production" and STREAM_SIGNING_KEY == DEFAULT_STREAM_SIGNING_KEY:
         raise ValueError(
             "STREAM_SIGNING_KEY no puede ser el valor por defecto en produccion. "
-            "Define STREAM_SIGNING_KEY en el entorno antes de arrancar."
+            "Define STREAM_SIGNING_KEY en el entorno antes de arranter."
         )
 
 # CSRF configuration (double-submit cookie, Fase 6 de Sprint A)
@@ -118,13 +117,14 @@ def validate_cors_config() -> None:
             "Usa origenes explícitos."
         )
 
-# OMDB API configuration
-OMDB_API_KEY = os.getenv("OMDB_API_KEY", "dev-omdb-key")
-OMDB_LANGUAGE = os.getenv("OMDB_LANGUAGE", "")
 
 # IMDB API configuration
 IMDB_API_KEY = os.getenv("IMDB_API_KEY", "dev-imdb-key")
 IMDB_LANGUAGE = os.getenv("IMDB_LANGUAGE", "")
+
+# OMDB API configuration
+OMDB_API_KEY = os.getenv("OMDB_API_KEY", "dev-omdb-key")
+OMDB_LANGUAGE = os.getenv("OMDB_LANGUAGE", "")
 
 # FFmpeg API configuration
 FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:5001/optimize")

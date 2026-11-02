@@ -14,15 +14,12 @@ vi.mock('@/lib/api', () => ({
 
 import { apiClient } from '@/lib/api'
 
-const mockLogin = vi.fn()
 const mockPost = vi.mocked(apiClient.post)
 let mockHref = ''
 
 beforeEach(() => {
   vi.clearAllMocks()
-  sessionStorage.clear()
   mockHref = ''
-  // Mock de window.location: capturar asignaciones a href (sin navegar de verdad)
   Object.defineProperty(window, 'location', {
     value: {
       get href() { return mockHref },
@@ -32,7 +29,7 @@ beforeEach(() => {
   })
 
   vi.mocked(useAuthStore).mockImplementation((selector?: any) => {
-    const state = { login: mockLogin, user: null, token: null, isAuthenticated: false }
+    const state = { login: vi.fn(), user: null, token: null, isAuthenticated: false }
     return selector ? selector(state) : state
   })
   mockPost.mockResolvedValue({
@@ -44,10 +41,9 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
-  sessionStorage.clear()
 })
 
-describe('LoginButton (OAuth2 PKCE)', () => {
+describe('LoginButton (OAuth2 PKCE BFF)', () => {
   it('renderiza botón de inicio de sesión (sin referencia a Google)', () => {
     render(<LoginButton />)
     expect(
@@ -62,20 +58,21 @@ describe('LoginButton (OAuth2 PKCE)', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('llama a login-url, guarda verifier/state en sessionStorage y redirige', async () => {
+  it('llama a login-url y redirige (sin sessionStorage - BFF usa cookie httpOnly)', async () => {
     render(<LoginButton />)
     await fireEvent.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
     expect(mockPost).toHaveBeenCalledTimes(1)
     expect(mockPost).toHaveBeenCalledWith('/users/auth/login-url')
 
-    // Debe persistir verifier y state antes de redirigir
-    await waitFor(() => {
-      expect(sessionStorage.getItem('cine_pkce_verifier')).toBe('verifier-123')
-      expect(sessionStorage.getItem('cine_oauth_state')).toBe('abc')
-    })
+    // BFF: NO guarda verifier/state en sessionStorage (cookie httpOnly en backend)
+    expect(sessionStorage.getItem('cine_pkce_verifier')).toBeNull()
+    expect(sessionStorage.getItem('cine_oauth_state')).toBeNull()
 
     // Redirige a la URL de autorización del servidor OAuth2
-    expect(mockHref).toBe('http://oauth2:8000/authorize?code_challenge=xyz&state=abc')
+    // Esperar a que la redirección asíncrona complete
+    await waitFor(() => {
+      expect(mockHref).toBe('http://oauth2:8000/authorize?code_challenge=xyz&state=abc')
+    })
   })
 })

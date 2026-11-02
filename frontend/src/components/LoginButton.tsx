@@ -1,7 +1,6 @@
 "use client"
 
-import { useEffect, useState } from 'react'
-import { useAuthStore } from '@/stores/authStore'
+import { useState } from 'react'
 import { apiClient } from '@/lib/api'
 
 const AUTH_URL_PATH = '/users/auth/login-url'
@@ -13,7 +12,6 @@ interface AuthURLResponse {
 }
 
 export function LoginButton() {
-  const login = useAuthStore((state) => state.login)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -24,9 +22,8 @@ export function LoginButton() {
       const res: AuthURLResponse = await apiClient.post<AuthURLResponse>(
         AUTH_URL_PATH
       )
-      // Persistir verifier y state antes de salir del frontend (PKCE)
-      sessionStorage.setItem('cine_pkce_verifier', res.code_verifier)
-      sessionStorage.setItem('cine_oauth_state', res.state)
+      // BFF: code_verifier y state van en cookie httpOnly del backend.
+      // El frontend solo redirige al servidor OAuth2.
       window.location.href = res.authorization_url
     } catch (err) {
       setError('No se pudo iniciar el flujo de autenticación')

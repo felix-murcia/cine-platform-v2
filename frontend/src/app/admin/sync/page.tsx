@@ -9,14 +9,14 @@ export const dynamic = "force-dynamic"
 
 export default function SyncPage() {
   const [isSyncing, setIsSyncing] = useState(false)
-  const [syncResult, setSyncResult] = useState(null)
+  const [syncResult, setSyncResult] = useState<Record<string, any> | null>(null)
 
   const handleSync = async () => {
     setIsSyncing(true)
     setSyncResult(null)
 
     try {
-      const result = await apiClient.post('/api/v1/admin/sync')
+      const result = (await apiClient.post('/api/v1/admin/sync')) as Record<string, any>
       setSyncResult(result)
     } catch (error) {
       console.error('Sync failed:', error)
@@ -80,7 +80,7 @@ export default function SyncPage() {
                   <div className="text-xs text-red-400 mt-2">
                     <strong>Errores:</strong>
                     <ul className="list-disc list-inside mt-1">
-                      {syncResult.errors.map((err, i) => (
+                      {syncResult.errors.map((err: any, i: number) => (
                         <li key={i}>{err.file}: {err.error}</li>
                       ))}
                     </ul>

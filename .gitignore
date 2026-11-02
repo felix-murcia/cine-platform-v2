@@ -70,3 +70,4 @@ frontend/playwright-report/
 media/**
 !media/movies/.gitkeep
 !media/series/.gitkeep
+superpowers/

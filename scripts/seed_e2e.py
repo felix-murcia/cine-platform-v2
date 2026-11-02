@@ -14,9 +14,8 @@ import psycopg2
 
 MOVIE_ID = "11111111-1111-1111-1111-111111111111"
 MOVIE_TITLE = "E2E Stream Test"
-MOVIE_PATH = os.path.join(
-    os.environ.get("MOVIES_FOLDER", "tests/fixtures/movies"), "movie", f"{MOVIE_ID}.mp4"
-)
+# Ruta relativa a MOVIES_FOLDER (el adaptador espera "movies/..." o "series/...")
+MOVIE_PATH = os.path.join("movies", "movie", f"{MOVIE_ID}.mp4")
 
 USER_ID = "00000000-0000-4000-8000-000000000001"
 USER_EMAIL = "ana@example.com"

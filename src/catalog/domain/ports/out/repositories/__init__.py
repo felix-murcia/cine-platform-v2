@@ -1,7 +1,7 @@
 """Puertos de salida - Repositorios para catálogo"""
 from typing import TYPE_CHECKING, List, Optional, Tuple
 
-from src.catalog.domain.models import Movie, Serie
+from src.catalog.domain.models import Movie, Serie, Episode
 
 if TYPE_CHECKING:
     from src.catalog.domain.filters import MovieFilter
@@ -61,6 +61,8 @@ class ISerieReader:
     def get_by_genre(self, genre: str) -> List[Serie]: ...
 
     def get_with_episodes(self, serie_id: str) -> Optional[Serie]: ...
+
+    def get_episode_by_id(self, episode_id: str) -> Optional["Episode"]: ...
 
     def search(self, query: str) -> List[Serie]: ...
 

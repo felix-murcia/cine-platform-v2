@@ -17,7 +17,7 @@ from fastapi import HTTPException, status
 from starlette.responses import Response, StreamingResponse
 
 from src.player.domain.models import MediaType
-from src.player.domain.ports.out.services import IFileFinder
+from src.player.domain.ports.out.services import IMediaStorage, MediaFile
 
 CHUNK_SIZE = 64 * 1024  # 64 KB por lectura
 
@@ -25,57 +25,41 @@ CHUNK_SIZE = 64 * 1024  # 64 KB por lectura
 class MediaStreamService:
     """Coordina la resolución de fichero, el calculo de rango y la respuesta streaming."""
 
-    def __init__(self, file_finder: IFileFinder, base_path: str = ""):
-        self._file_finder = file_finder
-        self._base_path = base_path
+    def __init__(self):
+        pass
 
-    def stream(
+    def stream_with_file(
         self,
-        media_type: str,
-        media_id: str,
+        media_file: MediaFile,
         range_header: Optional[str] = None,
     ) -> Response:
-        """Devuelve una respuesta con soporte Range para el fichero solicitado.
+        """Devuelve una respuesta con soporte Range para el fichero dado.
+
+        Args:
+            media_file: Archivo multimedia ya resuelto (path, size, mime_type).
+            range_header: Cabecera Range opcional.
+
+        Returns:
+            StreamingResponse con soporte Range (200, 206 o 416).
 
         Raises:
-            HTTPException 400: media_type o media_id no validos.
-            HTTPException 404: fichero no encontrado.
+            HTTPException 404: si el fichero no existe.
         """
-        # 1. Validar media_type contra el dominio (movie / episode).
-        try:
-            MediaType(media_type)
-        except ValueError:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"media_type no valido: {media_type}",
-            )
+        file_path = media_file.path
+        file_size = media_file.size
+        content_type = media_file.mime_type or "video/mp4"
 
-        # 2. Validar media_id como UUID. Protege contra path traversal:
-        #    un valor como "../../etc/passwd" no es un UUID y se rechaza antes
-        #    de construir la ruta del sistema de archivos.
-        try:
-            uuid.UUID(media_id)
-        except (ValueError, AttributeError):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"media_id no valido: {media_id}",
-            )
-
-        # 3. Construir la ruta y verificar existencia.
-        file_path = os.path.join(self._base_path, media_type, f"{media_id}.mp4")
-        if not self._file_finder.file_exists(file_path):
+        if not os.path.isfile(file_path):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Archivo no encontrado",
             )
 
-        file_size = self._file_finder.get_file_size(file_path)
-
-        # 4. Calcular el rango (start, end) y el status HTTP.
+        # Calcular el rango (start, end) y el status HTTP.
         start, end, status_code = self._parse_range(range_header, file_size)
 
-        # 5. Construir la respuesta streaming (lectura por chunks, nunca en memoria completa).
-        #    Para 416 no se lee el fichero: body vacio, Content-Length: 0.
+        # Construir la respuesta streaming (lectura por chunks, nunca en memoria completa).
+        # Para 416 no se lee el fichero: body vacio, Content-Length: 0.
         if status_code == 416:
             return Response(
                 content=b"",
@@ -84,14 +68,14 @@ class MediaStreamService:
                     "Accept-Ranges": "bytes",
                     "Content-Range": f"bytes */{file_size}",
                     "Content-Length": "0",
-                    "Content-Type": "video/mp4",
+                    "Content-Type": content_type,
                 },
             )
 
         headers = {
             "Accept-Ranges": "bytes",
             "Content-Length": str(end - start + 1),
-            "Content-Type": "video/mp4",
+            "Content-Type": content_type,
         }
         if status_code == 206:
             headers["Content-Range"] = f"bytes {start}-{end}/{file_size}"
