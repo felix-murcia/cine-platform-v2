@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { Film, Tv, Sparkles, Download, RefreshCw, LayoutDashboard } from "lucide-react";
+import { useAuthStore } from '@/stores/authStore';
 
 const adminNav = [
   { label: "Películas", href: "/catalog", icon: Film, tab: "movies" },
@@ -23,6 +24,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [mobileOpen, setMobileOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+  const { user } = useAuthStore();
 
   useEffect(() => {
     const handleResize = () => setMobileOpen(false);
@@ -94,8 +96,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* User info */}
         {!collapsed && (
           <div className="menu-user px-4 py-4 border-b border-amber-900-20">
-            <div className="menu-user-email text-sm font-medium text-amber-200">admin@cine.local</div>
-            <div className="menu-user-role text-xs text-slate-400 uppercase tracking-wide">Administrador</div>
+            {user ? (
+              <>
+                <div className="menu-user-email text-sm font-medium text-amber-200">{user.email}</div>
+                <div className="menu-user-role text-xs text-slate-400 uppercase tracking-wide">
+                  {user.role === 'admin' ? 'Administrador' : 'Usuario'}
+                </div>
+              </>
+            ) : (
+              <div className="text-sm text-slate-500">Invitado</div>
+            )}
           </div>
         )}
 
