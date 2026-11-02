@@ -30,30 +30,10 @@ services:
     networks:
       - app-network
 
-  # Proveedor OAuth2 para desarrollo. Sustituir por uno real en produccion
-  # (el mock no valida usuarios: cualquier `sub` conocido entra).
-  # Puerto de host 9991: 9999 lo ocupa el entorno E2E.
-  oauth2-mock:
-    build:
-      context: .
-      dockerfile: Dockerfile.oauth2-mock
-    environment:
-      - OAUTH2_CLIENT_ID=${OAUTH2_CLIENT_ID:-dev-client-id}
-      - OAUTH2_CLIENT_SECRET=${OAUTH2_CLIENT_SECRET:-dev-client-secret}
-      - OAUTH2_REDIRECT_URI=http://${PUBLIC_HOST:-localhost}:3003/auth/callback
-    ports:
-      - "9991:9999"
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:9999/docs')\""]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks:
-      - app-network
-
   # Backend FastAPI. Arranca cuando Postgres esta sano y aplica migraciones
   # Alembic antes de servir (entrypoint).
   # Puerto de host 5003: 5000 lo ocupa el entorno E2E.
+  # OAuth2: usa OAUTH2_URL real (servidor externo). No hay mock en desarrollo.
   backend:
     build:
       context: .
@@ -66,23 +46,27 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - SECRET_KEY=${SECRET_KEY:-dev-secret-key-change-in-production}
       - STREAM_SIGNING_KEY=${STREAM_SIGNING_KEY:-dev-stream-key-change-in-production}
-      - OAUTH2_URL=http://oauth2-mock:9999/oauth2
-      - PUBLIC_OAUTH2_URL=http://${PUBLIC_HOST:-localhost}:9991/oauth2
-      - OAUTH2_REDIRECT_URI=http://${PUBLIC_HOST:-localhost}:3003/auth/callback
-      - OAUTH2_CLIENT_ID=${OAUTH2_CLIENT_ID:-dev-client-id}
-      - OAUTH2_CLIENT_SECRET=${OAUTH2_CLIENT_SECRET:-dev-client-secret}
-      - CORS_ALLOWED_ORIGINS=http://${PUBLIC_HOST:-localhost}:3003
-      - COOKIE_SECURE=false
+      - OAUTH2_URL=${OAUTH2_URL}
+      - PUBLIC_OAUTH2_URL=${PUBLIC_OAUTH2_URL}
+      - PUBLIC_FRONTEND_URL=${PUBLIC_FRONTEND_URL}
+      - OAUTH2_REDIRECT_URI=${OAUTH2_REDIRECT_URI}
+      - OAUTH2_CLIENT_ID=${OAUTH2_CLIENT_ID}
+      - OAUTH2_CLIENT_SECRET=${OAUTH2_CLIENT_SECRET}
+      - OAUTH2_AUTHORIZE_ENDPOINT=${OAUTH2_AUTHORIZE_ENDPOINT}
+      - OAUTH2_TOKEN_ENDPOINT=${OAUTH2_TOKEN_ENDPOINT}
+      - OAUTH2_USERINFO_ENDPOINT=${OAUTH2_USERINFO_ENDPOINT}
+      - OAUTH2_REVOKE_ENDPOINT=${OAUTH2_REVOKE_ENDPOINT}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}
+      - COOKIE_SECURE=${COOKIE_SECURE:-false}
       - MOVIES_FOLDER=/media/movies
       - SERIES_FOLDER=/media/series
     volumes:
-      - ${CINE_MEDIA_PATH:-./media}:/media:ro
+      - /mnt/DATA_2TB/audiovisual/mkv:/media/movies:ro
+      - /mnt/DATA_2TB/audiovisual/series:/media/series:ro
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      oauth2-mock:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5000/health')\""]
@@ -91,6 +75,7 @@ services:
       retries: 10
     networks:
       - app-network
+      - oauth-network
 
   # Frontend Next.js. Escucha en el puerto 3001 del contenedor.
   # Proxy same-origin: el middleware reenvia /api/v1 al backend interno.
@@ -115,6 +100,9 @@ services:
 networks:
   app-network:
     driver: bridge
+  oauth-network:
+    external: true
+    name: oauth2server_oauth-network
 
 volumes:
   postgres-data:
