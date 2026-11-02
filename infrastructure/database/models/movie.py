@@ -24,6 +24,8 @@ class MovieModel(Base):
     director = Column(String(255), nullable=True)
     actors = Column(Text, nullable=True)
     poster = Column(Text, nullable=True)
+    poster_image = Column(Text, nullable=True)  # base64 encoded AVIF
+    poster_mime = Column(String(50), nullable=True)
     imdb_rating = Column(Float, nullable=True)
     runtime = Column(Integer, nullable=True)
     language = Column(String(50), nullable=True)

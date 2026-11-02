@@ -43,11 +43,24 @@ PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", OAUTH2_URL)
 # A dónde vuelve el navegador tras autorizar (callback del frontend).
 OAUTH2_REDIRECT_URI = os.getenv("OAUTH2_REDIRECT_URI", "http://localhost:3001/auth/callback")
 
-# Session cookie configuration
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "True") == "True"
-COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "Lax")
+# OAuth2 endpoints (Keycloak/Spring compatible)
+# Si OAUTH2_URL ya incluye /oauth2 (ej. http://server:8000/oauth2), usar endpoints sin prefijo: /authorize
+OAUTH2_AUTHORIZE_ENDPOINT = os.getenv("OAUTH2_AUTHORIZE_ENDPOINT", "/authorize")
+OAUTH2_TOKEN_ENDPOINT = os.getenv("OAUTH2_TOKEN_ENDPOINT", "/token")
+OAUTH2_USERINFO_ENDPOINT = os.getenv("OAUTH2_USERINFO_ENDPOINT", "/userinfo")
+OAUTH2_REVOKE_ENDPOINT = os.getenv("OAUTH2_REVOKE_ENDPOINT", "/revoke")
+
+# Session cookie configuration (support SESSION_COOKIE_* aliases)
+COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", os.getenv("COOKIE_SECURE", "True")) == "True"
+COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", os.getenv("COOKIE_SAMESITE", "Lax"))
+COOKIE_DOMAIN = os.getenv("SESSION_COOKIE_DOMAIN", os.getenv("COOKIE_DOMAIN", None))
 COOKIE_NAME = "cine_access_token"
 ACCESS_TOKEN_TTL_MINUTES = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "15"))
+
+# Frontend URL for redirects (callback, logout, etc.)
+# En desarrollo local: http://localhost:3003
+# En remoto: http://100.91.167.17:3003
+PUBLIC_FRONTEND_URL = os.getenv("PUBLIC_FRONTEND_URL", "http://localhost:3003")
 
 # Refresh token configuration (opaco, Fase 8 de Sprint A)
 REFRESH_TOKEN_TTL_DAYS = int(os.getenv("REFRESH_TOKEN_TTL_DAYS", "7"))
@@ -108,6 +121,10 @@ def validate_cors_config() -> None:
 # OMDB API configuration
 OMDB_API_KEY = os.getenv("OMDB_API_KEY", "dev-omdb-key")
 OMDB_LANGUAGE = os.getenv("OMDB_LANGUAGE", "")
+
+# IMDB API configuration
+IMDB_API_KEY = os.getenv("IMDB_API_KEY", "dev-imdb-key")
+IMDB_LANGUAGE = os.getenv("IMDB_LANGUAGE", "")
 
 # FFmpeg API configuration
 FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:5001/optimize")

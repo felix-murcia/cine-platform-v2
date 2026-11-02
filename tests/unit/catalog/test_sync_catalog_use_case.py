@@ -15,6 +15,7 @@ def test_sync_catalog_initializes():
     mock_serie_reader = Mock(spec=["search"])
     mock_serie_writer = Mock(spec=["save"])
     mock_metadata = Mock(spec=["fetch_metadata"])
+    mock_poster = Mock(spec=["download_and_convert_to_avif"])
     mock_parser = Mock()
 
     use_case = SyncCatalogUseCase(
@@ -23,6 +24,7 @@ def test_sync_catalog_initializes():
         serie_reader=mock_serie_reader,
         serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
+        poster_service=mock_poster,
         filename_parser=mock_parser,
     )
 
@@ -31,6 +33,7 @@ def test_sync_catalog_initializes():
     assert use_case._serie_reader == mock_serie_reader
     assert use_case._serie_writer == mock_serie_writer
     assert use_case._metadata == mock_metadata
+    assert use_case._poster == mock_poster
     assert use_case._parser == mock_parser
 
 
@@ -45,8 +48,8 @@ def test_sync_result_dict_structure():
         "updated",
         "skipped",
         "errors",
-        "omdb_success",
-        "omdb_failures",
+        "imdb_success",
+        "imdb_failures",
     }
 
     assert set(data.keys()) == expected_keys
@@ -55,8 +58,8 @@ def test_sync_result_dict_structure():
     assert data["updated"] == 0
     assert data["skipped"] == 0
     assert data["errors"] == []
-    assert data["omdb_success"] == 0
-    assert data["omdb_failures"] == 0
+    assert data["imdb_success"] == 0
+    assert data["imdb_failures"] == 0
 
 
 def test_sync_skips_existing_movie():
@@ -67,6 +70,7 @@ def test_sync_skips_existing_movie():
     ]
     mock_movie_writer = Mock()
     mock_metadata = Mock()
+    mock_poster = Mock(spec=["download_and_convert_to_avif"])
     mock_parser = Mock()
     mock_parser.parse_movie.return_value.title = "Test Movie"
 
@@ -76,6 +80,7 @@ def test_sync_skips_existing_movie():
         serie_reader=Mock(),
         serie_writer=Mock(),
         metadata_provider=mock_metadata,
+        poster_service=mock_poster,
         filename_parser=mock_parser,
     )
 
@@ -100,6 +105,7 @@ def test_sync_idempotent_double_run():
     mock_movie_writer = Mock()
     mock_metadata = Mock()
     mock_metadata.fetch_metadata.return_value = None
+    mock_poster = Mock(spec=["download_and_convert_to_avif"])
     mock_parser = Mock()
     mock_parser.parse_movie.return_value.title = "Test Movie"
     mock_parser.parse_movie.return_value.year = None
@@ -111,6 +117,7 @@ def test_sync_idempotent_double_run():
         serie_reader=Mock(),
         serie_writer=Mock(),
         metadata_provider=mock_metadata,
+        poster_service=mock_poster,
         filename_parser=mock_parser,
     )
 

@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.ports.out.repositories import IMovieReader, IMovieWriter, ISerieReader, ISerieWriter
-from src.catalog.domain.ports.out.services import IMetadataProvider
+from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterService
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
@@ -27,8 +27,8 @@ class SyncResult:
         self.updated = 0        # existentes actualizados
         self.skipped = 0        # ya estaban, no se tocaron
         self.errors = []        # lista de errores encontrados
-        self.omdb_success = 0
-        self.omdb_failures = 0
+        self.imdb_success = 0
+        self.imdb_failures = 0
 
     def dict(self) -> dict:
         return {
@@ -37,13 +37,13 @@ class SyncResult:
             "updated": self.updated,
             "skipped": self.skipped,
             "errors": self.errors,
-            "omdb_success": self.omdb_success,
-            "omdb_failures": self.omdb_failures,
+            "imdb_success": self.imdb_success,
+            "imdb_failures": self.imdb_failures,
         }
 
 
 class SyncCatalogUseCase:
-    """Orquesta el pipeline: barrido FS → comparación BD → OMDB → persistencia.
+    """Orquesta el pipeline: barrido FS → comparación BD → IMDB → persistencia.
 
     Idempotencia:
     - Clave de identidad: filename + path (no el título).
@@ -60,6 +60,7 @@ class SyncCatalogUseCase:
         serie_reader: ISerieReader,
         serie_writer: ISerieWriter,
         metadata_provider: IMetadataProvider,
+        poster_service: IPosterService,
         filename_parser: MediaFilenameParser,
     ):
         self._movie_reader = movie_reader
@@ -67,6 +68,7 @@ class SyncCatalogUseCase:
         self._serie_reader = serie_reader
         self._serie_writer = serie_writer
         self._metadata = metadata_provider
+        self._poster = poster_service
         self._parser = filename_parser
 
     def execute(self) -> SyncResult:
@@ -131,7 +133,7 @@ class SyncCatalogUseCase:
         """Extrae la categoría (carpeta padre inmediata) de la ruta del archivo.
 
         El legacy organiza las películas por carpeta (action, comedia, terror...).
-        Esta carpeta se reutiliza como género cuando OMDB no provee metadatos.
+        Esta carpeta se reutiliza como género cuando encontrado IMDB no provee metadatos.
         """
         try:
             rel = os.path.relpath(file_path, MOVIES_FOLDER)
@@ -161,22 +163,34 @@ class SyncCatalogUseCase:
             result.skipped += 1
             return
 
-        # 3. Llamar a OMDB para obtener metadatos
+        # 3. Llamar a IMDB para obtener metadatos
         metadata = self._metadata.fetch_metadata(title=movie_name.title)
         if metadata:
-            result.omdb_success += 1
+            result.imdb_success += 1
         else:
-            result.omdb_failures += 1
-            logger.warning("OMDB no encontró '%s', se insertará como local", filename)
+            result.imdb_failures += 1
+            logger.warning("encontrado IMDB no encontró '%s', se insertará como local", filename)
 
-        # 4. Crear película con metadata_source apropiado
-        metadata_source = "omdb" if metadata else "local"
+        # 4. Descargar y convertir poster de IMDB a AVIF (data URL)
+        poster_data_url = None
+        if metadata and metadata.get("Poster") and metadata["Poster"] != "N/A":
+            avif_bytes = self._poster.download_and_convert_to_avif(metadata["Poster"])
+            if avif_bytes:
+                import base64
+                b64 = base64.b64encode(avif_bytes).decode("ascii")
+                poster_data_url = f"data:image/avif;base64,{b64}"
+                logger.info("Poster AVIF creado para '%s' (%d bytes)", filename, len(avif_bytes))
+            else:
+                logger.warning("No se pudo convertir poster a AVIF para '%s'", filename)
 
-        # Género: prioridad OMDB; si falló OMDB, se usa la carpeta padre
+        # 5. Crear película con metadata_source apropiado
+        metadata_source = "imdb" if metadata else "local"
+
+        # Género: prioridad IMDB; si falló IMDB, se usa la carpeta padre
         # del filesystem (igual que organiza el legacy: action, comedia, terror...)
-        omdb_genre = metadata["Genre"] if metadata else None
+        imdb_genre = metadata["Genre"] if metadata else None
         category = self._extract_category_from_path(file_path)
-        genre = omdb_genre or category
+        genre = imdb_genre or category
 
         new_movie = Movie(
             title=movie_name.title,
@@ -191,7 +205,7 @@ class SyncCatalogUseCase:
             genre=genre,
             director=metadata["Director"] if metadata else None,
             actors=metadata["Actors"] if metadata else None,
-            poster=metadata["Poster"] if metadata else None,
+            poster=poster_data_url or (metadata["Poster"] if metadata else None),
             imdb_rating=float(metadata["imdbRating"]) if metadata and metadata.get("imdbRating") not in (None, "N/A") else None,
             runtime=int(metadata["Runtime"].split()[0]) if metadata and metadata.get("Runtime") else None,
             language=metadata["Language"] if metadata else None,
@@ -230,16 +244,16 @@ class SyncCatalogUseCase:
             result.skipped += 1
             return
 
-        # 3. Llamar a OMDB para obtener metadatos
+        # 3. Llamar a IMDB para obtener metadatos
         metadata = self._metadata.fetch_metadata(title=serie_name)
         if metadata:
-            result.omdb_success += 1
+            result.imdb_success += 1
         else:
-            result.omdb_failures += 1
-            logger.warning("OMDB no encontró '%s', se insertará como local", serie_name)
+            result.imdb_failures += 1
+            logger.warning("encontrado IMDB no encontró '%s', se insertará como local", serie_name)
 
         # 4. Crear serie con metadata_source apropiado
-        metadata_source = "omdb" if metadata else "local"
+        metadata_source = "imdb" if metadata else "local"
 
         new_serie = Serie(
             name=serie_name,
