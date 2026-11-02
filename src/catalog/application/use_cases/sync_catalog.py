@@ -126,6 +126,22 @@ class SyncCatalogUseCase:
         video_extensions = {".mp4", ".mkv", ".avi", ".m4v", ".wmv", ".flv", ".webm"}
         return os.path.splitext(filename.lower())[1] in video_extensions
 
+    @staticmethod
+    def _extract_category_from_path(file_path: str) -> Optional[str]:
+        """Extrae la categoría (carpeta padre inmediata) de la ruta del archivo.
+
+        El legacy organiza las películas por carpeta (action, comedia, terror...).
+        Esta carpeta se reutiliza como género cuando OMDB no provee metadatos.
+        """
+        try:
+            rel = os.path.relpath(file_path, MOVIES_FOLDER)
+            parts = rel.split(os.sep)
+            if len(parts) > 1:
+                return parts[0]
+        except ValueError:
+            pass
+        return None
+
     def _sync_single_movie(self, file_path: str, result: SyncResult):
         """Sincroniza una sola película desde el filesystem."""
         filename = os.path.basename(file_path)
@@ -156,6 +172,12 @@ class SyncCatalogUseCase:
         # 4. Crear película con metadata_source apropiado
         metadata_source = "omdb" if metadata else "local"
 
+        # Género: prioridad OMDB; si falló OMDB, se usa la carpeta padre
+        # del filesystem (igual que organiza el legacy: action, comedia, terror...)
+        omdb_genre = metadata["Genre"] if metadata else None
+        category = self._extract_category_from_path(file_path)
+        genre = omdb_genre or category
+
         new_movie = Movie(
             title=movie_name.title,
             year=movie_name.year,
@@ -166,7 +188,7 @@ class SyncCatalogUseCase:
             size=os.path.getsize(file_path) if os.path.exists(file_path) else None,
             imdb_id=metadata["imdbID"] if metadata else None,
             plot=metadata["Plot"] if metadata else None,
-            genre=metadata["Genre"] if metadata else None,
+            genre=genre,
             director=metadata["Director"] if metadata else None,
             actors=metadata["Actors"] if metadata else None,
             poster=metadata["Poster"] if metadata else None,
