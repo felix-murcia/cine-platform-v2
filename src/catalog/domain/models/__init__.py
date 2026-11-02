@@ -34,6 +34,7 @@ class Movie:
     is_optimized: bool = False
     optimized_profile: Optional[str] = None
     metadata_source: str = "local"
+    created_at: Optional[datetime] = None
 
     def title_clean(self) -> str:
         import re
