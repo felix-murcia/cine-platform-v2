@@ -16,7 +16,7 @@ export default function SyncPage() {
     setSyncResult(null)
 
     try {
-      const result = (await apiClient.post('/api/v1/admin/sync')) as Record<string, any>
+      const result = (await apiClient.post('/sync')) as Record<string, any>
       setSyncResult(result)
     } catch (error) {
       console.error('Sync failed:', error)
