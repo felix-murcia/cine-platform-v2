@@ -143,7 +143,7 @@ function GenreCarousel({ genre, movies }: { genre: string | null; movies: MovieI
   return (
     <section className="category-section">
       <div className="category-header flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-1">
           <h3 className="category-title font-playfair font-black text-xl text-amber-400">
             {label}
           </h3>
