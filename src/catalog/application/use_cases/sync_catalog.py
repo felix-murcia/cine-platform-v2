@@ -87,6 +87,7 @@ class SyncCatalogUseCase:
             except Exception as e:
                 logger.error("Error sincronizando %s: %s", file_path, e)
                 result.errors.append({"file": file_path, "error": str(e)})
+                self._movie_writer.rollback()
 
         # 2. Barrido de archivos de series (recorre subcarpetas)
         serie_files = self._find_all_video_files(SERIES_FOLDER)
@@ -102,6 +103,7 @@ class SyncCatalogUseCase:
             except Exception as e:
                 logger.error("Error sincronizando serie %s: %s", file_path, e)
                 result.errors.append({"file": file_path, "error": str(e)})
+                self._serie_writer.rollback()
 
         return result
 

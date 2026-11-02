@@ -1,5 +1,5 @@
 """Modelo SQLAlchemy: Movie"""
-from sqlalchemy import Column, String, Integer, Boolean, Text, Float, DateTime
+from sqlalchemy import Column, String, Integer, Boolean, Text, Float, DateTime, BigInteger
 
 from datetime import datetime
 import uuid
@@ -17,7 +17,7 @@ class MovieModel(Base):
     filename = Column(String(255), nullable=False, default="")
     thumbnail = Column(Text, nullable=True)
     duration = Column(Integer, nullable=True)
-    size = Column(Integer, nullable=True)
+    size = Column(BigInteger, nullable=True)
     imdb_id = Column(String(50), nullable=True, index=True)
     plot = Column(Text, nullable=True)
     genre = Column(String(100), nullable=True, index=True)
