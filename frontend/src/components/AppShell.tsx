@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Film, Tv, RefreshCw, LayoutDashboard, Sparkles, Download } from "lucide-react";
+import { useAuthStore } from '@/stores/authStore';
 
 const PRINCIPAL = [
   { label: "Películas", href: "/catalog", icon: Film, tab: "movies" },
@@ -22,6 +23,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const pathname = usePathname();
+  const { user } = useAuthStore();
 
   useEffect(() => {
     const onResize = () => setMobileOpen(false);
@@ -35,6 +37,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const activeTab = (tab: string) => pathname === `/${tab}`;
+
+  const displayName = user?.username || user?.email || 'Usuario';
+  const userEmail = user?.email || '';
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-[#F2EFE9] font-inter">
@@ -96,8 +101,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* User info */}
         {!collapsed && (
           <div className="menu-user px-4 py-4 border-b border-white-7">
-            <div className="menu-user-email text-sm font-medium text-amber-200">admin@cine.local</div>
-            <div className="menu-user-role text-xs text-slate-400 uppercase tracking-wide">Administrador</div>
+            {user ? (
+              <>
+                <div className="menu-user-email text-sm font-medium text-amber-200">{userEmail}</div>
+                <div className="menu-user-role text-xs text-slate-400 uppercase tracking-wide">
+                  {user.role === 'admin' ? 'Administrador' : 'Usuario'}
+                </div>
+              </>
+            ) : (
+              <div className="text-sm text-slate-500">Invitado</div>
+            )}
           </div>
         )}
 

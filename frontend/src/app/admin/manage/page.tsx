@@ -2,6 +2,7 @@
 import AdminLayout from "@/components/AdminLayout";
 export const dynamic = 'force-dynamic'
 import { Film, Tv, RefreshCw, Sparkles, Download } from "lucide-react";
+import { useAuthStore } from '@/stores/authStore';
 
 const statCards = [
   { title: "Películas", subtitle: "En catálogo", value: 142, icon: Film },
@@ -12,6 +13,10 @@ const statCards = [
 ];
 
 export default function AdminManagePage() {
+  const { user } = useAuthStore();
+  const displayName = user?.username || user?.email || 'Usuario';
+  const userEmail = user?.email || '';
+
   return (
     <AdminLayout>
       <div className="space-y-8">
@@ -22,7 +27,7 @@ export default function AdminManagePage() {
               <RefreshCw size={24} className="text-amber-300" />
               Panel de Administración
             </h1>
-            <p className="text-slate-400">admin@cine.local</p>
+            <p className="text-slate-400">{userEmail || displayName}</p>
           </div>
           <div className="page-topbar-right flex items-center gap-4">
             <button className="refresh-btn flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-slate-900 to-slate-950 border border-amber-900-30 text-amber-200 hover:bg-amber-900-20 hover:text-amber-300 transition-colors">
