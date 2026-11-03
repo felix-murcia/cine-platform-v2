@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic'
 
 interface MovieItem {
   id: string;
+  imdb_id?: string | null;
   title: string;
   genre: string | null;
   year: number | null;
@@ -113,8 +114,14 @@ function LangBadge({ language }: { language?: string | null }) {
   return <span className={klass}>{code.toUpperCase()}</span>;
 }
 
+/** Construye la URL del póster: data URL (AVIF embebido en BD) o default.avif. */
+function posterSrc(poster?: string | null): string {
+  if (!poster) return "/images/default.avif";
+  if (poster.startsWith("data:") || poster.startsWith("/")) return poster;
+  return "/images/default.avif";
+}
+
 function MovieCard({ movie }: { movie: MovieItem }) {
-  const poster = movie.poster || "/images/default.avif";
   return (
     <div className="carousel-item">
       <Link href={`/movies/${movie.id}`} className="card-gradient-wrapper block">
@@ -123,7 +130,7 @@ function MovieCard({ movie }: { movie: MovieItem }) {
             className="movie-thumb"
             alt={movie.title}
             loading="lazy"
-            src={poster}
+            src={posterSrc(movie.poster)}
             data-movie-title={movie.title}
             data-movie-year={movie.year}
           />
