@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 
 export interface PosterImageProps {
   src: string
@@ -13,6 +13,7 @@ export interface PosterImageProps {
 /**
  * Póster con efecto blur-up: muestra un placeholder desenfocado y revela la
  * imagen real en cuanto termina de cargar.
+ * Acepta blob URLs, data URLs o URLs normales.
  */
 export function PosterImage({
   src,
@@ -22,6 +23,13 @@ export function PosterImage({
   className = '',
 }: PosterImageProps) {
   const [loaded, setLoaded] = useState(false)
+  const [imgSrc, setImgSrc] = useState(src)
+
+  // Actualizar src si cambia la prop (ej. cache hit tardío)
+  useEffect(() => {
+    setImgSrc(src)
+    setLoaded(false)
+  }, [src])
 
   return (
     <div data-testid="poster-frame" className="poster-frame">
@@ -35,7 +43,7 @@ export function PosterImage({
       <img
         data-testid="poster-image"
         className={`poster-image${loaded ? ' loaded' : ''} ${className}`}
-        src={src}
+        src={imgSrc}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"

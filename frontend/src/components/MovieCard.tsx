@@ -7,6 +7,7 @@ import { apiClient } from '@/lib/api'
 import { FavoriteToggle } from './FavoriteToggle'
 import { PosterImage } from './PosterImage'
 import { dateBadgeLabel, languageBadge } from '@/lib/mediaLabels'
+import { usePoster } from '@/hooks/usePoster'
 import { useEffect, useState, memo, useRef } from 'react'
 
 export interface MovieCardProps {
@@ -35,7 +36,6 @@ export const MovieCard = memo(function MovieCard({
   const { user, isLoading: authLoading } = useAuthStore()
   const cardRef = useRef<HTMLDivElement>(null)
   const [shouldLoad, setShouldLoad] = useState(false)
-  const [imgSrc, setImgSrc] = useState<string | undefined>(undefined)
 
   const favoriteQuery = useQuery({
     queryKey: ['favorite', user?.id, 'movie', id],
@@ -48,30 +48,26 @@ export const MovieCard = memo(function MovieCard({
     enabled: !!user && !authLoading,
   })
 
-  const posterQuery = useQuery({
-    queryKey: ['movie-poster', id],
-    queryFn: async () => {
-      const data = await apiClient.get<{ poster: string }>(`/catalog/movies/${id}/poster`)
-      if (data?.poster) {
-        setImgSrc(data.poster)
-      }
-      return data.poster
-    },
-    enabled: !!has_poster && !poster && shouldLoad,
-    staleTime: 1000 * 60 * 60,
-    retry: 1,
+  // Cargar póster con cache (hook dedicado)
+  const { blobUrl, isLoading: posterLoading } = usePoster({
+    id,
+    hasPoster: !!has_poster,
+    posterUrl: poster,
+    shouldLoad,
   })
 
-  useEffect(() => {
-    setImgSrc(undefined)
+  const isFavorited = favoriteQuery.data ?? false
+  const dateBadge = dateBadgeLabel(created_at)
+  const langBadge = languageBadge(language)
 
+  // IntersectionObserver para lazy loading
+  useEffect(() => {
     if (!has_poster) {
       setShouldLoad(true)
       return
     }
 
     if (poster) {
-      setImgSrc(poster)
       setShouldLoad(true)
       return
     }
@@ -109,17 +105,6 @@ export const MovieCard = memo(function MovieCard({
     return () => observer.disconnect()
   }, [poster, has_poster, id])
 
-  useEffect(() => {
-    if (posterQuery.data && shouldLoad && !poster) {
-      setImgSrc(posterQuery.data)
-    }
-  }, [posterQuery.data, poster, shouldLoad])
-
-  const isFavorited = favoriteQuery.data ?? false
-  const posterUrl = imgSrc || posterQuery.data || '/images/default.avif'
-  const dateBadge = dateBadgeLabel(created_at)
-  const langBadge = languageBadge(language)
-
   return (
     <Link href={`/movies/${id}`} className="block w-[200px] flex-shrink-0">
       <div
@@ -128,7 +113,12 @@ export const MovieCard = memo(function MovieCard({
         className="media-card flex flex-col h-full overflow-hidden"
         style={{ contain: 'layout paint style' }}
       >
-        <PosterImage key={posterUrl} src={posterUrl} alt={title} className="movie-thumb" />
+        <PosterImage
+          key={blobUrl || 'default'}
+          src={blobUrl || '/images/default.avif'}
+          alt={title}
+          className="movie-thumb"
+        />
 
         {dateBadge && (
           <span
