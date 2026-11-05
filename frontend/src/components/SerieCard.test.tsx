@@ -29,7 +29,27 @@ beforeEach(() => {
 })
 
 describe('SerieCard', () => {
-  it('coloca el póster encima del título y sin scroll interno', () => {
+  it('tiene ancho fijo (200px) y alto fijo sin scroll interno', () => {
+    renderCard(
+      <SerieCard
+        id="s1"
+        name="Serie"
+        poster="data:image/avif;base64,AAAA"
+        year_start={2023}
+        genre="Drama"
+      />
+    )
+
+    const carouselItem = screen.getByTestId('media-card').parentElement?.parentElement as HTMLElement
+    expect(carouselItem).toHaveStyle('width: 200px')
+    expect(carouselItem).toHaveStyle('flex-shrink: 0')
+
+    const card = screen.getByTestId('media-card')
+    // La tarjeta no debe tener scroll interno (overflow-hidden via Tailwind)
+    expect(card).toHaveClass('overflow-hidden')
+  })
+
+  it('póster arriba, título abajo (orden visual correcto)', () => {
     renderCard(
       <SerieCard
         id="s1"
@@ -42,14 +62,11 @@ describe('SerieCard', () => {
 
     const frame = screen.getByTestId('poster-frame')
     const title = screen.getByTestId('media-title')
-    const body = screen.getByTestId('card-body')
 
     expect(frame.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(body.className).toContain('overflow-hidden')
-    expect(body.className).not.toContain('overflow-y-auto')
   })
 
-  it('revela el póster al cargar', () => {
+  it('revela el póster al cargar (blur-up)', () => {
     renderCard(
       <SerieCard id="s2" name="Serie" poster="data:image/avif;base64,AAAA" />
     )
@@ -62,7 +79,7 @@ describe('SerieCard', () => {
     expect(screen.getByTestId('poster-image').className).toContain('loaded')
   })
 
-  it('muestra fecha de adición', () => {
+  it('muestra badge HOY para serie añadida hoy', () => {
     renderCard(
       <SerieCard
         id="s3"
@@ -72,5 +89,32 @@ describe('SerieCard', () => {
     )
 
     expect(screen.getByTestId('date-badge')).toHaveTextContent('HOY')
+    expect(screen.getByTestId('date-badge')).toHaveClass('hoy')
+  })
+
+  it('muestra badge de idioma Inglés', () => {
+    renderCard(
+      <SerieCard
+        id="s4"
+        name="Serie en inglés"
+        language="English"
+      />
+    )
+
+    expect(screen.getByTestId('lang-badge')).toHaveTextContent('Inglés')
+    expect(screen.getByTestId('lang-badge')).toHaveClass('lang-en')
+  })
+
+  it('muestra badge de idioma Español', () => {
+    renderCard(
+      <SerieCard
+        id="s5"
+        name="Serie en español"
+        language="Spanish"
+      />
+    )
+
+    expect(screen.getByTestId('lang-badge')).toHaveTextContent('Español')
+    expect(screen.getByTestId('lang-badge')).toHaveClass('lang-es')
   })
 })

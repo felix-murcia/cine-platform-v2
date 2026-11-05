@@ -76,7 +76,6 @@ export const MovieCard = memo(function MovieCard({
       return
     }
 
-    // has_poster=true pero poster aún no cargado: activar query para fetch
     setShouldLoad(true)
   }, [poster, has_poster, id])
 
@@ -122,51 +121,46 @@ export const MovieCard = memo(function MovieCard({
   const langBadge = languageBadge(language)
 
   return (
-    <Link href={`/movies/${id}`} className="block w-full flex-shrink-0">
+    <Link href={`/movies/${id}`} className="block w-[200px] flex-shrink-0">
       <div
         ref={cardRef}
         data-testid="media-card"
-        className="media-card group h-full"
+        className="media-card flex flex-col h-full overflow-hidden"
         style={{ contain: 'layout paint style' }}
       >
-        <PosterImage key={posterUrl} src={posterUrl} alt={title} />
+        <PosterImage key={posterUrl} src={posterUrl} alt={title} className="movie-thumb" />
 
-        <div
-          data-testid="card-body"
-          className="flex h-[104px] flex-col gap-1 overflow-hidden p-3"
-        >
-          <h3
-            data-testid="media-title"
-            className="line-clamp-2 text-sm font-semibold leading-tight text-cine-secondary"
+        {dateBadge && (
+          <span
+            data-testid="date-badge"
+            className={`new-badge ${dateBadge.className}`}
           >
-            {title}
-          </h3>
+            {dateBadge.text}
+          </span>
+        )}
 
-          {dateBadge && (
-            <span
-              data-testid="date-badge"
-              className={`new-badge ${dateBadge.className}`}
-            >
-              {dateBadge.text}
-            </span>
-          )}
+        {langBadge && (
+          <span
+            data-testid="lang-badge"
+            className={`lang-badge ${langBadge.className}`}
+          >
+            {langBadge.text}
+          </span>
+        )}
 
-          {langBadge && (
-            <span
-              data-testid="lang-badge"
-              className={`lang-badge ${langBadge.className}`}
-            >
-              {langBadge.text}
-            </span>
-          )}
+        <h3
+          data-testid="media-title"
+          className="movie-title truncate text-sm font-semibold leading-tight text-cine-secondary px-3"
+        >
+          {title}
+        </h3>
 
-          {year && (
-            <p className="truncate text-sm text-cine-secondary-70">
-              {year}
-              {genre ? ' · ' + genre : ''}
-            </p>
-          )}
-        </div>
+        {year && (
+          <p className="truncate text-sm text-cine-secondary-70 px-3 pb-3">
+            {year}
+            {genre ? ' · ' + genre : ''}
+          </p>
+        )}
 
         {user && !authLoading && (
           <FavoriteToggle

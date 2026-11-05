@@ -7,6 +7,7 @@ export interface PosterImageProps {
   alt: string
   placeholderSrc?: string
   priority?: boolean
+  className?: string
 }
 
 /**
@@ -18,6 +19,7 @@ export function PosterImage({
   alt,
   placeholderSrc = '/images/default.avif',
   priority = false,
+  className = '',
 }: PosterImageProps) {
   const [loaded, setLoaded] = useState(false)
 
@@ -32,7 +34,7 @@ export function PosterImage({
       />
       <img
         data-testid="poster-image"
-        className={`poster-image${loaded ? ' loaded' : ''}`}
+        className={`poster-image${loaded ? ' loaded' : ''} ${className}`}
         src={src}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}

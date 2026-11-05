@@ -35,7 +35,29 @@ beforeEach(() => {
 })
 
 describe('MovieCard estructura', () => {
-  it('coloca el póster encima del título y sin scroll interno', async () => {
+  it('tiene ancho fijo (200px) y alto fijo sin scroll interno', () => {
+    renderCard(
+      <MovieCard
+        id="m1"
+        title="Pelicula"
+        has_poster
+        year={2024}
+        genre="Drama"
+      />
+    )
+
+    const card = screen.getByTestId('media-card')
+    const link = card.parentElement as HTMLAnchorElement
+
+    // El contenedor Link debe tener ancho fijo 200px (via Tailwind)
+    expect(link).toHaveClass('w-[200px]')
+    expect(link).toHaveClass('flex-shrink-0')
+
+    // La tarjeta no debe tener scroll interno (overflow-hidden via Tailwind)
+    expect(card).toHaveClass('overflow-hidden')
+  })
+
+  it('póster arriba, título abajo (orden visual correcto)', () => {
     renderCard(
       <MovieCard
         id="m1"
@@ -48,13 +70,9 @@ describe('MovieCard estructura', () => {
 
     const frame = screen.getByTestId('poster-frame')
     const title = screen.getByTestId('media-title')
-    const body = screen.getByTestId('card-body')
 
+    // El frame del póster debe estar antes que el título en el DOM
     expect(frame.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(body.className).toContain('overflow-hidden')
-    expect(body.className).not.toContain('overflow-y-auto')
-    expect(body.className).not.toContain('overflow-auto')
-    expect(frame.className).toContain('poster-frame')
   })
 
   it('carga el póster con blur-up y lo revela al terminar', async () => {
@@ -80,7 +98,7 @@ describe('MovieCard estructura', () => {
 })
 
 describe('MovieCard badges', () => {
-  it('muestra fecha de adición e idioma', async () => {
+  it('muestra badge HOY para película añadida hoy', () => {
     renderCard(
       <MovieCard
         id="m3"
@@ -91,18 +109,74 @@ describe('MovieCard badges', () => {
     )
 
     expect(screen.getByTestId('date-badge')).toHaveTextContent('HOY')
-    expect(screen.getByTestId('lang-badge')).toHaveTextContent('Español')
+    expect(screen.getByTestId('date-badge')).toHaveClass('hoy')
   })
 
-  it('no muestra badge de fecha para contenido antiguo', () => {
+  it('muestra badge AYER para película añadida ayer', () => {
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+
+    renderCard(
+      <MovieCard
+        id="m4"
+        title="Ayer"
+        created_at={yesterday.toISOString()}
+        language="English"
+      />
+    )
+
+    expect(screen.getByTestId('date-badge')).toHaveTextContent('AYER')
+    expect(screen.getByTestId('date-badge')).toHaveClass('ayer')
+  })
+
+  it('muestra badge HACE N DÍAS para hasta 7 días', () => {
+    const threeDaysAgo = new Date()
+    threeDaysAgo.setDate(threeDaysAgo.getDate() - 3)
+
+    renderCard(
+      <MovieCard
+        id="m5"
+        title="Hace 3 dias"
+        created_at={threeDaysAgo.toISOString()}
+      />
+    )
+
+    expect(screen.getByTestId('date-badge')).toHaveTextContent('HACE 3 DÍAS')
+    expect(screen.getByTestId('date-badge')).toHaveClass('semana')
+  })
+
+  it('no muestra badge de fecha para contenido antiguo (>7 días)', () => {
     const old = new Date()
     old.setDate(old.getDate() - 30)
 
     renderCard(
-      <MovieCard id="m4" title="Antigua" created_at={old.toISOString()} language="English" />
+      <MovieCard id="m6" title="Antigua" created_at={old.toISOString()} />
     )
 
     expect(screen.queryByTestId('date-badge')).not.toBeInTheDocument()
+  })
+
+  it('muestra badge de idioma Español', () => {
+    renderCard(
+      <MovieCard id="m7" title="Español" language="Spanish" />
+    )
+
+    expect(screen.getByTestId('lang-badge')).toHaveTextContent('Español')
+    expect(screen.getByTestId('lang-badge')).toHaveClass('lang-es')
+  })
+
+  it('muestra badge de idioma Inglés', () => {
+    renderCard(
+      <MovieCard id="m8" title="Inglés" language="English" />
+    )
+
     expect(screen.getByTestId('lang-badge')).toHaveTextContent('Inglés')
+    expect(screen.getByTestId('lang-badge')).toHaveClass('lang-en')
+  })
+
+  it('no muestra badge de idioma cuando no hay idioma', () => {
+    renderCard(<MovieCard id="m9" title="Sin idioma" />)
+
+    expect(screen.queryByTestId('lang-badge')).not.toBeInTheDocument()
   })
 })
