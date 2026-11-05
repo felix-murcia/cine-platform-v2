@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Sync Endpoint
+         * @description Ejecuta la sincronización completa del catálogo.
+         */
+        post: operations["admin_sync_endpoint_api_v1_admin_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/movies": {
         parameters: {
             query?: never;
@@ -39,6 +59,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/movies/by-genre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Movies By Genre
+         * @description Devuelve todas las películas agrupadas por género sin posters Base64 en listado.
+         */
+        get: operations["list_movies_by_genre_api_v1_catalog_movies_by_genre_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/movies/filter": {
         parameters: {
             query?: never;
@@ -48,6 +88,26 @@ export interface paths {
         };
         /** Filter Movies */
         get: operations["filter_movies_api_v1_catalog_movies_filter_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/movies/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Recent Movies
+         * @description Devuelve las películas más recientes (sección Novedades) sin poster Base64.
+         */
+        get: operations["list_recent_movies_api_v1_catalog_movies_recent_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -92,6 +152,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/movies/{movie_id}/poster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Movie Poster */
+        get: operations["get_movie_poster_api_v1_catalog_movies__movie_id__poster_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/series": {
         parameters: {
             query?: never;
@@ -104,6 +181,29 @@ export interface paths {
         put?: never;
         /** Create Serie */
         post: operations["create_serie_api_v1_catalog_series_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/series/by-genre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Series By Genre
+         * @description Devuelve todas las series agrupadas por género.
+         *
+         *     El frontend renderiza un carrusel independiente por categoría/género,
+         *     igual que lo hace el catálogo de películas.
+         */
+        get: operations["list_series_by_genre_api_v1_catalog_series_by_genre_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -484,7 +584,7 @@ export interface paths {
         };
         /**
          * Search Content
-         * @description Busca contenido en un indexador de torrents.
+         * @description Busca contenido en el catálogo local y opcionalmente en indexadores de torrents.
          */
         get: operations["search_content_api_v1_search_get"];
         put?: never;
@@ -504,7 +604,7 @@ export interface paths {
         };
         /**
          * Search Health
-         * @description Verifica la disponibilidad del indexador seleccionado.
+         * @description Verifica la disponibilidad de los servicios de búsqueda.
          */
         get: operations["search_health_api_v1_search_health_get"];
         put?: never;
@@ -547,6 +647,27 @@ export interface paths {
         put?: never;
         /** Create User */
         post: operations["create_user_api_v1_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/auth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Oauth2 Callback
+         * @description Callback BFF: recibe code del servidor OAuth2, canjea por token,
+         *     fija cookies de sesión y redirige al frontend.
+         */
+        get: operations["oauth2_callback_api_v1_users_auth_callback_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1142,6 +1263,37 @@ export interface components {
             /** Year */
             year?: number | null;
         };
+        /** MovieListItemOut */
+        MovieListItemOut: {
+            /** Created At */
+            created_at?: string | null;
+            /** Genre */
+            genre?: string | null;
+            /**
+             * Has Poster
+             * @default false
+             */
+            has_poster: boolean;
+            /** Id */
+            id?: string | null;
+            /** Language */
+            language?: string | null;
+            /** Title */
+            title: string;
+            /** Year */
+            year?: number | null;
+        };
+        /** MovieListPage */
+        MovieListPage: {
+            /** Items */
+            items: components["schemas"]["MovieListItemOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** MovieOut */
         MovieOut: {
             /** Actors */
@@ -1154,6 +1306,8 @@ export interface components {
             codec?: string | null;
             /** Country */
             country?: string | null;
+            /** Created At */
+            created_at?: string | null;
             /** Director */
             director?: string | null;
             /** Duration */
@@ -1422,6 +1576,8 @@ export interface components {
         SerieOut: {
             /** Actors */
             actors?: string | null;
+            /** Created At */
+            created_at?: string | null;
             /** Creator */
             creator?: string | null;
             /**
@@ -1652,6 +1808,10 @@ export interface components {
         };
         /** ValidationError */
         ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */
@@ -1709,6 +1869,39 @@ export interface operations {
             };
         };
     };
+    admin_sync_endpoint_api_v1_admin_sync_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_movies_api_v1_catalog_movies_get: {
         parameters: {
             query?: {
@@ -1727,7 +1920,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MoviePage"];
+                    "application/json": components["schemas"]["MovieListPage"];
                 };
             };
             /** @description Validation Error */
@@ -1776,6 +1969,28 @@ export interface operations {
             };
         };
     };
+    list_movies_by_genre_api_v1_catalog_movies_by_genre_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["MovieListItemOut"][];
+                    };
+                };
+            };
+        };
+    };
     filter_movies_api_v1_catalog_movies_filter_get: {
         parameters: {
             query?: {
@@ -1798,6 +2013,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoviePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_recent_movies_api_v1_catalog_movies_recent_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovieListItemOut"][];
                 };
             };
             /** @description Validation Error */
@@ -1943,6 +2189,37 @@ export interface operations {
             };
         };
     };
+    get_movie_poster_api_v1_catalog_movies__movie_id__poster_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                movie_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_series_api_v1_catalog_series_get: {
         parameters: {
             query?: {
@@ -2006,6 +2283,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_series_by_genre_api_v1_catalog_series_by_genre_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["SerieOut"][];
+                    };
                 };
             };
         };
@@ -2813,10 +3112,12 @@ export interface operations {
             query: {
                 /** @description Término de búsqueda */
                 q: string;
-                /** @description Máximo de resultados */
+                /** @description Máximo de resultados por tipo */
                 limit?: number;
-                /** @description Indexador a usar: prowlarr o jackett */
-                indexer?: string | null;
+                /** @description Desplazamiento */
+                offset?: number;
+                /** @description Incluir resultados de indexadores torrent */
+                include_torrents?: boolean;
             };
             header?: never;
             path?: never;
@@ -2848,9 +3149,7 @@ export interface operations {
     };
     search_health_api_v1_search_health_get: {
         parameters: {
-            query?: {
-                indexer?: string | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2866,15 +3165,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2971,6 +3261,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    oauth2_callback_api_v1_users_auth_callback_get: {
+        parameters: {
+            query: {
+                code: string;
+                state: string;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

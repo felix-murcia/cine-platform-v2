@@ -171,6 +171,7 @@ class Serie:
     poster: Optional[str] = None
     imdb_rating: Optional[float] = None
     total_seasons: Optional[int] = None
+    created_at: Optional[datetime] = None
     episodes: List[Episode] = field(default_factory=list)
 
     def display_title(self) -> str:

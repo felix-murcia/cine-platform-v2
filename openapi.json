@@ -862,6 +862,112 @@
         "title": "MovieCreate",
         "type": "object"
       },
+      "MovieListItemOut": {
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "genre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genre"
+          },
+          "has_poster": {
+            "default": false,
+            "title": "Has Poster",
+            "type": "boolean"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "MovieListItemOut",
+        "type": "object"
+      },
+      "MovieListPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MovieListItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "MovieListPage",
+        "type": "object"
+      },
       "MovieOut": {
         "properties": {
           "actors": {
@@ -918,6 +1024,18 @@
               }
             ],
             "title": "Country"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
           },
           "director": {
             "anyOf": [
@@ -1762,6 +1880,18 @@
             ],
             "title": "Actors"
           },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
           "creator": {
             "anyOf": [
               {
@@ -2483,6 +2613,13 @@
       },
       "ValidationError": {
         "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
           "loc": {
             "items": {
               "anyOf": [
@@ -2598,6 +2735,63 @@
         "summary": "Root"
       }
     },
+    "/api/v1/admin/sync": {
+      "post": {
+        "description": "Ejecuta la sincronización completa del catálogo.",
+        "operationId": "admin_sync_endpoint_api_v1_admin_sync_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Admin Sync Endpoint Api V1 Admin Sync Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Admin Sync Endpoint",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/catalog/movies": {
       "get": {
         "operationId": "list_movies_api_v1_catalog_movies_get",
@@ -2631,7 +2825,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MoviePage"
+                  "$ref": "#/components/schemas/MovieListPage"
                 }
               }
             },
@@ -2711,6 +2905,35 @@
           }
         ],
         "summary": "Create Movie",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/movies/by-genre": {
+      "get": {
+        "description": "Devuelve todas las películas agrupadas por género sin posters Base64 en listado.",
+        "operationId": "list_movies_by_genre_api_v1_catalog_movies_by_genre_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "items": {
+                      "$ref": "#/components/schemas/MovieListItemOut"
+                    },
+                    "type": "array"
+                  },
+                  "title": "Response List Movies By Genre Api V1 Catalog Movies By Genre Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Movies By Genre",
         "tags": [
           "catalog"
         ]
@@ -2809,6 +3032,56 @@
           }
         },
         "summary": "Filter Movies",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/movies/recent": {
+      "get": {
+        "description": "Devuelve las películas más recientes (sección Novedades) sin poster Base64.",
+        "operationId": "list_recent_movies_api_v1_catalog_movies_recent_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MovieListItemOut"
+                  },
+                  "title": "Response List Recent Movies Api V1 Catalog Movies Recent Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Recent Movies",
         "tags": [
           "catalog"
         ]
@@ -3047,6 +3320,46 @@
         ]
       }
     },
+    "/api/v1/catalog/movies/{movie_id}/poster": {
+      "get": {
+        "operationId": "get_movie_poster_api_v1_catalog_movies__movie_id__poster_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "movie_id",
+            "required": true,
+            "schema": {
+              "title": "Movie Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Movie Poster",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/api/v1/catalog/series": {
       "get": {
         "operationId": "list_series_api_v1_catalog_series_get",
@@ -3160,6 +3473,35 @@
           }
         ],
         "summary": "Create Serie",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/series/by-genre": {
+      "get": {
+        "description": "Devuelve todas las series agrupadas por género.\n\nEl frontend renderiza un carrusel independiente por categoría/género,\nigual que lo hace el catálogo de películas.",
+        "operationId": "list_series_by_genre_api_v1_catalog_series_by_genre_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "items": {
+                      "$ref": "#/components/schemas/SerieOut"
+                    },
+                    "type": "array"
+                  },
+                  "title": "Response List Series By Genre Api V1 Catalog Series By Genre Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Series By Genre",
         "tags": [
           "catalog"
         ]
@@ -4564,7 +4906,7 @@
     },
     "/api/v1/search": {
       "get": {
-        "description": "Busca contenido en un indexador de torrents.",
+        "description": "Busca contenido en el catálogo local y opcionalmente en indexadores de torrents.",
         "operationId": "search_content_api_v1_search_get",
         "parameters": [
           {
@@ -4580,13 +4922,13 @@
             }
           },
           {
-            "description": "Máximo de resultados",
+            "description": "Máximo de resultados por tipo",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 20,
-              "description": "Máximo de resultados",
+              "description": "Máximo de resultados por tipo",
               "maximum": 100,
               "minimum": 1,
               "title": "Limit",
@@ -4594,22 +4936,28 @@
             }
           },
           {
-            "description": "Indexador a usar: prowlarr o jackett",
+            "description": "Desplazamiento",
             "in": "query",
-            "name": "indexer",
+            "name": "offset",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": "prowlarr",
-              "description": "Indexador a usar: prowlarr o jackett",
-              "title": "Indexer"
+              "default": 0,
+              "description": "Desplazamiento",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Incluir resultados de indexadores torrent",
+            "in": "query",
+            "name": "include_torrents",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Incluir resultados de indexadores torrent",
+              "title": "Include Torrents",
+              "type": "boolean"
             }
           }
         ],
@@ -4648,27 +4996,8 @@
     },
     "/api/v1/search/health": {
       "get": {
-        "description": "Verifica la disponibilidad del indexador seleccionado.",
+        "description": "Verifica la disponibilidad de los servicios de búsqueda.",
         "operationId": "search_health_api_v1_search_health_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "indexer",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": "prowlarr",
-              "title": "Indexer"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -4681,16 +5010,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
           }
         },
         "summary": "Search Health",
@@ -4911,6 +5230,73 @@
         "summary": "Create User",
         "tags": [
           "users"
+        ]
+      }
+    },
+    "/api/v1/users/auth/callback": {
+      "get": {
+        "description": "Callback BFF: recibe code del servidor OAuth2, canjea por token,\nfija cookies de sesión y redirige al frontend.",
+        "operationId": "oauth2_callback_api_v1_users_auth_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "title": "State",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Oauth2 Callback",
+        "tags": [
+          "users",
+          "auth"
         ]
       }
     },
