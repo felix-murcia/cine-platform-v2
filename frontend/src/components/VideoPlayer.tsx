@@ -1,8 +1,13 @@
 "use client"
 
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef, useCallback, useState } from 'react'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
+import { CastButton } from './CastButton'
+import { CastModal } from './CastModal'
+import { LikeButton } from './LikeButton'
+import { WatchlistButton } from './WatchlistButton'
+import { SubtitleSync } from './SubtitleSync'
 
 type MediaType = 'movie' | 'serie' | 'episode'
 
@@ -47,6 +52,10 @@ export function VideoPlayer({
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isCompletedRef = useRef(false)
   const mountedRef = useRef(false)
+  const [castModalOpen, setCastModalOpen] = useState(false)
+
+  const openCastModal = () => setCastModalOpen(true)
+  const closeCastModal = () => setCastModalOpen(false)
 
   const flushProgress = useCallback(async () => {
     if (!userId || !mediaId) return
@@ -135,6 +144,15 @@ export function VideoPlayer({
         <source src={streamUrl} type="video/mp4" />
         Tu navegador no soporta la reproducción de video.
       </video>
+      {mediaId && (
+        <div className="play-buttons">
+          <LikeButton mediaId={mediaId} />
+          <WatchlistButton mediaId={mediaId} />
+          <CastButton onCast={openCastModal} />
+        </div>
+      )}
+      <SubtitleSync videoRef={videoElementRef} />
+      {castModalOpen && <CastModal isOpen={castModalOpen} onClose={closeCastModal} />}
     </div>
   )
 }
