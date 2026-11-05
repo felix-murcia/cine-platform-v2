@@ -127,7 +127,7 @@ export function VideoPlayer({
         poster={posterSrc(poster, imdb_id) || undefined}
         controls
         playsInline
-        className="w-full h-auto block"
+        className="w-full block"
         style={{ aspectRatio: '16 / 9' }}
         onLoadedMetadata={handleLoadedMetadata}
         onTimeUpdate={handleTimeUpdate}
