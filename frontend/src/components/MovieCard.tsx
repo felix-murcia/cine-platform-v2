@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { FavoriteToggle } from './FavoriteToggle'
+import { PosterImage } from './PosterImage'
+import { dateBadgeLabel, languageBadge } from '@/lib/mediaLabels'
 import { useEffect, useState, memo, useRef } from 'react'
 
 export interface MovieCardProps {
@@ -15,12 +17,23 @@ export interface MovieCardProps {
   year?: number | null
   genre?: string | null
   has_poster?: boolean
+  created_at?: string | null
+  language?: string | null
 }
 
-export const MovieCard = memo(function MovieCard({ id, imdb_id, title, poster, year, genre, has_poster }: MovieCardProps) {
+export const MovieCard = memo(function MovieCard({
+  id,
+  imdb_id,
+  title,
+  poster,
+  year,
+  genre,
+  has_poster,
+  created_at,
+  language,
+}: MovieCardProps) {
   const { user, isLoading: authLoading } = useAuthStore()
   const cardRef = useRef<HTMLDivElement>(null)
-  const [isLoaded, setIsLoaded] = useState(false)
   const [shouldLoad, setShouldLoad] = useState(false)
   const [imgSrc, setImgSrc] = useState<string | undefined>(undefined)
 
@@ -50,11 +63,9 @@ export const MovieCard = memo(function MovieCard({ id, imdb_id, title, poster, y
   })
 
   useEffect(() => {
-    setIsLoaded(false)
     setImgSrc(undefined)
 
     if (!has_poster) {
-      setImgSrc("/images/default.avif")
       setShouldLoad(true)
       return
     }
@@ -106,56 +117,64 @@ export const MovieCard = memo(function MovieCard({ id, imdb_id, title, poster, y
   }, [posterQuery.data, poster, shouldLoad])
 
   const isFavorited = favoriteQuery.data ?? false
-  const posterUrl = imgSrc || posterQuery.data || "/images/default.avif"
+  const posterUrl = imgSrc || posterQuery.data || '/images/default.avif'
+  const dateBadge = dateBadgeLabel(created_at)
+  const langBadge = languageBadge(language)
 
   return (
-    <Link href={`/movies/${id}`} className="block w-[200px] flex-shrink-0">
+    <Link href={`/movies/${id}`} className="block w-full flex-shrink-0">
       <div
         ref={cardRef}
-        className="relative bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 hover:border-cine-accent-50 transition group flex flex-col h-full"
+        data-testid="media-card"
+        className="media-card group h-full"
         style={{ contain: 'layout paint style' }}
       >
-        <div className="relative w-full h-64 overflow-hidden" style={{ aspectRatio: '2 / 3', height: '256px' }}>
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage: "url('/images/default.avif')",
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              filter: 'blur(10px)',
-              transform: 'scale(1.1)',
-            }}
-            aria-hidden="true"
-          />
-          {shouldLoad && posterUrl && (
-            <img
-              src={posterUrl}
-              alt={title}
-              decoding="async"
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}
-              onLoad={() => setIsLoaded(true)}
-              onError={() => {
-                setImgSrc("/images/default.avif")
-                setIsLoaded(true)
-              }}
-            />
+        <PosterImage key={posterUrl} src={posterUrl} alt={title} />
+
+        <div
+          data-testid="card-body"
+          className="flex h-[104px] flex-col gap-1 overflow-hidden p-3"
+        >
+          <h3
+            data-testid="media-title"
+            className="line-clamp-2 text-sm font-semibold leading-tight text-cine-secondary"
+          >
+            {title}
+          </h3>
+
+          {dateBadge && (
+            <span
+              data-testid="date-badge"
+              className={`new-badge ${dateBadge.className}`}
+            >
+              {dateBadge.text}
+            </span>
           )}
-        </div>
-        <div className="p-3 flex-1 flex flex-col min-h-[104px]">
-          <h3 className="font-semibold text-cine-secondary line-clamp-2 mb-1">{title}</h3>
+
+          {langBadge && (
+            <span
+              data-testid="lang-badge"
+              className={`lang-badge ${langBadge.className}`}
+            >
+              {langBadge.text}
+            </span>
+          )}
+
           {year && (
-            <p className="text-sm text-cine-secondary-70 truncate">
-              {year || ''} {genre ? '· ' + genre : ''}
+            <p className="truncate text-sm text-cine-secondary-70">
+              {year}
+              {genre ? ' · ' + genre : ''}
             </p>
           )}
         </div>
+
         {user && !authLoading && (
           <FavoriteToggle
             userId={user.id}
             mediaType="movie"
             mediaId={id}
             isFavorited={isFavorited}
-            className="absolute top-3 right-3 z-10"
+            className="absolute right-3 top-3 z-10"
           />
         )}
       </div>

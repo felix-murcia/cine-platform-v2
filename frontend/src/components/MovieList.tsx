@@ -83,6 +83,8 @@ export function MovieList({
           poster={movie.poster}
           year={movie.year}
           genre={movie.genre}
+          created_at={movie.created_at}
+          language={movie.language}
         />
       ))}
     </div>

@@ -714,6 +714,39 @@ img { display: block; max-width: 100%; }
 .media-card .lang-badge { order: 3; }
 .media-card .movie-title { order: 4; }
 
+/* ── PÓSTER CON BLUR-UP ── */
+.poster-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background-color: var(--bg-secondary);
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.poster-placeholder,
+.poster-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.poster-placeholder {
+  filter: blur(16px);
+  transform: scale(1.08);
+}
+
+.poster-image {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.poster-image.loaded {
+  opacity: 1;
+}
+
 /* ── THUMBNAIL ── */
 .movie-thumb {
   width: 100%;

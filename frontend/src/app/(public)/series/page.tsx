@@ -11,6 +11,7 @@ interface SerieItem {
   poster?: string | null
   year_start?: number | null
   genre?: string | null
+  created_at?: string | null
 }
 
 interface SeriesByGenre {
@@ -96,6 +97,7 @@ function GenreCarousel({ genre, series }: { genre: string | null; series: SerieI
               poster={posterSrc(serie.poster)}
               year_start={serie.year_start}
               genre={serie.genre}
+              created_at={serie.created_at}
             />
           ))}
         </div>

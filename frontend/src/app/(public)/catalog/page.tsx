@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
-import Link from "next/link";
 import UserDropdown from "@/components/UserDropdown";
+import { MovieCard } from "@/components/MovieCard";
 import { useEffect, useState } from "react";
 
 interface MovieItem {
@@ -67,46 +67,6 @@ function sortedGenres(genres: string[]): string[] {
   return [...ordered, ...rest];
 }
 
-function MovieCard({ movie }: { movie: MovieItem }) {
-  const posterUrl = movie.has_poster
-    ? "/api/v1/catalog/movies/" + movie.id + "/poster"
-    : "/images/default.avif";
-
-  return (
-    <div className="carousel-item" style={{ width: "200px", flexShrink: 0 }}>
-      <Link href={"/movies/" + movie.id} className="card-gradient-wrapper block">
-        <div className="media-card flex flex-col h-full">
-          <img
-            className="movie-thumb"
-            alt={movie.title}
-            loading="lazy"
-            decoding="async"
-            src={posterUrl}
-          />
-          <div className="flex flex-col h-full w-full p-3">
-            <h3 className="font-semibold text-cine-secondary line-clamp-2 mb-1">{movie.title}</h3>
-            {movie.year && (
-              <p className="text-sm text-cine-secondary-70 truncate">
-                {movie.year || ""} {movie.genre ? "· " + movie.genre : ""}
-              </p>
-            )}
-            {movie.created_at && (
-              <span className="new-badge hoy" aria-label="Añadida hoy">
-                HOY
-              </span>
-            )}
-            {movie.language && (
-              <span className="lang-badge lang-es">
-                {movie.language.toUpperCase()}
-              </span>
-            )}
-          </div>
-        </div>
-      </Link>
-    </div>
-  );
-}
-
 function GenreCarousel({ genre, movies }: { genre: string | null; movies: MovieItem[] }) {
   const label = formatCategoryName(genre);
   const trackId = "track-" + String(genre).replace(/\s+/g, "-");
@@ -139,7 +99,23 @@ function GenreCarousel({ genre, movies }: { genre: string | null; movies: MovieI
           style={{ height: "356px", minHeight: "356px", alignItems: "flex-start" }}
         >
           {movies.map((movie) => (
-            <MovieCard key={movie.id} movie={movie} />
+            <div
+              key={movie.id}
+              className="carousel-item"
+              style={{ width: "200px", flexShrink: 0 }}
+            >
+              <MovieCard
+                id={movie.id}
+                imdb_id={movie.imdb_id}
+                title={movie.title}
+                poster={movie.poster}
+                has_poster={movie.has_poster}
+                year={movie.year}
+                genre={movie.genre}
+                created_at={movie.created_at}
+                language={movie.language}
+              />
+            </div>
           ))}
         </div>
         <button
