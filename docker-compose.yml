@@ -49,10 +49,10 @@ services:
       - SECRET_KEY=dev-secret-key-change-in-production
       - STREAM_SIGNING_KEY=dev-stream-signing-key-change-in-production
       - OAUTH2_URL=http://oauth2server-dev:8080
-      - PUBLIC_OAUTH2_URL=https://oauth2.sagarebel.com
-      - OAUTH2_REDIRECT_URI=http://backend:5000/oauth/callback
+      - PUBLIC_OAUTH2_URL=http://100.91.167.17:8080
+      - OAUTH2_REDIRECT_URI=http://100.91.167.17:3003/api/v1/users/auth/callback
       - OAUTH2_CLIENT_ID=cine-platform
-      - OAUTH2_CLIENT_SECRET=cine-platform
+      - OAUTH2_CLIENT_SECRET=cine-platform-dev-secret
       - OAUTH2_AUTHORIZE_ENDPOINT=oauth2/authorize
       - OAUTH2_TOKEN_ENDPOINT=oauth2/token
       - OAUTH2_USERINFO_ENDPOINT=userinfo
