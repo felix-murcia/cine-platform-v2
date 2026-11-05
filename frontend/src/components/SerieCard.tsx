@@ -77,13 +77,6 @@ export function SerieCard({ id, name, poster, year_start, genre, created_at, lan
             {name}
           </div>
 
-          {year_start && (
-            <p className="truncate text-sm text-cine-secondary-70 px-3 pb-3">
-              {year_start}
-              {genre ? ' · ' + genre : ''}
-            </p>
-          )}
-
           {user && !authLoading && (
             <FavoriteToggle
               userId={user.id}

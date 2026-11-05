@@ -145,13 +145,6 @@ export const MovieCard = memo(function MovieCard({
           {title}
         </h3>
 
-        {year && (
-          <p className="truncate text-sm text-cine-secondary-70 px-3 pb-3">
-            {year}
-            {genre ? ' · ' + genre : ''}
-          </p>
-        )}
-
         {user && !authLoading && (
           <FavoriteToggle
             userId={user.id}
