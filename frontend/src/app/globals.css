@@ -718,7 +718,7 @@ img { display: block; max-width: 100%; }
 .poster-frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   background-color: var(--bg-secondary);
   border-radius: var(--border-radius) var(--border-radius) 0 0;

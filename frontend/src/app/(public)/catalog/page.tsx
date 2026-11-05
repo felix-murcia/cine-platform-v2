@@ -96,7 +96,7 @@ function GenreCarousel({ genre, movies }: { genre: string | null; movies: MovieI
         <div
           id={trackId}
           className="carousel-track flex gap-4 overflow-x-auto pb-4 scrollbar-hide"
-          style={{ height: "356px", minHeight: "356px", alignItems: "flex-start" }}
+          style={{ alignItems: "flex-start" }}
         >
           {movies.map((movie) => (
             <div
