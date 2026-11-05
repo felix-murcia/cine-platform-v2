@@ -13,6 +13,8 @@ interface VideoPlayerProps {
   mediaId?: string
   mediaType?: MediaType
   initialTime?: number
+  /** Ref externo para sincronizacion de subtitulos (subtitle sync). */
+  videoRef?: React.RefObject<HTMLVideoElement>
 }
 
 /** Construye la URL del póster: si es una URL externa (IMDb), se sirve vía proxy del backend. */
@@ -32,8 +34,10 @@ export function VideoPlayer({
   mediaId,
   mediaType = 'movie',
   initialTime,
+  videoRef: externalVideoRef,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const videoElementRef = externalVideoRef ?? videoRef
   // Suscripcion al store: la sesion puede rehidratarse despues del montaje.
   const user = useAuthStore((state) => state.user)
   const userId = user?.id || null
@@ -117,7 +121,7 @@ export function VideoPlayer({
   return (
     <div className="bg-black w-full aspect-video flex items-center justify-center rounded-lg overflow-hidden">
       <video
-        ref={videoRef}
+        ref={videoElementRef}
         data-testid="video-player"
         preload="none"
         poster={posterSrc(poster, imdb_id) || undefined}
