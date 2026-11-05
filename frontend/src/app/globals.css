@@ -2169,6 +2169,7 @@ img { display: block; max-width: 100%; }
 }
 
 .play-video-wrapper {
+  position: relative;
   background: #000;
   border-radius: var(--r-md);
   overflow: hidden;
@@ -2177,18 +2178,44 @@ img { display: block; max-width: 100%; }
   margin-bottom: 40px;
 }
 
-.play-title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-5);
-  margin-bottom: 20px;
+.video-wrapper video {
+  display: block;
 }
 
-.play-title {
+.movie-title-row {
+  margin-bottom: var(--sp-5);
+}
+
+.movie-title {
   font-family: var(--font-serif);
   font-size: clamp(1.5rem, 4vw, 2.5rem);
   color: var(--play-text-1);
-  flex: 1;
+  margin: 0;
+}
+
+.video-wrapper {
+  position: relative;
+  background: #000;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: var(--play-shadow);
+  border: 1px solid var(--play-border);
+}
+
+.aspect-video {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+
+.movie-year {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--play-surface-3);
+  border-radius: var(--r-full);
+  font-size: var(--sp-3);
+  color: var(--play-accent);
+  font-weight: 600;
+  margin-left: var(--sp-3);
 }
 
 .play-back-link {
@@ -2259,17 +2286,64 @@ img { display: block; max-width: 100%; }
   margin-left: var(--sp-5);
 }
 
-/* ── Buttons bar ── */
-.play-buttons {
+/* ── Barra de controles superpuesta en el pie del video (estilo legacy) ── */
+.video-controls {
+  position: absolute;
+  inset: 0 auto 0 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: var(--sp-3) var(--sp-5);
+  background: linear-gradient(to top, rgba(15, 15, 24, 0.85), transparent);
+  border-top: 1px solid var(--play-border);
   display: flex;
-  gap: var(--sp-5);
+  gap: var(--sp-3);
   align-items: center;
-  margin-bottom: var(--sp-8);
-  padding-bottom: var(--sp-8);
-  border-bottom: 1px solid var(--play-border);
-  flex-wrap: wrap;
+  z-index: 10;
 }
 
+.video-controls-spacer {
+  flex: 1;
+}
+
+/* Botón base de control del reproductor */
+.play-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--play-surface);
+  border: 1px solid var(--play-border);
+  border-radius: var(--r-sm);
+  color: var(--play-text-2);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  padding: 6px 12px;
+  white-space: nowrap;
+  font-family: inherit;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.play-ctrl-btn:hover {
+  color: var(--play-text-1);
+  border-color: var(--play-border-hover);
+}
+.play-ctrl-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.play-ctrl-btn.loading { opacity: 0.6; cursor: not-allowed; }
+
+/* Like */
+.play-ctrl-btn.like-btn.liked {
+  color: var(--play-accent);
+  border-color: var(--play-accent);
+  background: var(--play-accent-dim);
+}
+.play-ctrl-btn.like-btn.liked:hover { background: var(--play-accent-glow); }
+
+/* Watchlist */
+.play-ctrl-btn.watchlist-btn.saved {
+  color: #f5a623;
+  border-color: #f5a623;
+}
+
+/* ── Antiguos botones sueltos (mantenidos por compatibilidad con tests) ── */
 .play-like-btn {
   display: inline-flex;
   align-items: center;
@@ -2431,6 +2505,156 @@ img { display: block; max-width: 100%; }
   margin-bottom: var(--sp-8);
 }
 
+/* ── Movie info section (estilo legacy) ── */
+.movie-info {
+  margin-top: var(--sp-10);
+  border-top: 1px solid var(--play-border);
+  padding-top: var(--sp-10);
+}
+
+.info-header {
+  display: flex;
+  gap: var(--sp-8);
+  align-items: flex-start;
+}
+
+.movie-poster {
+  flex-shrink: 0;
+  width: 240px;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--r-md);
+  border: 1px solid var(--play-border);
+  box-shadow: var(--play-shadow-sm);
+}
+
+.movie-header {
+  flex: 1;
+  min-width: 0;
+}
+
+.movie-meta {
+  display: flex;
+  gap: var(--sp-5);
+  align-items: center;
+  margin: var(--sp-3) 0 var(--sp-5);
+  flex-wrap: wrap;
+}
+
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--sp-3);
+  color: var(--play-text-2);
+}
+
+.meta-item.rating {
+  color: var(--play-accent);
+  font-weight: 600;
+}
+
+.genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-5);
+}
+
+.genre-tag {
+  padding: 4px 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--sp-3);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--play-text-2);
+  border: 1px solid var(--play-border);
+  background: transparent;
+}
+.genre-tag:hover {
+  color: var(--play-text-1);
+  border-color: var(--play-border-hover);
+}
+
+.plot {
+  font-size: var(--sp-4);
+  line-height: 1.75;
+  color: var(--play-text-2);
+  margin: 0 0 var(--sp-8) 0;
+}
+
+.info-divider {
+  height: 1px;
+  background: var(--play-border);
+  margin: var(--sp-8) 0;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-8);
+}
+
+.detail-card {
+  background: var(--play-surface);
+  padding: var(--sp-4) var(--sp-6);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--play-border);
+}
+
+.detail-label {
+  font-size: var(--sp-3);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--play-text-3);
+  margin-bottom: var(--sp-2);
+}
+
+.detail-value {
+  font-size: var(--sp-4);
+  color: var(--play-text-1);
+  line-height: 1.5;
+}
+
+.cast-section {
+  margin-bottom: var(--sp-8);
+}
+
+.cast-title {
+  font-size: var(--sp-4);
+  font-weight: 700;
+  color: var(--play-text-1);
+  margin: 0 0 var(--sp-4) 0;
+}
+
+.cast-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.cast-item {
+  padding: var(--sp-4) var(--sp-6);
+  background: var(--play-surface);
+  border: 1px solid var(--play-border);
+  border-radius: var(--r-sm);
+  font-size: var(--sp-3);
+  color: var(--play-text-2);
+  white-space: nowrap;
+}
+.cast-item:hover {
+  color: var(--play-text-1);
+  border-color: var(--play-border-hover);
+}
+
+/* ── Comments section ── */
+.comments-section {
+  margin-bottom: var(--sp-8);
+}
+
 /* ── Ratings ── */
 .play-ratings {
   display: flex;
@@ -2465,63 +2689,49 @@ img { display: block; max-width: 100%; }
   color: var(--play-accent);
 }
 
-/* ── Subtitle sync ── */
-.subtitle-sync {
-  position: fixed;
-  left: 50%;
-  bottom: 60px;
-  transform: translateX(-50%);
-  z-index: var(--z-overlay);
-  background: rgba(10, 10, 15, 0.9);
-  border: 1px solid var(--play-border);
-  border-radius: var(--r-full);
-  padding: var(--sp-3) var(--sp-6);
+/* ── Subtitle sync (control compacto dentro de la barra del reproductor) ── */
+.subtitle-sync-control {
   display: flex;
   align-items: center;
-  gap: var(--sp-5);
-  min-width: 320px;
-}
-
-.subtitle-sync input[type="number"] {
-  width: 90px;
-  padding: var(--sp-2) var(--sp-3);
-  background: var(--play-surface-2);
-  border: 1px solid var(--play-border);
-  border-radius: var(--r-sm);
-  color: var(--play-text-1);
-  font-size: var(--sp-4);
-  text-align: center;
-}
-
-.subtitle-sync button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-2) var(--sp-4);
-  background: var(--play-accent);
-  border: none;
-  border-radius: var(--r-sm);
-  color: #0A0A0F;
-  font-weight: 700;
-  font-size: var(--sp-3);
-  cursor: pointer;
+  gap: 6px;
+  border-left: 1px solid var(--play-border);
+  padding-left: 12px;
+  margin-left: 12px;
+  font-size: 0.8rem;
+  color: var(--play-text-2);
   white-space: nowrap;
 }
 
-.subtitle-sync button svg { width: 16px; height: 16px; }
-.subtitle-sync button:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.subtitle-sync-unit {
-  font-size: var(--sp-3);
-  color: var(--play-text-2);
-  flex-shrink: 0;
+.subtitle-sync-label {
+  font-size: 0.75rem;
+  color: var(--play-text-3);
+  margin-right: 4px;
 }
 
-.subtitle-sync-labels {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--sp-2);
-  color: var(--play-text-3);
+.subtitle-sync-btn {
+  background: var(--play-surface);
+  border: 1px solid var(--play-border);
+  border-radius: var(--r-sm);
+  color: var(--play-text-1);
+  cursor: pointer;
+  font-size: 0.8rem;
+  padding: 2px 8px;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.subtitle-sync-btn:hover {
+  color: var(--play-text-1);
+  border-color: var(--play-border-hover);
+  background: var(--play-surface-2);
+}
+
+.subtitle-sync-value {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: var(--play-text-1);
+  min-width: 34px;
+  text-align: center;
 }
 
 /* ── Cast Modal ── */

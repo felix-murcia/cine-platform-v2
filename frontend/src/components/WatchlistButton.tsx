@@ -8,10 +8,7 @@ interface WatchlistButtonProps {
   mediaId: string
 }
 
-/**
- * Botón "Guardar en watchlist" (estilo legacy).
- * MApear a favoritos de V2 (misma tabla): POST / DELETE.
- */
+/** Botón "Guardar en watchlist" estilo legacy (watchlist-btn) dentro de la barra del reproductor. */
 export function WatchlistButton({ mediaId }: WatchlistButtonProps) {
   const [added, setAdded] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -37,12 +34,12 @@ export function WatchlistButton({ mediaId }: WatchlistButtonProps) {
 
   return (
     <button
-      className={`play-watchlist-btn${busy ? ' loading' : ''}`}
+      className={`play-ctrl-btn watchlist-btn${added ? ' saved' : ''}${busy ? ' loading' : ''}`}
       onClick={toggle}
       disabled={busy}
     >
-      <GripVerticalIcon />
-      <span>{added ? 'Guardado' : 'Guardar'}</span>
+      <GripVerticalIcon width={15} height={15} />
+      <span className="watchlist-text">{added ? 'Guardado' : 'Guardar'}</span>
     </button>
   )
 }

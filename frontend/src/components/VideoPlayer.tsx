@@ -18,8 +18,7 @@ interface VideoPlayerProps {
   mediaId?: string
   mediaType?: MediaType
   initialTime?: number
-  /** Ref externo para sincronizacion de subtitulos (subtitle sync). */
-  videoRef?: React.RefObject<HTMLVideoElement>
+  title?: string
 }
 
 /** Construye la URL del póster: si es una URL externa (IMDb), se sirve vía proxy del backend. */
@@ -39,11 +38,9 @@ export function VideoPlayer({
   mediaId,
   mediaType = 'movie',
   initialTime,
-  videoRef: externalVideoRef,
+  title,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const videoElementRef = externalVideoRef ?? videoRef
-  // Suscripcion al store: la sesion puede rehidratarse despues del montaje.
   const user = useAuthStore((state) => state.user)
   const userId = user?.id || null
   const durationRef = useRef(0)
@@ -51,7 +48,6 @@ export function VideoPlayer({
   const lastSaveRef = useRef(0)
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isCompletedRef = useRef(false)
-  const mountedRef = useRef(false)
   const [castModalOpen, setCastModalOpen] = useState(false)
 
   const openCastModal = () => setCastModalOpen(true)
@@ -65,7 +61,6 @@ export function VideoPlayer({
     lastSaveRef.current = now
 
     try {
-      // user_id se toma de la sesion en el backend (ADR-016); enviarlo da 400.
       await apiClient.post('/player/progress', {
         media_type: mediaType,
         media_id: mediaId,
@@ -91,7 +86,6 @@ export function VideoPlayer({
     const video = videoRef.current
     if (video) {
       durationRef.current = video.duration
-      // Restaurar posición guardada (continuar viendo) si corresponde
       if (initialTime && initialTime > 0 && !isCompletedRef.current) {
         video.currentTime = initialTime
       }
@@ -115,11 +109,8 @@ export function VideoPlayer({
     void flushProgress()
   }, [flushProgress])
 
-  // Limpiar timeouts al desmontar
   useEffect(() => {
-    mountedRef.current = true
     return () => {
-      mountedRef.current = false
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current)
         saveTimeoutRef.current = null
@@ -128,14 +119,16 @@ export function VideoPlayer({
   }, [])
 
   return (
-    <div className="bg-black w-full aspect-video flex items-center justify-center rounded-lg overflow-hidden">
+    <div className="video-wrapper" data-testid="video-wrapper">
       <video
-        ref={videoElementRef}
+        ref={videoRef}
         data-testid="video-player"
-        preload="none"
+        preload="metadata"
         poster={posterSrc(poster, imdb_id) || undefined}
         controls
-        className="w-full h-full"
+        playsInline
+        className="w-full h-auto block"
+        style={{ aspectRatio: '16 / 9' }}
         onLoadedMetadata={handleLoadedMetadata}
         onTimeUpdate={handleTimeUpdate}
         onPause={handlePause}
@@ -144,15 +137,28 @@ export function VideoPlayer({
         <source src={streamUrl} type="video/mp4" />
         Tu navegador no soporta la reproducción de video.
       </video>
-      {mediaId && (
-        <div className="play-buttons">
-          <LikeButton mediaId={mediaId} />
-          <WatchlistButton mediaId={mediaId} />
-          <CastButton onCast={openCastModal} />
-        </div>
+
+      {/* Barra de controles superpuesta en el pie del video (estilo legacy) */}
+      <div className="video-controls">
+        {mediaId && (
+          <>
+            <CastButton onCast={openCastModal} />
+            <LikeButton mediaId={mediaId} />
+            <WatchlistButton mediaId={mediaId} />
+          </>
+        )}
+        <div className="video-controls-spacer" />
+        <SubtitleSync videoRef={videoRef} />
+      </div>
+
+      {castModalOpen && (
+        <CastModal
+          isOpen={castModalOpen}
+          onClose={closeCastModal}
+          movieTitle={title}
+          posterUrl={posterSrc(poster, imdb_id)}
+        />
       )}
-      <SubtitleSync videoRef={videoElementRef} />
-      {castModalOpen && <CastModal isOpen={castModalOpen} onClose={closeCastModal} />}
     </div>
   )
 }

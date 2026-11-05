@@ -32,14 +32,6 @@ function posterSrc(poster?: string | null, imdb_id?: string | null): string {
   return poster
 }
 
-function formatYear(year?: number | null): string {
-  if (!year) return ''
-  const y = Number(year)
-  const finalYear = ((y - 1) % 100) + 1
-  if (finalYear < 50) return `${Math.floor((y - 1) / 100) + 1}0s`
-  return `${finalYear}0s`
-}
-
 interface MovieDetailPageProps {
   params: { id: string }
 }
@@ -119,15 +111,11 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
   const stream = streamQuery.data
 
   const posterImgSrc = posterSrc(movie.poster, movie.imdb_id)
-  const metaItems = [
-    movie.year ? formatYear(movie.year) : null,
-    movie.genre || null,
-    movie.director || null,
-    movie.runtime ? `${movie.runtime} min` : null,
-  ].filter(Boolean) as string[]
+  const genres = movie.genre ? String(movie.genre).split(',').map(g => g.trim()).filter(Boolean) : []
+  const actors = movie.actors ? String(movie.actors).split(',').map(s => s.trim()).slice(0, 8) : []
 
-  const genres = movie.genre ? [movie.genre].filter(Boolean) : []
-  const actors = movie.actors ? String(movie.actors).split(',').map(s => s.trim()).slice(0, 8).join(', ') : ''
+  const canResume = stream?.progress?.can_resume
+  const resumePosition = stream?.progress?.position || 0
 
   return (
     <div className="play-container">
@@ -135,112 +123,120 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
         ← Volver al catálogo
       </Link>
 
-      {/* Video section (includes like/watchlist/cast/subtitle sync controls) */}
+      {/* Video section: title row + video wrapper with controls overlay */}
       <section className="video-section">
-        <div className="play-video-wrapper" data-testid="video-wrapper">
-          <h1 className="play-title">{movie.title}</h1>
-          {stream ? (
-            <VideoPlayer
-              streamUrl={stream.stream_url}
-              poster={movie.poster}
-              imdb_id={movie.imdb_id}
-              mediaId={id}
-              mediaType="movie"
-              initialTime={stream.progress?.position || 0}
-            />
-          ) : (
-            <div className="aspect-video flex items-center justify-center rounded-lg bg-black text-cine-secondary-40 h-full w-full">
-              Inicia sesión para reproducir
-            </div>
-          )}
+        <div className="movie-title-row">
+          <h1 className="movie-title">{movie.title}</h1>
         </div>
+        {stream ? (
+          <VideoPlayer
+            streamUrl={stream.stream_url}
+            poster={movie.poster}
+            imdb_id={movie.imdb_id}
+            mediaId={id}
+            mediaType="movie"
+            initialTime={canResume ? resumePosition : 0}
+            title={movie.title}
+          />
+        ) : (
+          <div className="aspect-video flex items-center justify-center rounded-lg bg-black text-cine-secondary-40">
+            Inicia sesión para reproducir
+          </div>
+        )}
       </section>
 
       {/* Movie info section */}
-      <section className="play-info">
+      <section className="movie-info">
         <div className="info-header">
-          {movie.poster && <img src={posterImgSrc} alt={movie.title} className="play-meta-image" />}
+          {movie.poster && (
+            <img
+              src={posterImgSrc}
+              alt={movie.title}
+              className="movie-poster"
+              loading="lazy"
+            />
+          )}
+          <div className="movie-header">
+            <h2 className="movie-title">{movie.title}</h2>
+            {movie.year && <span className="movie-year">({movie.year})</span>}
 
-          <div className="play-meta-info">
-            <h2 className="play-meta-name">{movie.title}</h2>
-            {movie.year ? <span className="play-meta-year">{formatYear(movie.year)}</span> : null}
-            {movie.imdb_rating ? (
-              <span className="play-rating-badge">⭐ {movie.imdb_rating}</span>
-            ) : null}
+            {/* Meta row: runtime · rating */}
+            <div className="movie-meta">
+              {movie.runtime && <span className="meta-item">{movie.runtime} min</span>}
+              {movie.imdb_rating && (
+                <span className="meta-item rating">⭐ {movie.imdb_rating.toFixed(1)}</span>
+              )}
+            </div>
+
+            {/* Genre tags */}
+            {genres.length > 0 && (
+              <div className="genres">
+                {genres.map((g) => (
+                  <span key={g} className="genre-tag">{g}</span>
+                ))}
+              </div>
+            )}
+
+            {/* Plot */}
+            {movie.plot && <p className="plot">{movie.plot}</p>}
           </div>
         </div>
 
-        {/* Meta row: year · genre · director · runtime */}
-        {metaItems.length > 0 && (
-          <div className="play-meta-row">
-            {metaItems.map((item, i) => (
-              <span key={i} className="play-meta-label">{item}</span>
-            ))}
+        {/* Details grid */}
+        <div className="info-divider" />
+        <div className="details-grid">
+          <div className="detail-card">
+            <div className="detail-label">Director</div>
+            <div className="detail-value">{movie.director || '—'}</div>
           </div>
-        )}
-
-        {/* Genre tags */}
-        {genres.length > 0 && (
-          <div className="play-genres">
-            {genres.map((g, i) => (
-              <span key={i} className="play-genre-tag">{g}</span>
-            ))}
-          </div>
-        )}
-
-        {/* Cast */}
-        {actors && (
-          <div className="play-cast">
-            <div className="play-cast-list">
-              {actors.split(',').map((actor, i) => (
-                <span key={i} className="play-cast-item">{actor}</span>
-              ))}
+          <div className="detail-card">
+            <div className="detail-label">Actores</div>
+            <div className="detail-value">
+              {actors.length > 0 ? actors.join(', ') : '—'}
             </div>
           </div>
-        )}
-
-        {/* Plot */}
-        {movie.plot && (
-          <div className="play-plot">{movie.plot}</div>
-        )}
-
-        {/* Details grid */}
-        <div className="play-details-grid">
-          <div className="play-detail-card">
-            <div className="play-detail-label">Director</div>
-            <div className="play-detail-value">{movie.director || '—'}</div>
-          </div>
-          <div className="play-detail-card">
-            <div className="play-detail-label">Actores</div>
-            <div className="play-detail-value">{actors ? actors.replace(/, /g, ', ') : '—'}</div>
-          </div>
-          <div className="play-detail-card">
-            <div className="play-detail-label">Duración</div>
-            <div className="play-detail-value">{movie.runtime ? `${movie.runtime} min` : '—'}</div>
+          <div className="detail-card">
+            <div className="detail-label">Duración</div>
+            <div className="detail-value">
+              {movie.runtime ? `${movie.runtime} min` : '—'}
+            </div>
           </div>
           {movie.imdb_rating && (
-            <div className="play-detail-card">
-              <div className="play-detail-label">Puntuación IMDb</div>
-              <div className="play-detail-value">{movie.imdb_rating.toFixed(1)}</div>
+            <div className="detail-card">
+              <div className="detail-label">Puntuación IMDb</div>
+              <div className="detail-value">{movie.imdb_rating.toFixed(1)}</div>
             </div>
           )}
         </div>
 
+        {/* Cast */}
+        {actors.length > 0 && (
+          <>
+            <div className="info-divider" />
+            <div className="cast-section">
+              <h3 className="cast-title">Reparto</h3>
+              <div className="cast-list">
+                {actors.map((actor, i) => (
+                  <span key={i} className="cast-item">{actor}</span>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
         {/* Resume hint */}
-        {stream?.progress?.can_resume && (
+        {canResume && (
           <div className="bg-cine-accent-10 border border-cine-accent-20 text-cine-accent px-4 py-3 rounded mb-6">
             <p className="text-sm">
               Puedes continuar desde{' '}
-              {Math.floor((stream.progress?.position || 0) / 60)}:{String(
-                Math.floor((stream.progress?.position || 0) % 60)
-              ).padStart(2, '0')}
+              {Math.floor(resumePosition / 60)}:{String(Math.floor(resumePosition % 60)).padStart(2, '0')}
             </p>
           </div>
         )}
       </section>
 
       {/* Comments */}
-      <section className="play-comments">
+      <section className="comments-section">
         <CommentList movieId={id} currentUser={currentUser} />
         {userId && <CommentForm movieId={id} />}
       </section>

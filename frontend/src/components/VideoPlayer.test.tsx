@@ -50,12 +50,12 @@ describe('VideoPlayer', () => {
     vi.restoreAllMocks()
   })
 
-  it('renderiza <video> con preload="none", poster y controles', () => {
+  it('renderiza <video> con preload="metadata", poster y controles', () => {
     render(
       <VideoPlayer streamUrl="/stream/movie/1.m3u8" poster="/poster.jpg" />
     )
     const video = screen.getByTestId('video-player')
-    expect(video).toHaveAttribute('preload', 'none')
+    expect(video).toHaveAttribute('preload', 'metadata')
     expect(video).toHaveAttribute('poster', '/poster.jpg')
     expect(video).toHaveAttribute('controls')
     const source = video.querySelector('source')

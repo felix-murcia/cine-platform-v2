@@ -8,6 +8,7 @@ interface SubtitleSyncProps {
 
 /**
  * Sincronización de subtítulos (patrón legacy: ±0.5s).
+ * Se renderiza como control compacto dentro de la barra del reproductor.
  * Guarda el delay acumulado en data-subtitle-delay del <video>.
  */
 export function SubtitleSync({ videoRef }: SubtitleSyncProps) {
@@ -24,13 +25,15 @@ export function SubtitleSync({ videoRef }: SubtitleSyncProps) {
   }
 
   return (
-    <div className="subtitle-sync">
-      <button onClick={() => shift(-0.5)}>-0.5s</button>
-      <span className="subtitle-sync-labels">
-        <span>Atrasar subtítulos</span>
-        <span>{delay}s</span>
-      </span>
-      <button onClick={() => shift(0.5)}>+0.5s</button>
+    <div className="subtitle-sync-control">
+      <span className="subtitle-sync-label">Sincronizar subtítulos</span>
+      <button className="subtitle-sync-btn" onClick={() => shift(-0.5)} title="Atrasar subtítulos (-0.5s)">
+        -0.5s
+      </button>
+      <span className="subtitle-sync-value" title="Ajuste actual">{delay}s</span>
+      <button className="subtitle-sync-btn" onClick={() => shift(0.5)} title="Adelantar subtítulos (+0.5s)">
+        +0.5s
+      </button>
     </div>
   )
 }

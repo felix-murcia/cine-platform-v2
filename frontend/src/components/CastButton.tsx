@@ -7,11 +7,12 @@ interface CastButtonProps {
   onCast: () => void
 }
 
+/** Botón "Enviar a TV" estilo legacy (cast-btn). */
 export function CastButton({ onCast }: CastButtonProps) {
   return (
-    <button className="play-cast-btn" onClick={onCast}>
-      <FilmIcon width={16} height={16} />
-      <span className="text-sm font-medium text-cine-secondary-70">Enviar a TV</span>
+    <button className="play-ctrl-btn cast-btn" onClick={onCast}>
+      <FilmIcon width={15} height={15} />
+      <span className="cast-text">Enviar a TV</span>
     </button>
   )
 }
