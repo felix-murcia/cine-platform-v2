@@ -9,14 +9,26 @@ type MediaType = 'movie' | 'serie' | 'episode'
 interface VideoPlayerProps {
   streamUrl: string
   poster?: string | null
+  imdb_id?: string | null
   mediaId?: string
   mediaType?: MediaType
   initialTime?: number
 }
 
+/** Construye la URL del póster: si es una URL externa (IMDb), se sirve vía proxy del backend. */
+function posterSrc(poster?: string | null, imdb_id?: string | null): string {
+  if (!poster) return "/images/default.avif";
+  if (poster.startsWith("data:") || poster.startsWith("/")) return poster;
+  if (imdb_id && poster.startsWith("http")) {
+    return `/api/v1/poster/${imdb_id}`;
+  }
+  return poster;
+}
+
 export function VideoPlayer({
   streamUrl,
   poster,
+  imdb_id,
   mediaId,
   mediaType = 'movie',
   initialTime,
@@ -108,7 +120,7 @@ export function VideoPlayer({
         ref={videoRef}
         data-testid="video-player"
         preload="none"
-        poster={poster || undefined}
+        poster={posterSrc(poster, imdb_id) || undefined}
         controls
         className="w-full h-full"
         onLoadedMetadata={handleLoadedMetadata}

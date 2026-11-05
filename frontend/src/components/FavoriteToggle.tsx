@@ -68,29 +68,19 @@ export function FavoriteToggle({
 
   const isMutating = mutate.isPending
 
-  if (error) {
-    return (
-      <button
-        onClick={toggleFavorite}
-        disabled={isMutating}
-        className={`flex items-center gap-2 px-4 py-2 rounded border font-medium transition text-sm ${className ?? ''} bg-red-900/30 text-red-400 border-red-500`}
-        title={error}
-      >
-        {isFavorited ? 'Error al quitar' : 'Error al agregar'}
-      </button>
-    )
-  }
+  const accessibleLabel = error
+    ? (isFavorited ? 'Error al quitar' : 'Error al agregar')
+    : (isFavorited ? 'Quitar de favoritos' : 'Agregar a favoritos')
 
   return (
     <button
+      type="button"
+      aria-label={accessibleLabel}
+      title={error ?? accessibleLabel}
       onClick={toggleFavorite}
       disabled={isMutating}
-      className={`flex items-center gap-2 px-4 py-2 rounded border font-medium transition text-sm ${className ?? ''} ${isFavorited
-        ? 'bg-cine-accent text-white border-cine-accent'
-        : 'bg-cine-secondary-5 text-cine-secondary border-cine-secondary-30 hover:bg-cine-secondary-10'
-      }`}
-    >
-      {isMutating ? '…' : isFavorited ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+      className={`absolute top-3 right-3 z-10 flex items-center gap-1 px-2 py-1 rounded-full border border-white/20 bg-white/5 text-white text-xs transition opacity-0 group-hover:opacity-100 ${className ?? ''}`}>
+      {isMutating ? '…' : isFavorited ? '★' : '☆'}
     </button>
   )
 }

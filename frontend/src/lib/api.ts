@@ -107,10 +107,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     method,
     headers,
-    // La sesion viaja en la cookie httpOnly fijada por el backend. Las
-    // credenciales (cookies) deben enviarse en peticiones cross-origin.
     credentials: 'include',
   })
+  console.log('[apiClient] Response:', res.status, path)
 
   // Interceptor de refresh (Fase 8, Opcion A1): ante 401 en rutas no-auth,
   // llamar a /auth/refresh una vez y reintentar la peticion original.

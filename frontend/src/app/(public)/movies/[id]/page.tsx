@@ -13,6 +13,7 @@ import Link from 'next/link'
 
 interface MovieDetail {
   id: string
+  imdb_id?: string | null
   title: string
   poster?: string | null
   year?: number | null
@@ -22,6 +23,16 @@ interface MovieDetail {
   actors?: string | null
   runtime?: number | null
   imdb_rating?: number | null
+}
+
+/** Construye la URL del póster: si es una URL externa (IMDb), se sirve vía proxy del backend. */
+function posterSrc(poster?: string | null, imdb_id?: string | null): string {
+  if (!poster) return "/images/default.avif";
+  if (poster.startsWith("data:") || poster.startsWith("/")) return poster;
+  if (imdb_id && poster.startsWith("http")) {
+    return `/api/v1/poster/${imdb_id}`;
+  }
+  return poster;
 }
 
 function useMovieDetail(movieId: string) {
@@ -118,7 +129,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
         <div className="md:col-span-4">
           {movie.poster ? (
             <img
-              src={movie.poster}
+              src={posterSrc(movie.poster, movie.imdb_id)}
               alt={movie.title}
               className="w-full rounded-lg shadow-lg"
             />
@@ -143,6 +154,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
               <VideoPlayer
                 streamUrl={stream.stream_url}
                 poster={movie.poster}
+                imdb_id={movie.imdb_id}
                 mediaId={id}
                 mediaType="movie"
                 initialTime={stream.progress?.position || 0}

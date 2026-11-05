@@ -1,11 +1,10 @@
-"use client";
+ "use client";
 
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import Link from "next/link";
 import UserDropdown from "@/components/UserDropdown";
-
-export const dynamic = 'force-dynamic'
+import { useEffect, useState } from "react";
 
 interface MovieItem {
   id: string;
@@ -14,6 +13,7 @@ interface MovieItem {
   genre: string | null;
   year: number | null;
   poster?: string | null;
+  has_poster?: boolean;
   language?: string | null;
   is_new?: boolean;
   new_label?: string;
@@ -28,8 +28,7 @@ function useMoviesByGenre() {
   return useQuery({
     queryKey: ["movies-by-genre"],
     queryFn: async () => {
-      const data = await apiClient.get<MoviesByGenre>(`/catalog/movies/by-genre`);
-      return data;
+      return await apiClient.get<MoviesByGenre>("/catalog/movies/by-genre");
     },
   });
 }
@@ -38,13 +37,13 @@ function useRecentMovies(limit = 24) {
   return useQuery({
     queryKey: ["movies-recent", limit],
     queryFn: async () => {
-      const data = await apiClient.get<MovieItem[]>(`/catalog/movies/recent?limit=${limit}`);
-      return data;
+      return await apiClient.get<MovieItem[]>(
+        "/catalog/movies/recent?limit=" + limit
+      );
     },
   });
 }
 
-/** Orden de categorías mostrado (más populares primero). */
 const CATEGORY_ORDER = [
   "terror", "sci_fi", "suspense", "drama", "comedia",
   "action", "thriller", "western", "crimen",
@@ -68,75 +67,40 @@ function sortedGenres(genres: string[]): string[] {
   return [...ordered, ...rest];
 }
 
-/** Calcula los días transcurridos desde una fecha ISO (como el legacy). */
-function daysAgo(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const ms = Date.now() - new Date(iso).getTime();
-  return Math.floor(ms / (1000 * 60 * 60 * 24));
-}
-
-/** Badge de novedad idéntico al legacy: HOY / AYER / HACE X DÍAS / reciente. */
-function NewBadge({ createdAt }: { createdAt?: string | null }) {
-  const da = daysAgo(createdAt);
-  if (da === null) return null;
-
-  if (da === 0) {
-    return (
-      <span className="new-badge hoy" aria-label="Añadida hoy">HOY</span>
-    );
-  }
-  if (da === 1) {
-    return (
-      <span className="new-badge ayer" aria-label="Añadida ayer">AYER</span>
-    );
-  }
-  if (da <= 7) {
-    return (
-      <span className="new-badge semana" aria-label={`Añadida hace ${da} días`}>
-        HACE {da} DÍAS
-      </span>
-    );
-  }
-  return (
-    <span className="new-badge reciente" aria-label="Añadida recientemente">
-      &nbsp;
-    </span>
-  );
-}
-
-/** Idioma badge (igual que legacy). */
-function LangBadge({ language }: { language?: string | null }) {
-  if (!language) return null;
-  const code = language.toLowerCase();
-  let klass = "lang-badge lang-other";
-  if (code === "es" || code.includes("spa")) klass = "lang-badge lang-es";
-  else if (code === "en" || code.includes("eng")) klass = "lang-badge lang-en";
-  return <span className={klass}>{code.toUpperCase()}</span>;
-}
-
-/** Construye la URL del póster: data URL (AVIF embebido en BD) o default.avif. */
-function posterSrc(poster?: string | null): string {
-  if (!poster) return "/images/default.avif";
-  if (poster.startsWith("data:") || poster.startsWith("/")) return poster;
-  return "/images/default.avif";
-}
-
 function MovieCard({ movie }: { movie: MovieItem }) {
+  const posterUrl = movie.has_poster
+    ? "/api/v1/catalog/movies/" + movie.id + "/poster"
+    : "/images/default.avif";
+
   return (
-    <div className="carousel-item">
-      <Link href={`/movies/${movie.id}`} className="card-gradient-wrapper block">
-        <div className="media-card">
+    <div className="carousel-item" style={{ width: "200px", flexShrink: 0 }}>
+      <Link href={"/movies/" + movie.id} className="card-gradient-wrapper block">
+        <div className="media-card flex flex-col h-full">
           <img
             className="movie-thumb"
             alt={movie.title}
             loading="lazy"
-            src={posterSrc(movie.poster)}
-            data-movie-title={movie.title}
-            data-movie-year={movie.year}
+            decoding="async"
+            src={posterUrl}
           />
-          <NewBadge createdAt={movie.created_at} />
-          <LangBadge language={movie.language} />
-          <div className="movie-title">{movie.title}</div>
+          <div className="flex flex-col h-full w-full p-3">
+            <h3 className="font-semibold text-cine-secondary line-clamp-2 mb-1">{movie.title}</h3>
+            {movie.year && (
+              <p className="text-sm text-cine-secondary-70 truncate">
+                {movie.year || ""} {movie.genre ? "· " + movie.genre : ""}
+              </p>
+            )}
+            {movie.created_at && (
+              <span className="new-badge hoy" aria-label="Añadida hoy">
+                HOY
+              </span>
+            )}
+            {movie.language && (
+              <span className="lang-badge lang-es">
+                {movie.language.toUpperCase()}
+              </span>
+            )}
+          </div>
         </div>
       </Link>
     </div>
@@ -145,10 +109,10 @@ function MovieCard({ movie }: { movie: MovieItem }) {
 
 function GenreCarousel({ genre, movies }: { genre: string | null; movies: MovieItem[] }) {
   const label = formatCategoryName(genre);
-  const trackId = `track-${String(genre).replace(/\s+/g, "-")}`;
+  const trackId = "track-" + String(genre).replace(/\s+/g, "-");
 
   return (
-    <section className="category-section">
+    <section className="category-section" style={{ minHeight: "450px" }}>
       <div className="category-header flex items-center justify-between mb-3">
         <div className="flex flex-col gap-1">
           <h3 className="category-title font-playfair font-black text-xl text-amber-400">
@@ -172,6 +136,7 @@ function GenreCarousel({ genre, movies }: { genre: string | null; movies: MovieI
         <div
           id={trackId}
           className="carousel-track flex gap-4 overflow-x-auto pb-4 scrollbar-hide"
+          style={{ height: "356px", minHeight: "356px", alignItems: "flex-start" }}
         >
           {movies.map((movie) => (
             <MovieCard key={movie.id} movie={movie} />
@@ -197,6 +162,11 @@ export default function CatalogPage() {
 
   const isLoading = recentLoading || genreLoading;
   const error = recentError || genreError;
+
+  // Debug: log loading state
+  useEffect(() => {
+    console.log('[CatalogPage] isLoading:', isLoading, 'recentLoading:', recentLoading, 'genreLoading:', genreLoading);
+  }, [isLoading, recentLoading, genreLoading]);
 
   if (isLoading) {
     return (
@@ -270,12 +240,10 @@ export default function CatalogPage() {
         </div>
       </div>
 
-      {/* ── SECCIÓN NOVEDADES ── */}
       {recent.length > 0 && (
         <GenreCarousel genre="Novedades" movies={recent} />
       )}
 
-      {/* ── CARRUSELES POR CATEGORÍA ── */}
       <div className="grid grid-cols-1 gap-8">
         {genres.map((genre) => (
           <GenreCarousel key={genre} genre={genre} movies={genreData?.[genre] ?? []} />

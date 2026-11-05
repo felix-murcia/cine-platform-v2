@@ -58,20 +58,6 @@ function posterSrc(poster?: string | null): string {
   return "/images/default.avif";
 }
 
-function SerieCardItem({ serie }: { serie: SerieItem }) {
-  return (
-    <div className="carousel-item">
-      <SerieCard
-        id={serie.id}
-        name={serie.name}
-        poster={posterSrc(serie.poster)}
-        year_start={serie.year_start}
-        genre={serie.genre}
-      />
-    </div>
-  );
-}
-
 function GenreCarousel({ genre, series }: { genre: string | null; series: SerieItem[] }) {
   const label = formatCategoryName(genre);
   const trackId = `track-${String(genre).replace(/\s+/g, "-")}`;
@@ -103,7 +89,14 @@ function GenreCarousel({ genre, series }: { genre: string | null; series: SerieI
           className="carousel-track flex gap-4 overflow-x-auto pb-4 scrollbar-hide"
         >
           {series.map((serie) => (
-            <SerieCardItem key={serie.id} serie={serie} />
+            <SerieCard
+              key={serie.id}
+              id={serie.id}
+              name={serie.name}
+              poster={posterSrc(serie.poster)}
+              year_start={serie.year_start}
+              genre={serie.genre}
+            />
           ))}
         </div>
         <button

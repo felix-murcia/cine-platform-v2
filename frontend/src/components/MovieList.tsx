@@ -78,6 +78,7 @@ export function MovieList({
         <MovieCard
           key={movie.id}
           id={movie.id}
+          imdb_id={movie.imdb_id}
           title={movie.title}
           poster={movie.poster}
           year={movie.year}
