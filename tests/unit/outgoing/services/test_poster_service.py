@@ -54,3 +54,35 @@ class TestPosterServiceAdapter:
         result = await adapter.download_and_convert_to_avif("")
 
         assert result is None
+
+
+def test_registra_avif_opener_cuando_la_version_lo_expone() -> None:
+    """Regresión: pillow-heif 0.22 exige register_avif_opener para guardar AVIF."""
+    from adapters.outgoing.services.poster_service import _register_openers
+
+    calls: list[str] = []
+
+    class FakePillowHeif:
+        def register_avif_opener(self) -> None:
+            calls.append("avif")
+
+        def register_heif_opener(self) -> None:
+            calls.append("heif")
+
+    _register_openers(FakePillowHeif())
+
+    assert calls == ["avif", "heif"]
+
+
+def test_registra_heif_opener_sin_register_avif_opener() -> None:
+    from adapters.outgoing.services.poster_service import _register_openers
+
+    calls: list[str] = []
+
+    class FakePillowHeif:
+        def register_heif_opener(self) -> None:
+            calls.append("heif")
+
+    _register_openers(FakePillowHeif())
+
+    assert calls == ["heif"]
