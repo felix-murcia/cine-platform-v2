@@ -41,6 +41,8 @@ export function VideoPlayer({
   title,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const trackRef = useRef<HTMLTrackElement | null>(null)
+  const subtitleDelayRef = useRef(0)
   const user = useAuthStore((state) => state.user)
   const userId = user?.id || null
   const durationRef = useRef(0)
@@ -109,6 +111,93 @@ export function VideoPlayer({
     void flushProgress()
   }, [flushProgress])
 
+  /** Extrae el token firmado del stream_url para usarlo en subtítulos. */
+  function extractToken(url: string): string | null {
+    try {
+      return new URL(url, 'http://localhost').searchParams.get('token')
+    } catch {
+      return null
+    }
+  }
+
+  const token = extractToken(streamUrl)
+  const subtitlesUrl = mediaId
+    ? `/api/v1/stream/${mediaType}/${mediaId}/subtitles?lang=es&token=${token || ''}`
+    : ''
+
+  /**
+   * Sincronización nativa de subtítulos (patrón legacy: ±0.5s).
+   * Desplaza los VTTCue del track de subtítulos activo (startTime/endTime).
+   * Si los cues aún no están cargados (CORS), se aplica el delay acumulado
+   * cuando el track dispare 'load'.
+   */
+  const shiftSubtitles = (step: number) => {
+    const video = videoRef.current
+    if (!video || !video.textTracks) return
+    let activeTrack: TextTrack | null = null
+    for (let i = 0; i < video.textTracks.length; i++) {
+      if (video.textTracks[i].mode === 'showing' || video.textTracks[i].mode === 'hidden') {
+        activeTrack = video.textTracks[i]
+        break
+      }
+    }
+    if (!activeTrack && video.textTracks.length > 0) activeTrack = video.textTracks[0]
+    if (!activeTrack) return
+
+    subtitleDelayRef.current += step
+
+    const shiftCues = (targetTrack: TextTrack, ds: number) => {
+      if (!targetTrack.cues) return
+      for (let j = 0; j < targetTrack.cues.length; j++) {
+        const cue = targetTrack.cues[j]
+        cue.startTime += ds
+        cue.endTime += ds
+      }
+    }
+
+    if (activeTrack.cues && activeTrack.cues.length > 0) {
+      shiftCues(activeTrack, step)
+    } else {
+      const domTrack = trackRef.current
+      if (
+        domTrack &&
+        domTrack.readyState !== 2 &&
+        !domTrack.dataset.shiftInitialized
+      ) {
+        domTrack.dataset.shiftInitialized = 'true'
+        domTrack.addEventListener(
+          'load',
+          () => {
+            shiftCues(activeTrack, subtitleDelayRef.current)
+          },
+          { once: true }
+        )
+      }
+    }
+
+    if (video) video.dataset.subtitleDelay = String(subtitleDelayRef.current)
+  }
+
+  // Insertar el <track> de subtítulos al video (patrón legacy)
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || !mediaId || !token) return
+    const existing = video.querySelector('track[kind="subtitles"]')
+    if (existing) return
+    const track = document.createElement('track')
+    track.kind = 'subtitles'
+    track.src = subtitlesUrl
+    track.srclang = 'es'
+    track.label = 'Español'
+    track.default = true
+    trackRef.current = track
+    video.appendChild(track)
+    return () => {
+      if (track.parentNode === video) video.removeChild(track)
+      trackRef.current = null
+    }
+  }, [streamUrl, mediaId, token, subtitlesUrl])
+
   useEffect(() => {
     return () => {
       if (saveTimeoutRef.current) {
@@ -148,7 +237,7 @@ export function VideoPlayer({
           </>
         )}
         <div className="video-controls-spacer" />
-        <SubtitleSync videoRef={videoRef} />
+        <SubtitleSync videoRef={videoRef} onShift={shiftSubtitles} />
       </div>
 
       {castModalOpen && (
