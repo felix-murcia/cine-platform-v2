@@ -16,7 +16,7 @@ export default function SyncPage() {
     setSyncResult(null)
 
     try {
-      const result = (await apiClient.post('/sync')) as Record<string, any>
+      const result = (await apiClient.post('/admin/sync')) as Record<string, any>
       setSyncResult(result)
     } catch (error) {
       console.error('Sync failed:', error)
@@ -73,8 +73,8 @@ export default function SyncPage() {
                   <span className="text-amber-300">{syncResult.skipped || 0}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Fallos de OMDB:</span>
-                  <span className="text-amber-300">{syncResult.omdb_failures || 0}</span>
+                  <span>Fallos de IMDB:</span>
+                  <span className="text-amber-300">{syncResult.imdb_failures || 0}</span>
                 </div>
                 {syncResult.errors && syncResult.errors.length > 0 && (
                   <div className="text-xs text-red-400 mt-2">
