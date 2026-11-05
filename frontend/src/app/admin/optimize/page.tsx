@@ -13,12 +13,18 @@ import {
   Play,
   Square,
 } from "lucide-react";
+import {
+  useCreateOptimizationJob,
+  useOptimizationJob,
+  useUpdateOptimizationJobStatus,
+} from "@/components/useOptimizationJob";
 
 export default function OptimizePage() {
   const [activeStep, setActiveStep] = useState<"profiles" | "upload" | "progress" | "done">("profiles");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState("Listo para procesar");
+  const [jobId, setJobId] = useState<string | null>(null);
 
   const profiles = [
     { name: "Rápido", desc: "Máxima velocidad, calidad aceptable", crf: "28" },
@@ -26,34 +32,69 @@ export default function OptimizePage() {
     { name: "Calidad", desc: "Mejor calidad, procesamiento más lento", crf: "18" },
   ];
 
+  const createJob = useCreateOptimizationJob();
+  const { data: job, isLoading: isLoadingJob, error: jobError } = useOptimizationJob(jobId ?? '');
+  const updateStatus = useUpdateOptimizationJobStatus();
+
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     setSelectedFile(file);
     if (file) setStatusText(`Archivo seleccionado: ${file.name}`);
   };
 
-  const startOptimization = () => {
+  const startOptimization = async () => {
     if (!selectedFile) return;
     setActiveStep("progress");
     setProgress(0);
     setStatusText("Iniciando optimización...");
-    const interval = setInterval(() => {
-      setProgress((p) => {
-        if (p >= 100) {
-          clearInterval(interval);
-          setActiveStep("done");
-          setStatusText("Optimización completada");
-          return 100;
-        }
-        return p + 5;
+
+    try {
+      const created = await createJob.mutateAsync({
+        movie_id: selectedFile.name,
+        profile: "1080p",
       });
-    }, 400);
+      setJobId(created.id);
+    } catch (error) {
+      setActiveStep("profiles");
+      setStatusText("Error al iniciar la optimización");
+      console.error(error);
+    }
   };
 
   const cancelOptimization = () => {
     setActiveStep("profiles");
     setProgress(0);
     setStatusText("Listo para procesar");
+    setJobId(null);
+  };
+
+  const handleMarkCompleted = async () => {
+    if (!jobId) return;
+    try {
+      await updateStatus.mutateAsync({ jobId, status: "completed" });
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const statusLabel = (s: string | undefined): string => {
+    switch (s) {
+      case 'queued': return 'En cola';
+      case 'processing': return 'Procesando';
+      case 'completed': return 'Completado';
+      case 'failed': return 'Fallido';
+      default: return s ?? '—';
+    }
+  };
+
+  const jobProgress = (s: string | undefined): number => {
+    switch (s) {
+      case 'queued': return 0;
+      case 'processing': return 50;
+      case 'completed': return 100;
+      case 'failed': return 0;
+      default: return progress;
+    }
   };
 
   return (
@@ -141,7 +182,7 @@ export default function OptimizePage() {
             </span>
             <button
               className="opt-upload-btn"
-              disabled={!selectedFile}
+              disabled={!selectedFile || createJob.isPending}
               onClick={startOptimization}
             >
               Subir
@@ -170,21 +211,45 @@ export default function OptimizePage() {
             <Activity size={14} className="text-amber-400 animate-spin" />
             <h3 className="font-bold text-slate-100">Progreso de Optimización</h3>
           </div>
-          <div className="opt-progress-wrap mb-4">
-            <div className="opt-progress-bar" style={{ width: `${progress}%` }} />
-          </div>
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-slate-400">{statusText}</span>
-            <span className="font-mono text-amber-400">{progress}%</span>
-          </div>
-          <div className="mt-4 flex gap-2">
-            <button
-              onClick={cancelOptimization}
-              className="px-4 py-2 text-slate-400 hover:text-white transition-colors text-sm"
-            >
-              <Square size={14} /> Cancelar
-            </button>
-          </div>
+          {isLoadingJob ? (
+            <div className="flex flex-col items-center justify-center py-20">
+              <p className="text-cine-secondary-70">Consultando estado del trabajo...</p>
+            </div>
+          ) : (
+            <>
+              <div className="opt-progress-wrap mb-4">
+                <div className="opt-progress-bar" style={{ width: `${jobProgress(job?.status)}%` }} />
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-slate-400">{statusLabel(job?.status)}</span>
+                <span className="font-mono text-amber-400">{jobProgress(job?.status)}%</span>
+              </div>
+              <div className="mt-4 flex gap-2">
+                <button
+                  onClick={cancelOptimization}
+                  className="px-4 py-2 text-slate-400 hover:text-white transition-colors text-sm"
+                >
+                  <Square size={14} /> Cancelar
+                </button>
+                <button
+                  onClick={handleMarkCompleted}
+                  disabled={updateStatus.isPending || job?.status !== 'processing'}
+                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm rounded-none transition-colors disabled:opacity-50"
+                >
+                  Marcar como completado
+                </button>
+              </div>
+              {jobError && (
+                <p className="mt-2 text-red-400 text-sm">Error consultando el estado del trabajo.</p>
+              )}
+              {job?.status === 'completed' && (
+                <p className="mt-2 text-green-400 text-sm">El trabajo se ha completado.</p>
+              )}
+              {job?.status === 'failed' && (
+                <p className="mt-2 text-red-400 text-sm">El trabajo falló: {job.error_message ?? '—'}</p>
+              )}
+            </>
+          )}
         </div>
       ) : null}
 
