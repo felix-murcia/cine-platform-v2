@@ -1,8 +1,14 @@
-"""Caso de uso: Sincronización del catálogo (pipeline de filesystem → metadatos → DB).
+"""Caso de uso: Sincronización del catálogo (pipeline de filesystem → metadatos → BD).
 
 NO crea tablas nuevas. Usa MovieModel/SerieModel existentes con metadata_source.
 IDEMPOTENTE: no duplica entradas en dobles clics ni reintentos.
+
+Los pósters se descargan server-to-server durante la sincronización, se
+convierten a AVIF y se guardan en Base64 (data URL) en la BD. El frontend
+lee el Base64 directamente: 0 peticiones a IMDb al cargar el catálogo.
 """
+import asyncio
+import base64
 import logging
 import os
 from typing import List, Optional
@@ -15,7 +21,13 @@ from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterServ
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
+# Rate limiting: 1 segundo entre descargas de póster para evitar baneo de IMDb
+_POSTER_DOWNLOAD_DELAY_SECONDS = 1.0
+
 logger = logging.getLogger(__name__)
+
+# Sincronización asíncrona: el caso de uso y el endpoint admin deben ser async
+# para poder await los servicios de IMDB y poster (fetch_metadata, download_and_convert_to_avif).
 
 
 class SyncResult:
@@ -26,6 +38,7 @@ class SyncResult:
         self.created = 0        # nuevos insertados
         self.updated = 0        # existentes actualizados
         self.skipped = 0        # ya estaban, no se tocaron
+        self.deleted = 0        # huérfanos eliminados (archivo desaparecido de FS)
         self.errors = []        # lista de errores encontrados
         self.imdb_success = 0
         self.imdb_failures = 0
@@ -36,6 +49,7 @@ class SyncResult:
             "created": self.created,
             "updated": self.updated,
             "skipped": self.skipped,
+            "deleted": self.deleted,
             "errors": self.errors,
             "imdb_success": self.imdb_success,
             "imdb_failures": self.imdb_failures,
@@ -50,7 +64,7 @@ class SyncCatalogUseCase:
     - Si ya existe en BD → se omite (no se toca).
     - Si no existe → se inserta.
     - Si hay doble clic o reintento (IntegrityError) → se trata como "ya existía".
-    - Nunca se borran registros solo por no estar en el filesystem.
+    - Limpieza de huérfanos: registros en BD cuyo archivo desapareció del FS se eliminan.
     """
 
     def __init__(
@@ -71,7 +85,7 @@ class SyncCatalogUseCase:
         self._poster = poster_service
         self._parser = filename_parser
 
-    def execute(self) -> SyncResult:
+    async def execute(self) -> SyncResult:
         result = SyncResult()
 
         # 1. Barrido de archivos de películas (recorre subcarpetas)
@@ -80,7 +94,7 @@ class SyncCatalogUseCase:
 
         for file_path in movie_files:
             try:
-                self._sync_single_movie(file_path, result)
+                await self._sync_single_movie(file_path, result)
             except IntegrityError as e:
                 # Doble clic o reintento: la fila ya existe, se trata como skip
                 logger.warning("Integridad duplicada al insertar '%s': %s", file_path, e)
@@ -97,7 +111,7 @@ class SyncCatalogUseCase:
 
         for file_path in serie_files:
             try:
-                self._sync_single_serie(file_path, result)
+                await self._sync_single_serie(file_path, result)
             except IntegrityError as e:
                 logger.warning("Integridad duplicada al insertar '%s': %s", file_path, e)
                 result.skipped += 1
@@ -107,10 +121,26 @@ class SyncCatalogUseCase:
                 result.errors.append({"file": file_path, "error": str(e)})
                 self._serie_writer.rollback()
 
+        # 3. Limpieza de huérfanos: eliminar de BD registros cuyo archivo
+        #    ya no existe en el filesystem (películas y series).
+        await self._remove_orphan_movies(result)
+        await self._remove_orphan_series(result)
+
+        try:
+            from adapters.config.container import catalog_cache
+            catalog_cache().invalidate_all()
+        except Exception as e:
+            logger.warning("No se pudo invalidar la caché de catálogo: %s", e)
+
         return result
 
     def _find_all_video_files(self, base_path: str) -> List[str]:
-        """Encuentra todos los archivos de video en una carpeta (recorre subcarpetas)."""
+        """Encuentra todos los archivos de video en una carpeta (recorre subcarpetas).
+
+        Sólo incluye archivos que estén dentro de subcarpetas (no en el nivel
+        raíz), para evitar que la propia carpeta raíz (ej. "/series") sea
+        tomada como nombre de serie.
+        """
         files = []
         base_path_obj = os.path.expanduser(base_path) if base_path else base_path
         if not os.path.exists(base_path_obj):
@@ -118,10 +148,42 @@ class SyncCatalogUseCase:
             return files
 
         for root, _, filenames in os.walk(base_path_obj):
+            # Saltar el nivel raíz: sus archivos no se procesan, pero os.walk
+            # sigue recursando en subdirectorios.
+            if os.path.normpath(root) == os.path.normpath(base_path_obj):
+                continue
+
+            # Archivos en subdirectorios (serie/S01/archivo.mp4): sí incluyen
             for filename in filenames:
                 if self._is_video_file(filename):
                     files.append(os.path.join(root, filename))
         return files
+
+    async def _remove_orphan_movies(self, result: SyncResult) -> None:
+        """Elimina de BD las películas cuyo archivo ya no existe en el filesystem."""
+        all_movies = self._movie_reader.list_all()
+        for movie in all_movies:
+            if not os.path.exists(movie.path):
+                self._movie_writer.delete(movie.id)
+                result.deleted += 1
+                logger.info(
+                    "Película huérfana eliminada de BD: '%s' (archivo desaparecido: %s)",
+                    movie.title,
+                    movie.path,
+                )
+
+    async def _remove_orphan_series(self, result: SyncResult) -> None:
+        """Elimina de BD las series cuyo archivo ya no existe en el filesystem."""
+        all_series = self._serie_reader.list_all()
+        for serie in all_series:
+            if not os.path.exists(serie.path):
+                self._serie_writer.delete(serie.id)
+                result.deleted += 1
+                logger.info(
+                    "Serie huérfana eliminada de BD: '%s' (archivo desaparecido: %s)",
+                    serie.name,
+                    serie.path,
+                )
 
     @staticmethod
     def _is_video_file(filename: str) -> bool:
@@ -144,7 +206,7 @@ class SyncCatalogUseCase:
             pass
         return None
 
-    def _sync_single_movie(self, file_path: str, result: SyncResult):
+    async def _sync_single_movie(self, file_path: str, result: SyncResult):
         """Sincroniza una sola película desde el filesystem."""
         filename = os.path.basename(file_path)
         movie_name = self._parser.parse_movie(filename)
@@ -163,8 +225,15 @@ class SyncCatalogUseCase:
             result.skipped += 1
             return
 
-        # 3. Llamar a IMDB para obtener metadatos
-        metadata = self._metadata.fetch_metadata(title=movie_name.title)
+        # 3. Llamar a IMDB para obtener metadatos (async -> await)
+        try:
+            metadata = await self._metadata.fetch_metadata(
+                title=movie_name.title, media_type="movie"
+            )
+        except Exception as e:
+            logger.error("Error obteniendo metadatos IMDB para '%s': %s", filename, e)
+            metadata = None
+
         if metadata:
             result.imdb_success += 1
         else:
@@ -174,14 +243,19 @@ class SyncCatalogUseCase:
         # 4. Descargar y convertir poster de IMDB a AVIF (data URL)
         poster_data_url = None
         if metadata and metadata.get("Poster") and metadata["Poster"] != "N/A":
-            avif_bytes = self._poster.download_and_convert_to_avif(metadata["Poster"])
-            if avif_bytes:
-                import base64
-                b64 = base64.b64encode(avif_bytes).decode("ascii")
-                poster_data_url = f"data:image/avif;base64,{b64}"
-                logger.info("Poster AVIF creado para '%s' (%d bytes)", filename, len(avif_bytes))
-            else:
-                logger.warning("No se pudo convertir poster a AVIF para '%s'", filename)
+            try:
+                avif_bytes = await self._poster.download_and_convert_to_avif(metadata["Poster"])
+                if avif_bytes:
+                    b64 = base64.b64encode(avif_bytes).decode("ascii")
+                    poster_data_url = f"data:image/avif;base64,{b64}"
+                    logger.info("Poster AVIF creado para '%s' (%d bytes)", filename, len(avif_bytes))
+                else:
+                    logger.warning("No se pudo convertir poster a AVIF para '%s'", filename)
+            except Exception as e:
+                logger.error("Error convirtiendo poster a AVIF para '%s': %s", filename, e)
+
+        # Rate limiting: 1s entre descargas de póster para evitar baneo de IMDb
+        await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
 
         # 5. Crear película con metadata_source apropiado
         metadata_source = "imdb" if metadata else "local"
@@ -198,16 +272,16 @@ class SyncCatalogUseCase:
             path=file_path,
             filename=filename,
             thumbnail=metadata["Poster"] if metadata else None,
-            duration=int(metadata["Runtime"].split()[0]) if metadata and metadata.get("Runtime") else None,
+            duration=int(metadata["Runtime"].split()[0]) if metadata and metadata.get("Runtime") not in (None, "N/A") else None,
             size=os.path.getsize(file_path) if os.path.exists(file_path) else None,
             imdb_id=metadata["imdbID"] if metadata else None,
             plot=metadata["Plot"] if metadata else None,
             genre=genre,
             director=metadata["Director"] if metadata else None,
             actors=metadata["Actors"] if metadata else None,
-            poster=poster_data_url or (metadata["Poster"] if metadata else None),
+            poster=poster_data_url,
             imdb_rating=float(metadata["imdbRating"]) if metadata and metadata.get("imdbRating") not in (None, "N/A") else None,
-            runtime=int(metadata["Runtime"].split()[0]) if metadata and metadata.get("Runtime") else None,
+            runtime=int(metadata["Runtime"].split()[0]) if metadata and metadata.get("Runtime") not in (None, "N/A") else None,
             language=metadata["Language"] if metadata else None,
             country=metadata["Country"] if metadata else None,
             awards=metadata["Awards"] if metadata else None,
@@ -224,7 +298,7 @@ class SyncCatalogUseCase:
         result.created += 1
         logger.info("Película '%s' creada con metadata_source=%s", filename, metadata_source)
 
-    def _sync_single_serie(self, file_path: str, result: SyncResult):
+    async def _sync_single_serie(self, file_path: str, result: SyncResult):
         """Sincroniza una sola serie desde el filesystem."""
         filename = os.path.basename(file_path)
         # Estructura: .../Series/<Serie>/Sxx/<archivo>
@@ -244,8 +318,15 @@ class SyncCatalogUseCase:
             result.skipped += 1
             return
 
-        # 3. Llamar a IMDB para obtener metadatos
-        metadata = self._metadata.fetch_metadata(title=serie_name)
+        # 3. Llamar a IMDB para obtener metadatos (async -> await)
+        try:
+            metadata = await self._metadata.fetch_metadata(
+                title=serie_name, media_type="serie"
+            )
+        except Exception as e:
+            logger.error("Error obteniendo metadatos IMDB para serie '%s': %s", serie_name, e)
+            metadata = None
+
         if metadata:
             result.imdb_success += 1
         else:
@@ -263,7 +344,6 @@ class SyncCatalogUseCase:
             thumbnail=metadata["Poster"] if metadata else None,
             imdb_id=metadata["imdbID"] if metadata else None,
             plot=metadata["Plot"] if metadata else None,
-            genre=metadata["Genre"] if metadata else None,
             creator=None,
             actors=metadata["Actors"] if metadata else None,
             poster=metadata["Poster"] if metadata else None,

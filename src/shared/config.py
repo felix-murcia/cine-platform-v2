@@ -85,7 +85,7 @@ def validate_stream_signing_key() -> None:
     if APP_ENV == "production" and STREAM_SIGNING_KEY == DEFAULT_STREAM_SIGNING_KEY:
         raise ValueError(
             "STREAM_SIGNING_KEY no puede ser el valor por defecto en produccion. "
-            "Define STREAM_SIGNING_KEY en el entorno antes de arranter."
+            "Define STREAM_SIGNING_KEY en el entorno antes de arrancar."
         )
 
 # CSRF configuration (double-submit cookie, Fase 6 de Sprint A)
@@ -118,8 +118,7 @@ def validate_cors_config() -> None:
         )
 
 
-# IMDB API configuration
-IMDB_API_KEY = os.getenv("IMDB_API_KEY", "dev-imdb-key")
+# IMDB LANGUAGE (used by IMDBMetadataAdapter)
 IMDB_LANGUAGE = os.getenv("IMDB_LANGUAGE", "")
 
 # OMDB API configuration

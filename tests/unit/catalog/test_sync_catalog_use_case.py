@@ -1,6 +1,6 @@
 """Tests unitarios para SyncCatalogUseCase."""
 
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
@@ -50,6 +50,7 @@ def test_sync_result_dict_structure():
         "errors",
         "imdb_success",
         "imdb_failures",
+        "deleted",
     }
 
     assert set(data.keys()) == expected_keys
@@ -64,12 +65,19 @@ def test_sync_result_dict_structure():
 
 def test_sync_skips_existing_movie():
     """No llama a OMDB si la película ya existe por filename (idempotencia)."""
+    import asyncio
+
     mock_movie_reader = Mock()
+    mock_movie_reader.list_all.return_value = []
     mock_movie_reader.search.return_value = [
         Mock(filename="test_movie.mp4", path="/movies/test_movie.mp4")
     ]
     mock_movie_writer = Mock()
-    mock_metadata = Mock()
+    mock_serie_reader = Mock()
+    mock_serie_reader.list_all.return_value = []
+    mock_serie_reader.search.return_value = []
+    mock_serie_writer = Mock()
+    mock_metadata = AsyncMock()
     mock_poster = Mock(spec=["download_and_convert_to_avif"])
     mock_parser = Mock()
     mock_parser.parse_movie.return_value.title = "Test Movie"
@@ -77,14 +85,17 @@ def test_sync_skips_existing_movie():
     use_case = SyncCatalogUseCase(
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
-        serie_reader=Mock(),
-        serie_writer=Mock(),
+        serie_reader=mock_serie_reader,
+        serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
         filename_parser=mock_parser,
     )
 
-    result = use_case.execute()
+    # No tocar FS real en el barrido
+    use_case._find_all_video_files = Mock(return_value=[])
+
+    result = asyncio.run(use_case.execute())
 
     mock_metadata.fetch_metadata.assert_not_called()
     assert result.skipped >= 0
@@ -99,11 +110,14 @@ def test_sync_filename_to_title():
 
 def test_sync_idempotent_double_run():
     """Ejecutar dos veces con los mismos archivos no duplica (created: 0 en la segunda)."""
+    import asyncio
+
     mock_movie_reader = Mock()
     mock_movie_reader.search.return_value = []  # no existe inicialmente
+    mock_movie_reader.list_all.return_value = []
 
     mock_movie_writer = Mock()
-    mock_metadata = Mock()
+    mock_metadata = AsyncMock()
     mock_metadata.fetch_metadata.return_value = None
     mock_poster = Mock(spec=["download_and_convert_to_avif"])
     mock_parser = Mock()
@@ -111,27 +125,192 @@ def test_sync_idempotent_double_run():
     mock_parser.parse_movie.return_value.year = None
     mock_parser.parse_movie.return_value.is_optimized = False
 
+    mock_serie_reader = Mock()
+    mock_serie_reader.list_all.return_value = []
+
     use_case = SyncCatalogUseCase(
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
-        serie_reader=Mock(),
+        serie_reader=mock_serie_reader,
         serie_writer=Mock(),
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
         filename_parser=mock_parser,
     )
 
+    # Aislar del filesystem real: un solo archivo de película.
+    from src.shared.config import MOVIES_FOLDER
+
+    use_case._find_all_video_files = Mock(
+        side_effect=lambda base: ["/movies/test.mp4"] if base == MOVIES_FOLDER else []
+    )
+
     # Primera ejecución: debe crear
-    result1 = use_case.execute()
+    result1 = asyncio.run(use_case.execute())
     assert mock_movie_writer.save.call_count >= 1
 
     # Segunda ejecución: debe omitir todo (ya existen)
     mock_movie_reader.search.return_value = [
         Mock(filename="test.mp4", path="/movies/test.mp4")
     ]
-    result2 = use_case.execute()
+    result2 = asyncio.run(use_case.execute())
 
     # La segunda vez no debe llamar a save (todo skip)
     # Como el mock devuelve resultados de búsqueda, el use case debe hacer skip
     assert result1.created >= 0
     assert result2.skipped >= 0
+
+
+def test_sync_elimina_pelicula_huerfana_de_bbdd():
+    """Una película en BD cuyo archivo ya no existe en FS debe eliminarse de BD."""
+    import asyncio
+
+    huerfana = Mock(id="huerfana-1", path="/movies/borrada.mp4", filename="borrada.mp4")
+    vigente = Mock(id="vigente-1", path="/movies/vigente.mp4", filename="vigente.mp4")
+
+    mock_movie_reader = Mock()
+    mock_movie_reader.list_all.return_value = [huerfana, vigente]
+    mock_movie_reader.search.return_value = []
+
+    mock_movie_writer = Mock()
+    mock_movie_writer.delete.return_value = True
+
+    mock_serie_reader = Mock()
+    mock_serie_reader.list_all.return_value = []
+    mock_serie_reader.search.return_value = []
+
+    mock_serie_writer = Mock()
+    mock_serie_writer.delete.return_value = True
+
+    mock_metadata = AsyncMock()
+    mock_metadata.fetch_metadata.return_value = None
+    mock_poster = Mock(spec=["download_and_convert_to_avif"])
+    mock_parser = Mock()
+    mock_parser.parse_movie.return_value.title = "Nueva"
+    mock_parser.parse_movie.return_value.year = None
+    mock_parser.parse_movie.return_value.is_optimized = False
+
+    use_case = SyncCatalogUseCase(
+        movie_reader=mock_movie_reader,
+        movie_writer=mock_movie_writer,
+        serie_reader=mock_serie_reader,
+        serie_writer=mock_serie_writer,
+        metadata_provider=mock_metadata,
+        poster_service=mock_poster,
+        filename_parser=mock_parser,
+    )
+
+    # No tocar FS real en el barrido
+    use_case._find_all_video_files = Mock(return_value=[])
+
+    # FS: solo vigente.mp4 existe; borrada.mp4 ya no existe
+    with patch(
+        "os.path.exists", side_effect=lambda p: p != "/movies/borrada.mp4"
+    ):
+        result = asyncio.run(use_case.execute())
+
+    # La película huérfana debe eliminarse de BD; la vigente no
+    mock_movie_writer.delete.assert_called_once_with("huerfana-1")
+    assert result.deleted == 1
+
+
+def test_sync_elimina_serie_huerfana_de_bbdd():
+    """Una serie en BD cuyo archivo ya no existe en FS debe eliminarse de BD."""
+    import asyncio
+
+    huerfana = Mock(id="huerfana-1", path="/series/borrada/episodio.mp4")
+    vigente = Mock(id="vigente-1", path="/series/vigente/episodio.mp4")
+
+    mock_movie_reader = Mock()
+    mock_movie_reader.list_all.return_value = []
+    mock_movie_reader.search.return_value = []
+
+    mock_movie_writer = Mock()
+    mock_movie_writer.delete.return_value = True
+
+    mock_serie_reader = Mock()
+    mock_serie_reader.list_all.return_value = [huerfana, vigente]
+    mock_serie_reader.search.return_value = []
+
+    mock_serie_writer = Mock()
+    mock_serie_writer.delete.return_value = True
+
+    mock_metadata = AsyncMock()
+    mock_metadata.fetch_metadata.return_value = None
+    mock_poster = Mock(spec=["download_and_convert_to_avif"])
+    mock_parser = Mock()
+    mock_parser.parse_movie.return_value.title = "Nueva"
+    mock_parser.parse_movie.return_value.year = None
+    mock_parser.parse_movie.return_value.is_optimized = False
+
+    use_case = SyncCatalogUseCase(
+        movie_reader=mock_movie_reader,
+        movie_writer=mock_movie_writer,
+        serie_reader=mock_serie_reader,
+        serie_writer=mock_serie_writer,
+        metadata_provider=mock_metadata,
+        poster_service=mock_poster,
+        filename_parser=mock_parser,
+    )
+
+    # No tocar FS real en el barrido
+    use_case._find_all_video_files = Mock(return_value=[])
+
+    # FS: solo vigente existe
+    with patch(
+        "os.path.exists", side_effect=lambda p: p != "/series/borrada/episodio.mp4"
+    ):
+        result = asyncio.run(use_case.execute())
+
+    mock_serie_writer.delete.assert_called_once_with("huerfana-1")
+    assert result.deleted == 1
+
+
+def test_sync_no_elimina_peliculas_vigentes():
+    """Películas cuyo archivo aún existe en FS no deben eliminarse de BD."""
+    import asyncio
+
+    vigente1 = Mock(id="v-1", path="/movies/a.mp4", filename="a.mp4")
+    vigente2 = Mock(id="v-2", path="/movies/b.mp4", filename="b.mp4")
+
+    mock_movie_reader = Mock()
+    mock_movie_reader.list_all.return_value = [vigente1, vigente2]
+    mock_movie_reader.search.return_value = []
+
+    mock_movie_writer = Mock()
+    mock_movie_writer.delete.return_value = True
+
+    mock_serie_reader = Mock()
+    mock_serie_reader.list_all.return_value = []
+    mock_serie_reader.search.return_value = []
+
+    mock_serie_writer = Mock()
+    mock_serie_writer.delete.return_value = True
+
+    mock_metadata = AsyncMock()
+    mock_metadata.fetch_metadata.return_value = None
+    mock_poster = Mock(spec=["download_and_convert_to_avif"])
+    mock_parser = Mock()
+    mock_parser.parse_movie.return_value.title = "Nueva"
+    mock_parser.parse_movie.return_value.year = None
+    mock_parser.parse_movie.return_value.is_optimized = False
+
+    use_case = SyncCatalogUseCase(
+        movie_reader=mock_movie_reader,
+        movie_writer=mock_movie_writer,
+        serie_reader=mock_serie_reader,
+        serie_writer=mock_serie_writer,
+        metadata_provider=mock_metadata,
+        poster_service=mock_poster,
+        filename_parser=mock_parser,
+    )
+
+    # No tocar FS real en el barrido
+    use_case._find_all_video_files = Mock(return_value=[])
+
+    # Todo existe en FS
+    with patch("os.path.exists", return_value=True):
+        result = asyncio.run(use_case.execute())
+
+    mock_movie_writer.delete.assert_not_called()
+    assert result.deleted == 0
