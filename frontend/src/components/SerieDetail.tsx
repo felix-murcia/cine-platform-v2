@@ -93,125 +93,145 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row gap-8">
+      {/* ── Cabecera: poster compacto + metadatos (estilo vista de play) ── */}
+      <div className="flex flex-col md:flex-row gap-8 items-start">
         {/* Poster */}
-        <div className="md:w-1/3 flex flex-col items-center">
+        <div className="md:w-1/4 shrink-0">
           {serie.poster ? (
             <img
               src={posterSrc(serie.poster)}
               alt={serie.name}
-              className="max-h-[400px] w-auto object-cover rounded-xl shadow-xl"
+              className="max-h-[340px] w-auto object-cover rounded-xl shadow-xl border border-cine-secondary-10"
             />
           ) : (
-            <div className="max-h-[400px] w-full bg-cine-secondary-10 rounded-xl flex items-center justify-center">
-              <span className="text-cine-secondary-50">{serie.name}</span>
+            <div className="max-h-[340px] w-full bg-cine-secondary-10 rounded-xl flex items-center justify-center border border-cine-secondary-10">
+              <span className="text-cine-secondary-50 text-sm">
+                {serie.name}
+              </span>
             </div>
           )}
         </div>
 
-        {/* Info + temporadas / episodios */}
-        <div className="md:w-2/3 flex flex-col">
+        {/* Metadatos */}
+        <div className="flex flex-col md:w-3/4">
           <Link
             href="/series"
-            className="text-cine-accent hover:underline mb-4 inline-block"
+            className="text-cine-accent hover:underline mb-3 inline-block"
           >
             ← Volver a series
           </Link>
-          <h1 className="text-3xl font-bold text-cine-secondary mb-2">
+          <h1 className="text-4xl font-bold text-cine-secondary mb-2 leading-tight">
             {serie.name}
           </h1>
-          <div className="flex gap-4 text-sm text-cine-secondary-70 mb-6">
+          <div className="flex flex-wrap gap-3 text-sm text-cine-secondary-70 mb-6">
             {serie.year_start && (
               <span>
-                {serie.year_start}{serie.year_end ? ` – ${serie.year_end}` : ''}
+                {serie.year_start}{serie.year_end && serie.year_end !== serie.year_start ? ` – ${serie.year_end}` : ''}
               </span>
             )}
-            {serie.genre && <span>· {serie.genre}</span>}
-            {serie.total_seasons && <span>· {serie.total_seasons} temporadas</span>}
+            {serie.genre && <span className="px-2 py-0.5 rounded bg-cine-secondary-5 text-cine-secondary border border-cine-secondary-10">· {serie.genre}</span>}
+            {serie.total_seasons && (
+              <span className="px-2 py-0.5 rounded bg-cine-secondary-5 text-cine-secondary border border-cine-secondary-10">
+                · {serie.total_seasons} temporada{serie.total_seasons !== 1 ? 's' : ''}
+              </span>
+            )}
           </div>
-          <p className="text-cine-secondary-70 mb-8">
+          <p className="text-cine-secondary-70 leading-relaxed mb-8 max-w-2xl">
             {serie.plot || 'Sin sinopsis disponible'}
           </p>
+        </div>
+      </div>
 
-          {selectedSeason == null ? (
-            // ── Vista de temporadas (clicables) ──
-            <>
-              <h2 className="text-xl font-semibold text-cine-secondary mb-4">
-                Temporadas
-              </h2>
-              <div
-                className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3"
-              >
-                {seasons.map((s) => {
-                  const eps = episodesBySeason.get(s) ?? []
-                  return (
-                    <button
-                      key={s}
-                      onClick={() => setSelectedSeason(s)}
-                      className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-cine-secondary-5 border border-cine-secondary-10 hover:bg-cine-secondary-10 hover:border-cine-accent/40 transition text-left min-h-[120px]"
-                    >
-                      <span className="text-2xl font-bold text-cine-secondary">
+      {/* ── Temporadas / episodios ── */}
+      <div className="mt-10">
+        {selectedSeason == null ? (
+          // ── Vista de temporadas (clicables) ──
+          <>
+            <h2 className="text-2xl font-semibold text-cine-secondary mb-6">
+              Temporadas
+            </h2>
+            <div
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"
+            >
+              {seasons.map((s) => {
+                const eps = episodesBySeason.get(s) ?? []
+                return (
+                  <button
+                    key={s}
+                    onClick={() => setSelectedSeason(s)}
+                    className="flex flex-col items-start justify-between p-6 rounded-xl bg-cine-secondary-5 border border-cine-secondary-10 hover:bg-cine-secondary-10 hover:border-cine-accent/40 transition min-h-[150px]"
+                  >
+                    <div>
+                      <span className="text-3xl font-bold text-cine-secondary block">
                         Temporada {s}
                       </span>
-                      <span className="text-xs text-cine-secondary-50">
+                      <span className="text-xs text-cine-secondary-50 mt-1">
                         {`${eps.length} episodio${eps.length !== 1 ? 's' : ''}`}
                       </span>
-                    </button>
-                  )
-                })}
+                    </div>
+                    <div className="text-cine-accent/30">
+                      →
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+            {seasons.length === 0 && (
+              <p className="text-cine-secondary-70">
+                No hay temporadas disponibles para esta serie.
+              </p>
+            )}
+          </>
+        ) : (
+          // ── Vista de episodios de la temporada seleccionada ──
+          <>
+            <div className="flex items-center gap-2 mb-6">
+              <button
+                onClick={(e) => {
+                  e.preventDefault()
+                  setSelectedSeason(null)
+                }}
+                className="text-cine-accent hover:underline text-sm font-medium flex items-center gap-1.5 transition"
+              >
+                <span>←</span> Todas las temporadas
+              </button>
+            </div>
+            <h2 className="text-2xl font-semibold text-cine-secondary mb-6">
+              Temporada {selectedSeason}
+            </h2>
+            {seasonEpisodes.length > 0 ? (
+              <div
+                className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"
+              >
+                {seasonEpisodes.map((ep) => (
+                  <Link
+                    key={ep.id}
+                    href={`/series/${serieId}/episodes/${ep.id}`}
+                    className="flex flex-col gap-3 p-6 rounded-xl bg-cine-secondary-5 border border-cine-secondary-10 hover:bg-cine-secondary-10 hover:border-cine-accent/40 transition min-h-[170px]"
+                  >
+                    <div className="text-cine-accent font-mono text-xs font-bold uppercase tracking-wider">
+                      S{ep.season.toString().padStart(2, '0')}E{ep.episode_number
+                      .toString()
+                      .padStart(2, '0')}
+                    </div>
+                    <div className="text-sm font-semibold text-cine-secondary line-clamp-2 leading-snug">
+                      {ep.title}
+                    </div>
+                    {ep.duration && (
+                      <span className="text-xs text-cine-secondary-50 mt-auto">
+                        {ep.duration} min
+                      </span>
+                    )}
+                  </Link>
+                ))}
               </div>
-            </>
-          ) : (
-            // ── Vista de episodios de la temporada seleccionada ──
-            <>
-              <div className="flex items-center gap-2 mb-4">
-                <button
-                  onClick={(e) => {
-                    e.preventDefault()
-                    setSelectedSeason(null)
-                  }}
-                  className="text-cine-accent hover:underline text-sm flex items-center gap-1"
-                >
-                  ← Todas las temporadas
-                </button>
-              </div>
-              <h2 className="text-xl font-semibold text-cine-secondary mb-4">
-                Temporada {selectedSeason}
-              </h2>
-              {seasonEpisodes.length > 0 ? (
-                <div
-                  className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"
-                >
-                  {seasonEpisodes.map((ep) => (
-                    <Link
-                      key={ep.id}
-                      href={`/series/${serieId}/episodes/${ep.id}`}
-                      className="flex flex-col gap-2 p-4 rounded-xl bg-cine-secondary-5 border border-cine-secondary-10 hover:bg-cine-secondary-10 hover:border-cine-accent/40 transition"
-                    >
-                      <div className="text-cine-accent font-mono text-xs font-bold">
-                        S{ep.season.toString().padStart(2, '0')}E{ep.episode_number
-                        .toString()
-                        .padStart(2, '0')}
-                      </div>
-                      <div className="text-sm font-semibold text-cine-secondary line-clamp-2">
-                        {ep.title}
-                      </div>
-                      {ep.duration && (
-                        <span className="text-xs text-cine-secondary-50">
-                          {ep.duration} min
-                        </span>
-                      )}
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-cine-secondary-70">
-                  Sin episodios en esta temporada
-                </p>
-              )}
-            </>
-          )}
-        </div>
+            ) : (
+              <p className="text-cine-secondary-70">
+                Sin episodios en esta temporada
+              </p>
+            )}
+          </>
+        )}
       </div>
     </div>
   )
