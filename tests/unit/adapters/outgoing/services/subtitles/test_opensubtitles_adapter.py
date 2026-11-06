@@ -31,8 +31,8 @@ class TestOpenSubtitlesAdapter:
 
         assert result == vtt_path
 
-    def test_search_subtitles_devuelve_file_id(self):
-        """RED: _search_subtitles devuelve el file_id del mejor resultado."""
+    def test_search_subtitles_by_imdb_devuelve_file_id(self):
+        """RED: _search_subtitles_by_imdb devuelve el file_id del mejor resultado."""
         adapter = OpenSubtitlesAdapter(api_key="test-key")
 
         resp_json = {
@@ -60,13 +60,14 @@ class TestOpenSubtitlesAdapter:
             mock_resp.json.return_value = resp_json
             mock_get.return_value = mock_resp
 
-            file_id = adapter._search_subtitles(None, "Dune", 2021, "es")
+            file_id = adapter._search_subtitles_by_imdb("tt1234567", "es")
 
         assert file_id == 12345
-        # Verifica que se pidió por idiomas españoles y título
+        # Verifica que se pidió por IMDB ID y NO por título (query)
         called_url = mock_get.call_args[0][0]
         assert "languages=es-ES,es,spa" in called_url
-        assert "query=Dune" in called_url
+        assert "imdb_id=1234567" in called_url
+        assert "query=" not in called_url
 
     def test_get_download_url_devuelve_link(self):
         """RED: _get_download_url devuelve el link de descarga."""
@@ -117,46 +118,12 @@ class TestOpenSubtitlesAdapter:
         assert "00:00:01.000 --> 00:00:05.000" in vtt
         assert "Hola mundo" in vtt
 
-    def test_get_or_extract_usa_metadatos_proporcionados(self):
-        """RED: si se proveen imdb_id/title/año, se usan en la búsqueda en lugar de extraer del filename."""
-        adapter = OpenSubtitlesAdapter(api_key="test-key")
-
-        # Caché vacía para forzar llamada a API
-        with patch("os.path.exists", return_value=False):
-            with patch.object(adapter, "_search_subtitles", return_value=12345) as mock_search:
-                with patch.object(adapter, "_get_download_url", return_value="https://example.com/sub.vtt"):
-                    with patch.object(adapter, "_download_and_convert", return_value=True):
-                        result = adapter.get_or_extract(
-                            "/media/movies/the_burrowers.mkv",
-                            "es",
-                            "/tmp/cache",
-                            imdb_id="tt1234567",
-                            title="The Burrowers",
-                            year=2008,
-                        )
-
-        # Debe haberse llamado _search_subtitles con los metadatos proporcionados,
-        # no con los extraídos del filename
-        mock_search.assert_called_once_with("tt1234567", "The Burrowers", 2008, "es")
-        assert result is not None
-
-    def test_get_or_extract_fallback_a_filename_sin_metadatos(self):
-        """RED: sin metadatos proporcionados, devuelve None (no hay fallback al filename)."""
-        adapter = OpenSubtitlesAdapter(api_key="test-key")
-
-        # Sin imdb_id ni title: no se debe intentar búsqueda por filename
-        result = adapter.get_or_extract(
-            "/media/movies/some_movie.mkv", "es", "/tmp/cache"
-        )
-
-        assert result is None
-
-    def test_get_or_extract_con_imdb_id_busca_por_imdb(self):
+    def test_get_or_extract_usa_imdb_id_para_busqueda(self):
         """RED: con imdb_id se busca directamente por IMDB en OpenSubtitles."""
         adapter = OpenSubtitlesAdapter(api_key="test-key")
 
         with patch("os.path.exists", return_value=False):
-            with patch.object(adapter, "_search_subtitles", return_value=12345) as mock_search:
+            with patch.object(adapter, "_search_subtitles_by_imdb", return_value=12345) as mock_search:
                 with patch.object(adapter, "_get_download_url", return_value="https://example.com/sub.vtt"):
                     with patch.object(adapter, "_download_and_convert", return_value=True):
                         result = adapter.get_or_extract(
@@ -168,25 +135,23 @@ class TestOpenSubtitlesAdapter:
                             year=2008,
                         )
 
-        mock_search.assert_called_once_with("tt1234567", "The Burrowers", 2008, "es")
+        mock_search.assert_called_once_with("tt1234567", "es")
         assert result is not None
 
-    def test_get_or_extract_con_titulo_sin_imdb_busca_por_titulo(self):
-        """RED: con título pero sin imdb_id se busca por título."""
+    def test_get_or_extract_sin_imdb_id_devuelve_none(self):
+        """RED: sin imdb_id, no se busca por título (prefiero no descargar a descargar mal)."""
         adapter = OpenSubtitlesAdapter(api_key="test-key")
 
         with patch("os.path.exists", return_value=False):
-            with patch.object(adapter, "_search_subtitles", return_value=12345) as mock_search:
-                with patch.object(adapter, "_get_download_url", return_value="https://example.com/sub.vtt"):
-                    with patch.object(adapter, "_download_and_convert", return_value=True):
-                        result = adapter.get_or_extract(
-                            "/media/movies/the_burrowers.mkv",
-                            "es",
-                            "/tmp/cache",
-                            imdb_id=None,
-                            title="The Burrowers",
-                            year=2008,
-                        )
+            with patch.object(adapter, "_search_subtitles_by_imdb", return_value=12345) as mock_search:
+                result = adapter.get_or_extract(
+                    "/media/movies/some_movie.mkv",
+                    "es",
+                    "/tmp/cache",
+                    imdb_id=None,
+                    title="The Burrowers",
+                    year=2008,
+                )
 
-        mock_search.assert_called_once_with(None, "The Burrowers", 2008, "es")
-        assert result is not None
+        mock_search.assert_not_called()
+        assert result is None
