@@ -20,13 +20,13 @@ interface EpisodeStream {
 }
 
 interface SerieEpisodePlayPageProps {
-  params: { serieId: string; episodeId: string }
+  params: { id: string; episodeId: string }
 }
 
 export default function SerieEpisodePlayPage({
   params,
 }: SerieEpisodePlayPageProps) {
-  const { serieId, episodeId } = params
+  const { id: serieId, episodeId } = params
 
   const serieQuery = useQuery({
     queryKey: ['serie', serieId],
@@ -46,10 +46,7 @@ export default function SerieEpisodePlayPage({
     enabled: !!episodeId,
   })
 
-  if (
-    serieQuery.isLoading ||
-    streamQuery.isLoading
-  ) {
+  if (serieQuery.isLoading || streamQuery.isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <p className="text-cine-secondary-70">Cargando episodio...</p>
