@@ -46,7 +46,7 @@ afterEach(() => {
 })
 
 describe('CommentForm', () => {
-  const getTextarea = () => screen.getByPlaceholderText('Escribe tu comentario...')
+  const getTextarea = () => screen.getByPlaceholderText('Escribe un comentario…')
   const getButton = () => screen.getByRole('button')
 
   it('envia POST con movie_id y comment_text, limpia el textarea y invalida la query de la lista', async () => {
@@ -64,6 +64,7 @@ describe('CommentForm', () => {
         movie_id: 'm1',
         comment_text: 'Gran película',
         movie_title: '',
+        is_spoiler: false,
       })
     })
 

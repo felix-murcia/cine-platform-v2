@@ -148,16 +148,18 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
       {/* Movie info section */}
       <section className="movie-info">
         <div className="info-header">
-          {movie.poster && (
+          {movie.poster ? (
             <img
               src={posterImgSrc}
               alt={movie.title}
               className="movie-poster"
               loading="lazy"
             />
+          ) : (
+            <div className="movie-poster-placeholder">Sin imagen</div>
           )}
           <div className="movie-header">
-            <h2 className="movie-title">{movie.title}</h2>
+            <h2>{movie.title}</h2>
             {movie.year && <span className="movie-year">({movie.year})</span>}
 
             {/* Meta row: runtime · rating */}
@@ -226,8 +228,8 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
 
         {/* Resume hint */}
         {canResume && (
-          <div className="bg-cine-accent-10 border border-cine-accent-20 text-cine-accent px-4 py-3 rounded mb-6">
-            <p className="text-sm">
+          <div className="resume-hint">
+            <p>
               Puedes continuar desde{' '}
               {Math.floor(resumePosition / 60)}:{String(Math.floor(resumePosition % 60)).padStart(2, '0')}
             </p>

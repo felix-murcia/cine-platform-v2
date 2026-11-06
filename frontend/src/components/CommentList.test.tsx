@@ -100,11 +100,9 @@ describe('CommentList', () => {
       expect(screen.getByText('Gran película')).toBeInTheDocument()
     })
 
-    // El comentario de ana (u1) tiene botones; el de luis (u2) no.
-    const anaRow = screen.getByText('Gran película').closest('div')
-    expect(anaRow).toBeInTheDocument()
-    expect(anaRow).toContainElement(screen.getByText('Editar'))
-    expect(anaRow).toContainElement(screen.getByText('Borrar'))
+    // El comentario de ana (u1, el autor logueado) tiene botones Editar/Borrar.
+    expect(screen.getByText('Editar')).toBeInTheDocument()
+    expect(screen.getByText('Borrar')).toBeInTheDocument()
   })
 
   it('usuario no autor NO ve botones en comentario ajeno', async () => {

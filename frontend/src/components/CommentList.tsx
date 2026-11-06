@@ -28,10 +28,19 @@ export function useComments(movieId: string) {
 }
 
 function _esAutorOAdmin(comment: Comment, currentUser: CurrentUser): boolean {
-  // El backend envia el rol en minuscula ("admin" | "user"); coincide con
-  // AdminGuard (role === 'admin').
   if (currentUser.role === 'admin') return true
   return comment.user_id === currentUser.id
+}
+
+function formatTime(iso?: string | null): string {
+  if (!iso) return ''
+  return new Date(iso).toLocaleString('es-ES', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 function CommentItem({
@@ -52,13 +61,12 @@ function CommentItem({
   const [editError, setEditError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [spoilerRevealed, setSpoilerRevealed] = useState(false)
 
   const isEditing = editingId === comment.id
+  const isSpoiler = Boolean(comment.is_spoiler) && !spoilerRevealed
+  const isHidden = Boolean(comment.is_hidden)
 
-  // Al entrar en modo edicion, arranca el textarea con el texto actual del
-  // servidor (no con lo que quedara de una edicion previa cancelada). Se hace
-  // en efecto (no en el cuerpo del render) para no sobrescribir lo que el
-  // usuario escribe mientras edita.
   useEffect(() => {
     if (isEditing) {
       setText(comment.comment_text)
@@ -68,7 +76,7 @@ function CommentItem({
 
   const handleSave = async () => {
     if (!text.trim()) {
-      setEditError('El texto no puede estar vacio.')
+      setEditError('El texto no puede estar vacío.')
       return
     }
     setEditError(null)
@@ -96,7 +104,7 @@ function CommentItem({
   const handleDelete = async () => {
     if (
       !window.confirm(
-        '¿Borrar este comentario? Esta accion no se puede deshacer.',
+        '¿Borrar este comentario? Esta acción no se puede deshacer.',
       )
     ) {
       return
@@ -113,76 +121,107 @@ function CommentItem({
     }
   }
 
+  const avatarUrl = comment.avatar_url || '/images/default-avatar.svg'
+
   return (
-    <div key={comment.id} className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <span className="font-medium text-cine-secondary">{comment.username}</span>
-        {isAuthorOrAdmin && !isEditing && (
-          <>
-            <button
-              onClick={() => setEditingId(comment.id)}
-              className="text-xs text-cine-accent hover:underline px-2 py-1"
-            >
-              Editar
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={deleting}
-              className="text-xs text-red-500 hover:underline px-2 py-1 disabled:opacity-50"
-            >
-              Borrar
-            </button>
-          </>
+    <div
+      key={comment.id}
+      className={`comment${isSpoiler ? ' spoiler' : ''}${isHidden ? ' hidden' : ''}`}
+    >
+      <div className="comment-header">
+        <img
+          className="comment-avatar"
+          src={avatarUrl}
+          alt={comment.username || 'usuario'}
+          loading="lazy"
+        />
+        <span className="comment-author">{comment.username || 'Usuario'}</span>
+        {comment.created_at && (
+          <span className="comment-time">{formatTime(comment.created_at)}</span>
         )}
+        {comment.is_edited && (
+          <span className="comment-edited">(editado)</span>
+        )}
+        {isSpoiler && <span className="spoiler-badge">⚠ SPOILER</span>}
+        {isHidden && <span className="hidden-badge">🚫 Oculto</span>}
       </div>
 
+      {isSpoiler && !spoilerRevealed && (
+        <span className="spoiler-warning" onClick={() => setSpoilerRevealed(true)} role="button">
+          Ver contenido (spoiler)
+        </span>
+      )}
+
       {isEditing ? (
-        <div className="flex flex-col gap-2">
+        <div className="edit-form-container">
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Editar comentario..."
             rows={3}
             disabled={saving}
-            className="w-full bg-cine-secondary border border-cine-secondary-20 text-cine-secondary rounded px-3 py-2 focus:outline-none focus:border-cine-accent"
+            className="edit-form"
           />
           {editError && (
             <p className="text-red-500 text-sm" role="alert">
               {editError}
             </p>
           )}
-          <div className="flex items-end gap-2">
+          <div className="edit-options">
             <button
+              type="button"
+              className="btn-cancel"
               onClick={handleCancel}
               disabled={saving}
-              className="text-xs text-cine-secondary hover:underline px-2 py-1 disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               onClick={handleSave}
               disabled={!text.trim() || saving}
-              className="text-xs bg-cine-accent text-white px-3 py-1 rounded hover:opacity-90 disabled:opacity-50 transition"
+              className="btn-submit-edit"
             >
               {saving ? 'Guardando...' : 'Guardar'}
             </button>
           </div>
         </div>
       ) : (
-        <p className="text-cine-secondary-70">{comment.comment_text}</p>
+        <div className="comment-content">
+          {isSpoiler && !spoilerRevealed ? (
+            <span className="spoiler-warning" onClick={() => setSpoilerRevealed(true)} role="button">
+              Contenido oculto (spoiler) — hacer clic para revelar
+            </span>
+          ) : (
+            comment.comment_text
+          )}
+        </div>
       )}
 
       {deleteError && (
-        <p className="text-red-500 text-sm" role="alert">
-          {deleteError}
-        </p>
+        <p className="text-red-500 text-sm" role="alert">{deleteError}</p>
       )}
 
-      {comment.created_at && !isEditing && (
-        <span className="text-xs text-cine-secondary-50">
-          {new Date(comment.created_at).toLocaleDateString('es-ES')}
-        </span>
-      )}
+      <div className="comment-actions">
+        {!isEditing && <button className="reply-btn">Responder</button>}
+        {isAuthorOrAdmin && !isEditing && (
+          <>
+            <button
+              onClick={() => setEditingId(comment.id)}
+              className="edit-btn"
+            >
+              Editar
+            </button>
+            <button
+              onClick={handleDelete}
+              disabled={deleting}
+              className="delete-btn disabled:opacity-50"
+            >
+              Borrar
+            </button>
+          </>
+        )}
+        <span className="like-count">{comment.likes_count || 0} me gusta</span>
+      </div>
     </div>
   )
 }
@@ -195,7 +234,7 @@ export function CommentList({ movieId, currentUser }: CommentListProps) {
     return (
       <div className="bg-cine-secondary-5 border border-cine-secondary-20 rounded-lg p-6">
         <h3 className="font-semibold text-cine-secondary mb-4">Comentarios</h3>
-        <p className="text-cine-secondary-70">Cargando comentarios...</p>
+        <p className="text-cine-secondary-70">Cargando comentarios…</p>
       </div>
     )
   }
@@ -213,17 +252,20 @@ export function CommentList({ movieId, currentUser }: CommentListProps) {
 
   if (items.length === 0) {
     return (
-      <div className="bg-cine-secondary-5 border border-cine-secondary-20 rounded-lg p-6">
-        <h3 className="font-semibold text-cine-secondary mb-4">Comentarios</h3>
+      <div className="no-comments">
         {currentUser ? (
           <>
             <p className="text-cine-secondary-70">No hay comentarios todavía</p>
-            <p className="text-cine-secondary-70 text-sm">Sé el primero en comentar.</p>
+            <p className="text-cine-secondary-70 text-sm">
+              Sé el primero en comentar.
+            </p>
           </>
         ) : (
           <>
             <p className="text-cine-secondary-70">No hay comentarios todavía</p>
-            <p className="text-cine-secondary-70 text-sm">Inicia sesión para comentar.</p>
+            <p className="text-cine-secondary-70 text-sm">
+              Inicia sesión para comentar.
+            </p>
             <Link href="/login" className="text-cine-accent hover:underline">
               Iniciar sesión
             </Link>
@@ -234,35 +276,32 @@ export function CommentList({ movieId, currentUser }: CommentListProps) {
   }
 
   return (
-    <div className="bg-cine-secondary-5 border border-cine-secondary-20 rounded-lg p-6">
-      <h3 className="font-semibold text-cine-secondary mb-4">
-        Comentarios ({items.length})
-      </h3>
-      <div className="space-y-4">
-        {items.map((comment) => {
-          const esAutorOAdmin = currentUser
-            ? _esAutorOAdmin(comment, currentUser)
-            : false
-          return (
-            <CommentItem
-              key={comment.id}
-              comment={comment}
-              isAuthorOrAdmin={esAutorOAdmin}
-              movieId={movieId}
-              editingId={editingId}
-              setEditingId={setEditingId}
-            />
-          )
-        })}
-      </div>
-      {!currentUser && (
-        <p className="mt-4 text-cine-secondary-70 text-sm">
-          Inicia sesión para comentar.{' '}
-          <Link href="/login" className="text-cine-accent hover:underline">
-            Iniciar sesión
-          </Link>
-        </p>
-      )}
+    <>
+      <div className="comments-list">
+      {items.map((comment) => {
+        const esAutorOAdmin = currentUser
+          ? _esAutorOAdmin(comment, currentUser)
+          : false
+        return (
+          <CommentItem
+            key={comment.id}
+            comment={comment}
+            isAuthorOrAdmin={esAutorOAdmin}
+            movieId={movieId}
+            editingId={editingId}
+            setEditingId={setEditingId}
+          />
+        )
+      })}
     </div>
+    {!currentUser && (
+      <p className="mt-4 text-cine-secondary-70 text-sm">
+        Inicia sesión para comentar.{' '}
+        <Link href="/login" className="text-cine-accent hover:underline">
+          Iniciar sesión
+        </Link>
+      </p>
+    )}
+    </>
   )
 }

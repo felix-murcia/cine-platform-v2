@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 import '@/app/globals.css';
+import '@/app/play.css';
 
 export const metadata: Metadata = {
   title: 'Cine Platform V2',
