@@ -242,7 +242,6 @@ export function CastModal({
                     e.currentTarget.style.display = 'none'
                   }}
                 />
-                <div className="qr-text">{shareUrl}</div>
               </div>
               <p className="qr-note" style={{ marginTop: '12px', fontSize: '12px' }}>
                 Escanea con tu Smart TV o abre el enlace en su navegador.
