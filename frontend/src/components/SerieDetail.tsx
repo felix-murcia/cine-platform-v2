@@ -22,6 +22,8 @@ interface Serie {
   genre?: string | null
   plot?: string | null
   creator?: string | null
+  actors?: string | null
+  imdb_rating?: number | null
   total_seasons?: number | null
   episodes?: Episode[]
 }
@@ -76,6 +78,25 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
     )
   }
 
+  // Rango de años para mostrar: 2008, o 2008 – 2013
+  const yearDisplay = serie.year_start
+    ? `${serie.year_start}${
+        serie.year_end && serie.year_end !== serie.year_start
+          ? ` – ${serie.year_end}`
+          : ''
+      }`
+    : null
+
+  // Géneros (puede venir como "Drama, Crimen")
+  const genres = serie.genre
+    ? String(serie.genre).split(',').map((g) => g.trim()).filter(Boolean)
+    : []
+
+  // Reparto (viene como cadena separada por comas)
+  const cast = serie.actors
+    ? String(serie.actors).split(',').map((s) => s.trim()).filter(Boolean)
+    : []
+
   // Agrupar episodios por temporada (ordenados por número de episodio)
   const episodesBySeason = new Map<number, Episode[]>()
   ;(serie.episodes || []).forEach((ep: Episode) => {
@@ -93,15 +114,23 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      {/* ── Cabecera: poster compacto + metadatos (estilo vista de play) ── */}
-      <div className="flex flex-col md:flex-row gap-8 items-start">
-        {/* Poster */}
-        <div className="md:w-1/4 shrink-0">
+      <Link
+        href="/series"
+        className="text-cine-accent hover:underline mb-6 inline-block"
+      >
+        ← Volver a series
+      </Link>
+
+      {/* ── Cabecera estilo movie-info: póster lateral + metadatos ── */}
+      <section className="movie-info">
+        <div className="info-header">
+          {/* Poster */}
           {serie.poster ? (
             <img
               src={posterSrc(serie.poster)}
               alt={serie.name}
               className="max-h-[340px] w-auto object-cover rounded-xl shadow-xl border border-cine-secondary-10"
+              loading="lazy"
             />
           ) : (
             <div className="max-h-[340px] w-full bg-cine-secondary-10 rounded-xl flex items-center justify-center border border-cine-secondary-10">
@@ -110,39 +139,54 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
               </span>
             </div>
           )}
-        </div>
 
-        {/* Metadatos */}
-        <div className="flex flex-col md:w-3/4">
-          <Link
-            href="/series"
-            className="text-cine-accent hover:underline mb-3 inline-block"
-          >
-            ← Volver a series
-          </Link>
-          <h1 className="text-4xl font-bold text-cine-secondary mb-2 leading-tight">
-            {serie.name}
-          </h1>
-          <div className="flex flex-wrap gap-3 text-sm text-cine-secondary-70 mb-6">
-            {serie.year_start && (
-              <span>
-                {serie.year_start}{serie.year_end && serie.year_end !== serie.year_start ? ` – ${serie.year_end}` : ''}
-              </span>
+          {/* Metadatos */}
+          <div className="movie-header">
+            <h2>{serie.name}</h2>
+            {yearDisplay && <span className="movie-year">({yearDisplay})</span>}
+
+            <div className="movie-meta">
+              {serie.imdb_rating && (
+                <span className="meta-item rating">
+                  ⭐ {serie.imdb_rating.toFixed(1)}
+                </span>
+              )}
+              {serie.total_seasons && (
+                <span className="meta-item">
+                  {serie.total_seasons} temporada{serie.total_seasons !== 1 ? 's' : ''}
+                </span>
+              )}
+            </div>
+
+            {genres.length > 0 && (
+              <div className="genres">
+                {genres.map((g) => (
+                  <span key={g} className="genre-tag">{g}</span>
+                ))}
+              </div>
             )}
-            {serie.genre && <span className="px-2 py-0.5 rounded bg-cine-secondary-5 text-cine-secondary border border-cine-secondary-10">· {serie.genre}</span>}
-            {serie.total_seasons && (
-              <span className="px-2 py-0.5 rounded bg-cine-secondary-5 text-cine-secondary border border-cine-secondary-10">
-                · {serie.total_seasons} temporada{serie.total_seasons !== 1 ? 's' : ''}
-              </span>
-            )}
+
+            {serie.plot && <p className="plot">{serie.plot}</p>}
           </div>
-          <p className="text-cine-secondary-70 leading-relaxed mb-8 max-w-2xl">
-            {serie.plot || 'Sin sinopsis disponible'}
-          </p>
         </div>
-      </div>
 
-      {/* ── Temporadas / episodios ── */}
+        {/* Reparto */}
+        {cast.length > 0 && (
+          <>
+            <div className="info-divider" />
+            <div className="cast-section">
+              <h3 className="cast-title">Reparto</h3>
+              <div className="cast-list">
+                {cast.map((actor, i) => (
+                  <span key={i} className="cast-item">{actor}</span>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* ── Temporadas / episodios (rejilla aireada debajo) ── */}
       <div className="mt-10">
         {selectedSeason == null ? (
           // ── Vista de temporadas (clicables) ──

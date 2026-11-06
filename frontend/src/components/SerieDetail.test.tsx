@@ -74,4 +74,69 @@ describe('SerieDetail', () => {
       expect(screen.getByText(/no se encontró la serie/i)).toBeInTheDocument()
     })
   })
+
+  const fullSerie = {
+    id: 's1',
+    name: 'Breaking Bad',
+    year_start: 2008,
+    year_end: 2013,
+    genre: 'Drama, Crimen',
+    poster: '/bb.jpg',
+    plot: 'Un profesor de química se convierte en fabricante de metanfetamina.',
+    creator: 'Vince Gilligan',
+    actors: 'Bryan Cranston, Aaron Paul, Anna Gunn',
+    imdb_rating: 9.5,
+    total_seasons: 5,
+    episodes: [
+      { id: 'e1', title: 'Pilot', season: 1, episode_number: 1, duration: 45 },
+    ],
+  }
+
+  it('renderiza cabecera movie-info con póster, título, año, metadatos, géneros y sinopsis', async () => {
+    mockGet.mockResolvedValue(fullSerie as any)
+
+    const { container } = renderWithQueryClient(<SerieDetail serieId="s1" />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Breaking Bad')).toBeInTheDocument()
+      expect(container.querySelector('.movie-info')).toBeInTheDocument()
+      expect(container.querySelector('.info-header')).toBeInTheDocument()
+      expect(screen.getByAltText('Breaking Bad')).toBeInTheDocument()
+      expect(screen.getByText('(2008 – 2013)')).toBeInTheDocument()
+      expect(screen.getByText('⭐ 9.5')).toBeInTheDocument()
+      expect(screen.getByText('5 temporadas')).toBeInTheDocument()
+      expect(screen.getByText('Drama')).toBeInTheDocument()
+      expect(screen.getByText('Crimen')).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'Un profesor de química se convierte en fabricante de metanfetamina.'
+        )
+      ).toBeInTheDocument()
+    })
+  })
+
+  it('renderiza sección de reparto con los actores', async () => {
+    mockGet.mockResolvedValue(fullSerie as any)
+
+    const { container } = renderWithQueryClient(<SerieDetail serieId="s1" />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Reparto')).toBeInTheDocument()
+      expect(screen.getByText('Bryan Cranston')).toBeInTheDocument()
+      expect(screen.getByText('Aaron Paul')).toBeInTheDocument()
+      expect(screen.getByText('Anna Gunn')).toBeInTheDocument()
+      expect(container.querySelectorAll('.cast-item')).toHaveLength(3)
+    })
+  })
+
+  it('no renderiza sección de reparto cuando no hay actores', async () => {
+    mockGet.mockResolvedValue({ ...fullSerie, actors: null } as any)
+
+    renderWithQueryClient(<SerieDetail serieId="s1" />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Breaking Bad')).toBeInTheDocument()
+    })
+    expect(screen.queryByText('Reparto')).not.toBeInTheDocument()
+  })
 })
