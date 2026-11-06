@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/lib/queryClient'
 import { SerieDetail } from '@/components/SerieDetail'
@@ -46,8 +47,19 @@ describe('SerieDetail', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Breaking Bad')).toBeInTheDocument()
+      // Por defecto se muestra la vista de temporadas (no los episodios sueltos)
+      expect(screen.getByText('Temporadas')).toBeInTheDocument()
+      expect(screen.getByText('Temporada 1')).toBeInTheDocument()
+      // Los episodios no están visibles hasta seleccionar una temporada
+      expect(screen.queryByText('Pilot')).not.toBeInTheDocument()
+    })
+
+    // Al hacer click en una temporada se muestran sus episodios
+    await userEvent.click(screen.getByText('Temporada 1'))
+    await waitFor(() => {
       expect(screen.getByText('Pilot')).toBeInTheDocument()
       expect(screen.getByText("Cat's in the Bag")).toBeInTheDocument()
+      expect(screen.getByText('Temporada 1')).toBeInTheDocument()
     })
 
     expect(mockGet).toHaveBeenCalledWith('/catalog/series/s1')
