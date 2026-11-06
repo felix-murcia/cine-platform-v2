@@ -184,33 +184,6 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
           </div>
         </div>
 
-        {/* Details grid */}
-        <div className="info-divider" />
-        <div className="details-grid">
-          <div className="detail-card">
-            <div className="detail-label">Director</div>
-            <div className="detail-value">{movie.director || '—'}</div>
-          </div>
-          <div className="detail-card">
-            <div className="detail-label">Actores</div>
-            <div className="detail-value">
-              {actors.length > 0 ? actors.join(', ') : '—'}
-            </div>
-          </div>
-          <div className="detail-card">
-            <div className="detail-label">Duración</div>
-            <div className="detail-value">
-              {movie.runtime ? `${movie.runtime} min` : '—'}
-            </div>
-          </div>
-          {movie.imdb_rating && (
-            <div className="detail-card">
-              <div className="detail-label">Puntuación IMDb</div>
-              <div className="detail-value">{movie.imdb_rating.toFixed(1)}</div>
-            </div>
-          )}
-        </div>
-
         {/* Cast */}
         {actors.length > 0 && (
           <>
