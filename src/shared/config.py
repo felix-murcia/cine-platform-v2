@@ -76,6 +76,10 @@ DEFAULT_SECRET_KEY = "dev-secret-key-change-in-production"
 STREAM_SIGNING_KEY = os.getenv("STREAM_SIGNING_KEY", "dev-stream-key-change-in-production")
 DEFAULT_STREAM_SIGNING_KEY = "dev-stream-key-change-in-production"
 
+# Subtítulos (OpenSubtitles API + caché local de .vtt)
+OPENSUBTITLES_API_KEY = os.getenv("OPENSUBTITLES_API_KEY", "")
+SUBTITLE_CACHE_DIR = os.getenv("SUBTITLE_CACHE_DIR", "/tmp/cineplatform/subtitles")
+
 def validate_stream_signing_key() -> None:
     """Valida que STREAM_SIGNING_KEY no sea el valor por defecto en produccion.
 

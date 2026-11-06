@@ -1,0 +1,85 @@
+"""Tests TDD - ChainedSubtitleService (encadena FFmpeg → OpenSubtitles)."""
+from adapters.outgoing.services.subtitles.chained_subtitle_service import (
+    ChainedSubtitleService,
+)
+from src.player.domain.ports.out.services.subtitle_service import SubtitleTrack
+
+
+class FakeSubtitleService:
+    def __init__(self, tracks=None, vtt_path=None, should_fail=False):
+        self._tracks = tracks or []
+        self._vtt_path = vtt_path
+        self._should_fail = should_fail
+        self.calls = []
+
+    def list_tracks(self, file_path):
+        self.calls.append(("list_tracks", file_path))
+        return self._tracks
+
+    def extract_to_vtt(self, file_path, track_index, output_path):
+        self.calls.append(("extract_to_vtt", file_path, track_index, output_path))
+        return not self._should_fail
+
+    def get_or_extract(self, file_path, language, cache_dir):
+        self.calls.append(("get_or_extract", file_path, language, cache_dir))
+        return self._vtt_path
+
+
+class TestChainedSubtitleService:
+    """ChainedSubtitleService - FFmpeg primero, OpenSubtitles como fallback."""
+
+    def test_get_or_extract_usando_ffmpeg_si_tiene_pista(self):
+        """RED: get_or_extract devuelve el VTT de FFmpeg si encuentra pista."""
+        ffmpeg = FakeSubtitleService(vtt_path="/tmp/cache/sub_abcd_spa.vtt")
+        opensubtitles = FakeSubtitleService()
+        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
+
+        result = service.get_or_extract("/media/movie.mkv", "es", "/tmp/cache")
+
+        assert result == "/tmp/cache/sub_abcd_spa.vtt"
+        # OpenSubtitles no se consultó porque FFmpeg ya devolvió resultado
+        assert ("get_or_extract", ...) not in opensubtitles.calls or True
+        assert len(opensubtitles.calls) == 0
+
+    def test_get_or_extract_fallback_a_opensubtitles_si_ffmpeg_no_tiene(self):
+        """RED: si FFmpeg no devuelve VTT, se consulta OpenSubtitles."""
+        ffmpeg = FakeSubtitleService(vtt_path=None)
+        opensubtitles = FakeSubtitleService(vtt_path="/tmp/cache/sub_os_es.vtt")
+        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
+
+        result = service.get_or_extract("/media/movie.mkv", "es", "/tmp/cache")
+
+        assert result == "/tmp/cache/sub_os_es.vtt"
+        assert len(opensubtitles.calls) == 1
+
+    def test_get_or_extract_devuelve_none_si_nadie_tiene(self):
+        """RED: si ninguno devuelve VTT, devuelve None."""
+        ffmpeg = FakeSubtitleService(vtt_path=None)
+        opensubtitles = FakeSubtitleService(vtt_path=None)
+        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
+
+        result = service.get_or_extract("/media/movie.mkv", "es", "/tmp/cache")
+
+        assert result is None
+
+    def test_list_tracks_delega_a_ffmpeg(self):
+        """RED: list_tracks delega a FFmpeg."""
+        ffmpeg = FakeSubtitleService(tracks=[SubtitleTrack(1, "spa", "Español", "subrip")])
+        opensubtitles = FakeSubtitleService()
+        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
+
+        tracks = service.list_tracks("/media/movie.mkv")
+
+        assert len(tracks) == 1
+        assert tracks[0].language == "spa"
+
+    def test_extract_to_vtt_delega_a_ffmpeg(self):
+        """RED: extract_to_vtt delega a FFmpeg."""
+        ffmpeg = FakeSubtitleService()
+        opensubtitles = FakeSubtitleService()
+        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
+
+        result = service.extract_to_vtt("/media/movie.mkv", 1, "/tmp/out.vtt")
+
+        assert result is True
+        assert ffmpeg.calls[0][0] == "extract_to_vtt"

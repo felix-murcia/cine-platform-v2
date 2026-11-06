@@ -12,7 +12,8 @@ RUN addgroup --system appuser && adduser --system --ingroup appuser appuser
 WORKDIR /app
 
 # Install system dependencies for AVIF support (libheif para pillow-heif, libavif para AVIF)
-RUN apt-get update && apt-get install -y --no-install-recommends libheif-dev libavif-dev && rm -rf /var/lib/apt/lists/*
+# y ffmpeg/ffprobe para extracción de subtítulos embebidos (patrón legacy).
+RUN apt-get update && apt-get install -y --no-install-recommends libheif-dev libavif-dev ffmpeg && rm -rf /var/lib/apt/lists/*
 
 # Install dependencies
 COPY requirements.txt .
