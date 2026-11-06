@@ -1,45 +1,39 @@
 "use client"
 
-import { useState } from 'react'
-import { GripVerticalIcon } from '@/lib/icons'
-import { apiClient } from '@/lib/api'
+import { useWatchlistStatus } from "@/hooks/useWatchlistStatus"
+import { GripVerticalIcon } from "@/lib/icons"
+import { apiClient } from "@/lib/api"
 
 interface WatchlistButtonProps {
   mediaId: string
+  mediaType?: "movie" | "serie" | "episode"
 }
 
-/** Botón "Guardar en watchlist" estilo legacy (watchlist-btn) dentro de la barra del reproductor. */
-export function WatchlistButton({ mediaId }: WatchlistButtonProps) {
-  const [added, setAdded] = useState(false)
-  const [busy, setBusy] = useState(false)
-
-  const toggle = async () => {
-    setBusy(true)
-    try {
-      if (added) {
-        await apiClient.delete(`/watchlist/favorites/me/${encodeURIComponent(mediaId)}`)
-      } else {
-        await apiClient.post('/watchlist/favorites', {
-          media_type: 'movie',
-          media_id: mediaId,
-        })
-      }
-      setAdded(!added)
-    } catch {
-      // ignore
-    } finally {
-      setBusy(false)
-    }
-  }
+/** Botón "Guardar en watchlist" estilo legacy (watchlist-btn) dentro de la barra del reproductor.
+ *
+ * Usa un dominio de watchlist separado (GET/POST/DELETE /watchlist/me/{type}/{id}),
+ * independiente de favoritos ("Me gusta"). El estado se sincroniza con el
+ * servidor al montar.
+ */
+export function WatchlistButton({
+  mediaId,
+  mediaType = "movie",
+}: WatchlistButtonProps) {
+  const { inWatchlist, busy, toggleWatchlist, isLoaded } = useWatchlistStatus(
+    mediaId,
+    mediaType,
+  )
 
   return (
     <button
-      className={`play-ctrl-btn watchlist-btn${added ? ' saved' : ''}${busy ? ' loading' : ''}`}
-      onClick={toggle}
-      disabled={busy}
+      className={`play-ctrl-btn watchlist-btn${inWatchlist ? ' saved' : ''}${busy ? ' loading' : ''}`}
+      onClick={toggleWatchlist}
+      disabled={busy || !isLoaded}
     >
       <GripVerticalIcon width={15} height={15} />
-      <span className="watchlist-text">{added ? 'Guardado' : 'Guardar'}</span>
+      <span className="watchlist-text">
+        {inWatchlist ? 'Guardado' : 'Guardar'}
+      </span>
     </button>
   )
 }

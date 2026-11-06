@@ -36,3 +36,19 @@ class FavoriteModel(Base):
     media_type = Column(String(50), nullable=False, default="movie")
     media_id = Column(String(36), nullable=False, index=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class WatchlistItemModel(Base):
+    """Contenido marcado para ver después (watchlist), separado de favoritos."""
+    __tablename__ = "watchlist_items"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "media_type", "media_id", name="uq_watchlist_items_user_media"
+        ),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String(36), nullable=False, index=True)
+    media_type = Column(String(50), nullable=False, default="movie")
+    media_id = Column(String(36), nullable=False, index=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)

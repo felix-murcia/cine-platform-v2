@@ -261,7 +261,7 @@ export function VideoPlayer({
           <>
             <CastButton onCast={openCastModal} />
             <LikeButton mediaId={mediaId} />
-            <WatchlistButton mediaId={mediaId} />
+            <WatchlistButton mediaId={mediaId} mediaType={mediaType} />
           </>
         )}
         <div className="video-controls-spacer" />
