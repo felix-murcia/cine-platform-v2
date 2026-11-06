@@ -116,3 +116,40 @@ class TestOpenSubtitlesAdapter:
         assert vtt.startswith("WEBVTT")
         assert "00:00:01.000 --> 00:00:05.000" in vtt
         assert "Hola mundo" in vtt
+
+    def test_get_or_extract_usa_metadatos_proporcionados(self):
+        """RED: si se proveen imdb_id/title/año, se usan en la búsqueda en lugar de extraer del filename."""
+        adapter = OpenSubtitlesAdapter(api_key="test-key")
+
+        # Caché vacía para forzar llamada a API
+        with patch("os.path.exists", return_value=False):
+            with patch.object(adapter, "_search_subtitles", return_value=12345) as mock_search:
+                with patch.object(adapter, "_get_download_url", return_value="https://example.com/sub.vtt"):
+                    with patch.object(adapter, "_download_and_convert", return_value=True):
+                        result = adapter.get_or_extract(
+                            "/media/movies/the_burrowers.mkv",
+                            "es",
+                            "/tmp/cache",
+                            imdb_id="tt1234567",
+                            title="The Burrowers",
+                            year=2008,
+                        )
+
+        # Debe haberse llamado _search_subtitles con los metadatos proporcionados,
+        # no con los extraídos del filename
+        mock_search.assert_called_once_with("tt1234567", "The Burrowers", 2008, "es")
+        assert result is not None
+
+    def test_get_or_extract_fallback_a_filename_sin_metadatos(self):
+        """RED: sin metadatos proporcionados, fallback a extracción del nombre de archivo."""
+        adapter = OpenSubtitlesAdapter(api_key="test-key")
+
+        with patch("os.path.exists", return_value=False):
+            with patch.object(adapter, "_get_movie_info", return_value=(None, "SOME MOVIE", 2020)) as mock_info:
+                with patch.object(adapter, "_search_subtitles", return_value=None):
+                    result = adapter.get_or_extract(
+                        "/media/movies/some_movie.mkv", "es", "/tmp/cache"
+                    )
+
+        mock_info.assert_called_once_with("/media/movies/some_movie.mkv")
+        assert result is None

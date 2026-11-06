@@ -3,12 +3,10 @@
 import os
 from typing import Optional
 
-from src.catalog.domain.models import Movie
 from src.player.application.dtos import StreamSource  # noqa: F401  (reutilizado por consistencia)
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import IMediaStorage
 from src.player.domain.ports.out.services.subtitle_service import ISubtitleService
-from src.shared.exceptions import NotFoundException
 
 
 class GetSubtitlesUseCase:
@@ -36,7 +34,10 @@ class GetSubtitlesUseCase:
         self._cache_dir = cache_dir
 
     def execute(
-        self, media_type: str, media_id: str, language: Optional[str] = "es"
+        self,
+        media_type: str,
+        media_id: str,
+        language: Optional[str] = "es",
     ) -> Optional[str]:
         """
         Obtiene la ruta del .vtt para el medio indicado.
@@ -63,8 +64,18 @@ class GetSubtitlesUseCase:
         if media_file is None:
             return None
 
+        # Pasar metadatos reales del catálogo para búsqueda precisa en OpenSubtitles
+        imdb_id = getattr(entity, "imdb_id", None)
+        title = getattr(entity, "title", None)
+        year = getattr(entity, "year", None)
+
         vtt_path = self._subtitle_service.get_or_extract(
-            media_file.path, language, self._cache_dir
+            media_file.path,
+            language,
+            self._cache_dir,
+            imdb_id=imdb_id,
+            title=title,
+            year=year,
         )
         return vtt_path
 

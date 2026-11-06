@@ -20,8 +20,8 @@ class FakeSubtitleService:
         self.calls.append(("extract_to_vtt", file_path, track_index, output_path))
         return not self._should_fail
 
-    def get_or_extract(self, file_path, language, cache_dir):
-        self.calls.append(("get_or_extract", file_path, language, cache_dir))
+    def get_or_extract(self, file_path, language, cache_dir, imdb_id=None, title=None, year=None):
+        self.calls.append(("get_or_extract", file_path, language, cache_dir, imdb_id, title, year))
         return self._vtt_path
 
 

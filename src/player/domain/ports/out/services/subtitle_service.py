@@ -42,11 +42,19 @@ class ISubtitleService:
         file_path: str,
         language: Optional[str],
         cache_dir: str,
+        imdb_id: Optional[str] = None,
+        title: Optional[str] = None,
+        year: Optional[int] = None,
     ) -> Optional[str]:
         """Devuelve la ruta de un .vtt listo para servir.
 
         Busca en caché primero; si no existe, extrae (o descarga).
         language=None selecciona la primera pista disponible.
         Devuelve None si el archivo no tiene pistas de texto extraíbles.
+
+        Args:
+            imdb_id: ID de IMDb de la película/episodio (para búsqueda precisa en OpenSubtitles).
+            title: Título de la obra (fallback si no hay IMDB ID).
+            year: Año de la obra (fallback si no hay IMDB ID).
         """
         raise NotImplementedError

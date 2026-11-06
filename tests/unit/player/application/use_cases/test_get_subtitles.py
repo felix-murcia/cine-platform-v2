@@ -32,8 +32,8 @@ class FakeSubtitleService:
         self._vtt_path = vtt_path
         self.calls = []
 
-    def get_or_extract(self, file_path, language, cache_dir):
-        self.calls.append((file_path, language, cache_dir))
+    def get_or_extract(self, file_path, language, cache_dir, imdb_id=None, title=None, year=None):
+        self.calls.append((file_path, language, cache_dir, imdb_id, title, year))
         return self._vtt_path
 
 
@@ -95,3 +95,25 @@ class TestGetSubtitlesUseCase:
         result = use_case.execute(MediaType.EPISODE.value, "e-1", "es")
 
         assert result == "/tmp/cache/sub_es.vtt"
+
+    def test_pasa_metadatos_del_catalogo_a_subtitle_service(self):
+        """RED: pasa imdb_id/title/año de la entidad para búsqueda precisa en OpenSubtitles."""
+        entity = type("Movie", (), {
+            "path": "movies/the_burrowers.mkv",
+            "id": "m-1",
+            "imdb_id": "tt1234567",
+            "title": "The Burrowers",
+            "year": 2008,
+        })()
+        storage = FakeStorage(media_file=FakeMediaFile(path="/media/movies/the_burrowers.mkv"))
+        subtitle_service = FakeSubtitleService(vtt_path=None)
+        uow = type("UoW", (), {"movies": FakeMovieReader(entity)})()
+
+        use_case = GetSubtitlesUseCase(uow, storage, subtitle_service, cache_dir="/tmp/cache")
+        use_case.execute(MediaType.MOVIE.value, "m-1", "es")
+
+        # Verificar que se pasaron los metadatos del catálogo
+        _, _, _, imdb_id, title, year = subtitle_service.calls[0]
+        assert imdb_id == "tt1234567"
+        assert title == "The Burrowers"
+        assert year == 2008
