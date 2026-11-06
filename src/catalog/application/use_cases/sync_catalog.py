@@ -317,11 +317,14 @@ class SyncCatalogUseCase:
     async def _try_enrich_existing_movie(self, movie: Movie, result: SyncResult) -> bool:
         """Intenta enriquecer una película existente desde IMDb por imdb_id.
 
-        Retorna True si se modificó y persistió al menos un campo. Solo se marca
-        metadata_source="imdb" cuando realmente se obtuvo la sinopsis; si IMDb
-        no tiene plot, se actualizan los demás campos disponibles pero se deja
-        metadata_source="local".
+        Se activa cuando falta al menos un campo clave (plot, género, director,
+        actores, calificación o duración). Aplica todos los campos que IMDb
+        provea sin sobrescribir los que ya tiene la BD. Solo se marca
+        metadata_source="imdb" cuando realmente se obtuvo la sinopsis.
         """
+        if not self._needs_backfill_movie(movie):
+            return False
+
         try:
             metadata = await self._metadata.fetch_metadata(
                 title=movie.title,
@@ -335,9 +338,10 @@ class SyncCatalogUseCase:
             return False
 
         if metadata is None:
+            result.imdb_failures += 1
             return False
 
-        changed = self._apply_imdb_metadata(movie, metadata)
+        changed = self._apply_imdb_movie(movie, metadata)
 
         if movie.plot is not None:
             movie.metadata_source = "imdb"
@@ -346,37 +350,101 @@ class SyncCatalogUseCase:
         if changed:
             self._movie_writer.update(movie)
             result.imdb_success += 1
+            logger.info(
+                "Película '%s' re-enriquecida desde IMDb (backfill)", movie.title
+            )
+            return True
+
+        result.imdb_failures += 1
+        return False
+
+    async def _try_enrich_existing_serie(self, serie: Serie, result: SyncResult) -> bool:
+        """Intenta enriquecer una serie existente desde IMDb por imdb_id.
+
+        Se activa cuando falta al menos un campo clave (plot, género, creador,
+        actores o calificación). Aplica todos los campos que IMDb provea sin
+        sobrescribir los que ya tiene la BD.
+        """
+        if not self._needs_backfill_serie(serie):
+            return False
+
+        try:
+            metadata = await self._metadata.fetch_metadata(
+                title=serie.name,
+                imdb_id=serie.imdb_id,
+                media_type="serie",
+            )
+        except Exception as e:
+            logger.error(
+                "Error obteniendo metadatos IMDB para serie '%s': %s", serie.name, e
+            )
+            return False
+
+        if metadata is None:
+            result.imdb_failures += 1
+            return False
+
+        changed = self._apply_imdb_serie(serie, metadata)
+
+        if changed:
+            self._serie_writer.update(serie)
+            result.imdb_success += 1
+            logger.info(
+                "Serie '%s' re-enriquecida desde IMDb (backfill)", serie.name
+            )
             return True
 
         result.imdb_failures += 1
         return False
 
     @staticmethod
-    def _apply_imdb_metadata(movie: Movie, metadata: dict) -> bool:
-        """Aplica los campos de texto de IMDb a una película existente.
+    def _needs_backfill_movie(movie: Movie) -> bool:
+        """True si la película le falta al menos un campo clave de IMDb."""
+        return any(
+            getattr(movie, field) in (None, "")
+            for field in ("plot", "genre", "director", "actors", "imdb_rating", "runtime")
+        )
 
-        No sobrescribe campos que ya tengan valor. Retorna True si se modificó
-        al menos un campo.
+    @staticmethod
+    def _needs_backfill_serie(serie: Serie) -> bool:
+        """True si la serie le falta al menos un campo clave de IMDb."""
+        return any(
+            getattr(serie, field) in (None, "")
+            for field in ("plot", "genre", "creator", "actors", "imdb_rating")
+        )
+
+    @staticmethod
+    def _apply_fields(obj, mapping: dict) -> bool:
+        """Aplica pares campo->valor a un objeto sin sobrescribir lo ya lleno.
+
+        Retorna True si se modificó al menos un campo.
         """
         changed = False
-
-        def _set(field, value):
-            nonlocal changed
-            current = getattr(movie, field)
+        for field, value in mapping.items():
+            if not hasattr(obj, field):
+                continue
+            current = getattr(obj, field)
             if value not in (None, "", "N/A") and current in (None, ""):
-                setattr(movie, field, value)
+                setattr(obj, field, value)
                 changed = True
+        return changed
 
-        _set("plot", metadata.get("Plot"))
-        _set("genre", metadata.get("Genre"))
-        _set("director", metadata.get("Director"))
-        _set("actors", metadata.get("Actors"))
-        _set("language", metadata.get("Language"))
-        _set("country", metadata.get("Country"))
-        _set("awards", metadata.get("Awards"))
-        _set("box_office", metadata.get("BoxOffice"))
-        _set("production", metadata.get("Production"))
-        _set("poster", metadata.get("Poster"))
+    @staticmethod
+    def _apply_imdb_movie(movie: Movie, metadata: dict) -> bool:
+        """Aplica los campos de texto de IMDb a una película existente."""
+        mapping = {
+            "plot": metadata.get("Plot"),
+            "genre": metadata.get("Genre"),
+            "director": metadata.get("Director"),
+            "actors": metadata.get("Actors"),
+            "language": metadata.get("Language"),
+            "country": metadata.get("Country"),
+            "awards": metadata.get("Awards"),
+            "box_office": metadata.get("BoxOffice"),
+            "production": metadata.get("Production"),
+            "poster": metadata.get("Poster"),
+        }
+        changed = SyncCatalogUseCase._apply_fields(movie, mapping)
 
         year = metadata.get("Year")
         if year not in (None, "", "N/A") and movie.year is None:
@@ -404,6 +472,36 @@ class SyncCatalogUseCase:
 
         return changed
 
+    @staticmethod
+    def _apply_imdb_serie(serie: Serie, metadata: dict) -> bool:
+        """Aplica los campos de texto de IMDb a una serie existente."""
+        mapping = {
+            "plot": metadata.get("Plot"),
+            "genre": metadata.get("Genre"),
+            "creator": metadata.get("Director"),
+            "actors": metadata.get("Actors"),
+            "poster": metadata.get("Poster"),
+        }
+        changed = SyncCatalogUseCase._apply_fields(serie, mapping)
+
+        year = metadata.get("Year")
+        if year not in (None, "", "N/A") and serie.year_start is None:
+            try:
+                serie.year_start = int(str(year).split("–")[0].strip())
+                changed = True
+            except (TypeError, ValueError):
+                pass
+
+        rating = metadata.get("imdbRating")
+        if rating not in (None, "", "N/A") and serie.imdb_rating is None:
+            try:
+                serie.imdb_rating = float(rating)
+                changed = True
+            except (TypeError, ValueError):
+                pass
+
+        return changed
+
     async def _sync_single_serie(self, file_path: str, result: SyncResult):
         """Sincroniza una sola serie desde el filesystem."""
         filename = os.path.basename(file_path)
@@ -413,8 +511,21 @@ class SyncCatalogUseCase:
         # 1. Verificar si ya existe en la base de datos por nombre de serie
         existing = self._find_existing_serie_by_name(serie_name)
         if existing:
-            logger.info("Serie '%s' ya existe en BD, omitiendo", serie_name)
-            result.skipped += 1
+            # Backfill: si ya existe pero le faltan metadatos y tiene imdb_id,
+            # enriquecer desde IMDb y persistir (el detalle lee de la BD).
+            if existing.imdb_id and self._needs_backfill_serie(existing):
+                enriched = await self._try_enrich_existing_serie(existing, result)
+                if enriched:
+                    result.updated += 1
+                    logger.info(
+                        "Serie '%s' re-enriquecida desde IMDb (backfill)", serie_name
+                    )
+                else:
+                    result.skipped += 1
+                    logger.info("Serie '%s' ya existe en BD, omitiendo", serie_name)
+            else:
+                logger.info("Serie '%s' ya existe en BD, omitiendo", serie_name)
+                result.skipped += 1
             return
 
         # 2. Buscar por título limpio en BD
