@@ -136,12 +136,11 @@ export function VideoPlayer({
     if (!video || !video.textTracks) return
     let activeTrack: TextTrack | null = null
     for (let i = 0; i < video.textTracks.length; i++) {
-      if (video.textTracks[i].mode === 'showing' || video.textTracks[i].mode === 'hidden') {
+      if (video.textTracks[i].kind === "subtitles") {
         activeTrack = video.textTracks[i]
         break
       }
     }
-    if (!activeTrack && video.textTracks.length > 0) activeTrack = video.textTracks[0]
     if (!activeTrack) return
 
     subtitleDelayRef.current += step
@@ -164,9 +163,9 @@ export function VideoPlayer({
         domTrack.readyState !== 2 &&
         !domTrack.dataset.shiftInitialized
       ) {
-        domTrack.dataset.shiftInitialized = 'true'
+        domTrack.dataset.shiftInitialized = "true"
         domTrack.addEventListener(
-          'load',
+          "load",
           () => {
             shiftCues(activeTrack, subtitleDelayRef.current)
           },
@@ -196,6 +195,35 @@ export function VideoPlayer({
       trackRef.current = null
     }
   }, [streamUrl, mediaId, token, subtitlesUrl])
+
+  // Activar automáticamente el track de subtítulos al cargar (patrón legacy:
+  // "añadir/insertar subtítulos automáticamente").
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    const activate = () => {
+      const tracks = Array.from(video.textTracks || [])
+      const subTrack = tracks.find((t) => t.kind === "subtitles")
+      if (subTrack && subTrack.mode === "disabled") {
+        subTrack.mode = "showing"
+      }
+    }
+    // El track se carga de forma asíncrona; vigilar su llegada
+    video.addEventListener("load", activate)
+    const tt = video.textTracks
+    if (tt && typeof tt.addEventListener === "function") {
+      tt.addEventListener("addtrack", activate)
+    }
+    // También intentar activar inmediatamente (por si ya hay tracks)
+    activate()
+    return () => {
+      video.removeEventListener("load", activate)
+      const tt2 = video.textTracks
+      if (tt2 && typeof tt2.removeEventListener === "function") {
+        tt2.removeEventListener("addtrack", activate)
+      }
+    }
+  }, [videoRef])
 
   useEffect(() => {
     return () => {
