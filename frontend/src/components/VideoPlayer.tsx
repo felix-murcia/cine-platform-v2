@@ -274,6 +274,7 @@ export function VideoPlayer({
           onClose={closeCastModal}
           movieTitle={title}
           posterUrl={posterSrc(poster, imdb_id)}
+          streamUrl={streamUrl}
         />
       )}
     </div>
