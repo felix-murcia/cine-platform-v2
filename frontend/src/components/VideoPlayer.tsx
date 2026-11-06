@@ -189,7 +189,6 @@ export function VideoPlayer({
     track.src = subtitlesUrl
     track.srclang = 'es'
     track.label = 'Español'
-    track.default = true
     trackRef.current = track
     video.appendChild(track)
     return () => {
@@ -215,6 +214,7 @@ export function VideoPlayer({
         preload="metadata"
         poster={posterSrc(poster, imdb_id) || undefined}
         controls
+        crossOrigin="anonymous"
         playsInline
         className="w-full block"
         style={{ aspectRatio: '16 / 9' }}
