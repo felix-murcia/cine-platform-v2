@@ -15,7 +15,7 @@ from typing import List, Optional
 
 from sqlalchemy.exc import IntegrityError
 
-from src.catalog.domain.models import Movie, Serie
+from src.catalog.domain.models import Movie, Serie, Episode
 from src.catalog.domain.ports.out.repositories import IMovieReader, IMovieWriter, ISerieReader, ISerieWriter
 from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterService
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
@@ -105,20 +105,22 @@ class SyncCatalogUseCase:
                 result.errors.append({"file": file_path, "error": str(e)})
                 self._movie_writer.rollback()
 
-        # 2. Barrido de archivos de series (recorre subcarpetas)
+        # 2. Barrido de archivos de series (agrupados por serie, con episodios)
         serie_files = self._find_all_video_files(SERIES_FOLDER)
         result.processed += len(serie_files)
-
-        for file_path in serie_files:
+        serie_groups = self._group_episode_files_by_serie(serie_files)
+        for serie_name, files in serie_groups.items():
             try:
-                await self._sync_single_serie(file_path, result)
+                await self._sync_single_serie(serie_name, files, result)
             except IntegrityError as e:
-                logger.warning("Integridad duplicada al insertar '%s': %s", file_path, e)
+                logger.warning(
+                    "Integridad duplicada al insertar serie '%s': %s", serie_name, e
+                )
                 result.skipped += 1
-                result.errors.append({"file": file_path, "error": str(e)})
+                result.errors.append({"file": serie_name, "error": str(e)})
             except Exception as e:
-                logger.error("Error sincronizando serie %s: %s", file_path, e)
-                result.errors.append({"file": file_path, "error": str(e)})
+                logger.error("Error sincronizando serie %s: %s", serie_name, e)
+                result.errors.append({"file": serie_name, "error": str(e)})
                 self._serie_writer.rollback()
 
         # 3. Limpieza de huérfanos: eliminar de BD registros cuyo archivo
@@ -184,6 +186,34 @@ class SyncCatalogUseCase:
                     serie.name,
                     serie.path,
                 )
+
+    @staticmethod
+    def _group_episode_files_by_serie(serie_files: List[str]) -> dict:
+        """Agrupa archivos de episodio por nombre de serie (carpeta raíz de la serie)."""
+        groups: dict = {}
+        for file_path in serie_files:
+            serie_name = os.path.basename(os.path.dirname(os.path.dirname(file_path)))
+            groups.setdefault(serie_name, []).append(file_path)
+        return groups
+
+    def _discover_episodes(self, episode_files: List[str]) -> List[Episode]:
+        """Parse archivos de episodio y devuelve entidades Episode ordenadas."""
+        episodes: List[Episode] = []
+        for file_path in episode_files:
+            ep_meta = self._parser.parse_episode(os.path.basename(file_path))
+            if ep_meta is None:
+                continue
+            episodes.append(
+                Episode(
+                    season=ep_meta.season,
+                    episode_number=ep_meta.episode,
+                    title=ep_meta.serie_title,
+                    path=file_path,
+                    filename=os.path.basename(file_path),
+                )
+            )
+        episodes.sort(key=lambda e: (e.season, e.episode_number))
+        return episodes
 
     @staticmethod
     def _is_video_file(filename: str) -> bool:
@@ -502,40 +532,44 @@ class SyncCatalogUseCase:
 
         return changed
 
-    async def _sync_single_serie(self, file_path: str, result: SyncResult):
-        """Sincroniza una sola serie desde el filesystem."""
-        filename = os.path.basename(file_path)
-        # Estructura: .../Series/<Serie>/Sxx/<archivo>
-        serie_name = os.path.basename(os.path.dirname(os.path.dirname(file_path)))
+    async def _sync_single_serie(
+        self, serie_name: str, episode_files: List[str], result: SyncResult
+    ):
+        """Sincroniza una serie y sus episodios desde el filesystem."""
+        # 1. Descubrir episodios del filesystem
+        episodes = self._discover_episodes(episode_files)
+        total_seasons = (
+            max((ep.season for ep in episodes), default=None) if episodes else None
+        )
 
-        # 1. Verificar si ya existe en la base de datos por nombre de serie
+        # 2. Verificar si ya existe en la base de datos por nombre de serie
         existing = self._find_existing_serie_by_name(serie_name)
         if existing:
-            # Backfill: si ya existe pero le faltan metadatos y tiene imdb_id,
-            # enriquecer desde IMDb y persistir (el detalle lee de la BD).
+            # Backfill de metadatos si falta algo
             if existing.imdb_id and self._needs_backfill_serie(existing):
-                enriched = await self._try_enrich_existing_serie(existing, result)
-                if enriched:
-                    result.updated += 1
-                    logger.info(
-                        "Serie '%s' re-enriquecida desde IMDb (backfill)", serie_name
-                    )
-                else:
-                    result.skipped += 1
-                    logger.info("Serie '%s' ya existe en BD, omitiendo", serie_name)
-            else:
-                logger.info("Serie '%s' ya existe en BD, omitiendo", serie_name)
-                result.skipped += 1
+                await self._try_enrich_existing_serie(existing, result)
+            # (Re)poblar episodios cuando faltan en BD
+            if not existing.episodes and episodes:
+                existing.episodes = episodes
+                existing.total_seasons = total_seasons
+                self._serie_writer.update(existing)
+                result.updated += 1
+                logger.info(
+                    "Serie '%s' poblada con %d episodios (%d temporadas)",
+                    serie_name,
+                    len(episodes),
+                    total_seasons or 0,
+                )
             return
 
-        # 2. Buscar por título limpio en BD
+        # 3. Buscar por título limpio en BD
         search_results = self._serie_reader.search(serie_name)
         if search_results:
             logger.info("Serie '%s' encontrada en BD por título, omitiendo", serie_name)
             result.skipped += 1
             return
 
-        # 3. Llamar a IMDB para obtener metadatos (async -> await)
+        # 4. Llamar a IMDB para obtener metadatos (async -> await)
         try:
             metadata = await self._metadata.fetch_metadata(
                 title=serie_name, media_type="serie"
@@ -548,16 +582,21 @@ class SyncCatalogUseCase:
             result.imdb_success += 1
         else:
             result.imdb_failures += 1
-            logger.warning("encontrado IMDB no encontró '%s', se insertará como local", serie_name)
+            logger.warning(
+                "IMDb no encontró '%s', se insertará como local", serie_name
+            )
 
-        # 4. Crear serie con metadata_source apropiado
+        # 5. Crear serie con episodios y metadata_source apropiado
         metadata_source = "imdb" if metadata else "local"
+        serie_path = (
+            os.path.dirname(os.path.dirname(episode_files[0])) if episode_files else ""
+        )
 
         new_serie = Serie(
             name=serie_name,
             year_start=int(metadata["Year"]) if metadata and metadata.get("Year") else None,
             year_end=None,
-            path=file_path,
+            path=serie_path,
             thumbnail=metadata["Poster"] if metadata else None,
             imdb_id=metadata["imdbID"] if metadata else None,
             plot=metadata["Plot"] if metadata else None,
@@ -565,12 +604,19 @@ class SyncCatalogUseCase:
             actors=metadata["Actors"] if metadata else None,
             poster=metadata["Poster"] if metadata else None,
             imdb_rating=float(metadata["imdbRating"]) if metadata and metadata.get("imdbRating") not in (None, "N/A") else None,
-            total_seasons=None,
+            total_seasons=total_seasons,
+            episodes=episodes,
         )
 
         self._serie_writer.save(new_serie)
         result.created += 1
-        logger.info("Serie '%s' creada con metadata_source=%s", filename, metadata_source)
+        logger.info(
+            "Serie '%s' creada con %d episodios (%d temporadas), metadata_source=%s",
+            serie_name,
+            len(episodes),
+            total_seasons or 0,
+            metadata_source,
+        )
 
     def _find_existing_movie_by_filename(self, filename: str) -> Optional[Movie]:
         """Busca película existente por nombre de archivo (clave de identidad)."""

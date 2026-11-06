@@ -95,15 +95,15 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
     <div className="container mx-auto px-4 py-8">
       <div className="flex flex-col md:flex-row gap-8">
         {/* Poster */}
-        <div className="md:w-1/3">
+        <div className="md:w-1/3 flex flex-col items-center">
           {serie.poster ? (
             <img
               src={posterSrc(serie.poster)}
               alt={serie.name}
-              className="w-full rounded-xl shadow-xl"
+              className="max-h-[400px] w-auto object-cover rounded-xl shadow-xl"
             />
           ) : (
-            <div className="w-full h-96 bg-cine-secondary-10 rounded-xl flex items-center justify-center">
+            <div className="max-h-[400px] w-full bg-cine-secondary-10 rounded-xl flex items-center justify-center">
               <span className="text-cine-secondary-50">{serie.name}</span>
             </div>
           )}

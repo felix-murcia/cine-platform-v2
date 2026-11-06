@@ -214,6 +214,136 @@ def test_sync_elimina_pelicula_huerfana_de_bbdd():
     assert result.deleted == 1
 
 
+def test_sync_serie_puebla_episodios_y_total_seasons():
+    """Al sincronizar una serie nueva se poblan episodios y total_seasons desde FS."""
+    import asyncio
+
+    from src.catalog.domain.models import Serie, Episode
+
+    episode_files = [
+        "/series/The Strain/S01/The-Strain-S01E01-serie.mkv",
+        "/series/The Strain/S01/The-Strain-S01E02-serie.mkv",
+        "/series/The Strain/S02/The-Strain-S02E01-serie.mkv",
+    ]
+
+    mock_movie_reader = Mock()
+    mock_movie_reader.list_all.return_value = []
+    mock_movie_reader.search.return_value = []
+
+    mock_movie_writer = Mock()
+
+    mock_serie_reader = Mock()
+    mock_serie_reader.list_all.return_value = []
+    mock_serie_reader.search.return_value = []  # no existe aún -> se crea
+
+    mock_serie_writer = Mock()
+
+    mock_metadata = AsyncMock()
+    mock_metadata.fetch_metadata.return_value = None  # local, sin IMDb
+
+    mock_poster = Mock(spec=["download_and_convert_to_avif"])
+
+    mock_parser = Mock()
+    mock_parser.parse_episode.side_effect = [
+        Mock(season=1, episode=1, serie_title="The Strain"),
+        Mock(season=1, episode=2, serie_title="The Strain"),
+        Mock(season=2, episode=1, serie_title="The Strain"),
+    ]
+    mock_parser.parse_movie.return_value.title = "x"
+    mock_parser.parse_movie.return_value.year = None
+    mock_parser.parse_movie.return_value.is_optimized = False
+
+    use_case = SyncCatalogUseCase(
+        movie_reader=mock_movie_reader,
+        movie_writer=mock_movie_writer,
+        serie_reader=mock_serie_reader,
+        serie_writer=mock_serie_writer,
+        metadata_provider=mock_metadata,
+        poster_service=mock_poster,
+        filename_parser=mock_parser,
+    )
+    # Aislar del FS real: sin películas, solo los episodios de la serie.
+    from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
+
+    use_case._find_all_video_files = Mock(
+        side_effect=lambda base: [] if base == MOVIES_FOLDER else episode_files
+    )
+
+    result = asyncio.run(use_case.execute())
+
+    mock_serie_writer.save.assert_called_once()
+    saved_serie = mock_serie_writer.save.call_args[0][0]
+    assert isinstance(saved_serie, Serie)
+    assert saved_serie.name == "The Strain"
+    assert saved_serie.total_seasons == 2
+    assert len(saved_serie.episodes) == 3
+    assert all(isinstance(ep, Episode) for ep in saved_serie.episodes)
+    assert result.created == 1
+
+
+def test_sync_serie_existente_puebla_episodios_si_faltan():
+    """Una serie ya existente sin episodios se puebla desde FS al re-sincronizar."""
+    import asyncio
+
+    from src.catalog.domain.models import Serie, Episode
+
+    episode_files = [
+        "/series/Doom Patrol/S01/Doom-Patrol-S01E01-serie.mkv",
+        "/series/Doom Patrol/S01/Doom-Patrol-S01E02-serie.mkv",
+    ]
+
+    existente = Serie(id="sid-1", name="Doom Patrol", total_seasons=None, episodes=[])
+
+    mock_movie_reader = Mock()
+    mock_movie_reader.list_all.return_value = []
+    mock_movie_reader.search.return_value = []
+
+    mock_movie_writer = Mock()
+
+    mock_serie_reader = Mock()
+    mock_serie_reader.list_all.return_value = []
+    mock_serie_reader.search.return_value = [existente]  # ya existe en BD
+
+    mock_serie_writer = Mock()
+
+    mock_metadata = AsyncMock()
+    mock_metadata.fetch_metadata.return_value = None
+
+    mock_poster = Mock(spec=["download_and_convert_to_avif"])
+
+    mock_parser = Mock()
+    mock_parser.parse_episode.side_effect = [
+        Mock(season=1, episode=1, serie_title="Doom Patrol"),
+        Mock(season=1, episode=2, serie_title="Doom Patrol"),
+    ]
+    mock_parser.parse_movie.return_value.title = "x"
+    mock_parser.parse_movie.return_value.year = None
+    mock_parser.parse_movie.return_value.is_optimized = False
+
+    use_case = SyncCatalogUseCase(
+        movie_reader=mock_movie_reader,
+        movie_writer=mock_movie_writer,
+        serie_reader=mock_serie_reader,
+        serie_writer=mock_serie_writer,
+        metadata_provider=mock_metadata,
+        poster_service=mock_poster,
+        filename_parser=mock_parser,
+    )
+    from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
+
+    use_case._find_all_video_files = Mock(
+        side_effect=lambda base: [] if base == MOVIES_FOLDER else episode_files
+    )
+
+    result = asyncio.run(use_case.execute())
+
+    mock_serie_writer.update.assert_called_once()
+    updated_serie = mock_serie_writer.update.call_args[0][0]
+    assert updated_serie.total_seasons == 1
+    assert len(updated_serie.episodes) == 2
+    assert result.updated == 1
+
+
 def test_sync_elimina_serie_huerfana_de_bbdd():
     """Una serie en BD cuyo archivo ya no existe en FS debe eliminarse de BD."""
     import asyncio
