@@ -214,8 +214,24 @@ class SyncCatalogUseCase:
         # 1. Verificar si ya existe en la base de datos por filename (clave de identidad)
         existing = self._find_existing_movie_by_filename(filename)
         if existing:
-            logger.info("Película '%s' ya existe en BD, omitiendo", filename)
-            result.skipped += 1
+            # Backfill: si ya existe pero le faltan metadatos (plot) y tiene imdb_id,
+            # enriquecer desde IMDb y persistir, igual que lo hace el legacy en la
+            # tabla de catálogo. Así el detalle lee siempre de la BD.
+            if existing.imdb_id and existing.plot is None:
+                enriched = await self._try_enrich_existing_movie(existing, result)
+                if enriched:
+                    result.updated += 1
+                    logger.info(
+                        "Película '%s' re-enriquecida desde IMDb (backfill)", filename
+                    )
+                else:
+                    result.skipped += 1
+                    logger.info(
+                        "Película '%s' ya existe en BD, omitiendo", filename
+                    )
+            else:
+                logger.info("Película '%s' ya existe en BD, omitiendo", filename)
+                result.skipped += 1
             return
 
         # 2. Buscar por título limpio en BD (por si cambió el nombre del archivo)
@@ -297,6 +313,96 @@ class SyncCatalogUseCase:
         self._movie_writer.save(new_movie)
         result.created += 1
         logger.info("Película '%s' creada con metadata_source=%s", filename, metadata_source)
+
+    async def _try_enrich_existing_movie(self, movie: Movie, result: SyncResult) -> bool:
+        """Intenta enriquecer una película existente desde IMDb por imdb_id.
+
+        Retorna True si se modificó y persistió al menos un campo. Solo se marca
+        metadata_source="imdb" cuando realmente se obtuvo la sinopsis; si IMDb
+        no tiene plot, se actualizan los demás campos disponibles pero se deja
+        metadata_source="local".
+        """
+        try:
+            metadata = await self._metadata.fetch_metadata(
+                title=movie.title,
+                imdb_id=movie.imdb_id,
+                media_type="movie",
+            )
+        except Exception as e:
+            logger.error(
+                "Error obteniendo metadatos IMDB para '%s': %s", movie.title, e
+            )
+            return False
+
+        if metadata is None:
+            return False
+
+        changed = self._apply_imdb_metadata(movie, metadata)
+
+        if movie.plot is not None:
+            movie.metadata_source = "imdb"
+            changed = True
+
+        if changed:
+            self._movie_writer.update(movie)
+            result.imdb_success += 1
+            return True
+
+        result.imdb_failures += 1
+        return False
+
+    @staticmethod
+    def _apply_imdb_metadata(movie: Movie, metadata: dict) -> bool:
+        """Aplica los campos de texto de IMDb a una película existente.
+
+        No sobrescribe campos que ya tengan valor. Retorna True si se modificó
+        al menos un campo.
+        """
+        changed = False
+
+        def _set(field, value):
+            nonlocal changed
+            current = getattr(movie, field)
+            if value not in (None, "", "N/A") and current in (None, ""):
+                setattr(movie, field, value)
+                changed = True
+
+        _set("plot", metadata.get("Plot"))
+        _set("genre", metadata.get("Genre"))
+        _set("director", metadata.get("Director"))
+        _set("actors", metadata.get("Actors"))
+        _set("language", metadata.get("Language"))
+        _set("country", metadata.get("Country"))
+        _set("awards", metadata.get("Awards"))
+        _set("box_office", metadata.get("BoxOffice"))
+        _set("production", metadata.get("Production"))
+        _set("poster", metadata.get("Poster"))
+
+        year = metadata.get("Year")
+        if year not in (None, "", "N/A") and movie.year is None:
+            try:
+                movie.year = int(str(year).split("–")[0].strip())
+                changed = True
+            except (TypeError, ValueError):
+                pass
+
+        rating = metadata.get("imdbRating")
+        if rating not in (None, "", "N/A") and movie.imdb_rating is None:
+            try:
+                movie.imdb_rating = float(rating)
+                changed = True
+            except (TypeError, ValueError):
+                pass
+
+        runtime = metadata.get("Runtime")
+        if runtime not in (None, "", "N/A") and movie.runtime is None:
+            try:
+                movie.runtime = int(str(runtime).split()[0])
+                changed = True
+            except (TypeError, ValueError):
+                pass
+
+        return changed
 
     async def _sync_single_serie(self, file_path: str, result: SyncResult):
         """Sincroniza una sola serie desde el filesystem."""
