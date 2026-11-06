@@ -66,6 +66,9 @@ export function CastModal({
     '',
   )
 
+  const shareUrl =
+    typeof window !== 'undefined' ? window.location.href : baseUrl
+
   const discoverDlna = useCallback(async () => {
     setDlnaLoading(true)
     try {
@@ -231,10 +234,18 @@ export function CastModal({
             <>
               <p className="qr-note">Enlace para compartir esta película:</p>
               <div className="cast-qr-code">
-                <div className="qr-text">{baseUrl}</div>
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`}
+                  alt="Código QR"
+                  className="qr-image"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                />
+                <div className="qr-text">{shareUrl}</div>
               </div>
               <p className="qr-note" style={{ marginTop: '12px', fontSize: '12px' }}>
-                Abre este enlace en el navegador de tu Smart TV.
+                Escanea con tu Smart TV o abre el enlace en su navegador.
               </p>
             </>
           )}
