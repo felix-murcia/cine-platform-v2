@@ -84,7 +84,11 @@ class AutoSyncSubtitlesUseCase:
             self._cache_dir, f"sub_sync_{cache_key}_{language}.vtt"
         )
 
-        result = self._subtitle_service.sync_subtitle(vtt_path, synced_path)
+        result = self._subtitle_service.sync_subtitle(
+            vtt_path,
+            synced_path,
+            video_path=media_file.path,
+        )
         if not result:
             return None
 

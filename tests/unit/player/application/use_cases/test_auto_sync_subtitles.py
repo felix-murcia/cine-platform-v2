@@ -39,8 +39,8 @@ class FakeSubtitleService:
         self.calls.append((file_path, language, cache_dir, imdb_id, title, year))
         return self._vtt_path
 
-    def sync_subtitle(self, vtt_path, output_path):
-        self.sync_calls.append((vtt_path, output_path))
+    def sync_subtitle(self, vtt_path, output_path, video_path=None):
+        self.sync_calls.append((vtt_path, output_path, video_path))
         if not self._should_sync:
             return False
         # Simula escritura del VTT sincronizado
