@@ -13,7 +13,11 @@ WORKDIR /app
 
 # Install system dependencies for AVIF support (libheif para pillow-heif, libavif para AVIF)
 # y ffmpeg/ffprobe para extracción de subtítulos embebidos (patrón legacy).
-RUN apt-get update && apt-get install -y --no-install-recommends libheif-dev libavif-dev ffmpeg && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends libheif-dev libavif-dev ffmpeg wget && rm -rf /var/lib/apt/lists/*
+
+# Descargar e instalar ALASS (Align Automatic Subtitles) - mismo binario que legacy
+RUN wget -qO /usr/local/bin/alass-cli https://github.com/kaegi/alass/releases/download/v2.0.0/alass-linux64 && \
+    chmod +x /usr/local/bin/alass-cli
 
 # Install dependencies
 COPY requirements.txt .

@@ -14,6 +14,7 @@ class FakeSubtitleService:
         self._vtt_path = vtt_path
         self._should_fail = should_fail
         self.calls = []
+        self.download_raw_calls = []
 
     def list_tracks(self, file_path):
         self.calls.append(("list_tracks", file_path))
@@ -26,6 +27,16 @@ class FakeSubtitleService:
     def get_or_extract(self, file_path, language, cache_dir, imdb_id=None, title=None, year=None):
         self.calls.append(("get_or_extract", file_path, language, cache_dir, imdb_id, title, year))
         return self._vtt_path
+
+    def download_raw_subtitle(self, file_path, lang_code, output_path):
+        self.download_raw_calls.append((file_path, lang_code, output_path))
+        if not self._should_fail:
+            import os
+            os.makedirs(os.path.dirname(output_path), exist_ok=True)
+            with open(output_path, "w", encoding="utf-8") as f:
+                f.write("1\n00:00:01,000 --> 00:00:05,000\nTest\n")
+            return True
+        return False
 
 
 class TestChainedSubtitleService:
@@ -108,3 +119,37 @@ class TestChainedSubtitleService:
         # FFmpeg y OpenSubtitles no se consultaron porque el caché sincronizado ganó
         assert len(ffmpeg.calls) == 0
         assert len(opensubtitles.calls) == 0
+
+    def test_download_raw_subtitle_delega_a_opensubtitles(self, tmp_path):
+        """RED: download_raw_subtitle delega a OpenSubtitles (FFmpeg no puede)."""
+        cache_dir = str(tmp_path / "cache")
+        os.makedirs(cache_dir, exist_ok=True)
+
+        ffmpeg = FakeSubtitleService()
+        opensubtitles = FakeSubtitleService()
+        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
+
+        output_path = os.path.join(cache_dir, "sub_test_raw.srt")
+        result = service.download_raw_subtitle("/media/movie.mkv", "es", output_path)
+
+        assert result is True
+        assert len(opensubtitles.download_raw_calls) == 1
+        assert len(ffmpeg.download_raw_calls) == 0
+        file_path, lang_code, out_path = opensubtitles.download_raw_calls[0]
+        assert file_path == "/media/movie.mkv"
+        assert lang_code == "es"
+        assert out_path == output_path
+
+    def test_download_raw_subtitle_devuelve_false_si_opensubtitles_falla(self, tmp_path):
+        """RED: si OpenSubtitles falla en download_raw_subtitle, devuelve False."""
+        cache_dir = str(tmp_path / "cache")
+        os.makedirs(cache_dir, exist_ok=True)
+
+        ffmpeg = FakeSubtitleService()
+        opensubtitles = FakeSubtitleService(should_fail=True)
+        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
+
+        output_path = os.path.join(cache_dir, "sub_test_raw.srt")
+        result = service.download_raw_subtitle("/media/movie.mkv", "es", output_path)
+
+        assert result is False

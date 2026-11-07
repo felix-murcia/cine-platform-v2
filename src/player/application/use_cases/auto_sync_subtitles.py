@@ -1,11 +1,11 @@
 """Caso de uso US-0XX: Descarga y sincroniza subtítulos automáticamente (auto-sync).
 
-Estrategia:
+Estrategia (idéntica a legacy):
   1. Obtener la entidad del catálogo y su ruta de archivo.
-  2. Descargar/extraer el subtítulo (.vtt) mediante el servicio encadenado
-     (FFmpeg embebido → OpenSubtitles).
-  3. Sincronizar el VTT (ajuste de timestamps) y guardarlo en caché.
-  4. Devolver la ruta del VTT sincronizado listo para servir.
+  2. Descargar el subtítulo RAW (SRT) desde OpenSubtitles.
+  3. Alinear estructuralmente con alass-cli (fallback ffsubsync).
+  4. Convertir a WebVTT y guardar en caché.
+  5. Devolver la ruta del VTT sincronizado listo para servir.
 
 Devuelve None si no hay subtítulos disponibles o si la sincronización falla.
 """
@@ -27,11 +27,13 @@ class AutoSyncSubtitlesUseCase:
         uow,
         storage: IMediaStorage,
         subtitle_service: ISubtitleService,
+        sync_service: ISubtitleService,
         cache_dir: str,
     ):
         self._uow = uow
         self._storage = storage
         self._subtitle_service = subtitle_service
+        self._sync_service = sync_service
         self._cache_dir = cache_dir
 
     def execute(
@@ -66,34 +68,36 @@ class AutoSyncSubtitlesUseCase:
         title = getattr(entity, "title", None)
         year = getattr(entity, "year", None)
 
-        # 1. Descargar/extraer el subtítulo (.vtt)
-        vtt_path = self._subtitle_service.get_or_extract(
-            media_file.path,
-            language,
-            self._cache_dir,
-            imdb_id=imdb_id,
-            title=title,
-            year=year,
+        # 1. Descargar el subtítulo RAW (SRT) desde OpenSubtitles
+        cache_key = self._cache_key(media_file.path, language)
+        raw_srt_path = os.path.join(
+            self._cache_dir, f"sub_{cache_key}_{language}.raw.srt"
         )
-        if not vtt_path:
+        success = self._subtitle_service.download_raw_subtitle(
+            media_file.path, language, raw_srt_path
+        )
+        if not success:
             return None
 
-        # 2. Sincronizar el VTT y guardar en caché.
-        #    Usa la misma convención de nombre que el caché de OpenSubtitles
-        #    (sub_{cache_key}_{lang}.vtt) para que ChainedSubtitleService
-        #    paso 0 lo encuentre y lo sirva.
-        cache_key = self._cache_key(media_file.path, language)
+        # 2. Sincronizar con alass-cli (fallback ffsubsync) y guardar como VTT
         synced_path = os.path.join(
             self._cache_dir, f"sub_{cache_key}_{language}.vtt"
         )
 
-        result = self._subtitle_service.sync_subtitle(
-            vtt_path,
+        result = self._sync_service.sync_subtitle(
+            raw_srt_path,
             synced_path,
             video_path=media_file.path,
         )
         if not result:
             return None
+
+        # 3. Limpiar el SRT raw temporal
+        try:
+            if os.path.exists(raw_srt_path):
+                os.remove(raw_srt_path)
+        except OSError:
+            pass
 
         return result
 
