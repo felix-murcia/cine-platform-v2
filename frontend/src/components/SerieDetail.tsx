@@ -4,8 +4,9 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api'
+import { SeasonsSelector } from '@/components/SeasonsSelector'
 
-interface Episode {
+export interface Episode {
   id: string
   title: string
   season: number
@@ -129,11 +130,11 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
             <img
               src={posterSrc(serie.poster)}
               alt={serie.name}
-              className="max-h-[340px] w-auto object-cover rounded-xl shadow-xl border border-cine-secondary-10"
+              className="movie-poster"
               loading="lazy"
             />
           ) : (
-            <div className="max-h-[340px] w-full bg-cine-secondary-10 rounded-xl flex items-center justify-center border border-cine-secondary-10">
+            <div className="movie-poster-placeholder bg-cine-secondary-10 flex items-center justify-center">
               <span className="text-cine-secondary-50 text-sm">
                 {serie.name}
               </span>
@@ -194,32 +195,12 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
             <h2 className="text-2xl font-semibold text-cine-secondary mb-6">
               Temporadas
             </h2>
-            <div
-              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"
-            >
-              {seasons.map((s) => {
-                const eps = episodesBySeason.get(s) ?? []
-                return (
-                  <button
-                    key={s}
-                    onClick={() => setSelectedSeason(s)}
-                    className="flex flex-col items-start justify-between p-6 rounded-xl bg-cine-secondary-5 border border-cine-secondary-10 hover:bg-cine-secondary-10 hover:border-cine-accent/40 transition min-h-[150px]"
-                  >
-                    <div>
-                      <span className="text-3xl font-bold text-cine-secondary block">
-                        Temporada {s}
-                      </span>
-                      <span className="text-xs text-cine-secondary-50 mt-1">
-                        {`${eps.length} episodio${eps.length !== 1 ? 's' : ''}`}
-                      </span>
-                    </div>
-                    <div className="text-cine-accent/30">
-                      →
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
+            <SeasonsSelector
+              seasons={seasons}
+              episodesBySeason={episodesBySeason}
+              selectedSeason={selectedSeason}
+              onSeasonSelect={setSelectedSeason}
+            />
             {seasons.length === 0 && (
               <p className="text-cine-secondary-70">
                 No hay temporadas disponibles para esta serie.
