@@ -1,4 +1,7 @@
 """Tests TDD - ChainedSubtitleService (encadena FFmpeg → OpenSubtitles)."""
+import hashlib
+import os
+
 from adapters.outgoing.services.subtitles.chained_subtitle_service import (
     ChainedSubtitleService,
 )
@@ -83,3 +86,25 @@ class TestChainedSubtitleService:
 
         assert result is True
         assert ffmpeg.calls[0][0] == "extract_to_vtt"
+
+    def test_get_or_extract_paso0_cache_sincronizado_tiene_prioridad(self, tmp_path):
+        """RED: si existe un VTT sincronizado en caché, se sirve antes que FFmpeg/OpenSubtitles."""
+        cache_dir = str(tmp_path / "cache")
+        os.makedirs(cache_dir, exist_ok=True)
+
+        # Crear un VTT sincronizado previo en caché (misma convención que auto-sync)
+        cache_key = hashlib.md5("/media/movie.mkv".encode()).hexdigest()[:12]
+        synced_path = os.path.join(cache_dir, f"sub_{cache_key}_es.vtt")
+        with open(synced_path, "w", encoding="utf-8") as f:
+            f.write("WEBVTT\n\n00:00:01.000 --> 00:00:05.000\nSincronizado automáticamente\n")
+
+        ffmpeg = FakeSubtitleService(vtt_path="/tmp/cache/sub_abcd_spa.vtt")
+        opensubtitles = FakeSubtitleService(vtt_path="/tmp/cache/sub_os_es.vtt")
+        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
+
+        result = service.get_or_extract("/media/movie.mkv", "es", cache_dir)
+
+        assert result == synced_path
+        # FFmpeg y OpenSubtitles no se consultaron porque el caché sincronizado ganó
+        assert len(ffmpeg.calls) == 0
+        assert len(opensubtitles.calls) == 0

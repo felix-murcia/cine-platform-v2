@@ -1,4 +1,6 @@
 """Tests TDD - AutoSyncSubtitlesUseCase (descarga y sincroniza subtítulos automáticamente)."""
+import os
+
 from src.player.application.use_cases.auto_sync_subtitles import AutoSyncSubtitlesUseCase
 from src.player.domain.models import MediaType
 
@@ -145,3 +147,26 @@ class TestAutoSyncSubtitlesUseCase:
         assert imdb_id == "tt1234567"
         assert title == "The Burrowers"
         assert year == 2008
+
+    def test_guarda_vtt_sincronizado_con_nombre_sub_no_sub_sync(self, tmp_path):
+        """RED: el VTT sincronizado se guarda como sub_* (no sub_sync_*) para que
+        ChainedSubtitleService paso 0 lo encuentre al servir GET /subtitles."""
+        entity = type("Movie", (), {
+            "path": "movies/dune.mkv",
+            "id": "m-1",
+            "imdb_id": "tt123",
+            "title": "Dune",
+            "year": 2021,
+        })()
+        storage = FakeStorage(media_file=FakeMediaFile(path="/media/movies/dune.mkv"))
+        subtitle_service = FakeSubtitleService(vtt_path="/tmp/cache/sub_abcd_es.vtt")
+        uow = type("UoW", (), {"movies": FakeMovieReader(entity)})()
+
+        use_case = AutoSyncSubtitlesUseCase(uow, storage, subtitle_service, cache_dir=str(tmp_path))
+        result = use_case.execute(MediaType.MOVIE.value, "m-1", "es")
+
+        assert result is not None
+        filename = os.path.basename(result)
+        assert not filename.startswith("sub_sync_"), f"Nombre incorrecto: {filename}"
+        assert filename.startswith("sub_")
+        assert filename.endswith("_es.vtt")

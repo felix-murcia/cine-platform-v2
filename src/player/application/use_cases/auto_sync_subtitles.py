@@ -78,10 +78,13 @@ class AutoSyncSubtitlesUseCase:
         if not vtt_path:
             return None
 
-        # 2. Sincronizar el VTT y guardar en caché
+        # 2. Sincronizar el VTT y guardar en caché.
+        #    Usa la misma convención de nombre que el caché de OpenSubtitles
+        #    (sub_{cache_key}_{lang}.vtt) para que ChainedSubtitleService
+        #    paso 0 lo encuentre y lo sirva.
         cache_key = self._cache_key(media_file.path, language)
         synced_path = os.path.join(
-            self._cache_dir, f"sub_sync_{cache_key}_{language}.vtt"
+            self._cache_dir, f"sub_{cache_key}_{language}.vtt"
         )
 
         result = self._subtitle_service.sync_subtitle(
