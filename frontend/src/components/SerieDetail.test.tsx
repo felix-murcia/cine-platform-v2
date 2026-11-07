@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/lib/queryClient'
-import { SerieDetail } from '@/components/SerieDetail'
+import SerieDetail from '@/components/SerieDetail'
 import { apiClient } from '@/lib/api'
 
 vi.mock('@/lib/api', () => ({
@@ -46,7 +46,7 @@ describe('SerieDetail', () => {
     renderWithQueryClient(<SerieDetail serieId="s1" />)
 
     await waitFor(() => {
-      expect(screen.getByText('Breaking Bad')).toBeInTheDocument()
+      expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
       // Por defecto se muestra la vista de temporadas (no los episodios sueltos)
       expect(screen.getByText('Temporadas')).toBeInTheDocument()
       expect(screen.getByText('Temporada 1')).toBeInTheDocument()
@@ -98,7 +98,7 @@ describe('SerieDetail', () => {
     const { container } = renderWithQueryClient(<SerieDetail serieId="s1" />)
 
     await waitFor(() => {
-      expect(screen.getByText('Breaking Bad')).toBeInTheDocument()
+      expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
       expect(screen.getByAltText('Breaking Bad')).toBeInTheDocument()
       expect(screen.getByText('(2008 – 2013)')).toBeInTheDocument()
       expect(screen.getByText('⭐ 9.5')).toBeInTheDocument()
@@ -119,7 +119,7 @@ describe('SerieDetail', () => {
     const { container } = renderWithQueryClient(<SerieDetail serieId="s1" />)
 
     await waitFor(() => {
-      expect(screen.getByText('REPARTO')).toBeInTheDocument()
+      expect(screen.getByText('Reparto')).toBeInTheDocument()
       expect(screen.getByText('Bryan Cranston')).toBeInTheDocument()
       expect(screen.getByText('Aaron Paul')).toBeInTheDocument()
       expect(screen.getByText('Anna Gunn')).toBeInTheDocument()
@@ -132,9 +132,9 @@ describe('SerieDetail', () => {
     renderWithQueryClient(<SerieDetail serieId="s1" />)
 
     await waitFor(() => {
-      expect(screen.getByText('Breaking Bad')).toBeInTheDocument()
+      expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
     })
-    expect(screen.queryByText('REPARTO')).not.toBeInTheDocument()
+    expect(screen.queryByText('Reparto')).not.toBeInTheDocument()
   })
 
   it('renderiza el iframe de YouTube del tráiler cuando existe trailer_url', async () => {
@@ -160,7 +160,7 @@ describe('SerieDetail', () => {
     const { container } = renderWithQueryClient(<SerieDetail serieId="s1" />)
 
     await waitFor(() => {
-      expect(screen.getByText('Breaking Bad')).toBeInTheDocument()
+      expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
     })
     expect(container.querySelector('iframe')).not.toBeInTheDocument()
   })

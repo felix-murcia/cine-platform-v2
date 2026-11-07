@@ -1,7 +1,7 @@
 "use client"
 
 export const dynamic = 'force-dynamic'
-import { SerieDetail } from '@/components/SerieDetail'
+import SerieDetail from '@/components/SerieDetail'
 import { useSerie } from '@/hooks/useSeries'
 
 interface SeriePageProps {
