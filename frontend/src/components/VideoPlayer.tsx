@@ -50,7 +50,6 @@ export function VideoPlayer({
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isCompletedRef = useRef(false)
   const [castModalOpen, setCastModalOpen] = useState(false)
-  const [subtitlesEnabled, setSubtitlesEnabled] = useState(false)
   const [trackVersion, setTrackVersion] = useState(0)
   const [syncing, setSyncing] = useState(false)
 
@@ -164,20 +163,16 @@ export function VideoPlayer({
   }
 
   /**
-   * Activa / desactiva los subtítulos al pulsar el botón CC.
-   * Si no hay track aún (trackVersion === 0), primero hace auto-sync
-   * (descarga y sincroniza el VTT), luego incrementa trackVersion para que
-   * React monte el <track> con el VTT ya sincronizado.
+   * Auto-sync de subtítulos: al montar el reproductor con un medio y un token
+   * válido, fuerza la descarga y sincronización automática del .vtt en el
+   * backend para que el track lo sirva ya sincronizado.
+   * No monta el <track> hasta que termine, evitando la race condition con
+   * el VTT viejo.
    */
-  const toggleSubtitles = async () => {
-    const video = videoRef.current
-    if (!video || !video.textTracks) return
+  useEffect(() => {
+    if (!mediaId || !token) return
 
-    const existingTrack = Array.from(video.textTracks).find(t => t.kind === "subtitles")
-
-    if (!existingTrack && trackVersion === 0) {
-      // Primera vez: hacer auto-sync antes de montar el track
-      if (!mediaId || !token) return
+    const syncSubtitles = async () => {
       setSyncing(true)
       try {
         await apiClient.post(
@@ -185,39 +180,15 @@ export function VideoPlayer({
         )
         setTrackVersion(v => v + 1)
       } catch (err) {
+        // El auto-sync es una mejora de experiencia; no bloquea la reproducción
         console.warn('Auto-sync de subtítulos no disponible:', err)
       } finally {
         setSyncing(false)
       }
-      return
     }
 
-    // Toggle existente
-    setSubtitlesEnabled(prev => {
-      const next = !prev
-      const track = existingTrack
-      if (track) {
-        if (next) {
-          track.mode = "showing"
-        } else {
-          track.mode = "disabled"
-        }
-      }
-      return next
-    })
-  }
-
-  // Cuando se monta el track (trackVersion > 0), activarlo
-  useEffect(() => {
-    if (trackVersion === 0) return
-    const video = videoRef.current
-    if (!video) return
-    const subTrack = Array.from(video.textTracks || []).find(t => t.kind === "subtitles")
-    if (subTrack && subTrack.mode === "disabled") {
-      subTrack.mode = "showing"
-      setSubtitlesEnabled(true)
-    }
-  }, [trackVersion])
+    void syncSubtitles()
+  }, [mediaId, mediaType, token])
 
   useEffect(() => {
     return () => {
@@ -264,16 +235,6 @@ export function VideoPlayer({
             <CastButton onCast={openCastModal} />
             <LikeButton mediaId={mediaId} />
             <WatchlistButton mediaId={mediaId} mediaType={mediaType} />
-            <button
-              type="button"
-              onClick={toggleSubtitles}
-              disabled={syncing}
-              className={`cc-btn ${subtitlesEnabled ? 'active' : ''} ${syncing ? 'syncing' : ''}`}
-              aria-pressed={subtitlesEnabled}
-              title={syncing ? 'Sincronizando subtítulos...' : subtitlesEnabled ? 'Ocultar subtítulos' : 'Mostrar subtítulos'}
-            >
-              {syncing ? 'CC...' : 'CC'}
-            </button>
           </>
         )}
         <div className="video-controls-spacer" />
