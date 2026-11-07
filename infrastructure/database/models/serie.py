@@ -25,6 +25,7 @@ class SerieModel(Base):
     poster = Column(Text, nullable=True)
     imdb_rating = Column(Float, nullable=True)
     total_seasons = Column(Integer, nullable=True)
+    trailer_url = Column(Text, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 

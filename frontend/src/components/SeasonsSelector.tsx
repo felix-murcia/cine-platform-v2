@@ -13,14 +13,12 @@ function SeasonTab({ season, episodeCount, selected, onSelect }: SeasonTabProps)
     <button
       onClick={() => onSelect(season)}
       aria-pressed={selected}
-      className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg border text-sm transition-colors duration-200 ${selected
-        ? 'border-cine-accent bg-cine-accent-10 text-cine-accent'
-        : 'border-cine-secondary-10 bg-cine-secondary-5 text-cine-secondary-80 hover:bg-cine-secondary-10 hover:border-cine-secondary-20'}`}
+      className={`px-6 py-3 rounded-lg border transition-all duration-200 ${selected
+        ? 'bg-[#00E5FF] text-[#0B0E14] border-[#00E5FF] font-bold'
+        : 'bg-[#151A24] text-white border-gray-700 hover:border-[#00E5FF]'}`}
     >
-      <span className="font-semibold">Temporada {season}</span>
-      <span className="text-xs text-cine-secondary-50">
-        {`${episodeCount} episodio${episodeCount !== 1 ? 's' : ''}`}
-      </span>
+      <div className="text-lg font-bold">{`Temporada ${season}`}</div>
+      <div className="text-xs opacity-80">{`${episodeCount} episodio${episodeCount !== 1 ? 's' : ''}`}</div>
     </button>
   )
 }
@@ -42,7 +40,7 @@ export function SeasonsSelector({
   return (
     <div
       data-testid="seasons-selector"
-      className="flex flex-row gap-2 overflow-x-auto pb-2"
+      className="flex flex-row gap-4 mb-6 overflow-x-auto pb-2"
       style={{ scrollbarWidth: 'none' }}
     >
       {seasons.map((s) => {

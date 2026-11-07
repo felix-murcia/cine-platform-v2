@@ -35,6 +35,7 @@ class Movie:
     optimized_profile: Optional[str] = None
     metadata_source: str = "local"
     created_at: Optional[datetime] = None
+    trailer_url: Optional[str] = None
 
     def title_clean(self) -> str:
         import re
@@ -129,6 +130,9 @@ class Movie:
     def update_metadata_source(self, value: str) -> None:
         self.metadata_source = value or "local"
 
+    def update_trailer_url(self, value) -> None:
+        self.trailer_url = value
+
 
 @dataclass
 class Episode:
@@ -173,6 +177,7 @@ class Serie:
     total_seasons: Optional[int] = None
     created_at: Optional[datetime] = None
     episodes: List[Episode] = field(default_factory=list)
+    trailer_url: Optional[str] = None
 
     def display_title(self) -> str:
         if self.year_start:
@@ -227,3 +232,6 @@ class Serie:
 
     def update_total_seasons(self, value) -> None:
         self.total_seasons = int(value) if value is not None else None
+
+    def update_trailer_url(self, value) -> None:
+        self.trailer_url = value

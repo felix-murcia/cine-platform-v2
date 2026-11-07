@@ -39,7 +39,7 @@ describe('SeasonsSelector', () => {
     expect(container).toHaveClass('flex-row')
   })
 
-  it('resalta la temporada seleccionada con el color de acento', () => {
+  it('resalta la temporada seleccionada con el color cian de marca', () => {
     const episodesBySeason = new Map<number, FakeEp[]>([
       [1, makeEpisodes(1, 3)],
       [2, makeEpisodes(2, 5)],
@@ -56,6 +56,7 @@ describe('SeasonsSelector', () => {
     )
 
     const active = screen.getByText('Temporada 2').closest('button')
-    expect(active).toHaveClass('border-cine-accent')
+    expect(active).toHaveClass('border-[#00E5FF]')
+    expect(active).toHaveClass('bg-[#00E5FF]')
   })
 })

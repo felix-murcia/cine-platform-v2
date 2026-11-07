@@ -92,21 +92,19 @@ describe('SerieDetail', () => {
     ],
   }
 
-  it('renderiza cabecera movie-info con póster, título, año, metadatos, géneros y sinopsis', async () => {
+  it('renderiza cabecera con póster, título, año, metadatos, géneros y sinopsis', async () => {
     mockGet.mockResolvedValue(fullSerie as any)
 
     const { container } = renderWithQueryClient(<SerieDetail serieId="s1" />)
 
     await waitFor(() => {
       expect(screen.getByText('Breaking Bad')).toBeInTheDocument()
-      expect(container.querySelector('.movie-info')).toBeInTheDocument()
-      expect(container.querySelector('.info-header')).toBeInTheDocument()
       expect(screen.getByAltText('Breaking Bad')).toBeInTheDocument()
       expect(screen.getByText('(2008 – 2013)')).toBeInTheDocument()
       expect(screen.getByText('⭐ 9.5')).toBeInTheDocument()
-      expect(screen.getByText('5 temporadas')).toBeInTheDocument()
-      expect(screen.getByText('Drama')).toBeInTheDocument()
-      expect(screen.getByText('Crimen')).toBeInTheDocument()
+      expect(screen.getByText('5 Temporadas')).toBeInTheDocument()
+      expect(screen.getByText(/Drama/)).toBeInTheDocument()
+      expect(screen.getByText(/Crimen/)).toBeInTheDocument()
       expect(
         screen.getByText(
           'Un profesor de química se convierte en fabricante de metanfetamina.'
@@ -121,11 +119,10 @@ describe('SerieDetail', () => {
     const { container } = renderWithQueryClient(<SerieDetail serieId="s1" />)
 
     await waitFor(() => {
-      expect(screen.getByText('Reparto')).toBeInTheDocument()
+      expect(screen.getByText('REPARTO')).toBeInTheDocument()
       expect(screen.getByText('Bryan Cranston')).toBeInTheDocument()
       expect(screen.getByText('Aaron Paul')).toBeInTheDocument()
       expect(screen.getByText('Anna Gunn')).toBeInTheDocument()
-      expect(container.querySelectorAll('.cast-item')).toHaveLength(3)
     })
   })
 
@@ -137,6 +134,34 @@ describe('SerieDetail', () => {
     await waitFor(() => {
       expect(screen.getByText('Breaking Bad')).toBeInTheDocument()
     })
-    expect(screen.queryByText('Reparto')).not.toBeInTheDocument()
+    expect(screen.queryByText('REPARTO')).not.toBeInTheDocument()
+  })
+
+  it('renderiza el iframe de YouTube del tráiler cuando existe trailer_url', async () => {
+    mockGet.mockResolvedValue({ ...fullSerie, trailer_url: 'dQw4w9WgXcQ' } as any)
+
+    const { container } = renderWithQueryClient(<SerieDetail serieId="s1" />)
+
+    await waitFor(() => {
+      const iframe = container.querySelector('iframe[src*="youtube.com/embed/dQw4w9WgXcQ"]')
+      expect(iframe).toBeInTheDocument()
+      expect(iframe).toHaveClass('w-full')
+      expect(iframe).toHaveClass('h-full')
+      const trailerContainer = container.querySelector('.aspect-video')
+      expect(trailerContainer).toBeInTheDocument()
+      expect(trailerContainer).toHaveClass('w-full')
+      expect(trailerContainer).toHaveClass('rounded-lg')
+    })
+  })
+
+  it('no renderiza iframe de tráiler cuando no hay trailer_url', async () => {
+    mockGet.mockResolvedValue({ ...fullSerie, trailer_url: null } as any)
+
+    const { container } = renderWithQueryClient(<SerieDetail serieId="s1" />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Breaking Bad')).toBeInTheDocument()
+    })
+    expect(container.querySelector('iframe')).not.toBeInTheDocument()
   })
 })

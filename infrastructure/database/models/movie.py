@@ -38,5 +38,6 @@ class MovieModel(Base):
     is_optimized = Column(Boolean, nullable=False, default=False)
     optimized_profile = Column(String(100), nullable=True)
     metadata_source = Column(String(50), nullable=False, default="local")
+    trailer_url = Column(Text, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)

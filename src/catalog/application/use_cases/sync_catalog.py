@@ -338,6 +338,7 @@ class SyncCatalogUseCase:
             is_optimized=movie_name.is_optimized,
             optimized_profile=None,
             metadata_source=metadata_source,
+            trailer_url=metadata.get("Trailer") if metadata else None,
         )
 
         self._movie_writer.save(new_movie)
@@ -473,6 +474,7 @@ class SyncCatalogUseCase:
             "box_office": metadata.get("BoxOffice"),
             "production": metadata.get("Production"),
             "poster": metadata.get("Poster"),
+            "trailer": metadata.get("Trailer"),
         }
         changed = SyncCatalogUseCase._apply_fields(movie, mapping)
 
@@ -511,6 +513,7 @@ class SyncCatalogUseCase:
             "creator": metadata.get("Director"),
             "actors": metadata.get("Actors"),
             "poster": metadata.get("Poster"),
+            "trailer": metadata.get("Trailer"),
         }
         changed = SyncCatalogUseCase._apply_fields(serie, mapping)
 
@@ -605,6 +608,7 @@ class SyncCatalogUseCase:
             poster=metadata["Poster"] if metadata else None,
             imdb_rating=float(metadata["imdbRating"]) if metadata and metadata.get("imdbRating") not in (None, "N/A") else None,
             total_seasons=total_seasons,
+            trailer_url=metadata.get("Trailer") if metadata else None,
             episodes=episodes,
         )
 

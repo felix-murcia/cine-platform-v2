@@ -26,6 +26,7 @@ interface Serie {
   actors?: string | null
   imdb_rating?: number | null
   total_seasons?: number | null
+  trailer_url?: string | null
   episodes?: Episode[]
 }
 
@@ -57,15 +58,15 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary-70">Cargando serie...</p>
+      <div className="bg-[#0B0E14] text-white flex flex-col items-center justify-center py-20 min-h-screen">
+        <p className="text-gray-400">Cargando serie...</p>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-20">
+      <div className="bg-[#0B0E14] text-white flex flex-col items-center justify-center py-20 min-h-screen">
         <p className="text-red-500">Error cargando la serie</p>
       </div>
     )
@@ -73,7 +74,7 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
 
   if (!serie) {
     return (
-      <div className="flex flex-col items-center justify-center py-20">
+      <div className="bg-[#0B0E14] text-white flex flex-col items-center justify-center py-20 min-h-screen">
         <p className="text-red-500">No se encontró la serie</p>
       </div>
     )
@@ -113,150 +114,134 @@ export function SerieDetail({ serieId }: SerieDetailProps) {
   const seasonEpisodes =
     selectedSeason != null ? (episodesBySeason.get(selectedSeason) ?? []) : []
 
+  const trailerEmbedUrl = serie.trailer_url
+    ? `https://www.youtube.com/embed/${serie.trailer_url}?autoplay=0`
+    : null
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <Link
-        href="/series"
-        className="text-cine-accent hover:underline mb-6 inline-block"
-      >
-        ← Volver a series
-      </Link>
-
-      {/* ── Cabecera estilo movie-info: póster lateral + metadatos ── */}
-      <section className="movie-info">
-        <div className="info-header">
-          {/* Poster */}
-          {serie.poster ? (
-            <img
-              src={posterSrc(serie.poster)}
-              alt={serie.name}
-              className="movie-poster"
-              loading="lazy"
-            />
-          ) : (
-            <div className="movie-poster-placeholder bg-cine-secondary-10 flex items-center justify-center">
-              <span className="text-cine-secondary-50 text-sm">
-                {serie.name}
-              </span>
-            </div>
-          )}
-
-          {/* Metadatos */}
-          <div className="movie-header">
-            <h2>{serie.name}</h2>
-            {yearDisplay && <span className="movie-year">({yearDisplay})</span>}
-
-            <div className="movie-meta">
-              {serie.imdb_rating && (
-                <span className="meta-item rating">
-                  ⭐ {serie.imdb_rating.toFixed(1)}
-                </span>
-              )}
-              {serie.total_seasons && (
-                <span className="meta-item">
-                  {serie.total_seasons} temporada{serie.total_seasons !== 1 ? 's' : ''}
-                </span>
-              )}
-            </div>
-
-            {genres.length > 0 && (
-              <div className="genres">
-                {genres.map((g) => (
-                  <span key={g} className="genre-tag">{g}</span>
-                ))}
-              </div>
+    <div className="bg-[#0B0E14] text-white min-h-screen p-6">
+      {/* 1. CABECERA (Póster + Info) */}
+      <div className="flex flex-col md:flex-row gap-8 mb-12">
+        {serie.poster ? (
+          <img
+            src={posterSrc(serie.poster)}
+            alt={serie.name}
+            className="w-64 h-96 object-cover rounded-lg shadow-lg"
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-64 h-96 bg-[#151A24] rounded-lg flex items-center justify-center border border-gray-700">
+            <span className="text-gray-500 text-sm">{serie.name}</span>
+          </div>
+        )}
+        <div className="flex flex-col">
+          <h1 className="text-4xl font-bold mb-2 leading-tight">
+            {serie.name}
+            {yearDisplay && (
+              <span className="text-gray-400 text-2xl ml-2">({yearDisplay})</span>
             )}
+          </h1>
+          <div className="flex gap-4 text-[#00E5FF] font-semibold mb-4">
+            {serie.imdb_rating && <span>⭐ {serie.imdb_rating.toFixed(1)}</span>}
+            <span>•</span>
+            <span>{serie.total_seasons} Temporadas</span>
+            <span>•</span>
+            {genres.length > 0 && <span>{genres.join(', ')}</span>}
+          </div>
+          <p className="text-gray-300 max-w-3xl">
+            {serie.plot || 'Sin sinopsis disponible'}
+          </p>
+        </div>
+      </div>
 
-            {serie.plot && <p className="plot">{serie.plot}</p>}
+      {/* 2. REPARTO */}
+      {cast.length > 0 && (
+        <div className="mb-12">
+          <h2 className="text-xl text-gray-400 font-bold tracking-widest mb-4">
+            REPARTO
+          </h2>
+          <div className="flex flex-wrap gap-3">
+            {cast.map((actor, i) => (
+              <span
+                key={i}
+                className="bg-[#151A24] px-3 py-1 rounded-full text-sm border border-gray-700"
+              >
+                {actor}
+              </span>
+            ))}
           </div>
         </div>
+      )}
 
-        {/* Reparto */}
-        {cast.length > 0 && (
-          <>
-            <div className="info-divider" />
-            <div className="cast-section">
-              <h3 className="cast-title">Reparto</h3>
-              <div className="cast-list">
-                {cast.map((actor, i) => (
-                  <span key={i} className="cast-item">{actor}</span>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
-      </section>
+      {/* 3. SECCIÓN TEMPORADAS + TRÁILER (Layout de 2 columnas) */}
+      <div className="flex flex-col lg:flex-row gap-12">
+        {/* Columna Izquierda: Temporadas y Episodios */}
+        <div className="flex-1">
+          <h2 className="text-2xl font-bold mb-6">Temporadas</h2>
 
-      {/* ── Temporadas / episodios (rejilla aireada debajo) ── */}
-      <div className="mt-10">
-        {selectedSeason == null ? (
-          // ── Vista de temporadas (clicables) ──
-          <>
-            <h2 className="text-2xl font-semibold text-cine-secondary mb-6">
-              Temporadas
-            </h2>
-            <SeasonsSelector
-              seasons={seasons}
-              episodesBySeason={episodesBySeason}
-              selectedSeason={selectedSeason}
-              onSeasonSelect={setSelectedSeason}
-            />
-            {seasons.length === 0 && (
-              <p className="text-cine-secondary-70">
-                No hay temporadas disponibles para esta serie.
-              </p>
-            )}
-          </>
-        ) : (
-          // ── Vista de episodios de la temporada seleccionada ──
-          <>
-            <div className="flex items-center gap-2 mb-6">
-              <button
-                onClick={(e) => {
-                  e.preventDefault()
-                  setSelectedSeason(null)
-                }}
-                className="text-cine-accent hover:underline text-sm font-medium flex items-center gap-1.5 transition"
-              >
-                <span>←</span> Todas las temporadas
-              </button>
-            </div>
-            <h2 className="text-2xl font-semibold text-cine-secondary mb-6">
-              Temporada {selectedSeason}
-            </h2>
-            {seasonEpisodes.length > 0 ? (
-              <div
-                className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"
-              >
-                {seasonEpisodes.map((ep) => (
+          {/* Selector horizontal de temporadas */}
+          <SeasonsSelector
+            seasons={seasons}
+            episodesBySeason={episodesBySeason}
+            selectedSeason={selectedSeason}
+            onSeasonSelect={setSelectedSeason}
+          />
+
+          {seasons.length === 0 && (
+            <p className="text-gray-400">
+              No hay temporadas disponibles para esta serie.
+            </p>
+          )}
+
+          {/* Lista de episodios de la temporada seleccionada */}
+          {selectedSeason != null && (
+            <div className="flex flex-col gap-3">
+              {seasonEpisodes.length > 0 ? (
+                seasonEpisodes.map((ep) => (
                   <Link
                     key={ep.id}
                     href={`/series/${serieId}/episodes/${ep.id}`}
-                    className="flex flex-col gap-3 p-6 rounded-xl bg-cine-secondary-5 border border-cine-secondary-10 hover:bg-cine-secondary-10 hover:border-cine-accent/40 transition min-h-[170px]"
+                    className="flex justify-between items-center p-4 bg-[#151A24] rounded-lg hover:bg-gray-800 cursor-pointer transition-colors"
                   >
-                    <div className="text-cine-accent font-mono text-xs font-bold uppercase tracking-wider">
-                      S{ep.season.toString().padStart(2, '0')}E{ep.episode_number
-                      .toString()
-                      .padStart(2, '0')}
-                    </div>
-                    <div className="text-sm font-semibold text-cine-secondary line-clamp-2 leading-snug">
-                      {ep.title}
+                    <div>
+                      <span className="text-[#00E5FF] font-bold mr-3">
+                        {`S${ep.season.toString().padStart(2, '0')}E${ep.episode_number
+                          .toString()
+                          .padStart(2, '0')}`}
+                      </span>{' '}
+                      <span>{ep.title}</span>
                     </div>
                     {ep.duration && (
-                      <span className="text-xs text-cine-secondary-50 mt-auto">
+                      <span className="text-gray-500 text-sm">
                         {ep.duration} min
                       </span>
                     )}
                   </Link>
-                ))}
-              </div>
-            ) : (
-              <p className="text-cine-secondary-70">
-                Sin episodios en esta temporada
-              </p>
-            )}
-          </>
-        )}
+                ))
+              ) : (
+                <p className="text-gray-400">Sin episodios en esta temporada</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Columna Derecha: Tráiler de YouTube */}
+        <div className="flex-1">
+          {trailerEmbedUrl ? (
+            <div className="aspect-video w-full rounded-lg overflow-hidden shadow-lg border border-[#00E5FF]/30">
+              <iframe
+                src={trailerEmbedUrl}
+                className="w-full h-full"
+                allowFullScreen
+                title={`Tráiler de ${serie.name}`}
+              />
+            </div>
+          ) : (
+            <div className="aspect-video w-full bg-[#151A24] rounded-lg flex items-center justify-center text-gray-500 border border-gray-700">
+              No hay tráiler disponible
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
