@@ -196,6 +196,29 @@ export function VideoPlayer({
     }
   }, [streamUrl, mediaId, token, subtitlesUrl])
 
+  /**
+   * Auto-sync de subtítulos: al montar el reproductor con un medio y un token
+   * válido, fuerza la descarga y sincronización automática del .vtt en el
+   * backend para que el track lo sirva ya sincronizado.
+   */
+  useEffect(() => {
+    if (!mediaId || !token) return
+
+    const syncSubtitles = async () => {
+      try {
+        await apiClient.post(
+          `/stream/${mediaType}/${mediaId}/subtitles/auto-sync?lang=es&token=${token}`
+        )
+      } catch (err) {
+        // El auto-sync es una mejora de experiencia; no bloquea la reproducción
+        // si falla (el track seguirá intentando cargar el VTT normalmente).
+        console.warn('Auto-sync de subtítulos no disponible:', err)
+      }
+    }
+
+    void syncSubtitles()
+  }, [mediaId, mediaType, token])
+
   // Activar automáticamente el track de subtítulos al cargar (patrón legacy:
   // "añadir/insertar subtítulos automáticamente").
   useEffect(() => {

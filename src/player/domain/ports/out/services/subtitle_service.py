@@ -58,3 +58,16 @@ class ISubtitleService:
             year: Año de la obra (fallback si no hay IMDB ID).
         """
         raise NotImplementedError
+
+    def sync_subtitle(
+        self,
+        vtt_path: str,
+        output_path: str,
+    ) -> Optional[str]:
+        """Sincroniza un fichero WebVTT existente y lo guarda en output_path.
+
+        Ajusta los timestamps del VTT para que coincidan con el audio del
+        contenido (auto-sync). Devuelve la ruta del fichero sincronizado,
+        o None si no se puede sincronizar.
+        """
+        raise NotImplementedError

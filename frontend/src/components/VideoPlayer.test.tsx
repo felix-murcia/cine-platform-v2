@@ -115,4 +115,27 @@ describe('VideoPlayer', () => {
 
     expect(mockPost).not.toHaveBeenCalled()
   })
+
+  it('llama al endpoint de auto-sync de subtítulos al montar con mediaId y token', () => {
+    render(
+      <VideoPlayer
+        streamUrl="/stream/movie/movie-1?token=tok"
+        poster="/poster.jpg"
+        mediaId="movie-1"
+        mediaType="movie"
+      />
+    )
+
+    expect(mockPost).toHaveBeenCalledWith(
+      '/stream/movie/movie-1/subtitles/auto-sync?lang=es&token=tok'
+    )
+  })
+
+  it('no llama al auto-sync cuando no hay mediaId ni token', () => {
+    render(<VideoPlayer streamUrl="/stream/movie/1.m3u8" poster="/poster.jpg" />)
+
+    expect(mockPost).not.toHaveBeenCalledWith(
+      expect.stringContaining('/subtitles/auto-sync')
+    )
+  })
 })
