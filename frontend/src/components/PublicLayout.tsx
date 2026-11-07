@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { Film, Tv, LogOut, User } from 'lucide-react'
@@ -9,6 +10,15 @@ import { useRouter } from 'next/navigation'
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   const { user, logout: logoutStore, isLoading } = useAuthStore()
   const router = useRouter()
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  useEffect(() => {
+    const onResize = () => setMobileOpen(false)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const closeMenu = () => setMobileOpen(false)
 
   const handleLogout = async () => {
     try {
@@ -42,8 +52,11 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     <div className="min-h-screen bg-[#0A0A0A] text-[#F2EFE9] font-inter">
       {/* Mobile hamburger */}
       <button
+        onClick={() => setMobileOpen((open) => !open)}
         className="menu-toggle lg:hidden z-[999] bg-amber-700 hover:bg-amber-600 text-white p-2 rounded-lg shadow-lg"
-        aria-label="Abrir menú"
+        aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
+        aria-expanded={mobileOpen}
+        aria-controls="public-side-menu"
       >
         <svg width="20" height="14" viewBox="0 0 20 14" fill="none" aria-hidden="true">
           <line x1="0" y1="1" x2="20" y2="1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -52,8 +65,20 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </svg>
       </button>
 
+      {/* Mobile overlay */}
+      {mobileOpen && (
+        <div
+          data-testid="menu-overlay"
+          onClick={() => setMobileOpen(false)}
+          className="menu-overlay active backdrop-blur-sm"
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="side-menu z-50 shadow-xl shadow-black-50 border-r border-white-7 lg:static">
+      <aside
+        id="public-side-menu"
+        className={`side-menu z-50 shadow-xl shadow-black-50 border-r border-white-7 lg:static ${mobileOpen ? 'open' : ''}`}
+      >
         {/* Logo */}
         <div className="menu-header flex items-center gap-3 px-4 pb-8 border-b border-white-7">
           <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shrink-0 shadow-md shadow-amber-500-30">
@@ -82,7 +107,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </div>
 
         {/* Nav items */}
-        <nav className="menu-items flex-1 px-2 py-4 overflow-y-auto">
+        <nav className="menu-items flex-1 px-2 py-4 overflow-y-auto" onClick={closeMenu}>
           <div className="menu-section-title text-xs font-bold text-slate-500 uppercase tracking-widest px-3 mb-3">
             PRINCIPAL
           </div>
