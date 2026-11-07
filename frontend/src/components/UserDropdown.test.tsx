@@ -47,8 +47,8 @@ describe('UserDropdown', () => {
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
     const menu = screen.getByRole('menu')
-    expect(menu).toHaveClass('block')
-    expect(menu).not.toHaveClass('hidden')
+    expect(menu).toHaveClass('dropdown-menu')
+    expect(menu).toHaveClass('show')
     expect(screen.getByRole('menuitem', { name: /mi perfil/i })).toBeInTheDocument()
   })
 
@@ -62,7 +62,7 @@ describe('UserDropdown', () => {
     fireEvent.mouseDown(document.body)
 
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('menu')).toHaveClass('hidden')
+    expect(screen.getByRole('menu')).not.toHaveClass('show')
   })
 
   it('cierra el menú con la tecla Escape', () => {

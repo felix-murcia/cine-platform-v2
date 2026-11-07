@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '@/stores/authStore';
 import { apiClient } from '@/lib/api';
 import { useRouter } from 'next/navigation';
-import { Film, Tv, Settings, Plus, LogOut, User, History } from 'lucide-react';
+import { Settings, Plus, LogOut, User, History } from 'lucide-react';
 import Link from 'next/link';
 
 export default function UserDropdown() {
@@ -55,10 +55,10 @@ export default function UserDropdown() {
 
   if (isLoading) {
     return (
-      <div className="relative group">
-        <button className="flex items-center gap-2 px-3 py-2 rounded-lg border border-white-7 bg-[#111111] animate-pulse">
-          <div className="w-8 h-8 rounded-full bg-slate-700" />
-          <span className="hidden sm:block text-sm font-medium text-white">Cargando...</span>
+      <div className="profile-dropdown">
+        <button className="profile-button" type="button" disabled>
+          <img src="/images/default.avif" alt="" className="profile-avatar" />
+          <span className="profile-name">Cargando...</span>
         </button>
       </div>
     );
@@ -66,10 +66,10 @@ export default function UserDropdown() {
 
   if (!user) {
     return (
-      <div className="relative group">
-        <Link href="/login" className="flex items-center gap-2 px-3 py-2 rounded-lg border border-white-7 bg-[#111111] hover:bg-[#141414] hover:border-amber-500/50 transition-all">
-          <User size={20} className="text-amber-300" />
-          <span className="hidden sm:block text-sm font-medium text-white">Iniciar sesión</span>
+      <div className="profile-dropdown">
+        <Link href="/login" className="profile-button">
+          <img src="/images/default.avif" alt="" className="profile-avatar" />
+          <span className="profile-name">Iniciar sesión</span>
         </Link>
       </div>
     );
@@ -78,66 +78,71 @@ export default function UserDropdown() {
   const displayName = user.username || user.email || 'Usuario';
 
   return (
-    <div className="relative" ref={containerRef}>
+    <div className="profile-dropdown" ref={containerRef}>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls="user-menu"
-        className="flex items-center gap-2 px-3 py-2 rounded-lg border border-white-7 bg-[#111111] hover:bg-[#141414] hover:border-amber-500/50 transition-all"
+        className="profile-button"
       >
-        {user.avatar_url ? (
-          <img src={user.avatar_url} alt="Perfil" className="w-8 h-8 rounded-full object-cover border border-white-7" />
-        ) : (
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center">
-            <User size={16} className="text-slate-950" />
-          </div>
-        )}
-        <span className="hidden sm:block text-sm font-medium text-white">{displayName}</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-400">
+        <img
+          src={user.avatar_url || '/images/default.avif'}
+          alt="Perfil"
+          className="profile-avatar"
+        />
+        <span className="profile-name">{displayName}</span>
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className="profile-arrow-icon"
+          aria-hidden="true"
+        >
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
+
       <div
         id="user-menu"
         role="menu"
-        className={`absolute right-0 mt-2 w-56 bg-[#111111] border border-white-7 rounded-lg shadow-xl shadow-black-60 ${open ? 'block' : 'hidden'} z-50`}
+        className={`dropdown-menu ${open ? 'show' : ''}`}
         onClick={() => setOpen(false)}
       >
-        <div className="px-4 py-3 border-b border-white-7">
-          <div className="flex flex-col gap-1">
-            <strong className="text-white text-sm">{displayName}</strong>
-            <span className="text-slate-500 text-xs">{user.email}</span>
-          </div>
+        <div className="dropdown-header">
+          <strong>{displayName}</strong>
+          <span className="dropdown-email">{user.email}</span>
         </div>
-        <div className="border-y border-white-7">
-          <Link role="menuitem" href="/profile" className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-300 hover:bg-[#141414] hover:text-white transition-colors">
-            <User size={15} className="text-amber-300" />
-            Mi Perfil
-          </Link>
-          <Link role="menuitem" href="/settings" className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-300 hover:bg-[#141414] hover:text-white transition-colors">
-            <Settings size={15} className="text-amber-300" />
-            Configuración
-          </Link>
-          <Link role="menuitem" href="/history" className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-300 hover:bg-[#141414] hover:text-white transition-colors">
-            <History size={15} className="text-amber-300" />
-            Mi Watchlist
-          </Link>
-          <Link role="menuitem" href="/propose" className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-300 hover:bg-[#141414] hover:text-white transition-colors">
-            <Plus size={15} className="text-amber-300" />
-            Proponer película / serie
-          </Link>
-          <div className="border-t border-white-7"></div>
-          <button
-            role="menuitem"
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 text-sm text-slate-300 hover:bg-[#141414] hover:text-white transition-colors text-left"
-          >
-            <LogOut size={15} className="text-amber-300" />
-            Cerrar Sesión
-          </button>
-        </div>
+
+        <div className="dropdown-divider"></div>
+
+        <Link role="menuitem" href="/profile" className="dropdown-item">
+          <User size={15} className="dropdown-icon" />
+          Mi Perfil
+        </Link>
+        <Link role="menuitem" href="/settings" className="dropdown-item">
+          <Settings size={15} className="dropdown-icon" />
+          Configuración
+        </Link>
+        <Link role="menuitem" href="/history" className="dropdown-item">
+          <History size={15} className="dropdown-icon" />
+          Mi Watchlist
+        </Link>
+        <Link role="menuitem" href="/propose" className="dropdown-item">
+          <Plus size={15} className="dropdown-icon" />
+          Proponer película / serie
+        </Link>
+
+        <div className="dropdown-divider"></div>
+
+        <button role="menuitem" onClick={handleLogout} className="dropdown-item logout">
+          <LogOut size={15} className="dropdown-icon" />
+          Cerrar Sesión
+        </button>
       </div>
     </div>
   );
