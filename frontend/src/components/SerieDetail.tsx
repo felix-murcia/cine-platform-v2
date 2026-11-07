@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api'
+import styles from './SerieDetail.module.css'
 
 export interface Episode {
   id: string
@@ -47,19 +48,11 @@ function useSerie(serieId: string) {
   })
 }
 
-function posterSrc(poster?: string | null): string {
-  if (!poster) return '/images/default.avif'
-  if (poster.startsWith('data:') || poster.startsWith('/')) return poster
-  return '/images/default.avif'
-}
-
 /** IMDb devuelve un embedUrl completo; si llega solo el ID, se construye la URL de YouTube. */
 function trailerSrc(trailerUrl?: string | null): string | null {
   if (!trailerUrl) return null
-  if (trailerUrl.startsWith('http')) {
-    return trailerUrl.includes('?') ? `${trailerUrl}&autoplay=0` : `${trailerUrl}?autoplay=0`
-  }
-  return `https://www.youtube.com/embed/${trailerUrl}?autoplay=0`
+  if (trailerUrl.startsWith('http')) return trailerUrl
+  return `https://www.youtube.com/embed/${trailerUrl}?rel=0`
 }
 
 export default function SerieDetail({ serieId }: SerieDetailProps) {
@@ -81,37 +74,31 @@ export default function SerieDetail({ serieId }: SerieDetailProps) {
     }))
     .sort((a, b) => a.number - b.number)
 
-  const [selectedSeason, setSelectedSeason] = useState<Season | null>(seasons[0] ?? null)
+  const [selectedSeason, setSelectedSeason] = useState<Season | null>(null)
 
   if (isLoading) {
     return (
-      <div className="bg-[#0B0E14] text-white min-h-screen p-6">
-        <p className="text-gray-400">Cargando serie...</p>
+      <div className={styles.container}>
+        <p>Cargando serie...</p>
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="bg-[#0B0E14] text-white min-h-screen p-6">
-        <p className="text-red-500">Error cargando la serie</p>
+      <div className={styles.container}>
+        <p>Error cargando la serie</p>
       </div>
     )
   }
 
   if (!serie) {
     return (
-      <div className="bg-[#0B0E14] text-white min-h-screen p-6">
-        <p className="text-red-500">No se encontró la serie</p>
+      <div className={styles.container}>
+        <p>No se encontró la serie</p>
       </div>
     )
   }
-
-  const yearDisplay = serie.year_start
-    ? `${serie.year_start}${
-        serie.year_end && serie.year_end !== serie.year_start ? ` – ${serie.year_end}` : ''
-      }`
-    : null
 
   const genres = serie.genre
     ? String(serie.genre)
@@ -127,115 +114,98 @@ export default function SerieDetail({ serieId }: SerieDetailProps) {
         .filter(Boolean)
     : []
 
+  const activeSeason = selectedSeason ?? seasons[0] ?? null
   const embedUrl = trailerSrc(serie.trailer_url)
 
   return (
-    <div className="bg-[#0B0E14] text-white min-h-screen p-6">
+    <div className={styles.container}>
 
-      {/* 1. CABECERA (Póster + Info) */}
-      <div className="flex flex-col md:flex-row gap-8 mb-12">
-        <img
-          src={posterSrc(serie.poster)}
-          alt={serie.name}
-          className="w-64 h-96 object-cover rounded-lg shadow-lg"
-        />
-        <div>
-          <h1 className="text-4xl font-bold mb-2">
-            {serie.name}{' '}
-            <span className="text-gray-400 text-2xl font-normal">({yearDisplay})</span>
-          </h1>
-          <div className="flex flex-wrap gap-4 text-[#00E5FF] font-semibold mb-4">
+      {/* CABECERA: Póster a la izquierda, Info + Tráiler a la derecha */}
+      <div className={styles.headerSection}>
+
+        {/* 1. Póster */}
+        <div className={styles.posterContainer}>
+          <img
+            src={serie.poster || '/images/default.avif'}
+            alt={serie.name}
+            className={styles.posterImage}
+          />
+        </div>
+
+        {/* 2. Info y Tráiler */}
+        <div className={styles.infoAndTrailer}>
+          <h1 className={styles.title}>{serie.name}</h1>
+
+          <div className={styles.metadata}>
             <span>⭐ {serie.imdb_rating?.toFixed(1)}</span>
-            <span>•</span>
+            <span className={styles.dot}>•</span>
             <span>{serie.total_seasons} Temporadas</span>
-            <span>•</span>
+            <span className={styles.dot}>•</span>
             <span>{genres.join(', ')}</span>
           </div>
-          <p className="text-gray-300 max-w-3xl">{serie.plot || 'Sin sinopsis disponible'}</p>
-        </div>
-      </div>
 
-      {/* 2. REPARTO */}
-      {cast.length > 0 && (
-        <div className="mb-12">
-          <h2 className="text-xl text-gray-400 font-bold tracking-widest mb-4">REPARTO</h2>
-          <div className="flex flex-wrap gap-3">
-            {cast.map((actor, idx) => (
-              <span
-                key={idx}
-                className="bg-[#151A24] px-3 py-1 rounded-full text-sm border border-gray-700"
-              >
-                {actor}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 3. SECCIÓN TEMPORADAS + TRÁILER (Layout de 2 columnas) */}
-      <div className="flex flex-col lg:flex-row gap-12">
-
-        {/* Columna Izquierda: Temporadas y Episodios */}
-        <div className="flex-1">
-          <h2 className="text-2xl font-bold mb-6">Temporadas</h2>
-
-          {/* Selector horizontal de temporadas */}
-          <div className="flex flex-row gap-4 mb-6 overflow-x-auto pb-2">
-            {seasons.map((season) => (
-              <button
-                key={season.number}
-                onClick={() => setSelectedSeason(season)}
-                className={`px-6 py-3 rounded-lg border transition-all ${
-                  selectedSeason?.number === season.number
-                    ? 'bg-[#00E5FF] text-[#0B0E14] border-[#00E5FF] font-bold'
-                    : 'bg-[#151A24] text-white border-gray-700 hover:border-[#00E5FF]'
-                }`}
-              >
-                <div className="text-lg">Temporada {season.number}</div>
-                <div className="text-xs opacity-80">{season.episodes.length} episodios</div>
-              </button>
-            ))}
-          </div>
-
-          {/* Lista de episodios de la temporada seleccionada */}
-          {selectedSeason && (
-            <div className="flex flex-col gap-3">
-              {selectedSeason.episodes.map((ep) => (
-                <div
-                  key={ep.id}
-                  className="flex justify-between items-center p-4 bg-[#151A24] rounded-lg hover:bg-gray-800 cursor-pointer"
-                >
-                  <div>
-                    <span className="text-[#00E5FF] font-bold mr-3">{ep.episode_number}</span>
-                    <span>{ep.title}</span>
-                  </div>
-                  <span className="text-gray-500 text-sm">{ep.duration} min</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Columna Derecha: Tráiler de YouTube */}
-        <div className="flex-1">
-          <h2 className="text-2xl font-bold mb-6">Tráiler</h2>
-          {embedUrl ? (
-            <div className="aspect-video w-full rounded-lg overflow-hidden shadow-lg border border-[#00E5FF]/30">
+          {/* Tráiler */}
+          <div className={styles.trailerContainer}>
+            {embedUrl ? (
               <iframe
                 src={embedUrl}
-                className="w-full h-full"
+                className={styles.trailerIframe}
                 allowFullScreen
                 title="Trailer"
               />
-            </div>
-          ) : (
-            <div className="aspect-video w-full bg-[#151A24] rounded-lg flex items-center justify-center text-gray-500 border border-gray-700">
-              No hay tráiler disponible
-            </div>
-          )}
+            ) : (
+              <div className={styles.noTrailer}>
+                No hay tráiler disponible
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* SECCIÓN CENTRAL: Sinopsis y Reparto (Ocupan todo el ancho) */}
+      <div className={styles.detailsSection}>
+        <p className={styles.plot}>{serie.plot}</p>
+
+        <div className={styles.castSection}>
+          <h3 className={styles.castTitle}>REPARTO</h3>
+          <div className={styles.castList}>
+            {cast.map((actor, idx) => (
+              <span key={idx} className={styles.castPill}>{actor}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* SECCIÓN TEMPORADAS */}
+      <div className={styles.seasonsSection}>
+        <h2 className={styles.sectionTitle}>Temporadas</h2>
+
+        <div className={styles.tabsContainer}>
+          {seasons.map(season => (
+            <button
+              key={season.number}
+              onClick={() => setSelectedSeason(season)}
+              className={`${styles.seasonTab} ${activeSeason?.number === season.number ? styles.activeTab : ''}`}
+            >
+              <div className={styles.seasonNumber}>Temporada {season.number}</div>
+              <div className={styles.seasonCount}>{season.episodes.length} episodios</div>
+            </button>
+          ))}
         </div>
 
+        <div className={styles.episodesList}>
+          {activeSeason?.episodes.map(ep => (
+            <div key={ep.id} className={styles.episodeItem}>
+              <div className={styles.episodeInfo}>
+                <span className={styles.episodeNumber}>{ep.episode_number}</span>
+                <span className={styles.episodeTitle}>{ep.title}</span>
+              </div>
+              <span className={styles.episodeDuration}>{ep.duration} min</span>
+            </div>
+          ))}
+        </div>
       </div>
+
     </div>
   )
 }
