@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/lib/queryClient'
@@ -119,11 +119,26 @@ describe('SerieDetail', () => {
     const { container } = renderWithQueryClient(<SerieDetail serieId="s1" />)
 
     await waitFor(() => {
-      expect(screen.getByText('Reparto')).toBeInTheDocument()
+      expect(screen.getByText('REPARTO')).toBeInTheDocument()
       expect(screen.getByText('Bryan Cranston')).toBeInTheDocument()
       expect(screen.getByText('Aaron Paul')).toBeInTheDocument()
       expect(screen.getByText('Anna Gunn')).toBeInTheDocument()
     })
+  })
+
+  it('renderiza el reparto como sección independiente debajo de la cabecera', async () => {
+    mockGet.mockResolvedValue(fullSerie as any)
+
+    renderWithQueryClient(<SerieDetail serieId="s1" />)
+
+    await waitFor(() => {
+      expect(screen.getByText('REPARTO')).toBeInTheDocument()
+    })
+
+    const header = screen.getByAltText('Breaking Bad').closest('.mb-12') as HTMLElement
+    expect(header).not.toBeNull()
+    expect(within(header).queryByText('REPARTO')).not.toBeInTheDocument()
+    expect(screen.getByText('REPARTO').closest('.mb-12')).not.toBe(header)
   })
 
   it('no renderiza sección de reparto cuando no hay actores', async () => {
@@ -134,7 +149,7 @@ describe('SerieDetail', () => {
     await waitFor(() => {
       expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
     })
-    expect(screen.queryByText('Reparto')).not.toBeInTheDocument()
+    expect(screen.queryByText('REPARTO')).not.toBeInTheDocument()
   })
 
   it('renderiza el iframe de YouTube del tráiler cuando existe trailer_url', async () => {
@@ -145,12 +160,17 @@ describe('SerieDetail', () => {
     await waitFor(() => {
       const iframe = container.querySelector('iframe[src*="youtube.com/embed/dQw4w9WgXcQ"]')
       expect(iframe).toBeInTheDocument()
+      expect(iframe).toHaveAttribute(
+        'src',
+        expect.stringContaining('autoplay=0')
+      )
       expect(iframe).toHaveClass('w-full')
       expect(iframe).toHaveClass('h-full')
       const trailerContainer = container.querySelector('.aspect-video')
       expect(trailerContainer).toBeInTheDocument()
       expect(trailerContainer).toHaveClass('w-full')
       expect(trailerContainer).toHaveClass('rounded-lg')
+      expect(trailerContainer).toHaveClass('border-[#00E5FF]/30')
     })
   })
 
@@ -161,6 +181,7 @@ describe('SerieDetail', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
+      expect(screen.getByText('No hay tráiler disponible')).toBeInTheDocument()
     })
     expect(container.querySelector('iframe')).not.toBeInTheDocument()
   })
