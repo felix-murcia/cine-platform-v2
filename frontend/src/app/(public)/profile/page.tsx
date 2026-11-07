@@ -1,9 +1,11 @@
 "use client"
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { ProfileCard } from '@/components/ProfileCard'
+import styles from './page.module.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +27,7 @@ export default function ProfilePage() {
   // "Inicia sesion" -> flash evitable tras un F5.
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20">
+      <div className={styles.state}>
         <p className="text-cine-secondary-70 animate-pulse">Cargando perfil...</p>
       </div>
     )
@@ -33,14 +35,11 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <p className="text-cine-secondary-70 mb-4">Inicia sesion para ver tu perfil</p>
-        <a
-          href="/login"
-          className="bg-cine-accent text-white px-6 py-3 rounded inline-block"
-        >
-          Iniciar sesion
-        </a>
+      <div className={styles.state}>
+        <p className={styles.statePrimary}>Inicia sesión para ver tu perfil</p>
+        <Link href="/login" className={styles.stateLink}>
+          Iniciar sesión
+        </Link>
       </div>
     )
   }
@@ -59,14 +58,24 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto py-8">
+    <div className={styles.page}>
+      <header className="page-topbar">
+        <div className="page-topbar-left">
+          <span className="page-label">Cuenta</span>
+          <h1 className="page-heading">Mi Perfil</h1>
+        </div>
+        <div className="page-topbar-right">
+          <Link href="/" className={styles.secondaryButton}>
+            Volver al inicio
+          </Link>
+        </div>
+      </header>
+
       <ProfileCard user={user as User} />
-      <div className="mt-6 flex justify-end">
-        <button
-          onClick={handleLogout}
-          className="bg-cine-accent text-white px-6 py-3 rounded-lg font-medium hover:opacity-90 transition inline-block"
-        >
-          Cerrar sesion
+
+      <div className={styles.actions}>
+        <button type="button" onClick={handleLogout} className={styles.dangerButton}>
+          Cerrar sesión
         </button>
       </div>
     </div>

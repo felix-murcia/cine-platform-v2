@@ -53,10 +53,21 @@ describe('ProfileCard', () => {
   it('muestra seccion de sesion actual con estado y ultimo acceso', () => {
     render(<ProfileCard user={baseUser} />)
 
-    expect(screen.getByText(/sesión actual/i)).toBeInTheDocument()
+    expect(screen.getByText(/estado de la sesión/i)).toBeInTheDocument()
     expect(screen.getByText(/activa/i)).toBeInTheDocument()
     expect(screen.getByText(/último acceso/i)).toBeInTheDocument()
     expect(screen.getByText(/rol de sesión/i)).toBeInTheDocument()
+  })
+
+  it('agrupa los datos en secciones con título propio', () => {
+    render(<ProfileCard user={baseUser} />)
+
+    expect(
+      screen.getByRole('heading', { name: /información de la cuenta/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: /estado de la sesión/i })
+    ).toBeInTheDocument()
   })
 
   it('muestra guion cuando no hay ultimo acceso', () => {
