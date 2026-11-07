@@ -103,7 +103,7 @@ export default function ProposePage() {
                 id="propose-titles"
                 value={titulosInput}
                 onChange={e => setTitulosInput(e.target.value)}
-                placeholder="Ejemplo:\nLa Casa de Papel\nBreaking Bad"
+                placeholder="Escribe un título por línea"
                 className={`${styles.textarea} w-full h-40 p-3 rounded-lg border border-white-7 bg-[#111] text-white resize-none`}
               />
             </div>
