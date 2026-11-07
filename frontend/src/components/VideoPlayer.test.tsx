@@ -138,4 +138,41 @@ describe('VideoPlayer', () => {
       expect.stringContaining('/subtitles/auto-sync')
     )
   })
+
+  it('recarga el track de subtítulos con cache-buster tras el auto-sync', async () => {
+    render(
+      <VideoPlayer
+        streamUrl="/stream/movie/movie-1?token=tok"
+        poster="/poster.jpg"
+        mediaId="movie-1"
+        mediaType="movie"
+      />
+    )
+
+    await vi.waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith(
+        '/stream/movie/movie-1/subtitles/auto-sync?lang=es&token=tok'
+      )
+    })
+
+    await vi.waitFor(() => {
+      const video = screen.getByTestId('video-player')
+      const track = video.querySelector('track[kind="subtitles"]')
+      expect(track!.getAttribute('src')).toContain('cb=1')
+    })
+  })
+
+  it('los subtítulos empiezan deshabilitados y el botón CC existe', () => {
+    render(
+      <VideoPlayer
+        streamUrl="/stream/movie/movie-1?token=tok"
+        poster="/poster.jpg"
+        mediaId="movie-1"
+        mediaType="movie"
+      />
+    )
+
+    const ccButton = screen.getByRole('button', { name: 'CC' })
+    expect(ccButton).toHaveAttribute('aria-pressed', 'false')
+  })
 })

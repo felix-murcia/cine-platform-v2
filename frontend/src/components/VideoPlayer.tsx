@@ -51,6 +51,8 @@ export function VideoPlayer({
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isCompletedRef = useRef(false)
   const [castModalOpen, setCastModalOpen] = useState(false)
+  const [subtitlesEnabled, setSubtitlesEnabled] = useState(false)
+  const [trackVersion, setTrackVersion] = useState(0)
 
   const openCastModal = () => setCastModalOpen(true)
   const closeCastModal = () => setCastModalOpen(false)
@@ -122,14 +124,12 @@ export function VideoPlayer({
 
   const token = extractToken(streamUrl)
   const subtitlesUrl = mediaId
-    ? `/api/v1/stream/${mediaType}/${mediaId}/subtitles?lang=es&token=${token || ''}`
+    ? `/api/v1/stream/${mediaType}/${mediaId}/subtitles?lang=es&token=${token || ''}&cb=${trackVersion}`
     : ''
 
   /**
    * Sincronización nativa de subtítulos (patrón legacy: ±0.5s).
    * Desplaza los VTTCue del track de subtítulos activo (startTime/endTime).
-   * Si los cues aún no están cargados (CORS), se aplica el delay acumulado
-   * cuando el track dispare 'load'.
    */
   const shiftSubtitles = (step: number) => {
     const video = videoRef.current
@@ -177,6 +177,24 @@ export function VideoPlayer({
     if (video) video.dataset.subtitleDelay = String(subtitleDelayRef.current)
   }
 
+  /** Activa / desactiva los subtítulos al pulsar el botón CC. */
+  const toggleSubtitles = () => {
+    const video = videoRef.current
+    if (!video || !video.textTracks) return
+    const subTrack = Array.from(video.textTracks).find(t => t.kind === "subtitles")
+    if (!subTrack) return
+
+    setSubtitlesEnabled(prev => {
+      const next = !prev
+      if (next) {
+        subTrack.mode = "showing"
+      } else {
+        subTrack.mode = "disabled"
+      }
+      return next
+    })
+  }
+
   // Insertar el <track> de subtítulos al video (patrón legacy)
   useEffect(() => {
     const video = videoRef.current
@@ -196,6 +214,15 @@ export function VideoPlayer({
     }
   }, [streamUrl, mediaId, token, subtitlesUrl])
 
+  // Cuando cambie la URL del track (cache-buster tras auto-sync),
+  // reasignar el src para forzar recarga del VTT sincronizado.
+  useEffect(() => {
+    const track = trackRef.current
+    if (track) {
+      track.src = subtitlesUrl
+    }
+  }, [subtitlesUrl])
+
   /**
    * Auto-sync de subtítulos: al montar el reproductor con un medio y un token
    * válido, fuerza la descarga y sincronización automática del .vtt en el
@@ -209,44 +236,16 @@ export function VideoPlayer({
         await apiClient.post(
           `/stream/${mediaType}/${mediaId}/subtitles/auto-sync?lang=es&token=${token}`
         )
+        setTrackVersion(v => v + 1)
       } catch (err) {
         // El auto-sync es una mejora de experiencia; no bloquea la reproducción
-        // si falla (el track seguirá intentando cargar el VTT normalmente).
+        // si falla.
         console.warn('Auto-sync de subtítulos no disponible:', err)
       }
     }
 
     void syncSubtitles()
   }, [mediaId, mediaType, token])
-
-  // Activar automáticamente el track de subtítulos al cargar (patrón legacy:
-  // "añadir/insertar subtítulos automáticamente").
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-    const activate = () => {
-      const tracks = Array.from(video.textTracks || [])
-      const subTrack = tracks.find((t) => t.kind === "subtitles")
-      if (subTrack && subTrack.mode === "disabled") {
-        subTrack.mode = "showing"
-      }
-    }
-    // El track se carga de forma asíncrona; vigilar su llegada
-    video.addEventListener("load", activate)
-    const tt = video.textTracks
-    if (tt && typeof tt.addEventListener === "function") {
-      tt.addEventListener("addtrack", activate)
-    }
-    // También intentar activar inmediatamente (por si ya hay tracks)
-    activate()
-    return () => {
-      video.removeEventListener("load", activate)
-      const tt2 = video.textTracks
-      if (tt2 && typeof tt2.removeEventListener === "function") {
-        tt2.removeEventListener("addtrack", activate)
-      }
-    }
-  }, [videoRef])
 
   useEffect(() => {
     return () => {
@@ -285,6 +284,15 @@ export function VideoPlayer({
             <CastButton onCast={openCastModal} />
             <LikeButton mediaId={mediaId} />
             <WatchlistButton mediaId={mediaId} mediaType={mediaType} />
+            <button
+              type="button"
+              onClick={toggleSubtitles}
+              className={`cc-btn ${subtitlesEnabled ? 'active' : ''}`}
+              aria-pressed={subtitlesEnabled}
+              title={subtitlesEnabled ? 'Ocultar subtítulos' : 'Mostrar subtítulos'}
+            >
+              CC
+            </button>
           </>
         )}
         <div className="video-controls-spacer" />
