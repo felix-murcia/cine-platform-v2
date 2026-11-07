@@ -116,7 +116,7 @@ describe('VideoPlayer', () => {
     expect(mockPost).not.toHaveBeenCalled()
   })
 
-  it('llama al endpoint de auto-sync de subtítulos al montar con mediaId y token', () => {
+  it('no llama al auto-sync al montar (solo al pulsar CC)', () => {
     render(
       <VideoPlayer
         streamUrl="/stream/movie/movie-1?token=tok"
@@ -125,21 +125,13 @@ describe('VideoPlayer', () => {
         mediaType="movie"
       />
     )
-
-    expect(mockPost).toHaveBeenCalledWith(
-      '/stream/movie/movie-1/subtitles/auto-sync?lang=es&token=tok'
-    )
-  })
-
-  it('no llama al auto-sync cuando no hay mediaId ni token', () => {
-    render(<VideoPlayer streamUrl="/stream/movie/1.m3u8" poster="/poster.jpg" />)
 
     expect(mockPost).not.toHaveBeenCalledWith(
       expect.stringContaining('/subtitles/auto-sync')
     )
   })
 
-  it('recarga el track de subtítulos con cache-buster tras el auto-sync', async () => {
+  it('llama al auto-sync y inserta el track al pulsar CC', async () => {
     render(
       <VideoPlayer
         streamUrl="/stream/movie/movie-1?token=tok"
@@ -148,6 +140,9 @@ describe('VideoPlayer', () => {
         mediaType="movie"
       />
     )
+
+    const ccButton = screen.getByRole('button', { name: 'CC' })
+    fireEvent.click(ccButton)
 
     await vi.waitFor(() => {
       expect(mockPost).toHaveBeenCalledWith(
@@ -158,8 +153,13 @@ describe('VideoPlayer', () => {
     await vi.waitFor(() => {
       const video = screen.getByTestId('video-player')
       const track = video.querySelector('track[kind="subtitles"]')
-      expect(track!.getAttribute('src')).toContain('cb=1')
+      expect(track).toBeInTheDocument()
     })
+
+    const video = screen.getByTestId('video-player')
+    const track = video.querySelector('track[kind="subtitles"]')
+    expect(track!.getAttribute('src')).toContain('cb=1')
+    expect(track!.getAttribute('src')).toContain('token=tok')
   })
 
   it('los subtítulos empiezan deshabilitados y el botón CC existe', () => {
@@ -174,5 +174,23 @@ describe('VideoPlayer', () => {
 
     const ccButton = screen.getByRole('button', { name: 'CC' })
     expect(ccButton).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('el botón CC se deshabilita mientras se sincroniza', () => {
+    mockPost.mockImplementation(() => new Promise(resolve => setTimeout(resolve, 200)))
+
+    render(
+      <VideoPlayer
+        streamUrl="/stream/movie/movie-1?token=tok"
+        poster="/poster.jpg"
+        mediaId="movie-1"
+        mediaType="movie"
+      />
+    )
+
+    const ccButton = screen.getByRole('button', { name: 'CC' })
+    fireEvent.click(ccButton)
+
+    expect(ccButton).toHaveAttribute('disabled', '')
   })
 })

@@ -41,7 +41,6 @@ export function VideoPlayer({
   title,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const trackRef = useRef<HTMLTrackElement | null>(null)
   const subtitleDelayRef = useRef(0)
   const user = useAuthStore((state) => state.user)
   const userId = user?.id || null
@@ -53,6 +52,7 @@ export function VideoPlayer({
   const [castModalOpen, setCastModalOpen] = useState(false)
   const [subtitlesEnabled, setSubtitlesEnabled] = useState(false)
   const [trackVersion, setTrackVersion] = useState(0)
+  const [syncing, setSyncing] = useState(false)
 
   const openCastModal = () => setCastModalOpen(true)
   const closeCastModal = () => setCastModalOpen(false)
@@ -123,8 +123,10 @@ export function VideoPlayer({
   }
 
   const token = extractToken(streamUrl)
-  const subtitlesUrl = mediaId
-    ? `/api/v1/stream/${mediaType}/${mediaId}/subtitles?lang=es&token=${token || ''}&cb=${trackVersion}`
+
+  /** URL del track de subtítulos con cache-buster (se actualiza tras auto-sync). */
+  const subtitlesUrl = mediaId && token && trackVersion > 0
+    ? `/api/v1/stream/${mediaType}/${mediaId}/subtitles?lang=es&token=${token}&cb=${trackVersion}`
     : ''
 
   /**
@@ -156,96 +158,66 @@ export function VideoPlayer({
 
     if (activeTrack.cues && activeTrack.cues.length > 0) {
       shiftCues(activeTrack, step)
-    } else {
-      const domTrack = trackRef.current
-      if (
-        domTrack &&
-        domTrack.readyState !== 2 &&
-        !domTrack.dataset.shiftInitialized
-      ) {
-        domTrack.dataset.shiftInitialized = "true"
-        domTrack.addEventListener(
-          "load",
-          () => {
-            shiftCues(activeTrack, subtitleDelayRef.current)
-          },
-          { once: true }
-        )
-      }
     }
 
     if (video) video.dataset.subtitleDelay = String(subtitleDelayRef.current)
   }
 
-  /** Activa / desactiva los subtítulos al pulsar el botón CC. */
-  const toggleSubtitles = () => {
+  /**
+   * Activa / desactiva los subtítulos al pulsar el botón CC.
+   * Si no hay track aún (trackVersion === 0), primero hace auto-sync
+   * (descarga y sincroniza el VTT), luego incrementa trackVersion para que
+   * React monte el <track> con el VTT ya sincronizado.
+   */
+  const toggleSubtitles = async () => {
     const video = videoRef.current
     if (!video || !video.textTracks) return
-    const subTrack = Array.from(video.textTracks).find(t => t.kind === "subtitles")
-    if (!subTrack) return
 
-    setSubtitlesEnabled(prev => {
-      const next = !prev
-      if (next) {
-        subTrack.mode = "showing"
-      } else {
-        subTrack.mode = "disabled"
-      }
-      return next
-    })
-  }
+    const existingTrack = Array.from(video.textTracks).find(t => t.kind === "subtitles")
 
-  // Insertar el <track> de subtítulos al video (patrón legacy)
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video || !mediaId || !token) return
-    const existing = video.querySelector('track[kind="subtitles"]')
-    if (existing) return
-    const track = document.createElement('track')
-    track.kind = 'subtitles'
-    track.src = subtitlesUrl
-    track.srclang = 'es'
-    track.label = 'Español'
-    trackRef.current = track
-    video.appendChild(track)
-    return () => {
-      if (track.parentNode === video) video.removeChild(track)
-      trackRef.current = null
-    }
-  }, [streamUrl, mediaId, token, subtitlesUrl])
-
-  // Cuando cambie la URL del track (cache-buster tras auto-sync),
-  // reasignar el src para forzar recarga del VTT sincronizado.
-  useEffect(() => {
-    const track = trackRef.current
-    if (track) {
-      track.src = subtitlesUrl
-    }
-  }, [subtitlesUrl])
-
-  /**
-   * Auto-sync de subtítulos: al montar el reproductor con un medio y un token
-   * válido, fuerza la descarga y sincronización automática del .vtt en el
-   * backend para que el track lo sirva ya sincronizado.
-   */
-  useEffect(() => {
-    if (!mediaId || !token) return
-
-    const syncSubtitles = async () => {
+    if (!existingTrack && trackVersion === 0) {
+      // Primera vez: hacer auto-sync antes de montar el track
+      if (!mediaId || !token) return
+      setSyncing(true)
       try {
         await apiClient.post(
           `/stream/${mediaType}/${mediaId}/subtitles/auto-sync?lang=es&token=${token}`
         )
         setTrackVersion(v => v + 1)
       } catch (err) {
-        // El auto-sync es una mejora de experiencia; no bloquea la reproducción
-        // si falla.
         console.warn('Auto-sync de subtítulos no disponible:', err)
+      } finally {
+        setSyncing(false)
       }
+      return
     }
 
-    void syncSubtitles()
-  }, [mediaId, mediaType, token])
+    // Toggle existente
+    setSubtitlesEnabled(prev => {
+      const next = !prev
+      const track = existingTrack
+      if (track) {
+        if (next) {
+          track.mode = "showing"
+        } else {
+          track.mode = "disabled"
+        }
+      }
+      return next
+    })
+  }
+
+  // Cuando se monta el track (trackVersion > 0), activarlo
+  useEffect(() => {
+    if (trackVersion === 0) return
+    const video = videoRef.current
+    if (!video) return
+    const subTrack = Array.from(video.textTracks || []).find(t => t.kind === "subtitles")
+    if (subTrack && subTrack.mode === "disabled") {
+      subTrack.mode = "showing"
+      setSubtitlesEnabled(true)
+    }
+  }, [trackVersion])
 
   useEffect(() => {
     return () => {
@@ -274,6 +246,14 @@ export function VideoPlayer({
         onEnded={handleEnded}
       >
         <source src={streamUrl} type="video/mp4" />
+        {subtitlesUrl && (
+          <track
+            kind="subtitles"
+            src={subtitlesUrl}
+            srcLang="es"
+            label="Español"
+          />
+        )}
         Tu navegador no soporta la reproducción de video.
       </video>
 
@@ -287,11 +267,12 @@ export function VideoPlayer({
             <button
               type="button"
               onClick={toggleSubtitles}
-              className={`cc-btn ${subtitlesEnabled ? 'active' : ''}`}
+              disabled={syncing}
+              className={`cc-btn ${subtitlesEnabled ? 'active' : ''} ${syncing ? 'syncing' : ''}`}
               aria-pressed={subtitlesEnabled}
-              title={subtitlesEnabled ? 'Ocultar subtítulos' : 'Mostrar subtítulos'}
+              title={syncing ? 'Sincronizando subtítulos...' : subtitlesEnabled ? 'Ocultar subtítulos' : 'Mostrar subtítulos'}
             >
-              CC
+              {syncing ? 'CC...' : 'CC'}
             </button>
           </>
         )}
