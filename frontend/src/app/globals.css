@@ -370,6 +370,11 @@ img { display: block; max-width: 100%; }
 .block { display: block !important; }
 .inline-block { display: inline-block !important; }
 
+.bg-\\[#111\\] { background-color: #111; }
+.h-40 { height: 10rem; }
+
+.space-y-3 > * + * { margin-top: 12px; }
+
 /* ── Scrollbar ── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
