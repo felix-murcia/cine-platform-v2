@@ -106,6 +106,8 @@ class AutoSyncSubtitlesUseCase:
         return None
 
     def _cache_key(self, file_path: str, language: str) -> str:
-        """Clave de caché estable basada en el path del archivo y el idioma."""
+        """Clave de caché estable basada en el path del archivo (sin idioma,
+        que ya va en el sufijo del nombre de fichero). Coincide con la
+        convención de ChainedSubtitleService paso 0."""
         import hashlib
-        return hashlib.md5(f"{file_path}:{language}".encode()).hexdigest()[:12]
+        return hashlib.md5(file_path.encode()).hexdigest()[:12]
