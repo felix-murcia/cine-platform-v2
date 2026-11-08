@@ -57,7 +57,11 @@ class SyncResult:
 
 
 class SyncCatalogUseCase:
-    """Orquesta el pipeline: barrido FS → comparación BD → IMDB → persistencia.
+    """ADVERTENCIA: Este caso de uso viola el SRP (R-41) y la arquitectura hexagonal (R-42).
+No añadir nueva lógica aquí. Cualquier nueva funcionalidad debe ir en un caso de uso separado.
+Refactor pendiente: Tarea 12.
+
+    Orquesta el pipeline: barrido FS → comparación BD → IMDB → persistencia.
 
     Idempotencia:
     - Clave de identidad: filename + path (no el título).
