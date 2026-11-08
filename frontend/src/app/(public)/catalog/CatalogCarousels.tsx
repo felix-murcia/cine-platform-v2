@@ -1,6 +1,7 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useState, useTransition } from "react";
 import { apiClient } from "@/lib/api";
 import { MovieCard } from "@/components/MovieCard";
 
@@ -20,6 +21,8 @@ const CATEGORY_ORDER = [
   "terror", "sci_fi", "suspense", "drama", "comedia",
   "action", "thriller", "western", "crimen",
 ];
+
+const PAGE_SIZE = 20;
 
 function formatCategoryName(genre: string | null): string {
   if (!genre || genre === "Sin categoría") return "Sin categoría";
@@ -69,9 +72,9 @@ function CarouselSkeleton() {
 
 export function RecentCarousel() {
   const { data: movies = [] } = useSuspenseQuery({
-    queryKey: ["movies-recent", 24],
+    queryKey: ["movies-recent", PAGE_SIZE],
     queryFn: async () => {
-      return await apiClient.get<MovieItem[]>("/catalog/movies/recent?limit=24");
+      return await apiClient.get<MovieItem[]>(`/catalog/movies/recent?limit=${PAGE_SIZE}`);
     },
   });
 
@@ -143,9 +146,21 @@ export function GenreCarousel({ genre }: { genre: string | null }) {
     },
   });
 
-  const movies = genre ? genreData?.[genre] ?? [] : [];
+  const allMovies = genre ? (genreData?.[genre] ?? []) : [];
 
-  if (movies.length === 0) return null;
+  if (allMovies.length === 0) return null;
+
+  const [page, setPage] = useState(0);
+  const [isPending, startTransition] = useTransition();
+  const totalPages = Math.ceil(allMovies.length / PAGE_SIZE);
+  const current = allMovies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const hasMore = page < totalPages - 1;
+
+  const goToPage = (next: number) => {
+    startTransition(() => {
+      setPage(Math.max(0, Math.min(next, totalPages - 1)));
+    });
+  };
 
   return (
     <section className="category-section" style={{ minHeight: "450px" }}>
@@ -155,17 +170,15 @@ export function GenreCarousel({ genre }: { genre: string | null }) {
             {label}
           </h3>
           <span className="text-xs text-slate-500 uppercase tracking-wider">
-            {movies.length} película{movies.length !== 1 ? "s" : ""}
+            {allMovies.length} película{allMovies.length !== 1 ? "s" : ""}
           </span>
         </div>
       </div>
       <div className="carousel-container relative">
         <button
-          className="carousel-btn prev absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-[#111111] border border-white-7 hover:bg-[#141414] hover:border-amber-400 rounded-full transition-all disabled:opacity-50 disabled:pointer-events-none"
-          onClick={() => {
-            const el = document.getElementById(trackId);
-            el?.scrollBy({ left: -400, behavior: "smooth" });
-          }}
+          className={`carousel-btn prev absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-[#111111] border border-white-7 hover:bg-[#141414] hover:border-amber-400 rounded-full transition-all disabled:opacity-50 disabled:pointer-events-none ${page === 0 ? 'disabled' : ''}`}
+          disabled={page === 0}
+          onClick={() => goToPage(page - 1)}
         >
           <span>&lsaquo;</span>
         </button>
@@ -174,7 +187,7 @@ export function GenreCarousel({ genre }: { genre: string | null }) {
           className="carousel-track flex gap-4 overflow-x-auto pb-4 scrollbar-hide"
           style={{ alignItems: "flex-start" }}
         >
-          {movies.map((movie) => (
+          {current.map((movie) => (
             <div
               key={movie.id}
               className="carousel-item"
@@ -195,14 +208,21 @@ export function GenreCarousel({ genre }: { genre: string | null }) {
           ))}
         </div>
         <button
-          className="carousel-btn next absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-[#111111] border border-white-7 hover:bg-[#141414] hover:border-amber-400 rounded-full transition-all disabled:opacity-50 disabled:pointer-events-none"
-          onClick={() => {
-            const el = document.getElementById(trackId);
-            el?.scrollBy({ left: 400, behavior: "smooth" });
-          }}
+          className={`carousel-btn next absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-[#111111] border border-white-7 hover:bg-[#141414] hover:border-amber-400 rounded-full transition-all disabled:opacity-50 disabled:pointer-events-none ${!hasMore ? 'disabled' : ''}`}
+          disabled={!hasMore}
+          onClick={() => goToPage(page + 1)}
         >
           <span>&rsaquo;</span>
         </button>
+        {hasMore && (
+          <button
+            className="load-more mt-4 px-4 py-2 bg-amber-900 text-white rounded hover:bg-amber-800 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+            disabled={isPending}
+            onClick={() => goToPage(page + 1)}
+          >
+            {isPending ? "Cargando..." : `Cargar más (${totalPages - page - 1} restante${totalPages - page - 1 !== 1 ? "s" : ""})`}
+          </button>
+        )}
       </div>
     </section>
   );
