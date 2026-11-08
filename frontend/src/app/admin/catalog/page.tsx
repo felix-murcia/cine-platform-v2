@@ -4,7 +4,6 @@ export const dynamic = 'force-dynamic'
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
-import AdminLayout from "@/components/AdminLayout";
 import { AdminGuard } from "@/components/AdminGuard";
 import { Film, Tv, Plus, Loader2 } from "lucide-react";
 import { AdminMovieList } from "@/components/AdminMovieList";
@@ -78,80 +77,78 @@ function AdminCatalogContent({ params }: AdminCatalogPageProps) {
   const totalPages = Math.ceil((0) / pageSize); // Placeholder, actual computed in child components
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        {/* Page topbar */}
-        <div className="page-topbar">
-          <div className="page-topbar-left">
-            <span className="page-label">Administración</span>
-            <h1 className="page-heading">Catálogo - {activeTab === "movie" ? "Películas" : "Series"}</h1>
-          </div>
-          <div className="page-topbar-right flex items-center gap-3">
-            <button
-              onClick={handleCreate}
-              className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-medium transition-colors"
-            >
-              <Plus size={18} /> Nueva {activeTab === "movie" ? "Película" : "Serie"}
-            </button>
-          </div>
+    <div className="space-y-6">
+      {/* Page topbar */}
+      <div className="page-topbar">
+        <div className="page-topbar-left">
+          <span className="page-label">Administración</span>
+          <h1 className="page-heading">Catálogo - {activeTab === "movie" ? "Películas" : "Series"}</h1>
         </div>
-
-        {/* Tabs */}
-        <div className="flex gap-1 bg-slate-900 border border-white-7 rounded-lg p-1">
+        <div className="page-topbar-right flex items-center gap-3">
           <button
-            onClick={() => setActiveTab("movie")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === "movie"
-                ? "bg-amber-600 text-white"
-                : "text-slate-400 hover:text-white"
-            }`}
+            onClick={handleCreate}
+            className="btn-primary flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-medium transition-colors"
           >
-            <Film size={16} /> Películas
+            <Plus size={18} /> Nueva {activeTab === "movie" ? "Película" : "Serie"}
           </button>
-          <button
-            onClick={() => setActiveTab("serie")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === "serie"
-                ? "bg-amber-600 text-white"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            <Tv size={16} /> Series
-          </button>
-        </div>
-
-        {/* Search */}
-        <SearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          onSubmit={handleSearch}
-          placeholder="Buscar por título..."
-        />
-
-        {/* List */}
-        <div className="bg-slate-900 border border-white-7 rounded-xl overflow-hidden">
-          {activeTab === "movie" ? (
-            <AdminMovieList
-              limit={limit}
-              offset={offset}
-              query={debouncedQuery}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-              deletePending={deletePendingId}
-            />
-          ) : (
-            <AdminSerieList
-              limit={limit}
-              offset={offset}
-              query={debouncedQuery}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-              deletePending={deletePendingId}
-            />
-          )}
         </div>
       </div>
-    </AdminLayout>
+
+      {/* Tabs */}
+      <div className="flex gap-1 bg-slate-900 border border-white-7 rounded-lg p-1">
+        <button
+          onClick={() => setActiveTab("movie")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+            activeTab === "movie"
+              ? "bg-amber-600 text-white"
+              : "text-slate-400 hover:text-white"
+          }`}
+        >
+          <Film size={16} /> Películas
+        </button>
+        <button
+          onClick={() => setActiveTab("serie")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+            activeTab === "serie"
+              ? "bg-amber-600 text-white"
+              : "text-slate-400 hover:text-white"
+          }`}
+        >
+          <Tv size={16} /> Series
+        </button>
+      </div>
+
+      {/* Search */}
+      <SearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        onSubmit={handleSearch}
+        placeholder="Buscar por título..."
+      />
+
+      {/* List */}
+      <div className="bg-slate-900 border border-white-7 rounded-xl overflow-hidden">
+        {activeTab === "movie" ? (
+          <AdminMovieList
+            limit={limit}
+            offset={offset}
+            query={debouncedQuery}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            deletePending={deletePendingId}
+          />
+        ) : (
+          <AdminSerieList
+            limit={limit}
+            offset={offset}
+            query={debouncedQuery}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            deletePending={deletePendingId}
+          />
+        )}
+      </div>
+    </div>
   );
 }
 

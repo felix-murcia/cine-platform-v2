@@ -2,7 +2,6 @@
 
 export const dynamic = 'force-dynamic'
 import { useEffect, useState } from "react";
-import AdminLayout from "@/components/AdminLayout";
 import { AdminGuard } from "@/components/AdminGuard";
 import { MovieForm, type MovieFormData, type MovieInfrastructure } from "@/components/MovieForm";
 import { ArrowLeft } from "lucide-react";
@@ -104,49 +103,43 @@ function EditMovieContent() {
 
   if (loading) {
     return (
-      <AdminLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
-        </div>
-      </AdminLayout>
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
+      </div>
     );
   }
 
   if (error) {
     return (
-      <AdminLayout>
-        <div className="flex items-center justify-center min-h-[400px] text-red-500">
-          {error}
-        </div>
-      </AdminLayout>
+      <div className="flex items-center justify-center min-h-[400px] text-red-500">
+        {error}
+      </div>
     );
   }
 
   return (
-    <AdminLayout>
-      <div className="space-y-6 max-w-3xl mx-auto">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/admin/catalog"
-            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-amber-900/20 transition-colors"
-            title="Volver"
-          >
-            <ArrowLeft size={20} />
-          </Link>
-          <div>
-            <span className="page-label">Administración / Catálogo</span>
-            <h1 className="page-heading">Editar Película</h1>
-          </div>
-        </div>
-
-        <div className="bg-slate-900 border border-white-7 rounded-xl p-6">
-          <MovieForm
-            initialData={movieData ?? undefined}
-            infrastructure={infrastructure ?? undefined}
-          />
+    <div className="space-y-6 max-w-3xl mx-auto">
+      <div className="flex items-center gap-4">
+        <Link
+          href="/admin/catalog"
+          className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-amber-900/20 transition-colors"
+          title="Volver"
+        >
+          <ArrowLeft size={20} />
+        </Link>
+        <div>
+          <span className="page-label">Administración / Catálogo</span>
+          <h1 className="page-heading">Editar Película</h1>
         </div>
       </div>
-    </AdminLayout>
+
+      <div className="bg-slate-900 border border-white-7 rounded-xl p-6">
+        <MovieForm
+          initialData={movieData ?? undefined}
+          infrastructure={infrastructure ?? undefined}
+        />
+      </div>
+    </div>
   );
 }
 

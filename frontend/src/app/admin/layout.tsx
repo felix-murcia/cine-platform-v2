@@ -1,19 +1,17 @@
-"use client";
+import { requireAdminAuth } from './auth'
+import { QueryProvider } from '@/components/QueryProvider'
+import PublicLayout from '@/components/PublicLayout'
 
-import { AuthProvider } from '@/components/AuthProvider';
-import AdminLayout from '@/components/AdminLayout';
-import { QueryProvider } from '@/components/QueryProvider';
-
-export default function AdminLayoutWrapper({
+export default async function AdminLayoutWrapper({
   children,
 }: {
-  children: React.ReactNode;
+  children: React.ReactNode
 }) {
+  await requireAdminAuth()
+
   return (
     <QueryProvider>
-      <AuthProvider>
-        <AdminLayout>{children}</AdminLayout>
-      </AuthProvider>
+      <PublicLayout>{children}</PublicLayout>
     </QueryProvider>
-  );
+  )
 }

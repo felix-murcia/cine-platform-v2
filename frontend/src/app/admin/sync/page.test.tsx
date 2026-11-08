@@ -35,7 +35,7 @@ describe('SyncPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /iniciar sincronización/i }))
 
     await waitFor(() => expect(mockPost).toHaveBeenCalledWith('/admin/sync'))
-    expect(await screen.findByText(/fallos de imdb/i)).toBeInTheDocument()
+    expect(await screen.findByText(/fallos imdb/i)).toBeInTheDocument()
     expect(screen.getByText('1')).toBeInTheDocument()
   })
 
