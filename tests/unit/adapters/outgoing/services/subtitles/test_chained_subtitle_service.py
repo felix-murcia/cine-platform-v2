@@ -1,6 +1,7 @@
 """Tests TDD - ChainedSubtitleService (encadena FFmpeg → OpenSubtitles)."""
 import hashlib
 import os
+import pytest
 
 from adapters.outgoing.services.subtitles.chained_subtitle_service import (
     ChainedSubtitleService,
@@ -28,15 +29,15 @@ class FakeSubtitleService:
         self.calls.append(("get_or_extract", file_path, language, cache_dir, imdb_id, title, year))
         return self._vtt_path
 
-    def download_raw_subtitle(self, file_path, lang_code, output_path):
-        self.download_raw_calls.append((file_path, lang_code, output_path))
-        if not self._should_fail:
-            import os
-            os.makedirs(os.path.dirname(output_path), exist_ok=True)
-            with open(output_path, "w", encoding="utf-8") as f:
-                f.write("1\n00:00:01,000 --> 00:00:05,000\nTest\n")
-            return True
-        return False
+    def download_raw_subtitle(self, file_path, lang_code, output_path, imdb_id=None):
+        self.download_raw_calls.append((file_path, lang_code, output_path, imdb_id))
+        if self._should_fail:
+            raise RuntimeError("OpenSubtitles falló al descargar subtítulo raw")
+        import os
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+        with open(output_path, "w", encoding="utf-8") as f:
+            f.write("1\n00:00:01,000 --> 00:00:05,000\nTest\n")
+        return True
 
 
 class TestChainedSubtitleService:
@@ -51,8 +52,6 @@ class TestChainedSubtitleService:
         result = service.get_or_extract("/media/movie.mkv", "es", "/tmp/cache")
 
         assert result == "/tmp/cache/sub_abcd_spa.vtt"
-        # OpenSubtitles no se consultó porque FFmpeg ya devolvió resultado
-        assert ("get_or_extract", ...) not in opensubtitles.calls or True
         assert len(opensubtitles.calls) == 0
 
     def test_get_or_extract_fallback_a_opensubtitles_si_ffmpeg_no_tiene(self):
@@ -103,7 +102,6 @@ class TestChainedSubtitleService:
         cache_dir = str(tmp_path / "cache")
         os.makedirs(cache_dir, exist_ok=True)
 
-        # Crear un VTT sincronizado previo en caché (misma convención que auto-sync)
         cache_key = hashlib.md5("/media/movie.mkv".encode()).hexdigest()[:12]
         synced_path = os.path.join(cache_dir, f"sub_{cache_key}_es.vtt")
         with open(synced_path, "w", encoding="utf-8") as f:
@@ -116,7 +114,6 @@ class TestChainedSubtitleService:
         result = service.get_or_extract("/media/movie.mkv", "es", cache_dir)
 
         assert result == synced_path
-        # FFmpeg y OpenSubtitles no se consultaron porque el caché sincronizado ganó
         assert len(ffmpeg.calls) == 0
         assert len(opensubtitles.calls) == 0
 
@@ -135,13 +132,33 @@ class TestChainedSubtitleService:
         assert result is True
         assert len(opensubtitles.download_raw_calls) == 1
         assert len(ffmpeg.download_raw_calls) == 0
-        file_path, lang_code, out_path = opensubtitles.download_raw_calls[0]
+        file_path, lang_code, out_path, imdb_id = opensubtitles.download_raw_calls[0]
         assert file_path == "/media/movie.mkv"
         assert lang_code == "es"
         assert out_path == output_path
+        assert imdb_id is None
 
-    def test_download_raw_subtitle_devuelve_false_si_opensubtitles_falla(self, tmp_path):
-        """RED: si OpenSubtitles falla en download_raw_subtitle, devuelve False."""
+    def test_download_raw_subtitle_pasa_imdb_id_a_opensubtitles(self, tmp_path):
+        """RED: download_raw_subtitle pasa imdb_id a OpenSubtitles."""
+        cache_dir = str(tmp_path / "cache")
+        os.makedirs(cache_dir, exist_ok=True)
+
+        ffmpeg = FakeSubtitleService()
+        opensubtitles = FakeSubtitleService()
+        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
+
+        output_path = os.path.join(cache_dir, "sub_test_raw.srt")
+        service.download_raw_subtitle(
+            "/media/movie.mkv", "es", output_path,
+            imdb_id="tt1234567",
+        )
+
+        assert len(opensubtitles.download_raw_calls) == 1
+        _, _, _, imdb_id = opensubtitles.download_raw_calls[0]
+        assert imdb_id == "tt1234567"
+
+    def test_download_raw_subtitle_propaga_excepcion_si_opensubtitles_falla(self, tmp_path):
+        """RED: si OpenSubtitles falla, se propaga la excepción (no hay silencios)."""
         cache_dir = str(tmp_path / "cache")
         os.makedirs(cache_dir, exist_ok=True)
 
@@ -150,6 +167,6 @@ class TestChainedSubtitleService:
         service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
 
         output_path = os.path.join(cache_dir, "sub_test_raw.srt")
-        result = service.download_raw_subtitle("/media/movie.mkv", "es", output_path)
 
-        assert result is False
+        with pytest.raises(RuntimeError, match="OpenSubtitles falló"):
+            service.download_raw_subtitle("/media/movie.mkv", "es", output_path)

@@ -64,27 +64,29 @@ class ISubtitleService:
         file_path: str,
         lang_code: str,
         output_path: str,
+        imdb_id: Optional[str] = None,
     ) -> bool:
         """Descarga el subtítulo raw (usualmente SRT) desde OpenSubtitles y lo
         guarda en output_path sin convertir.
 
         Devuelve True si se descargó correctamente.
+        Lanza una excepción si la descarga falla (no hay silencios).
+
+        Args:
+            imdb_id: ID de IMDb (búsqueda unívoca en OpenSubtitles).
         """
         raise NotImplementedError
 
     def sync_subtitle(
         self,
-        vtt_path: str,
+        subtitle_path: str,
         output_path: str,
         video_path: Optional[str] = None,
-    ) -> Optional[str]:
-        """Sincroniza un fichero de subtítulos (SRT o VTT) y lo guarda en
-        output_path como WebVTT sincronizado.
+    ) -> str:
+        """Sincroniza un fichero de subtítulos (SRT o VTT) con el audio del
+        video usando alass-cli (fallback ffsubsync).
 
-        Ajusta los timestamps para que coincidan con el audio del contenido
-        (auto-sync). Si se provee video_path, detecta el silencio inicial
-        del vídeo o usa alass-cli/ffsubsync para alinear estructuralmente.
-        Devuelve la ruta del fichero sincronizado, o None si no se puede
-        sincronizar.
+        Devuelve la ruta del fichero sincronizado.
+        Lanza una excepción si la sincronización falla (no hay silencios).
         """
         raise NotImplementedError

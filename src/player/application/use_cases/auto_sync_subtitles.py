@@ -41,56 +41,54 @@ class AutoSyncSubtitlesUseCase:
         media_type: str,
         media_id: str,
         language: Optional[str] = "es",
-    ) -> Optional[str]:
+    ) -> str:
         """
         Descarga y sincroniza los subtítulos del medio indicado.
 
         Returns:
-            Ruta absoluta al fichero .vtt sincronizado, o None si no hay
-            subtítulos disponibles o la sincronización falla.
+            Ruta absoluta al fichero .vtt sincronizado.
+
+        Raises:
+            RuntimeError: si no se puede descargar o sincronizar los subtítulos.
         """
         media_type = (media_type or "").strip()
         media_id = (media_id or "").strip()
         if not media_type or not media_id:
-            return None
+            raise ValueError("media_type y media_id son requeridos")
 
         # Obtener entidad del catálogo y su ruta de archivo
         entity = self._get_entity(media_type, media_id)
         if entity is None:
-            return None
+            raise RuntimeError(f"Contenido no encontrado en catálogo: {media_id}")
 
         media_file = self._storage.resolve(entity.path)
         if media_file is None:
-            return None
+            raise RuntimeError(
+                f"Archivo no encontrado en almacenamiento: {entity.path}"
+            )
 
         # Metadatos del catálogo para búsqueda precisa en OpenSubtitles
         imdb_id = getattr(entity, "imdb_id", None)
-        title = getattr(entity, "title", None)
-        year = getattr(entity, "year", None)
 
         # 1. Descargar el subtítulo RAW (SRT) desde OpenSubtitles
         cache_key = self._cache_key(media_file.path, language)
         raw_srt_path = os.path.join(
             self._cache_dir, f"sub_{cache_key}_{language}.raw.srt"
         )
-        success = self._subtitle_service.download_raw_subtitle(
-            media_file.path, language, raw_srt_path
+        self._subtitle_service.download_raw_subtitle(
+            media_file.path, language, raw_srt_path,
+            imdb_id=imdb_id,
         )
-        if not success:
-            return None
 
         # 2. Sincronizar con alass-cli (fallback ffsubsync) y guardar como VTT
         synced_path = os.path.join(
             self._cache_dir, f"sub_{cache_key}_{language}.vtt"
         )
-
         result = self._sync_service.sync_subtitle(
             raw_srt_path,
             synced_path,
             video_path=media_file.path,
         )
-        if not result:
-            return None
 
         # 3. Limpiar el SRT raw temporal
         try:
