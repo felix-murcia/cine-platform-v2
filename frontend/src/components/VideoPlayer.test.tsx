@@ -206,3 +206,62 @@ describe('VideoPlayer', () => {
     expect(video.querySelector('track[kind="subtitles"]')).toBeNull()
   })
 })
+
+describe('Doble toque (seek)', () => {
+  let video: HTMLVideoElement
+  let wrapper: HTMLElement
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(1000)
+    render(<VideoPlayer streamUrl="/stream/movie/1.m3u8" poster="/poster.jpg" />)
+    video = screen.getByTestId('video-player') as HTMLVideoElement
+    wrapper = screen.getByTestId('video-wrapper')
+    Object.defineProperty(video, 'currentTime', {
+      writable: true,
+      configurable: true,
+      value: 100,
+    })
+    Object.defineProperty(video, 'duration', {
+      writable: true,
+      configurable: true,
+      value: 200,
+    })
+    vi.spyOn(video, 'getBoundingClientRect').mockReturnValue({
+      width: 800,
+      height: 450,
+      left: 0,
+      top: 0,
+      right: 800,
+      bottom: 450,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    } as DOMRect)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('doble toque en la mitad izquierda retrocede 5 segundos', () => {
+    fireEvent.touchEnd(wrapper, { changedTouches: [{ clientX: 200 }] })
+    vi.setSystemTime(1300) // 300 ms después (< 400 ms)
+    fireEvent.touchEnd(wrapper, { changedTouches: [{ clientX: 200 }] })
+
+    expect(video.currentTime).toBe(95)
+  })
+
+  it('doble toque en la mitad derecha avanza 15 segundos', () => {
+    fireEvent.touchEnd(wrapper, { changedTouches: [{ clientX: 600 }] })
+    vi.setSystemTime(1300)
+    fireEvent.touchEnd(wrapper, { changedTouches: [{ clientX: 600 }] })
+
+    expect(video.currentTime).toBe(115)
+  })
+
+  it('toque simple no modifica currentTime', () => {
+    fireEvent.touchEnd(wrapper, { changedTouches: [{ clientX: 200 }] })
+    expect(video.currentTime).toBe(100)
+  })
+})

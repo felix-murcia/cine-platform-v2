@@ -52,6 +52,10 @@ export function VideoPlayer({
   const [castModalOpen, setCastModalOpen] = useState(false)
   const [trackVersion, setTrackVersion] = useState(0)
   const [syncing, setSyncing] = useState(false)
+  const videoWrapperRef = useRef<HTMLDivElement>(null)
+  const lastTapRef = useRef(0)
+  const touchIgnoreRef = useRef(false)
+  const [seekFeedback, setSeekFeedback] = useState<{ text: string } | null>(null)
 
   const openCastModal = () => setCastModalOpen(true)
   const closeCastModal = () => setCastModalOpen(false)
@@ -111,6 +115,53 @@ export function VideoPlayer({
     isCompletedRef.current = true
     void flushProgress()
   }, [flushProgress])
+
+  /** Doble toque en el vídeo: izquierda retroce 5s, derecha avanza 15s. */
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      e.preventDefault()
+      e.stopPropagation()
+      touchIgnoreRef.current = true
+      setTimeout(() => {
+        touchIgnoreRef.current = false
+      }, 700)
+
+      const video = videoRef.current
+      if (!video) return
+
+      const rect = video.getBoundingClientRect()
+      const touch = e.changedTouches[0]
+      const isLeft = touch.clientX < rect.left + rect.width / 2
+
+      const now = Date.now()
+      const isDouble = now - lastTapRef.current < 400
+      lastTapRef.current = now
+
+      if (!isDouble) return
+
+      if (isLeft) {
+        video.currentTime = Math.max(0, video.currentTime - 5)
+        setSeekFeedback({ text: '-5s' })
+      } else {
+        video.currentTime = Math.min(video.duration, video.currentTime + 15)
+        setSeekFeedback({ text: '+15s' })
+      }
+    },
+    []
+  )
+
+  /** Ignora el click nativo que sigue a un touchend en móvil para evitar salto doble. */
+  const handleClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (touchIgnoreRef.current) {
+        e.preventDefault()
+        e.stopPropagation()
+        return
+      }
+      // Toque simple: el reproductor nativo actúa (play/pause).
+    },
+    []
+  )
 
   /** Extrae el token firmado del stream_url para usarlo en subtítulos. */
   function extractToken(url: string): string | null {
@@ -199,8 +250,20 @@ export function VideoPlayer({
     }
   }, [])
 
+  useEffect(() => {
+    if (!seekFeedback) return
+    const timer = setTimeout(() => setSeekFeedback(null), 500)
+    return () => clearTimeout(timer)
+  }, [seekFeedback])
+
   return (
-    <div className="video-wrapper" data-testid="video-wrapper">
+    <div
+      ref={videoWrapperRef}
+      className="video-wrapper"
+      data-testid="video-wrapper"
+      onTouchEnd={handleTouchEnd}
+      onClick={handleClick}
+    >
       <video
         ref={videoRef}
         data-testid="video-player"
@@ -227,6 +290,17 @@ export function VideoPlayer({
         )}
         Tu navegador no soporta la reproducción de video.
       </video>
+
+      {seekFeedback && (
+        <div
+          data-testid="seek-feedback"
+          className="absolute inset-0 flex items-center justify-center pointer-events-none z-50"
+        >
+          <span className="bg-black/80 text-white px-3 py-1 rounded text-sm font-bold">
+            {seekFeedback.text}
+          </span>
+        </div>
+      )}
 
       {/* Barra de controles superpuesta en el pie del video (estilo legacy) */}
       <div className="video-controls">
