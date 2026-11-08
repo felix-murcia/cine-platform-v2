@@ -55,6 +55,27 @@ class TestPosterServiceAdapter:
 
         assert result is None
 
+    @pytest.mark.asyncio
+    async def test_reduce_posters_grandes_antes_de_codificar(self) -> None:
+        """Un póster 2000x3000 no debe codificarse a resolución completa.
+
+        Codificar imágenes de varios megapíxeles a AVIF bloqueaba el event loop
+        durante minutos por póster (la sincronización de catálogo avanzaba a
+        ~1 película/minuto y consumía gigabytes de RAM).
+        """
+        adapter = _adapter_with_response(
+            httpx.Response(200, content=_jpeg_bytes(2000, 3000))
+        )
+
+        result = await adapter.download_and_convert_to_avif("https://example.com/poster.jpg")
+
+        assert result is not None
+        with Image.open(io.BytesIO(result)) as image:
+            assert image.width <= 400
+            assert image.height <= 600
+            # Se conserva la proporción 2:3 del original.
+            assert abs(image.width / image.height - 2 / 3) < 0.01
+
 
 def test_registra_avif_opener_cuando_la_version_lo_expone() -> None:
     """Regresión: pillow-heif 0.22 exige register_avif_opener para guardar AVIF."""
