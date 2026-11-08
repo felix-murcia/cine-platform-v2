@@ -6,6 +6,7 @@ import { VideoPlayer } from '@/components/VideoPlayer'
 import { CommentList } from '@/components/CommentList'
 import { CommentForm } from '@/components/CommentForm'
 import { useStreamSource } from '@/hooks/useStreamSource'
+import { useAuthStore } from '@/stores/authStore'
 import Link from 'next/link'
 
 interface MovieDetail {
@@ -38,23 +39,9 @@ interface MovieDetailPageProps {
 
 export default function MovieDetailPage({ params }: MovieDetailPageProps) {
   const { id } = params
-  const meQuery = useQuery({
-    queryKey: ['me'],
-    queryFn: async () => {
-      return apiClient.get<{
-        id: string
-        email: string
-        username: string
-        role: string
-        avatar_url?: string | null
-      }>('/users/auth/me')
-    },
-    retry: false,
-  })
-  const user = meQuery.data
+  const { user, isLoading: authLoading } = useAuthStore()
   const currentUser = user ? { id: user.id, role: user.role } : undefined
   const userId = user?.id || null
-  const authLoading = meQuery.isLoading
 
   const movieQuery = useQuery({
     queryKey: ['movie', id],
