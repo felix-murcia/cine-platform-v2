@@ -88,6 +88,10 @@ class SyncCatalogUseCase:
     async def execute(self) -> SyncResult:
         result = SyncResult()
 
+        # 0. Backfill de metadatos locales: sanear registros existentes con
+        #    metadata_source='local' antes de procesar archivos nuevos.
+        await self._backfill_local_metadata(result)
+
         # 1. Barrido de archivos de películas (recorre subcarpetas)
         movie_files = self._find_all_video_files(MOVIES_FOLDER)
         result.processed += len(movie_files)
@@ -135,6 +139,98 @@ class SyncCatalogUseCase:
             logger.warning("No se pudo invalidar la caché de catálogo: %s", e)
 
         return result
+
+    async def _backfill_local_metadata(self, result: SyncResult) -> None:
+        """Backfill de metadatos desde IMDb para registros locales existentes.
+
+        Recorre todas las películas y series con metadata_source='local',
+        consulta IMDb por título+año (imdb_id si existe) y, si hay resultados,
+        actualiza los campos y cambia metadata_source a 'imdb'. Si IMDb no
+        devuelve resultados o falla la API, se mantiene como 'local' y se
+        registra un WARNING para no perder el registro ni romper el proceso.
+
+        Se ejecuta al principio de execute() para sanear lo que ya existe en
+        BD antes de procesar los archivos nuevos del filesystem.
+        """
+        # --- Películas ---
+        for movie in self._movie_reader.list_all():
+            if movie.metadata_source != "local":
+                continue
+            if not movie.imdb_id:
+                logger.warning(
+                    "IMDb no disponible para película local '%s' sin imdb_id",
+                    movie.title,
+                )
+                continue
+            try:
+                metadata = await self._metadata.fetch_metadata(
+                    title=movie.title,
+                    imdb_id=movie.imdb_id,
+                    media_type="movie",
+                )
+            except Exception as e:
+                logger.warning(
+                    "IMDb error para película local '%s': %s", movie.title, e
+                )
+                result.imdb_failures += 1
+                continue
+            if metadata is None:
+                logger.warning(
+                    "IMDb no encontró resultados para película local '%s'",
+                    movie.title,
+                )
+                result.imdb_failures += 1
+                continue
+            changed = self._apply_imdb_movie(movie, metadata)
+            movie.update_metadata_source("imdb")
+            self._movie_writer.update(movie)
+            result.imdb_success += 1
+            logger.info(
+                "Película local '%s' actualizada desde IMDb (metadata_source=imdb)",
+                movie.title,
+            )
+            # Rate limiting: 1s entre consultas a IMDb para evitar baneo.
+            await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
+
+        # --- Series ---
+        for serie in self._serie_reader.list_all():
+            if getattr(serie, "metadata_source", "local") != "local":
+                continue
+            if not getattr(serie, "imdb_id", None):
+                logger.warning(
+                    "IMDb no disponible para serie local '%s' sin imdb_id",
+                    serie.name,
+                )
+                continue
+            try:
+                metadata = await self._metadata.fetch_metadata(
+                    title=serie.name,
+                    imdb_id=serie.imdb_id,
+                    media_type="serie",
+                )
+            except Exception as e:
+                logger.warning(
+                    "IMDb error para serie local '%s': %s", serie.name, e
+                )
+                result.imdb_failures += 1
+                continue
+            if metadata is None:
+                logger.warning(
+                    "IMDb no encontró resultados para serie local '%s'",
+                    serie.name,
+                )
+                result.imdb_failures += 1
+                continue
+            changed = self._apply_imdb_serie(serie, metadata)
+            serie.update_metadata_source("imdb")
+            self._serie_writer.update(serie)
+            result.imdb_success += 1
+            logger.info(
+                "Serie local '%s' actualizada desde IMDb (metadata_source=imdb)",
+                serie.name,
+            )
+            # Rate limiting: 1s entre consultas a IMDb para evitar baneo.
+            await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
 
     def _find_all_video_files(self, base_path: str) -> List[str]:
         """Encuentra todos los archivos de video en una carpeta (recorre subcarpetas).

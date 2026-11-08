@@ -178,6 +178,7 @@ class Serie:
     created_at: Optional[datetime] = None
     episodes: List[Episode] = field(default_factory=list)
     trailer_url: Optional[str] = None
+    metadata_source: str = "local"
 
     def display_title(self) -> str:
         if self.year_start:
@@ -235,3 +236,6 @@ class Serie:
 
     def update_trailer_url(self, value) -> None:
         self.trailer_url = value
+
+    def update_metadata_source(self, value: str) -> None:
+        self.metadata_source = value or "local"
