@@ -78,7 +78,7 @@
 /* ── Stats Grid ── */
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(5, 1fr);
   gap: 20px;
   margin-bottom: 32px;
 }
@@ -175,7 +175,7 @@
 /* ── Services Grid ── */
 .servicesGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(6, 1fr);
   gap: 16px;
 }
 
@@ -424,9 +424,9 @@
 }
 
 /* ── Responsive ── */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .page {
-    padding: 24px 16px 48px;
+    padding: 1rem;
   }
 
   .pageTopbar {
@@ -456,7 +456,7 @@
   }
 
   .servicesGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .usersTable {
@@ -471,6 +471,21 @@
   .usersHeader {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .createUserBtn {
+    width: 100%;
+  }
+
+  .usersTable th:nth-child(1),
+  .usersTable td:nth-child(1),
+  .usersTable th:nth-child(2),
+  .usersTable td:nth-child(2),
+  .usersTable th:nth-child(6),
+  .usersTable td:nth-child(6),
+  .usersTable th:nth-child(7),
+  .usersTable td:nth-child(7) {
+    display: none;
   }
 }
 
