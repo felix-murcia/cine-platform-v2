@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/stores/authStore'
-import { apiClient } from '@/lib/api'
+import { performLogout } from '@/lib/logout'
 import { Film, Tv, LogOut, User } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
-  const { user, logout: logoutStore, isLoading } = useAuthStore()
+  const { user, isLoading } = useAuthStore()
   const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -21,23 +21,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const closeMenu = () => setMobileOpen(false)
 
   const handleLogout = async () => {
-    try {
-      const csrfToken = document.cookie.split('; ').find(row => row.startsWith('cine_csrf_token='))?.split('=')[1]
-      await apiClient.post('/users/auth/logout', {}, {
-        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
-      })
-    } catch (e) {
-      console.error('Logout error:', e)
-    } finally {
-      logoutStore()
-      if (typeof window !== 'undefined') {
-        sessionStorage.removeItem('cine_oauth_state')
-        sessionStorage.removeItem('cine_pkce_verifier')
-        localStorage.removeItem('cine_oauth_state')
-        localStorage.removeItem('cine_pkce_verifier')
-      }
-      router.replace('/login')
-    }
+    await performLogout()
+    router.replace('/login')
   }
 
   if (isLoading) {

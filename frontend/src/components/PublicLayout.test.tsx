@@ -4,7 +4,9 @@ import PublicLayout from '@/components/PublicLayout'
 import { useAuthStore } from '@/stores/authStore'
 
 vi.mock('@/stores/authStore', () => ({
-  useAuthStore: vi.fn(),
+  useAuthStore: Object.assign(vi.fn(), {
+    getState: () => ({ logout: vi.fn() }),
+  }),
 }))
 
 vi.mock('@/lib/api', () => ({

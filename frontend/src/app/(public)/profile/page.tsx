@@ -1,61 +1,11 @@
-"use client"
-
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useAuthStore } from '@/stores/authStore'
-import { apiClient } from '@/lib/api'
+import { requireAuth } from '../auth'
 import { ProfileCard } from '@/components/ProfileCard'
+import LogoutButton from '@/components/LogoutButton'
 import styles from './page.module.css'
+import Link from 'next/link'
 
-export const dynamic = 'force-dynamic'
-
-interface User {
-  id: string
-  email: string
-  username: string
-  role: string
-  avatar_url?: string | null
-  last_login?: string | null
-  created_at?: string | null
-}
-
-export default function ProfilePage() {
-  const { user, isLoading, logout } = useAuthStore()
-  const router = useRouter()
-
-  // Mientras se resuelve la sesion, mostramos skeleton en lugar de
-  // "Inicia sesion" -> flash evitable tras un F5.
-  if (isLoading) {
-    return (
-      <div className={styles.state}>
-        <p className="text-cine-secondary-70 animate-pulse">Cargando perfil...</p>
-      </div>
-    )
-  }
-
-  if (!user) {
-    return (
-      <div className={styles.state}>
-        <p className={styles.statePrimary}>Inicia sesión para ver tu perfil</p>
-        <Link href="/login" className={styles.stateLink}>
-          Iniciar sesión
-        </Link>
-      </div>
-    )
-  }
-
-  const handleLogout = async () => {
-    try {
-      const csrfToken = document.cookie.split('; ').find(row => row.startsWith('cine_csrf_token='))?.split('=')[1]
-      await apiClient.post('/users/auth/logout', {}, {
-        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
-      })
-    } catch {
-      // Si la peticion falla, igual limpiamos el store localmente.
-    }
-    logout()
-    router.push('/login')
-  }
+export default async function ProfilePage() {
+  const user = await requireAuth()
 
   return (
     <div className={styles.page}>
@@ -71,12 +21,10 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      <ProfileCard user={user as User} />
+      <ProfileCard user={user} />
 
       <div className={styles.actions}>
-        <button type="button" onClick={handleLogout} className={styles.dangerButton}>
-          Cerrar sesión
-        </button>
+        <LogoutButton className={styles.dangerButton} />
       </div>
     </div>
   )
