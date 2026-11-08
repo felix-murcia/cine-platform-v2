@@ -446,8 +446,8 @@ def test_sync_no_elimina_peliculas_vigentes():
     assert result.deleted == 0
 
 
-def test_backfill_local_metadata_convierte_pelicula_local_a_imdb():
-    """Película local con imdb_id y metadatos de IMDb válidos -> metadata_source='imdb' y campos actualizados."""
+def test_backfill_local_metadata_sin_imdb_id_busca_por_titulo_y_anio():
+    """Película local SIN imdb_id (solo título y año) se busca por título y se convierte a imdb."""
     import asyncio
 
     from src.catalog.domain.models import Movie
@@ -458,7 +458,7 @@ def test_backfill_local_metadata_convierte_pelicula_local_a_imdb():
         year=2024,
         path="/movies/action/test_movie.mp4",
         filename="test_movie.mp4",
-        imdb_id="tt1234567",
+        imdb_id=None,  # <- local, sin imdb_id: el caso del 99% de películas
         plot=None,
         genre=None,
         director=None,
@@ -516,12 +516,92 @@ def test_backfill_local_metadata_convierte_pelicula_local_a_imdb():
     assert mock_metadata.fetch_metadata.called
     kw = mock_metadata.fetch_metadata.call_args.kwargs
     assert kw["title"] == "Test Movie"
-    assert kw["imdb_id"] == "tt1234567"
+    assert kw["year"] == 2024
+    assert kw["media_type"] == "movie"
+    # No se pasa imdb_id porque no lo tiene: se busca por título y año
+    assert kw.get("imdb_id") is None
     assert pelicula_local.metadata_source == "imdb"
     assert pelicula_local.plot == "A test plot."
     assert pelicula_local.genre == "Action"
     assert pelicula_local.director == "Director Name"
     assert pelicula_local.actors == "Actor 1, Actor 2"
+    mock_movie_writer.update.assert_called()
+    assert result.imdb_success >= 1
+
+
+def test_backfill_local_metadata_con_imdb_id_tambien_funciona():
+    """Película local con imdb_id sigue funcionando (retrocompatibilidad)."""
+    import asyncio
+
+    from src.catalog.domain.models import Movie
+
+    pelicula_local = Movie(
+        id=None,
+        title="Test Movie",
+        year=2024,
+        path="/movies/action/test_movie.mp4",
+        filename="test_movie.mp4",
+        imdb_id="tt1234567",
+        plot=None,
+        genre=None,
+        director=None,
+        actors=None,
+        metadata_source="local",
+    )
+
+    METADATA = {
+        "Title": "Test Movie",
+        "Year": "2024",
+        "Genre": "Action",
+        "Runtime": "120 min",
+        "Poster": "http://example.com/poster.jpg",
+        "imdbID": "tt1234567",
+        "Plot": "A test plot.",
+        "Director": "Director Name",
+        "Actors": "Actor 1, Actor 2",
+        "imdbRating": "8.5",
+    }
+
+    mock_movie_reader = Mock()
+    mock_movie_reader.list_all.return_value = [pelicula_local]
+    mock_movie_reader.search.return_value = []
+    mock_movie_writer = Mock()
+    mock_serie_reader = Mock()
+    mock_serie_reader.list_all.return_value = []
+    mock_serie_reader.search.return_value = []
+    mock_serie_writer = Mock()
+    mock_metadata = AsyncMock()
+    mock_metadata.fetch_metadata.return_value = METADATA
+    mock_poster = Mock(spec=["download_and_convert_to_avif"])
+    mock_parser = Mock()
+    mock_parser.parse_movie.return_value.title = "Test Movie"
+
+    use_case = SyncCatalogUseCase(
+        movie_reader=mock_movie_reader,
+        movie_writer=mock_movie_writer,
+        serie_reader=mock_serie_reader,
+        serie_writer=mock_serie_writer,
+        metadata_provider=mock_metadata,
+        poster_service=mock_poster,
+        filename_parser=mock_parser,
+    )
+
+    use_case._find_all_video_files = Mock(return_value=[])
+
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()
+    ), patch("os.path.exists", return_value=True), patch(
+        "adapters.config.container.catalog_cache"
+    ):
+        result = asyncio.run(use_case.execute())
+
+    kw = mock_metadata.fetch_metadata.call_args.kwargs
+    assert kw["title"] == "Test Movie"
+    assert kw["year"] == 2024
+    assert kw["media_type"] == "movie"
+    # Siempre se busca por título y año (no se pasa imdb_id aunque la película lo tenga)
+    assert kw.get("imdb_id") is None
+    assert pelicula_local.metadata_source == "imdb"
     mock_movie_writer.update.assert_called()
     assert result.imdb_success >= 1
 

@@ -156,16 +156,10 @@ class SyncCatalogUseCase:
         for movie in self._movie_reader.list_all():
             if movie.metadata_source != "local":
                 continue
-            if not movie.imdb_id:
-                logger.warning(
-                    "IMDb no disponible para película local '%s' sin imdb_id",
-                    movie.title,
-                )
-                continue
             try:
                 metadata = await self._metadata.fetch_metadata(
                     title=movie.title,
-                    imdb_id=movie.imdb_id,
+                    year=movie.year,
                     media_type="movie",
                 )
             except Exception as e:
@@ -181,7 +175,7 @@ class SyncCatalogUseCase:
                 )
                 result.imdb_failures += 1
                 continue
-            changed = self._apply_imdb_movie(movie, metadata)
+            self._apply_imdb_movie(movie, metadata)
             movie.update_metadata_source("imdb")
             self._movie_writer.update(movie)
             result.imdb_success += 1
@@ -196,16 +190,10 @@ class SyncCatalogUseCase:
         for serie in self._serie_reader.list_all():
             if getattr(serie, "metadata_source", "local") != "local":
                 continue
-            if not getattr(serie, "imdb_id", None):
-                logger.warning(
-                    "IMDb no disponible para serie local '%s' sin imdb_id",
-                    serie.name,
-                )
-                continue
             try:
                 metadata = await self._metadata.fetch_metadata(
                     title=serie.name,
-                    imdb_id=serie.imdb_id,
+                    year=getattr(serie, "year_start", None),
                     media_type="serie",
                 )
             except Exception as e:
@@ -221,7 +209,7 @@ class SyncCatalogUseCase:
                 )
                 result.imdb_failures += 1
                 continue
-            changed = self._apply_imdb_serie(serie, metadata)
+            self._apply_imdb_serie(serie, metadata)
             serie.update_metadata_source("imdb")
             self._serie_writer.update(serie)
             result.imdb_success += 1
