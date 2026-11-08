@@ -8,5 +8,11 @@ set -e
 echo "==> Aplicando migraciones (alembic upgrade head)"
 alembic upgrade head
 
+# Permite `docker compose run backend pytest ...` o cualquier comando puntual
+# (el ENTRYPOINT no debe forzar uvicorn cuando se pasan argumentos).
+if [ "$#" -gt 0 ]; then
+    exec "$@"
+fi
+
 echo "==> Arrancando uvicorn en :5000"
 exec uvicorn server:app --host 0.0.0.0 --port 5000

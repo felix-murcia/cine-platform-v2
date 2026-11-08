@@ -32,20 +32,50 @@ from sqlalchemy.orm import sessionmaker
 
 from infrastructure.database.models.base import Base
 
+# Set CORS_ALLOWED_ORIGINS early so validate_cors_config() doesn't fail
+# when server module is imported during test collection.
+os.environ.setdefault("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
+
 # Snapshot antes de que tests/e2e/conftest.py sobreescriba DATABASE_URL con
 # SQLite durante la coleccion de pytest.
-_TEST_DATABASE_URL = os.getenv("DATABASE_URL")
+# TEST_DATABASE_URL tiene prioridad: permite apuntar a una base desechable sin
+# tocar DATABASE_URL (la base de desarrollo/produccion de la aplicacion).
+_TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL") or os.getenv("DATABASE_URL")
+
+# Nombres de base permitidos para crear/destruir esquema. La suite hace
+# create_all/drop_all, asi que jamas debe ejecutarse contra la base de la app.
+_SAFE_TEST_DB_NAMES = {"cine_platform_test", "cine_test", "cine_tests"}
+_SAFE_TEST_DB_SUFFIXES = ("_test", "_tests")
+
+
+def _assert_safe_test_database(url: str | None) -> str:
+    """Valida que la URL apunta a una base de datos desechable.
+
+    Evita el incidente de borrar el esquema de desarrollo/produccion cuando
+    DATABASE_URL apunta a la base real de la aplicacion.
+    """
+    if not url or not url.startswith("postgresql"):
+        raise RuntimeError(
+            "TEST_DATABASE_URL (o DATABASE_URL) debe apuntar a PostgreSQL real "
+            "para los tests de integracion (actual: %r)" % url,
+        )
+
+    database = sa.engine.make_url(url).database or ""
+    if database not in _SAFE_TEST_DB_NAMES and not database.endswith(
+        _SAFE_TEST_DB_SUFFIXES
+    ):
+        raise RuntimeError(
+            "Negativa a crear/destruir esquema en una base de datos no-test: "
+            "%r. Define TEST_DATABASE_URL apuntando a una base desechable "
+            "(nombre terminado en _test, p. ej. cine_platform_test)." % database,
+        )
+    return url
 
 
 @pytest.fixture(scope="session")
 def engine():
     """Engine de la suite. El schema se crea una vez y se destruye al final."""
-    url = _TEST_DATABASE_URL
-    if not url or not url.startswith("postgresql"):
-        raise RuntimeError(
-            "DATABASE_URL debe apuntar a PostgreSQL real para los tests de "
-            "integracion (actual: %r)" % url,
-        )
+    url = _assert_safe_test_database(_TEST_DATABASE_URL)
     eng = create_engine(url, pool_pre_ping=True)
     Base.metadata.create_all(eng)
     yield eng
