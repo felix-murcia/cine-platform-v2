@@ -46,6 +46,22 @@ let refreshInFlight: Promise<void> | null = null
 let refreshFailed = false
 
 /**
+ * Borra la cookie-pista de sesion (CSRF) cuando el refresh falla.
+ *
+ * Sin esto, una cookie CSRF huerfana (p. ej. tras perder la sesion en el
+ * servidor) mantiene `hasSessionHint()` en true para siempre y cada montaje
+ * del layout vuelve a intentar refrescar y a redirigir a /login, produciendo
+ * un bucle de recarga.
+ */
+function clearSessionHint(): void {
+  if (typeof document === 'undefined') {
+    return
+  }
+  document.cookie =
+    'cine_csrf_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+}
+
+/**
  * Indica si hay una sesion que intentar refrescar.
  *
  * Sin sesion, un 401 es la respuesta normal de una ruta privada y no debe
@@ -75,8 +91,12 @@ async function refreshSession(): Promise<void> {
       refreshFailed = true
       const authStore = useAuthStore.getState()
       authStore.logout()
-      if (typeof window !== 'undefined') {
-        window.location.replace('/login')
+      clearSessionHint()
+      // No navegar si ya estamos en /login: recargar la misma pagina con el
+      // refresh ya fallido provoca un bucle infinito de peticiones.
+      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+        const current = `${window.location.pathname}${window.location.search}`
+        window.location.replace(`/login?redirect=${encodeURIComponent(current)}`)
       }
     } finally {
       refreshInFlight = null
@@ -109,7 +129,6 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers,
     credentials: 'include',
   })
-  console.log('[apiClient] Response:', res.status, path)
 
   // Interceptor de refresh (Fase 8, Opcion A1): ante 401 en rutas no-auth,
   // llamar a /auth/refresh una vez y reintentar la peticion original.
