@@ -358,7 +358,9 @@ class SyncCatalogUseCase:
         # 3. Llamar a IMDB para obtener metadatos (async -> await)
         try:
             metadata = await self._metadata.fetch_metadata(
-                title=movie_name.title, media_type="movie"
+                title=movie_name.title,
+                year=movie_name.year,
+                media_type="movie",
             )
         except Exception as e:
             logger.error("Error obteniendo metadatos IMDB para '%s': %s", filename, e)

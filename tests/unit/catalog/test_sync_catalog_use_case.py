@@ -1,11 +1,13 @@
 """Tests unitarios para SyncCatalogUseCase."""
 
+import base64
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
 from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase, SyncResult
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
 
 def test_sync_catalog_initializes():
@@ -659,3 +661,111 @@ def test_backfill_local_metadata_sin_resultados_mantiene_local():
     assert pelicula_local.metadata_source == "local"
     mock_movie_writer.update.assert_not_called()
     assert result.imdb_failures >= 1
+
+
+def test_sync_nueva_pelicula_pasa_anio_a_imdb_y_guarda_el_del_anio_correcto():
+    """Película nueva "Kick-Ass" (2024): se pasa year=2024 a fetch_metadata y se guardan
+    los metadatos de 2024, no los de 2010 (evitar colisión de títulos homónimos)."""
+    import asyncio
+
+    from src.catalog.domain.models import Movie
+
+    METADADOS_2024 = {
+        "Title": "Kick-Ass",
+        "Year": "2024",
+        "Genre": "Action",
+        "Runtime": "120 min",
+        "Poster": "http://example.com/poster-2024.jpg",
+        "imdbID": "tt9999001",
+        "Plot": "Trama de Kick-Ass 2024.",
+        "Director": "Director 2024",
+        "Actors": "Actor 2024 A, Actor 2024 B",
+        "imdbRating": "7.0",
+        "Language": "English",
+        "Country": "USA",
+        "Awards": "None",
+        "BoxOffice": "$1000000",
+        "Production": "Studio",
+        "Trailer": "http://example.com/trailer",
+    }
+
+    mock_movie_reader = Mock()
+    mock_movie_reader.list_all.return_value = []
+    mock_movie_reader.search.return_value = []
+    mock_movie_writer = Mock()
+    mock_serie_reader = Mock()
+    mock_serie_reader.list_all.return_value = []
+    mock_serie_reader.search.return_value = []
+    mock_serie_writer = Mock()
+    mock_metadata = AsyncMock()
+    mock_metadata.fetch_metadata.return_value = METADADOS_2024
+    mock_poster = Mock()
+    mock_poster.download_and_convert_to_avif = AsyncMock(return_value=b"avif-bytes")
+    mock_parser = Mock()
+    mock_parser.parse_movie.return_value.title = "Kick-Ass"
+    mock_parser.parse_movie.return_value.year = 2024
+    mock_parser.parse_movie.return_value.is_optimized = False
+
+    use_case = SyncCatalogUseCase(
+        movie_reader=mock_movie_reader,
+        movie_writer=mock_movie_writer,
+        serie_reader=mock_serie_reader,
+        serie_writer=mock_serie_writer,
+        metadata_provider=mock_metadata,
+        poster_service=mock_poster,
+        filename_parser=mock_parser,
+    )
+
+    use_case._find_all_video_files = Mock(
+        side_effect=lambda base: ["/movies/action/Kick-Ass-(2024).mp4"]
+        if base == MOVIES_FOLDER
+        else []
+    )
+
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.MOVIES_FOLDER",
+        MOVIES_FOLDER,
+    ), patch(
+        "src.catalog.application.use_cases.sync_catalog.SERIES_FOLDER",
+        SERIES_FOLDER,
+    ), patch(
+        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()
+    ), patch("os.path.exists", return_value=True), patch(
+        "os.path.getsize", return_value=12345
+    ), patch(
+        "os.path.basename", side_effect=lambda p: p.split("/")[-1]
+    ), patch(
+        "adapters.config.container.catalog_cache"
+    ):
+        result = asyncio.run(use_case.execute())
+
+    # Debe pasarse el año a fetch_metadata (buscar en todos los llamados, no solo el último)
+    assert mock_metadata.fetch_metadata.called
+    llamado_correcto = None
+    for llamada in mock_metadata.fetch_metadata.call_args_list:
+        kw_llamada = llamada.kwargs
+        if kw_llamada.get("title") == "Kick-Ass":
+            llamado_correcto = kw_llamada
+            break
+    assert llamado_correcto is not None, (
+        f"fetch_metadata no se llamó con title='Kick-Ass'. Llamados: "
+        f"{mock_metadata.fetch_metadata.call_args_list}"
+    )
+    assert llamado_correcto["year"] == 2024, (
+        f"Se esperaba year=2024 en fetch_metadata, se obtuvo {llamado_correcto.get('year')!r}. "
+        "Sin el año, Kick-Ass 2010 y 2024 colisionan."
+    )
+    assert llamado_correcto["media_type"] == "movie"
+
+    # La película creada debe tener metadatos de 2024, no de 2010
+    assert result.created == 1
+    saved = mock_movie_writer.save.call_args[0][0]
+    assert isinstance(saved, Movie)
+    assert saved.title == "Kick-Ass"
+    assert saved.year == 2024
+    assert saved.metadata_source == "imdb"
+    assert saved.imdb_id == "tt9999001"
+    assert saved.plot == "Trama de Kick-Ass 2024."
+    assert saved.genre == "Action"
+    assert saved.poster == "data:image/avif;base64," + base64.b64encode(b"avif-bytes").decode("ascii")
+    assert result.imdb_success == 1
