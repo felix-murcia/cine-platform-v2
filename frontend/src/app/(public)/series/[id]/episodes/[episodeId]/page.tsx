@@ -1,100 +1,19 @@
-"use client"
-
-import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
-import { apiClient } from '@/lib/api'
-import { VideoPlayer } from '@/components/VideoPlayer'
-
-interface Serie {
-  id: string
-  name: string
-  poster?: string | null
-}
-
-interface EpisodeStream {
-  stream_url: string
-  movie_id: string
-  title: string
-  poster?: string | null
-  expires_at: string
-}
+import { requireAuth } from '../../../../auth'
+import { SerieEpisodePlayer } from './SerieEpisodePlayer'
+import { headers } from 'next/headers'
 
 interface SerieEpisodePlayPageProps {
-  params: { id: string; episodeId: string }
+  params: Promise<{ id: string; episodeId: string }>
 }
 
-export default function SerieEpisodePlayPage({
+export default async function SerieEpisodePlayPage({
   params,
 }: SerieEpisodePlayPageProps) {
-  const { id: serieId, episodeId } = params
+  const { id: serieId, episodeId } = await params
+  const headersList = await headers()
+  const referer = headersList.get('referer') || ''
+  const currentPath = `/series/${serieId}/episodes/${episodeId}`
+  const user = await requireAuth(currentPath)
 
-  const serieQuery = useQuery({
-    queryKey: ['serie', serieId],
-    queryFn: async () => {
-      return apiClient.get<Serie>(`/catalog/series/${serieId}`)
-    },
-    enabled: !!serieId,
-  })
-
-  const streamQuery = useQuery({
-    queryKey: ['stream', 'episode', episodeId],
-    queryFn: async () => {
-      return apiClient.get<EpisodeStream>(
-        `/player/stream/episode/${episodeId}`
-      )
-    },
-    enabled: !!episodeId,
-  })
-
-  if (serieQuery.isLoading || streamQuery.isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-cine-secondary-70">Cargando episodio...</p>
-      </div>
-    )
-  }
-
-  if (serieQuery.error || streamQuery.error) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <p className="text-red-500">Error cargando el episodio</p>
-      </div>
-    )
-  }
-
-  const serie = serieQuery.data
-  const stream = streamQuery.data
-
-  return (
-    <div className="play-container">
-      <Link
-        href={`/series/${serieId}`}
-        className="text-cine-accent hover:underline mb-6 inline-block"
-      >
-        ← Volver a {serie?.name || 'la serie'}
-      </Link>
-
-      {/* Video section */}
-      <section className="video-section">
-        <div className="movie-title-row">
-          <h1 className="movie-title">
-            {serie?.name} · Episodio {episodeId.slice(0, 6)}
-          </h1>
-        </div>
-        {stream ? (
-          <VideoPlayer
-            streamUrl={stream.stream_url}
-            poster={serie?.poster ?? null}
-            mediaId={episodeId}
-            mediaType="episode"
-            title={serie?.name}
-          />
-        ) : (
-          <div className="aspect-video flex items-center justify-center rounded-lg bg-black text-cine-secondary-40">
-            Inicia sesión para reproducir
-          </div>
-        )}
-      </section>
-    </div>
-  )
+  return <SerieEpisodePlayer user={user} serieId={serieId} episodeId={episodeId} />
 }

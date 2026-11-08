@@ -1,15 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+
+vi.mock('@/app/(public)/auth', () => ({
+  requireAuth: vi.fn(),
+}))
+
+import { requireAuth } from '@/app/(public)/auth'
 import SettingsPage from '@/app/(public)/settings/page'
-import { useAuthStore } from '@/stores/authStore'
-
-vi.mock('@/stores/authStore', () => ({
-  useAuthStore: vi.fn(),
-}))
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}))
 
 const mockUser = {
   id: 'u1',
@@ -23,10 +20,7 @@ const mockUser = {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(useAuthStore).mockImplementation((selector?: any) => {
-    const state = { user: mockUser, isLoading: false, logout: vi.fn() }
-    return selector ? selector(state) : state
-  })
+  vi.mocked(requireAuth).mockResolvedValue(mockUser)
   localStorage.clear()
 })
 
@@ -35,8 +29,8 @@ afterEach(() => {
 })
 
 describe('SettingsPage', () => {
-  it('muestra el título Configuración y el interruptor de idioma', () => {
-    render(<SettingsPage />)
+  it('muestra el título Configuración y el interruptor de idioma', async () => {
+    render(await SettingsPage())
 
     expect(
       screen.getByRole('heading', { level: 1, name: /configuración/i })
@@ -46,16 +40,16 @@ describe('SettingsPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('carga el estado del interruptor desde localStorage', () => {
+  it('carga el estado del interruptor desde localStorage', async () => {
     localStorage.setItem('cine_only_spanish', '1')
 
-    render(<SettingsPage />)
+    render(await SettingsPage())
 
     expect(screen.getByRole('switch', { name: /solo en español/i })).toBeChecked()
   })
 
-  it('persiste el cambio en localStorage al marcar el interruptor', () => {
-    render(<SettingsPage />)
+  it('persiste el cambio en localStorage al marcar el interruptor', async () => {
+    render(await SettingsPage())
 
     const toggle = screen.getByRole('switch', { name: /solo en español/i })
     expect(toggle).not.toBeChecked()
@@ -66,10 +60,10 @@ describe('SettingsPage', () => {
     expect(localStorage.getItem('cine_only_spanish')).toBe('1')
   })
 
-  it('desmarcar el interruptor limpia el storage', () => {
+  it('desmarcar el interruptor limpia el storage', async () => {
     localStorage.setItem('cine_only_spanish', '1')
 
-    render(<SettingsPage />)
+    render(await SettingsPage())
 
     const toggle = screen.getByRole('switch', { name: /solo en español/i })
     expect(toggle).toBeChecked()

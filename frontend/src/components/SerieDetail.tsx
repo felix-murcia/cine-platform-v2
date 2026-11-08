@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { apiClient } from '@/lib/api'
 import styles from './SerieDetail.module.css'
 
@@ -57,6 +58,7 @@ function trailerSrc(trailerUrl?: string | null): string | null {
 
 export default function SerieDetail({ serieId }: SerieDetailProps) {
   const { data: serie, isLoading, error } = useSerie(serieId)
+  const router = useRouter()
 
   const grouped = (serie?.episodes ?? []).reduce<Map<number, Episode[]>>(
     (map, ep) => {
@@ -195,7 +197,11 @@ export default function SerieDetail({ serieId }: SerieDetailProps) {
 
         <div className={styles.episodesList}>
           {activeSeason?.episodes.map(ep => (
-            <div key={ep.id} className={styles.episodeItem}>
+            <div
+              key={ep.id}
+              className={styles.episodeItem}
+              onClick={() => router.push(`/series/${serieId}/episodes/${ep.id}`)}
+            >
               <div className={styles.episodeInfo}>
                 <span className={styles.episodeNumber}>{ep.episode_number}</span>
                 <span className={styles.episodeTitle}>{ep.title}</span>

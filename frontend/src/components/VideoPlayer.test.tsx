@@ -139,6 +139,41 @@ describe('VideoPlayer', () => {
     )
   })
 
+  it('monta el track de subtítulos inmediatamente (cb=0) aunque el auto-sync aún no termine', async () => {
+    // Hacer el auto-sync lento para verificar que el track se monta antes
+    mockPost.mockImplementationOnce(
+      () => new Promise(resolve => setTimeout(resolve, 200))
+    )
+
+    render(
+      <VideoPlayer
+        streamUrl="/stream/movie/movie-1?token=tok"
+        poster="/poster.jpg"
+        mediaId="movie-1"
+        mediaType="movie"
+      />
+    )
+
+    // El track debe estar montado inmediatamente con cb=0
+    const video = screen.getByTestId('video-player')
+    const track = video.querySelector('track[kind="subtitles"]')
+    expect(track).toBeInTheDocument()
+    expect(track!.getAttribute('src')).toContain('cb=0')
+    expect(track!.getAttribute('src')).toContain('token=tok')
+
+    // Después de que el auto-sync termine, el src se actualiza a cb=1
+    await vi.waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith(
+        '/stream/movie/movie-1/subtitles/auto-sync?lang=es&token=tok'
+      )
+    })
+
+    await vi.waitFor(() => {
+      const updatedTrack = video.querySelector('track[kind="subtitles"]')
+      expect(updatedTrack!.getAttribute('src')).toContain('cb=1')
+    })
+  })
+
   it('monta el track de subtítulos con cache-buster tras el auto-sync', async () => {
     render(
       <VideoPlayer

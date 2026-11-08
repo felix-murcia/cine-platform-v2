@@ -12,6 +12,10 @@ vi.mock('@/lib/api', () => ({
   },
 }))
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}))
+
 const mockGet = vi.mocked(apiClient.get)
 
 const renderWithQueryClient = (component: React.ReactElement) => {

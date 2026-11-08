@@ -123,8 +123,8 @@ export function VideoPlayer({
 
   const token = extractToken(streamUrl)
 
-  /** URL del track de subtítulos con cache-buster (se actualiza tras auto-sync). */
-  const subtitlesUrl = mediaId && token && trackVersion > 0
+  /** URL del track de subtítulos con cache-buster (cb=0 = VTT normal, cb>0 = VTT sincronizado tras auto-sync). */
+  const subtitlesUrl = mediaId && token
     ? `/api/v1/stream/${mediaType}/${mediaId}/subtitles?lang=es&token=${token}&cb=${trackVersion}`
     : ''
 
