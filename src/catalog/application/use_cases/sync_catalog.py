@@ -103,11 +103,6 @@ Refactor pendiente: Tarea 12.
         for file_path in movie_files:
             try:
                 await self._sync_single_movie(file_path, result)
-            except IntegrityError as e:
-                # Doble clic o reintento: la fila ya existe, se trata como skip
-                logger.warning("Integridad duplicada al insertar '%s': %s", file_path, e)
-                result.skipped += 1
-                result.errors.append({"file": file_path, "error": str(e)})
             except Exception as e:
                 logger.error("Error sincronizando %s: %s", file_path, e)
                 result.errors.append({"file": file_path, "error": str(e)})
@@ -120,12 +115,6 @@ Refactor pendiente: Tarea 12.
         for serie_name, files in serie_groups.items():
             try:
                 await self._sync_single_serie(serie_name, files, result)
-            except IntegrityError as e:
-                logger.warning(
-                    "Integridad duplicada al insertar serie '%s': %s", serie_name, e
-                )
-                result.skipped += 1
-                result.errors.append({"file": serie_name, "error": str(e)})
             except Exception as e:
                 logger.error("Error sincronizando serie %s: %s", serie_name, e)
                 result.errors.append({"file": serie_name, "error": str(e)})
@@ -177,7 +166,9 @@ Refactor pendiente: Tarea 12.
                     "IMDb no encontró resultados para película local '%s'",
                     movie.title,
                 )
-                result.imdb_failures += 1
+                # No incrementar imdb_failures: "no encontrado" no es error,
+                # solo metadata ausente. El backfill solo enriquece cuando hay
+                # resultados reales; si IMDb no tiene la película, se deja como local.
                 continue
             self._apply_imdb_movie(movie, metadata)
             movie.update_metadata_source("imdb")
@@ -211,7 +202,9 @@ Refactor pendiente: Tarea 12.
                     "IMDb no encontró resultados para serie local '%s'",
                     serie.name,
                 )
-                result.imdb_failures += 1
+                # No incrementar imdb_failures: "no encontrado" no es error,
+                # solo metadata ausente. El backfill solo enriquece cuando hay
+                # resultados reales; si IMDb no tiene la serie, se deja como local.
                 continue
             self._apply_imdb_serie(serie, metadata)
             serie.update_metadata_source("imdb")
@@ -642,25 +635,38 @@ Refactor pendiente: Tarea 12.
             if existing.imdb_id and self._needs_backfill_serie(existing):
                 await self._try_enrich_existing_serie(existing, result)
             # (Re)poblar episodios cuando faltan en BD
-            if not existing.episodes and episodes:
-                existing.episodes = episodes
-                existing.total_seasons = total_seasons
-                self._serie_writer.update(existing)
-                result.updated += 1
-                logger.info(
-                    "Serie '%s' poblada con %d episodios (%d temporadas)",
+            try:
+                if not existing.episodes and episodes:
+                    existing.episodes = episodes
+                    existing.total_seasons = total_seasons
+                    self._serie_writer.update(existing)
+                    result.updated += 1
+                    logger.info(
+                        "Serie '%s' poblada con %d episodios (%d temporadas)",
+                        serie_name,
+                        len(episodes),
+                        total_seasons or 0,
+                    )
+            except Exception as e:
+                logger.warning(
+                    "No se pudieron poblar episodios para serie '%s': %s",
                     serie_name,
-                    len(episodes),
-                    total_seasons or 0,
+                    e,
                 )
             return
 
         # 3. Buscar por título limpio en BD
         search_results = self._serie_reader.search(serie_name)
         if search_results:
-            logger.info("Serie '%s' encontrada en BD por título, omitiendo", serie_name)
-            result.skipped += 1
-            return
+            # Sólo omitimos si el nombre de serie coincide realmente con una serie en BD.
+            # Si el título es similar pero la serie es diferente, es una serie nueva.
+            name_matches = any(
+                s.name == serie_name for s in search_results
+            )
+            if name_matches:
+                logger.info("Serie '%s' encontrada en BD por título, omitiendo", serie_name)
+                result.skipped += 1
+                return
 
         # 4. Llamar a IMDB para obtener metadatos (async -> await)
         try:
@@ -702,15 +708,33 @@ Refactor pendiente: Tarea 12.
             episodes=episodes,
         )
 
-        self._serie_writer.save(new_serie)
-        result.created += 1
-        logger.info(
-            "Serie '%s' creada con %d episodios (%d temporadas), metadata_source=%s",
-            serie_name,
-            len(episodes),
-            total_seasons or 0,
-            metadata_source,
-        )
+        try:
+            self._serie_writer.save(new_serie)
+            result.created += 1
+            logger.info(
+                "Serie '%s' creada con %d episodios (%d temporadas), metadata_source=%s",
+                serie_name,
+                len(episodes),
+                total_seasons or 0,
+                metadata_source,
+            )
+        except IntegrityError:
+            # Serie ya existe por alguna restricción - verificar y actualizar si es necesario
+            existing = self._find_existing_serie_by_name(serie_name)
+            if existing:
+                # Actualizar episodios si faltan
+                try:
+                    if not existing.episodes and episodes:
+                        existing.episodes = episodes
+                        existing.total_seasons = total_seasons
+                        self._serie_writer.update(existing)
+                        result.updated += 1
+                except Exception:
+                    pass
+            # No contar como error - es idempotencia
+            logger.info(
+                "Serie '%s' ya existía o hubo conflicto de restricción", serie_name
+            )
 
     def _find_existing_movie_by_filename(self, filename: str) -> Optional[Movie]:
         """Busca película existente por nombre de archivo (clave de identidad)."""
