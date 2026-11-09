@@ -1,34 +1,30 @@
 "use client";
-export const dynamic = 'force-dynamic'
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import {
   Film,
   Tv,
-  RefreshCw,
+  Users,
   Sparkles,
   Download,
-  User,
   UserPlus,
   Edit2,
   Trash2,
   Save,
   X,
+  RefreshCw,
+  Database,
+  HardDrive,
+  Server,
+  Cpu,
 } from "lucide-react";
-import { useAuthStore } from '@/stores/authStore';
+import { useAuthStore } from "@/stores/authStore";
 import {
   useUsers,
-  useUser,
   useCreateUser,
   useUpdateUser,
 } from "@/components/useUsers";
-
-const statCards = [
-  { title: "Películas", subtitle: "En catálogo", value: 142, icon: Film },
-  { title: "Series", subtitle: "En catálogo", value: 38, icon: Tv },
-  { title: "Usuarios", subtitle: "Registrados", value: 1210, icon: RefreshCw },
-  { title: "Jobs activos", subtitle: "Optimizando", value: 0, icon: Sparkles },
-  { title: "Downloads", subtitle: "Activos", value: 3, icon: Download },
-];
+import styles from "./page.module.css";
 
 interface UserFormData {
   email: string;
@@ -37,33 +33,77 @@ interface UserFormData {
   is_active: boolean;
 }
 
+interface StatCardData {
+  title: string;
+  subtitle: string;
+  value: number | string;
+  icon: React.ElementType;
+  storagePercent?: number;
+  storageStatus?: "ok" | "warn" | "danger";
+}
+
+interface ServiceCardData {
+  id: string;
+  name: string;
+  icon: React.ElementType;
+  status: "ok" | "error" | "loading";
+  details: string;
+}
+
+interface JobData {
+  id: string;
+  name: string;
+  status: "running" | "pending" | "completed" | "failed" | "cancelled";
+  progress: number;
+  meta: string;
+}
+
 export default function AdminManagePage() {
   const { user } = useAuthStore();
-  const displayName = user?.username || user?.email || 'Usuario';
-  const userEmail = user?.email || '';
+  const displayName = user?.username || user?.email || "Usuario";
+  const userEmail = user?.email || "";
 
-  const { data: usersPage, isLoading: usersLoading, error: usersError } = useUsers(20, 0);
+  const { data: usersPage, isLoading: usersLoading, error: usersError, refetch: refetchUsers } = useUsers(50, 0);
   const users = usersPage?.items ?? [];
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [formData, setFormData] = useState<UserFormData>({
-    email: '',
-    username: '',
-    role: 'user',
+    email: "",
+    username: "",
+    role: "user",
     is_active: true,
   });
+
+  const [activeOptimTab, setActiveOptimTab] = useState<"active" | "history">("active");
+  const [services, setServices] = useState<ServiceCardData[]>([
+    { id: "transmission", name: "Transmission", icon: Server, status: "loading", details: "Comprobando..." },
+    { id: "database", name: "Base de Datos", icon: Database, status: "loading", details: "Comprobando..." },
+    { id: "disk", name: "Disco", icon: HardDrive, status: "loading", details: "Comprobando..." },
+    { id: "prowlarr", name: "Prowlarr", icon: Cpu, status: "loading", details: "Comprobando..." },
+    { id: "jackett", name: "Jackett", icon: Cpu, status: "loading", details: "Comprobando..." },
+    { id: "ffmpeg", name: "FFmpeg API", icon: Cpu, status: "loading", details: "Comprobando..." },
+  ]);
+
+  const [jobs, setJobs] = useState<JobData[]>([]);
+  const [historyJobs, setHistoryJobs] = useState<JobData[]>([]);
+  const [stats, setStats] = useState<StatCardData[]>([
+    { title: "Películas", subtitle: "En catálogo", value: "—", icon: Film },
+    { title: "Series", subtitle: "En catálogo", value: "—", icon: Tv },
+    { title: "Usuarios", subtitle: "Registrados", value: "—", icon: Users },
+    { title: "Almacenamiento", subtitle: "Uso de disco", value: "—", icon: HardDrive, storagePercent: 0, storageStatus: "ok" },
+    { title: "Optimizaciones", subtitle: "Completadas", value: "—", icon: Sparkles },
+    { title: "Ratio compresión", subtitle: "Promedio", value: "—", icon: Download },
+  ]);
+
+  const [refreshing, setRefreshing] = useState(false);
 
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
 
-  const usersToShow = editingUserId
-    ? users.filter(u => u.id === editingUserId)
-    : users;
-
   const openCreateDialog = () => {
-    setFormData({ email: '', username: '', role: 'user', is_active: true });
+    setFormData({ email: "", username: "", role: "user", is_active: true });
     setEditingUserId(null);
     setShowCreateDialog(true);
   };
@@ -88,8 +128,9 @@ export default function AdminManagePage() {
         is_active: formData.is_active,
       });
       setShowCreateDialog(false);
+      refetchUsers();
     } catch (error) {
-      console.error('Error creando usuario:', error);
+      console.error("Error creando usuario:", error);
     }
   };
 
@@ -107,282 +148,459 @@ export default function AdminManagePage() {
       });
       setShowEditDialog(false);
       setEditingUserId(null);
+      refetchUsers();
     } catch (error) {
-      console.error('Error actualizando usuario:', error);
+      console.error("Error actualizando usuario:", error);
     }
   };
 
+  const refreshAll = async () => {
+    setRefreshing(true);
+    try {
+      const res = await fetch("/api/admin/stats");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setStats((prev) =>
+            prev.map((s) => {
+              if (s.title === "Películas") return { ...s, value: data.movies };
+              if (s.title === "Series") return { ...s, value: data.series };
+              if (s.title === "Usuarios") return { ...s, value: data.users };
+              if (s.title === "Almacenamiento") return { ...s, value: data.storage_used, storagePercent: data.storage_percent, storageStatus: data.storage_status };
+              if (s.title === "Optimizaciones") return { ...s, value: data.optimizations };
+              if (s.title === "Ratio compresión") return { ...s, value: data.compression_ratio };
+              return s;
+            })
+          );
+        }
+      }
+    } catch {
+      console.error("Error fetching stats");
+    }
+
+    try {
+      const res = await fetch("/api/admin/services");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setServices(data.services);
+        }
+      }
+    } catch {
+      console.error("Error fetching services");
+    }
+
+    try {
+      const res = await fetch("/api/admin/jobs?active=true");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) setJobs(data.jobs);
+      }
+    } catch {
+      console.error("Error fetching active jobs");
+    }
+
+    try {
+      const res = await fetch("/api/admin/jobs?history=true");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) setHistoryJobs(data.jobs);
+      }
+    } catch {
+      console.error("Error fetching job history");
+    }
+
+    refetchUsers();
+    setRefreshing(false);
+  };
+
+  useEffect(() => {
+    refreshAll();
+  }, []);
+
   return (
-    <div className="space-y-8">
-      {/* Page topbar */}
-      <div className="page-topbar">
-        <div className="page-topbar-left">
-          <h1 className="flex items-center gap-3 text-3xl font-playfair font-bold text-amber-100">
-            <RefreshCw size={24} className="text-amber-300" />
+    <div className={styles.adminContainer}>
+      {/* Header */}
+      <div className={styles.adminHeader}>
+        <div className={styles.adminHeaderTitle}>
+          <h1>
+            <RefreshCw width={20} height={20} strokeWidth={1.5} />
             Panel de Administración
           </h1>
-          <p className="text-slate-400">{userEmail || displayName}</p>
+          <p>{userEmail || displayName}</p>
         </div>
-          <div className="page-topbar-right flex items-center gap-4">
-            <button className="refresh-btn flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-slate-900 to-slate-950 border border-amber-900-30 text-amber-200 hover:bg-amber-900-20 hover:text-amber-300 transition-colors">
-              <RefreshCw size={16} className="animate-spin" />
-              Actualizar
-            </button>
-          </div>
-        </div>
+        <button
+          className={`${styles.refreshBtn} ${refreshing ? styles.spinning : ""}`}
+          onClick={refreshAll}
+          disabled={refreshing}
+          title="Actualizar datos"
+        >
+          <RefreshCw
+            width={15}
+            height={15}
+            strokeWidth={2}
+          />
+          Actualizar
+        </button>
+      </div>
 
-        <div className="flex flex-wrap gap-8">
-          {statCards.map(s => (
-            <div key={s.title} className="flex-1 min-w-[160px] bg-slate-900 border border-white-7 rounded-none p-6 shadow-md">
-              <div className="stat-icon w-10 h-10 mx-auto rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center mb-3">
-                <s.icon size={22} className="text-slate-950" />
+      {/* Estadísticas */}
+      <div className={styles.adminSection}>
+        <h2>
+          <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
+          </svg>
+          Estadísticas del Sistema
+        </h2>
+        <div className={styles.adminStats} id="stats-grid">
+          {stats.map((s, i) => (
+            <div key={s.title} className={styles.statCard} data-stat={s.title.toLowerCase()}>
+              <div className={styles.statIcon}>
+                <s.icon width={18} height={18} strokeWidth={1.5} />
               </div>
-              <h3 className="text-3xl font-black text-amber-100">{s.value}</h3>
-              <p className="font-medium text-slate-200 mt-1">{s.title}</p>
-              <p className="text-xs text-slate-500">{s.subtitle}</p>
+              <h3 id={`stat-${s.title.toLowerCase()}`}>{s.value}</h3>
+              <p>{s.title}</p>
+              {s.storagePercent !== undefined && (
+                <div className={styles.storageBarWrap}>
+                  <div
+                    className={`${styles.storageBar} ${s.storageStatus === "warn" ? styles.warn : s.storageStatus === "danger" ? styles.danger : ""}`}
+                    id="storage-bar"
+                    style={{ width: `${s.storagePercent}%` }}
+                  ></div>
+                </div>
+              )}
             </div>
           ))}
         </div>
+      </div>
 
-        <div className="admin-section">
-          <h2 className="text-xl font-bold text-amber-100 mb-4 flex items-center gap-2"><Download size={16} /> Estado de Servicios</h2>
-          <div className="flex flex-wrap gap-6">
-            {["Transmission", "Base de Datos", "Disco", "Prowlarr", "Jackett", "FFmpeg API"].map(s => (
-              <div key={s} className="flex-1 min-w-[140px] p-4 bg-slate-900 border border-white-7 rounded-none shadow-md flex items-center justify-between">
-                <strong className="text-slate-200">{s}</strong>
-                <span className="service-dot w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+      {/* Servicios */}
+      <div className={styles.adminSection}>
+        <h2>
+          <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+          Estado de Servicios
+        </h2>
+        <div className={styles.servicesGrid} id="services-grid">
+          {services.map((svc) => (
+            <div key={svc.id} className={`${styles.serviceCard} ${svc.status === "ok" ? styles.ok : svc.status === "error" ? styles.error : ""}`} id={`svc-${svc.id}`}>
+              <div className={styles.serviceHeader}>
+                <span className={styles.serviceDot}></span>
+                <strong>{svc.name}</strong>
               </div>
-            ))}
-          </div>
+              <div className={styles.serviceDetails} id={`svc-${svc.id}-details`}>{svc.details}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Optimizaciones */}
+      <div className={styles.adminSection}>
+        <h2>
+          <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          Optimizaciones
+        </h2>
+
+        <div className={styles.tabs}>
+          <button
+            className={`${styles.tabBtn} ${activeOptimTab === "active" ? styles.active : ""}`}
+            onClick={() => setActiveOptimTab("active")}
+          >
+            Activos
+          </button>
+          <button
+            className={`${styles.tabBtn} ${activeOptimTab === "history" ? styles.active : ""}`}
+            onClick={() => setActiveOptimTab("history")}
+          >
+            Historial
+          </button>
         </div>
 
-        <div className="admin-section">
-          <h2 className="text-xl font-bold text-amber-100 mb-4 flex items-center gap-2"><Tv size={16} /> Optimizaciones</h2>
-          <div className="tabs flex border-b border-amber-900-30 mb-4 gap-2">
-            <button className="tab-btn px-4 py-2 rounded-t-xl bg-amber-900-20 text-amber-200 font-medium">Activos</button>
-            <button className="tab-btn px-4 py-2 rounded-t-xl text-slate-400 hover:text-amber-200 transition-colors">Historial</button>
+        {activeOptimTab === "active" ? (
+          <div id="tab-active">
+            {jobs.length > 0 ? (
+              <div className={styles.jobsList}>
+                {jobs.map((job) => (
+                  <div key={job.id} className={styles.jobCard}>
+                    <div className={styles.jobCardHeader}>
+                      <span className={styles.jobName}>{job.name}</span>
+                      <span className={`${styles.jobBadge} ${styles[job.status]}`}>{job.status}</span>
+                    </div>
+                    <div className={styles.progressWrap}>
+                      <div className={styles.progressFill} style={{ width: `${job.progress}%` }}></div>
+                    </div>
+                    <div className={styles.jobMeta}>{job.meta}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.emptyState}>Sin jobs activos.</div>
+            )}
           </div>
-          <div className="jobs-list text-center py-12 text-slate-400">
-            <p>Sin jobs activos.</p>
-          </div>
-        </div>
-
-        {/* Usuarios */}
-        <div className="admin-section">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-amber-100 flex items-center gap-2">
-              <User size={16} /> Usuarios
-            </h2>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={openCreateDialog}
-                className="px-4 py-2 bg-cine-accent text-[#0b0b10] font-semibold text-sm rounded-none hover:opacity-90 transition-colors flex items-center gap-1"
-              >
-                <UserPlus size={14} /> Nuevo usuario
-              </button>
-            </div>
-          </div>
-
-          {usersLoading && (
-            <div className="flex flex-col items-center justify-center py-20">
-              <p className="text-cine-secondary-70">Cargando usuarios...</p>
-            </div>
-          )}
-
-          {usersError && (
-            <div className="flex flex-col items-center justify-center py-20 text-red-500">
-              <p>Error cargando usuarios</p>
-            </div>
-          )}
-
-          {!usersLoading && !usersError && (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Usuario</th>
-                    <th>Email</th>
-                    <th>Rol</th>
-                    <th>Estado</th>
-                    <th>Registrado</th>
-                    <th>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.length === 0 ? (
-                    <tr><td colSpan={7} className="empty-state">Sin usuarios registrados.</td></tr>
-                  ) : (
-                    users.map((u) => (
-                      <tr key={u.id} className="hover:bg-cine-secondary-5 transition">
-                        <td className="px-4 py-3 text-cine-secondary-70 text-sm font-mono">{u.id}</td>
-                        <td className="px-4 py-3 text-cine-secondary text-sm">{u.username}</td>
-                        <td className="px-4 py-3 text-cine-secondary text-sm">{u.email}</td>
-                        <td className="px-4 py-3 text-sm">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            u.role === 'admin' ? 'bg-cine-accent-10 text-cine-accent' : 'bg-cine-secondary-10 text-cine-secondary'
-                          }`}>
-                            {u.role}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-sm">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            u.is_active ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
-                          }`}>
-                            {u.is_active ? 'Activo' : 'Inactivo'}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-cine-secondary-50 text-xs">
-                          {u.created_at ? new Date(u.created_at).toLocaleDateString('es-ES') : '-'}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            onClick={() => openEditDialog(u)}
-                            className="p-2 text-slate-400 hover:text-amber-400 transition-colors"
-                            title="Editar"
-                          >
-                            <Edit2 size={14} />
-                          </button>
-                        </td>
+        ) : (
+          <div id="tab-history">
+            {historyJobs.length > 0 ? (
+              <div className={styles.tableWrap}>
+                <table className={styles.dataTable} id="history-table">
+                  <thead>
+                    <tr>
+                      <th>Nombre</th>
+                      <th>Categoría</th>
+                      <th>Estado</th>
+                      <th>Tamaño inicial</th>
+                      <th>Compresión</th>
+                      <th>Tamaño final</th>
+                      <th>Fecha</th>
+                    </tr>
+                  </thead>
+                  <tbody id="history-tbody">
+                    {historyJobs.map((job) => (
+                      <tr key={job.id}>
+                        <td>{job.name}</td>
+                        <td>{job.meta.split("·")[0]?.trim() || "—"}</td>
+                        <td><span className={`${styles.jobBadge} ${styles[job.status]}`}>{job.status}</span></td>
+                        <td>—</td>
+                        <td>—</td>
+                        <td>—</td>
+                        <td>{job.meta.split("·")[1]?.trim() || "—"}</td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className={styles.emptyState}>Sin historial de optimizaciones.</div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Usuarios */}
+      <div className={styles.adminSection}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "16px" }}>
+          <h2>
+            <Users width={14} height={14} strokeWidth={2} />
+            Usuarios
+          </h2>
+          <button
+            onClick={openCreateDialog}
+            className={`${styles.dialogBtn} ${styles.primary}`}
+            style={{ padding: "8px 16px", fontSize: "12px" }}
+          >
+            <UserPlus width={14} height={14} />
+            Nuevo usuario
+          </button>
         </div>
+
+        {usersLoading && (
+          <div style={{ textAlign: "center", padding: "48px", color: "var(--a-text-2)" }}>
+            Cargando usuarios...
+          </div>
+        )}
+
+        {usersError && (
+          <div style={{ textAlign: "center", padding: "48px", color: "var(--a-error)" }}>
+            Error cargando usuarios
+          </div>
+        )}
+
+        {!usersLoading && !usersError && (
+          <div className={styles.tableWrap}>
+            <table className={styles.dataTable} id="users-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Usuario</th>
+                  <th>Email</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Registrado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody">
+                {users.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className={styles.emptyState} style={{ border: "none" }}>
+                      Sin usuarios registrados.
+                    </td>
+                  </tr>
+                ) : (
+                  users.map((u) => (
+                    <tr key={u.id}>
+                      <td style={{ fontFamily: "monospace", fontSize: "12px", color: "var(--a-text-3)" }}>{u.id}</td>
+                      <td>{u.username}</td>
+                      <td>{u.email}</td>
+                      <td>
+                        <span className={`${styles.roleBadge} ${u.role === "admin" ? styles.admin : styles.user}`}>
+                          {u.role}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`${styles.activeBadge} ${u.is_active ? styles.active : styles.inactive}`}>
+                          {u.is_active ? "Activo" : "Inactivo"}
+                        </span>
+                      </td>
+                      <td style={{ fontSize: "12px", color: "var(--a-text-2)" }}>
+                        {u.created_at ? new Date(u.created_at).toLocaleDateString("es-ES") : "—"}
+                      </td>
+                      <td style={{ textAlign: "right" }}>
+                        <button
+                          onClick={() => openEditDialog(u)}
+                          className={`${styles.actionBtn}`}
+                          title="Editar"
+                        >
+                          <Edit2 width={14} height={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {/* Diálogo: Crear usuario */}
         {showCreateDialog && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-            <div className="bg-slate-900 border border-white-7 rounded-none p-6 shadow-2xl w-full max-w-md">
-              <h3 className="text-xl font-bold text-amber-100 mb-4">Crear Usuario</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Email</label>
+          <div className={styles.dialogOverlay} onClick={() => setShowCreateDialog(false)}>
+            <div className={styles.dialogContent} onClick={(e) => e.stopPropagation()}>
+              <h3>Crear Usuario</h3>
+              <form className={styles.dialogForm} onSubmit={(e) => { e.preventDefault(); handleCreate(); }}>
+                <div className={styles.formGroup}>
+                  <label htmlFor="create-email">Email</label>
                   <input
+                    id="create-email"
                     type="email"
                     value={formData.email}
-                    onChange={e => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-slate-800 border border-white-7 rounded-none px-3 py-2 text-slate-100 focus:border-amber-400 focus:outline-none"
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="usuario@ejemplo.com"
+                    required
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Nombre de usuario</label>
+                <div className={styles.formGroup}>
+                  <label htmlFor="create-username">Nombre de usuario</label>
                   <input
+                    id="create-username"
                     type="text"
                     value={formData.username}
-                    onChange={e => setFormData({ ...formData, username: e.target.value })}
-                    className="w-full bg-slate-800 border border-white-7 rounded-none px-3 py-2 text-slate-100 focus:border-amber-400 focus:outline-none"
+                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                     placeholder="usuario123"
+                    required
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Rol</label>
+                <div className={styles.formGroup}>
+                  <label htmlFor="create-role">Rol</label>
                   <select
+                    id="create-role"
                     value={formData.role}
-                    onChange={e => setFormData({ ...formData, role: e.target.value })}
-                    className="w-full bg-slate-800 border border-white-7 rounded-none px-3 py-2 text-slate-100 focus:border-amber-400 focus:outline-none"
+                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   >
                     <option value="user">Usuario</option>
                     <option value="admin">Administrador</option>
                   </select>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className={styles.checkboxGroup}>
                   <input
+                    id="create-active"
                     type="checkbox"
                     checked={formData.is_active}
-                    onChange={e => setFormData({ ...formData, is_active: e.target.checked })}
-                    className="rounded bg-slate-800 border-white-7 text-amber-500 focus:ring-amber-500"
+                    onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
                   />
-                  <label className="text-sm text-slate-300">Usuario activo</label>
+                  <label htmlFor="create-active">Usuario activo</label>
                 </div>
-              </div>
-              <div className="mt-6 flex gap-2 justify-end">
-                <button
-                  onClick={() => setShowCreateDialog(false)}
-                  className="px-4 py-2 text-slate-400 hover:text-white transition-colors text-sm"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={handleCreate}
-                  disabled={createUser.isPending}
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm rounded-none transition-colors disabled:opacity-50"
-                >
-                  {createUser.isPending ? 'Creando...' : 'Crear usuario'}
-                </button>
-              </div>
+                <div className={styles.dialogActions}>
+                  <button
+                    type="button"
+                    className={`${styles.dialogBtn} ${styles.secondary}`}
+                    onClick={() => setShowCreateDialog(false)}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className={`${styles.dialogBtn} ${styles.primary}`}
+                    disabled={createUser.isPending}
+                  >
+                    {createUser.isPending ? "Creando..." : "Crear usuario"}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}
 
         {/* Diálogo: Editar usuario */}
         {showEditDialog && editingUserId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-            <div className="bg-slate-900 border border-white-7 rounded-none p-6 shadow-2xl w-full max-w-md">
-              <h3 className="text-xl font-bold text-amber-100 mb-4">Editar Usuario</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Email</label>
+          <div className={styles.dialogOverlay} onClick={() => { setShowEditDialog(false); setEditingUserId(null); }}>
+            <div className={styles.dialogContent} onClick={(e) => e.stopPropagation()}>
+              <h3>Editar Usuario</h3>
+              <form className={styles.dialogForm} onSubmit={(e) => { e.preventDefault(); handleUpdate(); }}>
+                <div className={styles.formGroup}>
+                  <label htmlFor="edit-email">Email</label>
                   <input
+                    id="edit-email"
                     type="email"
                     value={formData.email}
-                    onChange={e => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-slate-800 border border-white-7 rounded-none px-3 py-2 text-slate-100 focus:border-amber-400 focus:outline-none"
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    required
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Nombre de usuario</label>
+                <div className={styles.formGroup}>
+                  <label htmlFor="edit-username">Nombre de usuario</label>
                   <input
+                    id="edit-username"
                     type="text"
                     value={formData.username}
-                    onChange={e => setFormData({ ...formData, username: e.target.value })}
-                    className="w-full bg-slate-800 border border-white-7 rounded-none px-3 py-2 text-slate-100 focus:border-amber-400 focus:outline-none"
+                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                    required
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Rol</label>
+                <div className={styles.formGroup}>
+                  <label htmlFor="edit-role">Rol</label>
                   <select
+                    id="edit-role"
                     value={formData.role}
-                    onChange={e => setFormData({ ...formData, role: e.target.value })}
-                    className="w-full bg-slate-800 border border-white-7 rounded-none px-3 py-2 text-slate-100 focus:border-amber-400 focus:outline-none"
+                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   >
                     <option value="user">Usuario</option>
                     <option value="admin">Administrador</option>
                   </select>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className={styles.checkboxGroup}>
                   <input
+                    id="edit-active"
                     type="checkbox"
                     checked={formData.is_active}
-                    onChange={e => setFormData({ ...formData, is_active: e.target.checked })}
-                    className="rounded bg-slate-800 border-white-7 text-amber-500 focus:ring-amber-500"
+                    onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
                   />
-                  <label className="text-sm text-slate-300">Usuario activo</label>
+                  <label htmlFor="edit-active">Usuario activo</label>
                 </div>
-              </div>
-              <div className="mt-6 flex gap-2 justify-end">
-                <button
-                  onClick={() => { setShowEditDialog(false); setEditingUserId(null); }}
-                  className="px-4 py-2 text-slate-400 hover:text-white transition-colors text-sm"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={handleUpdate}
-                  disabled={updateUser.isPending}
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm rounded-none transition-colors disabled:opacity-50"
-                >
-                  {updateUser.isPending ? 'Guardando...' : 'Guardar cambios'}
-                </button>
-              </div>
+                <div className={styles.dialogActions}>
+                  <button
+                    type="button"
+                    className={`${styles.dialogBtn} ${styles.secondary}`}
+                    onClick={() => { setShowEditDialog(false); setEditingUserId(null); }}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className={`${styles.dialogBtn} ${styles.primary}`}
+                    disabled={updateUser.isPending}
+                  >
+                    {updateUser.isPending ? "Guardando..." : "Guardar cambios"}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}
       </div>
+    </div>
   );
 }
 

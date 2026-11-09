@@ -106,6 +106,38 @@
   --r-lg: 12px;
 }
 
+/* ── Admin Panel tokens (from legacy admin) ── */
+--a-bg:        #0A0A0F;
+--a-surface:   #0F0F18;
+--a-surface-2: #16161F;
+--a-surface-3: #1C1C27;
+
+--a-accent:     #C9A84C;
+--a-accent-dim: rgba(201, 168, 76, 0.12);
+
+--a-text-1: #EDEAE0;
+--a-text-2: #7A7880;
+--a-text-3: #3E3C4A;
+
+--a-border:       rgba(255, 255, 255, 0.07);
+--a-border-hover: rgba(255, 255, 255, 0.14);
+
+--a-ok:    #3ecf8e;
+--a-warn:  #e6a817;
+--a-error: #e05353;
+
+--a-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+--a-r: 8px;
+
+--a-ease: cubic-bezier(0.4, 0, 0.2, 1);
+--a-dur: 200ms;
+
+/* legacy aliases */
+--admin-max-width: 1200px;
+--admin-border-radius: var(--a-r);
+--admin-shadow: var(--a-shadow);
+--admin-transition: var(--a-dur) var(--a-ease);
+
 /* ── Base ── */
 * { box-sizing: border-box; }
 
