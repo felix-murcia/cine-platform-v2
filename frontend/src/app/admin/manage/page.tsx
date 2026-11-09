@@ -17,6 +17,8 @@ import {
   HardDrive,
   Server,
   Cpu,
+  PlusCircle,
+  MinusCircle,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -53,9 +55,26 @@ interface ServiceCardData {
 interface JobData {
   id: string;
   name: string;
-  status: "running" | "pending" | "completed" | "failed" | "cancelled";
+  category: string;
+  status: "running" | "pending" | "completed" | "failed" | "cancelled" | "error";
   progress: number;
-  meta: string;
+  created_at?: string;
+}
+
+interface HistoryJobData extends JobData {
+  original_size_bytes?: number;
+  optimized_size_bytes?: number;
+  compression_ratio?: number;
+  duration_seconds?: number;
+}
+
+interface PropuestaData {
+  id: string;
+  titulo: string;
+  username: string;
+  created_at: string;
+  estado: string;
+  notas_admin?: string;
 }
 
 export default function AdminManagePage() {
@@ -77,6 +96,9 @@ export default function AdminManagePage() {
   });
 
   const [activeOptimTab, setActiveOptimTab] = useState<"active" | "history">("active");
+  const [historyPage, setHistoryPage] = useState(1);
+  const HISTORY_PAGE_SIZE = 10;
+
   const [services, setServices] = useState<ServiceCardData[]>([
     { id: "transmission", name: "Transmission", icon: Server, status: "loading", details: "Comprobando..." },
     { id: "database", name: "Base de Datos", icon: Database, status: "loading", details: "Comprobando..." },
@@ -87,7 +109,7 @@ export default function AdminManagePage() {
   ]);
 
   const [jobs, setJobs] = useState<JobData[]>([]);
-  const [historyJobs, setHistoryJobs] = useState<JobData[]>([]);
+  const [historyJobs, setHistoryJobs] = useState<HistoryJobData[]>([]);
   const [stats, setStats] = useState<StatCardData[]>([
     { title: "Películas", subtitle: "En catálogo", value: "—", icon: Film },
     { title: "Series", subtitle: "En catálogo", value: "—", icon: Tv },
@@ -97,6 +119,7 @@ export default function AdminManagePage() {
     { title: "Ratio compresión", subtitle: "Promedio", value: "—", icon: Download },
   ]);
 
+  const [propuestas, setPropuestas] = useState<PropuestaData[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const createUser = useCreateUser();
@@ -154,10 +177,33 @@ export default function AdminManagePage() {
     }
   };
 
+  const fmtBytes = (bytes: number | undefined): string => {
+    if (!bytes) return "0 B";
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let i = 0;
+    let v = bytes;
+    while (v >= 1024 && i < units.length - 1) {
+      v /= 1024;
+      i++;
+    }
+    return `${v.toFixed(1)} ${units[i]}`;
+  };
+
+  const fmtDate = (iso?: string | null): string => {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    return d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }) +
+      " " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  };
+
+  const fmtSpeed = (bytesPerSec: number): string => {
+    return fmtBytes(bytesPerSec) + "/s";
+  };
+
   const refreshAll = async () => {
     setRefreshing(true);
     try {
-      const res = await fetch("/api/admin/stats");
+      const res = await fetch("/api/v1/admin/stats");
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -179,11 +225,20 @@ export default function AdminManagePage() {
     }
 
     try {
-      const res = await fetch("/api/admin/services");
+      const res = await fetch("/api/v1/admin/services");
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
-          setServices(data.services);
+          const svcObj = data.services;
+          const mapped: ServiceCardData[] = [
+            { id: "transmission", name: "Transmission", icon: Server, status: svcObj.transmission?.ok ? "ok" : "error", details: svcObj.transmission?.details || "Error" },
+            { id: "database", name: "Base de Datos", icon: Database, status: svcObj.database?.ok ? "ok" : "error", details: svcObj.database?.details || "Error" },
+            { id: "disk", name: "Disco", icon: HardDrive, status: svcObj.disk?.ok ? "ok" : "error", details: svcObj.disk?.details || "Error" },
+            { id: "prowlarr", name: "Prowlarr", icon: Cpu, status: svcObj.prowlarr?.ok ? "ok" : "error", details: svcObj.prowlarr?.details || "Error" },
+            { id: "jackett", name: "Jackett", icon: Cpu, status: svcObj.jackett?.ok ? "ok" : "error", details: svcObj.jackett?.details || "Error" },
+            { id: "ffmpeg", name: "FFmpeg API", icon: Cpu, status: svcObj.ffmpeg?.ok ? "ok" : "error", details: svcObj.ffmpeg?.details || "Error" },
+          ];
+          setServices(mapped);
         }
       }
     } catch {
@@ -191,7 +246,7 @@ export default function AdminManagePage() {
     }
 
     try {
-      const res = await fetch("/api/admin/jobs?active=true");
+      const res = await fetch("/api/v1/admin/jobs?active=true");
       if (res.ok) {
         const data = await res.json();
         if (data.success) setJobs(data.jobs);
@@ -201,22 +256,84 @@ export default function AdminManagePage() {
     }
 
     try {
-      const res = await fetch("/api/admin/jobs?history=true");
+      const res = await fetch("/api/v1/admin/jobs?history=true");
       if (res.ok) {
         const data = await res.json();
-        if (data.success) setHistoryJobs(data.jobs);
+        if (data.success) {
+          setHistoryJobs(data.jobs);
+          setHistoryPage(1);
+        }
       }
     } catch {
       console.error("Error fetching job history");
+    }
+
+    try {
+      const res = await fetch("/api/v1/admin/propuestas");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) setPropuestas(data.items);
+      }
+    } catch {
+      console.error("Error fetching propuestas");
     }
 
     refetchUsers();
     setRefreshing(false);
   };
 
+  const switchTab = (name: "active" | "history") => {
+    setActiveOptimTab(name);
+    if (name === "history") setHistoryPage(1);
+  };
+
+  const historyPageChange = (delta: number) => {
+    setHistoryPage((prev) => Math.max(1, prev + delta));
+  };
+
   useEffect(() => {
     refreshAll();
   }, []);
+
+  const totalHistoryPages = Math.max(1, Math.ceil(historyJobs.length / HISTORY_PAGE_SIZE));
+  const historyStart = (historyPage - 1) * HISTORY_PAGE_SIZE;
+  const historySlice = historyJobs.slice(historyStart, historyStart + HISTORY_PAGE_SIZE);
+
+  const ESTADOS = ["pendiente", "revisada", "añadida", "rechazada"];
+  const ESTADO_COLOR: Record<string, string> = {
+    pendiente: "#888",
+    revisada: "#e8a030",
+    añadida: "#4caf7d",
+    rechazada: "#e55",
+  };
+
+  const badgeColor = (estado: string) => ESTADO_COLOR[estado] || "#888";
+
+  const updatePropuesta = async (id: string, payload: Partial<PropuestaData>) => {
+    try {
+      await fetch(`/api/v1/admin/propuestas/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      setPropuestas((prev) => prev.map((p) => (p.id === id ? { ...p, ...payload } : p)));
+    } catch {
+      console.error("Error actualizando propuesta");
+    }
+  };
+
+  const deletePropuesta = async (id: string) => {
+    if (!confirm("¿Eliminar esta propuesta?")) return;
+    try {
+      const res = await fetch(`/api/v1/admin/propuestas/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (data.success) {
+        setPropuestas((prev) => prev.filter((p) => p.id !== id));
+      }
+    } catch {
+      console.error("Error eliminando propuesta");
+    }
+  };
 
   return (
     <div className={styles.adminContainer}>
@@ -224,7 +341,10 @@ export default function AdminManagePage() {
       <div className={styles.adminHeader}>
         <div className={styles.adminHeaderTitle}>
           <h1>
-            <RefreshCw width={20} height={20} strokeWidth={1.5} />
+            <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx={12} cy={12} r={3} />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14" />
+            </svg>
             Panel de Administración
           </h1>
           <p>{userEmail || displayName}</p>
@@ -235,11 +355,11 @@ export default function AdminManagePage() {
           disabled={refreshing}
           title="Actualizar datos"
         >
-          <RefreshCw
-            width={15}
-            height={15}
-            strokeWidth={2}
-          />
+          <svg id="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" width={15} height={15}>
+            <polyline points="23 4 23 10 17 10" />
+            <polyline points="1 20 1 14 7 14" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
           Actualizar
         </button>
       </div>
@@ -248,12 +368,14 @@ export default function AdminManagePage() {
       <div className={styles.adminSection}>
         <h2>
           <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
+            <line x1={18} y1={20} x2={18} y2={10} />
+            <line x1={12} y1={20} x2={12} y2={4} />
+            <line x1={6} y1={20} x2={6} y2={14} />
           </svg>
           Estadísticas del Sistema
         </h2>
         <div className={styles.adminStats} id="stats-grid">
-          {stats.map((s, i) => (
+          {stats.map((s) => (
             <div key={s.title} className={styles.statCard} data-stat={s.title.toLowerCase()}>
               <div className={styles.statIcon}>
                 <s.icon width={18} height={18} strokeWidth={1.5} />
@@ -307,13 +429,13 @@ export default function AdminManagePage() {
         <div className={styles.tabs}>
           <button
             className={`${styles.tabBtn} ${activeOptimTab === "active" ? styles.active : ""}`}
-            onClick={() => setActiveOptimTab("active")}
+            onClick={() => switchTab("active")}
           >
             Activos
           </button>
           <button
             className={`${styles.tabBtn} ${activeOptimTab === "history" ? styles.active : ""}`}
-            onClick={() => setActiveOptimTab("history")}
+            onClick={() => switchTab("history")}
           >
             Historial
           </button>
@@ -322,7 +444,7 @@ export default function AdminManagePage() {
         {activeOptimTab === "active" ? (
           <div id="tab-active">
             {jobs.length > 0 ? (
-              <div className={styles.jobsList}>
+              <div className={styles.jobsList} id="active-jobs-list">
                 {jobs.map((job) => (
                   <div key={job.id} className={styles.jobCard}>
                     <div className={styles.jobCardHeader}>
@@ -332,47 +454,84 @@ export default function AdminManagePage() {
                     <div className={styles.progressWrap}>
                       <div className={styles.progressFill} style={{ width: `${job.progress}%` }}></div>
                     </div>
-                    <div className={styles.jobMeta}>{job.meta}</div>
+                    <div className={styles.jobMeta}>
+                      {job.category} · {job.progress}% · {job.created_at ? fmtDate(job.created_at) : "—"}
+                    </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className={styles.emptyState}>Sin jobs activos.</div>
+              <div className={styles.emptyState}>Sin jobs activos en este momento.</div>
             )}
           </div>
         ) : (
-          <div id="tab-history">
-            {historyJobs.length > 0 ? (
-              <div className={styles.tableWrap}>
-                <table className={styles.dataTable} id="history-table">
-                  <thead>
+          <div id="tab-history" style={{ display: activeOptimTab === "history" ? "" : "none" }}>
+            <div className={styles.tableWrap}>
+              <table className={styles.dataTable} id="history-table">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th>Estado</th>
+                    <th>Tamaño inicial</th>
+                    <th>Compresión</th>
+                    <th>Tamaño final</th>
+                    <th>Fecha</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  {historySlice.length === 0 ? (
                     <tr>
-                      <th>Nombre</th>
-                      <th>Categoría</th>
-                      <th>Estado</th>
-                      <th>Tamaño inicial</th>
-                      <th>Compresión</th>
-                      <th>Tamaño final</th>
-                      <th>Fecha</th>
+                      <td colSpan={7} className={styles.emptyState} style={{ border: "none" }}>
+                        Sin historial registrado.
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody id="history-tbody">
-                    {historyJobs.map((job) => (
-                      <tr key={job.id}>
-                        <td>{job.name}</td>
-                        <td>{job.meta.split("·")[0]?.trim() || "—"}</td>
-                        <td><span className={`${styles.jobBadge} ${styles[job.status]}`}>{job.status}</span></td>
-                        <td>—</td>
-                        <td>—</td>
-                        <td>—</td>
-                        <td>{job.meta.split("·")[1]?.trim() || "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                  ) : (
+                    historySlice.map((job) => {
+                      const statusCls = job.status === "completed" ? styles.badgeOk
+                        : job.status === "error" || job.status === "failed" ? styles.badgeFail
+                        : styles.badgeCancelled;
+                      const compression = job.compression_ratio != null ? `${job.compression_ratio.toFixed(1)}%` : "—";
+                      return (
+                        <tr key={job.id}>
+                          <td title={job.name}>{job.name.length > 40 ? job.name.slice(0, 40) + "…" : job.name}</td>
+                          <td>{job.category || "—"}</td>
+                          <td><span className={statusCls}>{job.status}</span></td>
+                          <td>{job.original_size_bytes ? fmtBytes(job.original_size_bytes) : "—"}</td>
+                          <td>{compression}</td>
+                          <td>{job.optimized_size_bytes ? fmtBytes(job.optimized_size_bytes) : "—"}</td>
+                          <td>{job.created_at ? fmtDate(job.created_at) : "—"}</td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {historyJobs.length > HISTORY_PAGE_SIZE && (
+              <div id="history-pagination" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.75rem", fontSize: "0.82rem", color: "var(--a-text-3)" }}>
+                <span id="history-page-info">{historyStart + 1}–{Math.min(historyStart + HISTORY_PAGE_SIZE, historyJobs.length)} de {historyJobs.length}</span>
+                <div style={{ display: "flex", gap: "0.35rem" }}>
+                  <button
+                    id="history-prev"
+                    onClick={() => historyPageChange(-1)}
+                    className={`${styles.dialogBtn} ${styles.secondary}`}
+                    style={{ padding: "6px 12px", fontSize: "12px" }}
+                    disabled={historyPage <= 1}
+                  >
+                    ← Anterior
+                  </button>
+                  <button
+                    id="history-next"
+                    onClick={() => historyPageChange(1)}
+                    className={`${styles.dialogBtn} ${styles.secondary}`}
+                    style={{ padding: "6px 12px", fontSize: "12px" }}
+                    disabled={historyPage >= totalHistoryPages}
+                  >
+                    Siguiente →
+                  </button>
+                </div>
               </div>
-            ) : (
-              <div className={styles.emptyState}>Sin historial de optimizaciones.</div>
             )}
           </div>
         )}
@@ -599,6 +758,85 @@ export default function AdminManagePage() {
             </div>
           </div>
         )}
+      </div>
+
+      {/* Propuestas de usuarios */}
+      <div className={styles.adminSection} id="propuestas-section">
+        <h2>
+          <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Propuestas de películas / series
+        </h2>
+        <div className={styles.tableWrap}>
+          <table className={styles.dataTable} id="propuestas-table">
+            <thead>
+              <tr>
+                <th>Título</th>
+                <th>Usuario</th>
+                <th>Fecha</th>
+                <th>Estado</th>
+                <th>Notas</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="propuestas-tbody">
+              {propuestas.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className={styles.emptyState} style={{ border: "none" }}>
+                    Sin propuestas aún.
+                  </td>
+                </tr>
+              ) : (
+                propuestas.map((p) => (
+                  <tr key={p.id} id={`prop-row-${p.id}`}>
+                    <td>{p.titulo}</td>
+                    <td>{p.username || "—"}</td>
+                    <td>{p.created_at ? p.created_at.slice(0, 10) : "—"}</td>
+                    <td>
+                      <select
+                        className={styles.propEstadoSel}
+                        data-id={p.id}
+                        defaultValue={p.estado}
+                        style={{ background: badgeColor(p.estado), border: "none", borderRadius: "4px", padding: "2px 6px", fontSize: "0.8rem", color: "#fff", cursor: "pointer" }}
+                        onChange={(e) => {
+                          const newEstado = e.target.value;
+                          updatePropuesta(p.id, { estado: newEstado });
+                          (e.target as HTMLSelectElement).style.background = badgeColor(newEstado);
+                        }}
+                      >
+                        {ESTADOS.map((e) => (
+                          <option key={e} value={e}>{e}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        className={styles.propNotasInput}
+                        data-id={p.id}
+                        defaultValue={p.notas_admin || ""}
+                        placeholder="Notas…"
+                        style={{ width: "100%", fontSize: "0.8rem" }}
+                        onBlur={(e) => updatePropuesta(p.id, { notas_admin: e.target.value })}
+                      />
+                    </td>
+                    <td>
+                      <button
+                        className={`${styles.dialogBtn} ${styles.secondary}`}
+                        style={{ padding: "4px 8px", fontSize: "11px" }}
+                        onClick={() => deletePropuesta(p.id)}
+                        title="Eliminar"
+                      >
+                        ✕
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

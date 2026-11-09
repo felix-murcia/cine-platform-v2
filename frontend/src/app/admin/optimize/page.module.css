@@ -1,0 +1,693 @@
+/* ===== OPTIMIZE PAGE — CSS Module (legacy optimizer visual clone) ===== */
+
+/* ── Container ── */
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
+  background: transparent;
+}
+
+/* ── Page Topbar ── */
+.pageTopbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pageTopbarLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pageLabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--o-accent);
+}
+
+.pageHeading {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--o-text-1);
+  line-height: 1.2;
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--o-surface);
+  border: 1px solid var(--o-border);
+  border-radius: var(--border-radius-lg);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.cardBody {
+  padding: 24px;
+}
+
+.cardTitle {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--o-text-2);
+  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardTitle svg {
+  color: var(--o-accent);
+  flex-shrink: 0;
+}
+
+.cardSubtitle {
+  font-size: 13px;
+  color: var(--o-text-2);
+  margin: 0 0 20px;
+}
+
+/* ── Metrics Row ── */
+.metricsRow {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.metric {
+  flex: 1;
+  min-width: 120px;
+}
+
+.metricValue {
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--o-accent);
+  line-height: 1.1;
+}
+
+.metricLabel {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--o-text-3);
+  margin-top: 4px;
+}
+
+/* ── Upload Row ── */
+.uploadRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ── Profiles Grid ── */
+.profilesGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.profileCard {
+  background: var(--o-surface-2);
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-r);
+  padding: 16px 18px;
+  cursor: pointer;
+  flex: 1 1 180px;
+  transition: border-color var(--o-dur) var(--o-ease), background var(--o-dur) var(--o-ease);
+}
+
+.profileCard:hover {
+  border-color: var(--o-border-hover);
+  background: var(--o-surface-3);
+}
+
+.profileCard.selected {
+  border-color: var(--o-accent);
+  background: var(--o-accent-glow);
+}
+
+.profileTitle {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.profileDescription {
+  font-size: 12px;
+  color: var(--o-text-2);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.profileBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.profileBadge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-right: 4px;
+  margin-bottom: 4px;
+}
+
+.badgeSpeed {
+  background: rgba(76, 175, 125, 0.12);
+  color: var(--o-ok);
+}
+
+.badgeQuality {
+  background: rgba(232, 160, 48, 0.12);
+  color: var(--o-warn);
+}
+
+.badgeSize {
+  background: rgba(96, 165, 250, 0.12);
+  color: var(--o-info);
+}
+
+/* ── Estimate Info ── */
+.estimateInfo {
+  display: none;
+}
+
+.estimateInfo.show {
+  display: block;
+  animation: optSlideIn 0.25s var(--o-ease);
+}
+
+@keyframes optSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Progress ── */
+.progressWrap {
+  background: var(--o-surface-2);
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-r);
+  height: 6px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.progressBar {
+  height: 100%;
+  background: var(--o-accent);
+  background: linear-gradient(
+    90deg,
+    var(--o-accent) 0%,
+    rgba(201, 168, 76, 0.5) 50%,
+    var(--o-accent) 100%
+  );
+  background-size: 200% 100%;
+  animation: oBarShimmer 1.4s linear infinite;
+  transition: width 0.3s var(--o-ease);
+  font-size: 0;
+}
+
+@keyframes oBarShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Upload progress */
+.uploadProgress {
+  width: 100%;
+  height: 4px;
+  background: var(--o-surface-2);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.uploadProgressBar {
+  height: 100%;
+  background: var(--o-accent);
+  border-radius: 2px;
+  transition: width 0.3s var(--o-ease);
+  font-size: 0;
+  min-width: 4px;
+}
+
+/* Spinner */
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--o-border);
+  border-top-color: var(--o-accent);
+  border-radius: 50%;
+  animation: oSpin 0.7s linear infinite;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+@keyframes oSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Tables ── */
+.tableWrap {
+  overflow-x: auto;
+  border-radius: var(--o-r);
+  border: 1px solid var(--o-border);
+}
+
+.optTable {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--o-text-1);
+  font-size: 13px;
+}
+
+.optTable th {
+  background: var(--o-surface-2);
+  color: var(--o-text-3);
+  border-bottom: 1px solid var(--o-border);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.optTableCenter th,
+.optTableCenter td {
+  text-align: center;
+}
+
+.optTable td {
+  border-bottom: 1px solid var(--o-border);
+  padding: 10px 12px;
+  vertical-align: middle;
+  color: var(--o-text-1);
+}
+
+.optTable tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.optTableStriped tbody tr:nth-of-type(odd) td {
+  background: var(--o-surface-2);
+}
+
+.optTable tbody tr:hover td {
+  background: var(--o-surface-3);
+}
+
+/* Status labels */
+.statusSuccess {
+  color: var(--o-ok);
+  font-weight: 600;
+}
+
+.statusError {
+  color: var(--o-error);
+  font-weight: 600;
+}
+
+/* Status dot */
+.statusDot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--o-text-3);
+  transition: background 200ms ease;
+  flex-shrink: 0;
+}
+
+.statusDot.active {
+  background: var(--o-ok);
+  box-shadow: 0 0 6px rgba(76, 175, 125, 0.5);
+}
+
+.statusDot.error {
+  background: var(--o-error);
+}
+
+/* History row badges */
+.historyRowBadge {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 2px 9px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.badgeOk {
+  background: rgba(76, 175, 125, 0.15);
+  color: var(--o-ok);
+}
+
+.badgeFail {
+  background: rgba(220, 38, 38, 0.15);
+  color: #f87171;
+}
+
+.badgeWarn {
+  background: rgba(232, 160, 48, 0.15);
+  color: var(--o-warn);
+}
+
+/* Opt badge */
+.optBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(201, 168, 76, 0.12);
+  color: var(--o-accent);
+  border: 1px solid rgba(201, 168, 76, 0.25);
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--o-r);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--o-border);
+  transition: background var(--o-dur) var(--o-ease),
+    border-color var(--o-dur) var(--o-ease),
+    color var(--o-dur) var(--o-ease);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btnPrimary {
+  background: var(--o-accent);
+  border-color: var(--o-accent);
+  color: #0a0a0f;
+  font-weight: 600;
+}
+
+.btnPrimary:hover {
+  opacity: 0.85;
+  color: #0a0a0f;
+}
+
+.btnSuccess {
+  background: rgba(62, 207, 142, 0.12);
+  border-color: rgba(62, 207, 142, 0.3);
+  color: var(--o-ok);
+}
+
+.btnSuccess:hover {
+  background: rgba(62, 207, 142, 0.2);
+  border-color: var(--o-ok);
+  color: var(--o-ok);
+}
+
+.btnDanger {
+  background: rgba(224, 83, 83, 0.1);
+  border-color: rgba(224, 83, 83, 0.25);
+  color: var(--o-error);
+}
+
+.btnDanger:hover {
+  background: rgba(224, 83, 83, 0.2);
+  border-color: var(--o-error);
+}
+
+.btnSm {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.btnLg {
+  padding: 12px 24px;
+  font-size: 14px;
+}
+
+/* Custom file upload label */
+.customFileUpload {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: transparent;
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-r);
+  color: var(--o-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--o-dur) var(--o-ease),
+    border-color var(--o-dur) var(--o-ease),
+    background var(--o-dur) var(--o-ease);
+  white-space: nowrap;
+  text-decoration: none;
+  margin-right: 0;
+}
+
+.customFileUpload:hover {
+  color: var(--o-text-1);
+  border-color: var(--o-border-hover);
+  background: var(--o-surface-2);
+}
+
+.customFileUploadDisabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Upload button */
+.uploadBtn {
+  background: var(--o-accent-dim);
+  border: 1px solid rgba(201, 168, 76, 0.3);
+  color: var(--o-accent);
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--o-r);
+  transition: background var(--o-dur) var(--o-ease),
+    border-color var(--o-dur) var(--o-ease);
+}
+
+.uploadBtn:hover {
+  background: var(--o-accent-glow);
+  border-color: var(--o-accent);
+}
+
+.uploadBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Cancel upload button */
+.cancelUploadBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px solid var(--o-border);
+  color: var(--o-text-2);
+  border-radius: var(--o-r);
+  cursor: pointer;
+  transition: border-color var(--o-dur) var(--o-ease),
+    color var(--o-dur) var(--o-ease);
+}
+
+.cancelUploadBtn:hover {
+  border-color: var(--o-error);
+  color: var(--o-error);
+}
+
+/* Cancel process button */
+.cancelProcessBtn {
+  background: rgba(224, 83, 83, 0.1);
+  border: 1px solid rgba(224, 83, 83, 0.25);
+  color: var(--o-error);
+  padding: 10px 28px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--o-r);
+  cursor: pointer;
+  transition: background var(--o-dur) var(--o-ease),
+    border-color var(--o-dur) var(--o-ease);
+}
+
+.cancelProcessBtn:hover {
+  background: rgba(224, 83, 83, 0.18);
+  border-color: var(--o-error);
+}
+
+.cancelProcessBtn:active {
+  transform: scale(0.98);
+}
+
+.cancelProcessContainer {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+/* ── Forms ── */
+.fileInput {
+  display: none;
+}
+
+.selectedFileLabel {
+  flex: 1;
+  font-size: 13px;
+  color: var(--o-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Video preview */
+.videoPreviewContainer {
+  margin-top: 16px;
+}
+
+.videoPreviewContainer h6 {
+  font-size: 11px;
+  color: var(--o-text-2);
+  margin-bottom: 8px;
+}
+
+.videoPreview {
+  border: 1px solid var(--o-border);
+  background: #000;
+  border-radius: var(--o-r);
+  max-width: 100%;
+  max-height: 240px;
+  display: block;
+  margin: 0 auto;
+}
+
+/* ── Status ── */
+.statusText {
+  font-size: 13px;
+  color: var(--o-text-2);
+}
+
+.statusValue {
+  font-family: monospace;
+  color: var(--o-accent);
+}
+
+/* ── Processing state ── */
+.processingState td {
+  font-weight: 500;
+}
+
+/* ── Scrollbar ── */
+/* Global scrollbar styles moved to globals.css */
+
+/* ── Responsive ── */
+@media (max-width: 992px) {
+  .container {
+    padding: 24px 16px 48px;
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 16px 12px 40px;
+  }
+
+  .profileCard {
+    padding: 14px;
+  }
+
+  .estimateInfo .metric {
+    flex: 1 1 100%;
+  }
+
+  .uploadRow {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .customFileUpload,
+  .uploadBtn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .selectedFileLabel {
+    text-align: center;
+    display: block;
+    margin: 8px 0;
+  }
+
+  .cancelProcessBtn {
+    width: 100%;
+  }
+
+  .videoPreview {
+    max-height: 180px;
+  }
+
+  .tableWrap {
+    margin: 0 -12px;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 12px 10px 32px;
+  }
+
+  .metricValue {
+    font-size: 1.2rem;
+  }
+
+  .profileCard {
+    padding: 12px;
+  }
+}

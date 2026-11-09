@@ -104,39 +104,141 @@
   --r-sm: 4px;
   --r-md: 8px;
   --r-lg: 12px;
+
+  /* ── Admin Panel tokens (from legacy admin) ── */
+  --a-bg:        #0A0A0F;
+  --a-surface:   #0F0F18;
+  --a-surface-2: #16161F;
+  --a-surface-3: #1C1C27;
+
+  --a-accent:     #C9A84C;
+  --a-accent-dim: rgba(201, 168, 76, 0.12);
+
+  --a-text-1: #EDEAE0;
+  --a-text-2: #7A7880;
+  --a-text-3: #3E3C4A;
+
+  --a-border:       rgba(255, 255, 255, 0.07);
+  --a-border-hover: rgba(255, 255, 255, 0.14);
+
+  --a-ok:    #3ecf8e;
+  --a-warn:  #e6a817;
+  --a-error: #e05353;
+
+  --a-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  --a-r: 8px;
+
+  --a-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --a-dur: 200ms;
+
+  /* legacy aliases */
+  --admin-max-width: 1200px;
+  --admin-border-radius: var(--a-r);
+  --admin-shadow: var(--a-shadow);
+  --admin-transition: var(--a-dur) var(--a-ease);
+
+  /* ── Optimizer tokens (from legacy optimizer) — alias MAIN site palette, NOT admin ── */
+  --o-bg:        var(--bg-primary);
+  --o-surface:   var(--bg-card);
+  --o-surface-2: var(--bg-secondary);
+  --o-surface-3: var(--bg-card-hover);
+
+  --o-accent:      var(--accent-color);
+  --o-accent-dim:  var(--accent-glow);
+  --o-accent-glow: var(--accent-glow);
+
+  --o-text-1: var(--text-primary);
+  --o-text-2: var(--text-secondary);
+  --o-text-3: var(--text-muted);
+
+  --o-border:       var(--border-color);
+  --o-border-hover: var(--border-color-hover);
+
+  --o-ok:    #4caf7d;
+  --o-warn:  #e8a030;
+  --o-error: var(--danger-color);
+  --o-info:  #60a5fa;
+
+  --o-shadow: var(--shadow);
+  --o-r:      var(--border-radius);
+  --o-ease:   var(--ease);
+  --o-dur:    var(--dur-base);
 }
 
-/* ── Admin Panel tokens (from legacy admin) ── */
---a-bg:        #0A0A0F;
---a-surface:   #0F0F18;
---a-surface-2: #16161F;
---a-surface-3: #1C1C27;
+/* ── Force admin/optimizer CSS variables into bundle (prevent Next.js dead-code elimination) ── */
+:root {
+  --a-bg: var(--a-bg);
+  --a-surface: var(--a-surface);
+  --a-surface-2: var(--a-surface-2);
+  --a-surface-3: var(--a-surface-3);
+  --a-accent: var(--a-accent);
+  --a-accent-dim: var(--a-accent-dim);
+  --a-text-1: var(--a-text-1);
+  --a-text-2: var(--a-text-2);
+  --a-text-3: var(--a-text-3);
+  --a-border: var(--a-border);
+  --a-border-hover: var(--a-border-hover);
+  --a-ok: var(--a-ok);
+  --a-warn: var(--a-warn);
+  --a-error: var(--a-error);
+  --a-shadow: var(--a-shadow);
+  --a-r: var(--a-r);
+  --a-ease: var(--a-ease);
+  --a-dur: var(--a-dur);
+  --admin-max-width: var(--admin-max-width);
+  --admin-border-radius: var(--admin-border-radius);
+  --admin-shadow: var(--admin-shadow);
+  --admin-transition: var(--admin-transition);
 
---a-accent:     #C9A84C;
---a-accent-dim: rgba(201, 168, 76, 0.12);
+  --o-bg: var(--o-bg);
+  --o-surface: var(--o-surface);
+  --o-surface-2: var(--o-surface-2);
+  --o-surface-3: var(--o-surface-3);
+  --o-accent: var(--o-accent);
+  --o-accent-dim: var(--o-accent-dim);
+  --o-accent-glow: var(--o-accent-glow);
+  --o-text-1: var(--o-text-1);
+  --o-text-2: var(--o-text-2);
+  --o-text-3: var(--o-text-3);
+  --o-border: var(--o-border);
+  --o-border-hover: var(--o-border-hover);
+  --o-ok: var(--o-ok);
+  --o-warn: var(--o-warn);
+  --o-error: var(--o-error);
+  --o-info: var(--o-info);
+  --o-shadow: var(--o-shadow);
+  --o-r: var(--o-r);
+  --o-ease: var(--o-ease);
+  --o-dur: var(--o-dur);
+}
 
---a-text-1: #EDEAE0;
---a-text-2: #7A7880;
---a-text-3: #3E3C4A;
+/* Force admin vars into bundle by USING them in property values */
+.admin-vars-anchor {
+  display: none;
+  background: var(--a-bg);
+  color: var(--a-accent);
+  border-color: var(--a-border);
+  font-size: var(--a-text-1);
+}
 
---a-border:       rgba(255, 255, 255, 0.07);
---a-border-hover: rgba(255, 255, 255, 0.14);
+/* ── Scrollbar (Cinema Premium / Optimizer) ── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
 
---a-ok:    #3ecf8e;
---a-warn:  #e6a817;
---a-error: #e05353;
+::-webkit-scrollbar-track {
+  background: transparent;
+}
 
---a-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
---a-r: 8px;
+::-webkit-scrollbar-thumb {
+  background: var(--o-border);
+  border-radius: 3px;
+}
 
---a-ease: cubic-bezier(0.4, 0, 0.2, 1);
---a-dur: 200ms;
-
-/* legacy aliases */
---admin-max-width: 1200px;
---admin-border-radius: var(--a-r);
---admin-shadow: var(--a-shadow);
---admin-transition: var(--a-dur) var(--a-ease);
+::-webkit-scrollbar-thumb:hover {
+  background: var(--o-border-hover);
+}
 
 /* ── Base ── */
 * { box-sizing: border-box; }

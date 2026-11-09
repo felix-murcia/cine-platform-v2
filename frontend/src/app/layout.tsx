@@ -26,6 +26,7 @@ export default function RootLayout({
         />
       </head>
       <body className="dark-mode">
+        <div className="admin-vars-anchor" aria-hidden="true" />
         {children}
       </body>
     </html>
