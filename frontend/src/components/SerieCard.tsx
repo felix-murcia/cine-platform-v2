@@ -20,10 +20,10 @@ export interface SerieCardProps {
   favorite?: boolean
 }
 
-/** Construye la URL del póster: data URL (AVIF embebido en BD) o default.avif. */
+/** Construye la URL del póster: data URL, URL local, URL remota HTTPS o default.avif. */
 function posterSrc(poster?: string | null): string {
   if (!poster) return '/images/default.avif'
-  if (poster.startsWith('data:') || poster.startsWith('/')) return poster
+  if (poster.startsWith('data:') || poster.startsWith('/') || poster.startsWith('https://')) return poster
   return '/images/default.avif'
 }
 
