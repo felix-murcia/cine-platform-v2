@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { QueryClient } from '@tanstack/react-query'
 import { Suspense } from 'react'
-import { GenreCarousels } from './CatalogCarousels'
+import { GenreCarousels, GenreCarousel } from './CatalogCarousels'
 import { apiClient } from '@/lib/api'
 
 vi.mock('@/lib/api', () => ({
@@ -91,5 +91,32 @@ describe('GenreCarousels paginación', () => {
       PAGE_SIZE,
     )
     expect(screen.queryByText(/cargar más/i)).not.toBeInTheDocument()
+  })
+
+  it('no crashea al pasar de lista vacía a lista con películas', async () => {
+    mockGet.mockResolvedValue({ [GENRE]: [] })
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+
+    render(
+      <QueryClientProvider client={client}>
+        <Suspense fallback={<div data-testid="fallback">cargando...</div>}>
+          <GenreCarousel genre={GENRE} />
+        </Suspense>
+      </QueryClientProvider>,
+    )
+
+    await waitFor(() => expect(mockGet).toHaveBeenCalled())
+
+    // La misma instancia montada recibe datos: el número de hooks no puede cambiar.
+    act(() => {
+      client.setQueryData(['movies-by-genre'], { [GENRE]: buildMovies(2) })
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('Terror 0')).toBeInTheDocument()
+    })
   })
 })

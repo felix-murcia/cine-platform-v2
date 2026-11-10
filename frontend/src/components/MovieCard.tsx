@@ -20,6 +20,8 @@ export interface MovieCardProps {
   has_poster?: boolean
   created_at?: string | null
   language?: string | null
+  /** Estado de favorito resuelto por el contenedor (evita N+1). */
+  favorite?: boolean
 }
 
 export const MovieCard = memo(function MovieCard({
@@ -32,6 +34,7 @@ export const MovieCard = memo(function MovieCard({
   has_poster,
   created_at,
   language,
+  favorite,
 }: MovieCardProps) {
   const { user, isLoading: authLoading } = useAuthStore()
   const cardRef = useRef<HTMLDivElement>(null)
@@ -45,7 +48,7 @@ export const MovieCard = memo(function MovieCard({
       )
       return data.favorite
     },
-    enabled: !!user && !authLoading,
+    enabled: favorite === undefined && !!user && !authLoading,
   })
 
   // Cargar póster con cache (hook dedicado)
@@ -56,25 +59,11 @@ export const MovieCard = memo(function MovieCard({
     shouldLoad,
   })
 
-  const isFavorited = favoriteQuery.data ?? false
+  const isFavorited = favorite ?? favoriteQuery.data ?? false
   const dateBadge = dateBadgeLabel(created_at)
   const langBadge = languageBadge(language)
 
   // IntersectionObserver para lazy loading
-  useEffect(() => {
-    if (!has_poster) {
-      setShouldLoad(true)
-      return
-    }
-
-    if (poster) {
-      setShouldLoad(true)
-      return
-    }
-
-    setShouldLoad(true)
-  }, [poster, has_poster, id])
-
   useEffect(() => {
     if (poster || !has_poster) {
       setShouldLoad(true)

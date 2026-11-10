@@ -333,13 +333,13 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     # ------------------------------------------------------------------
     def test_poster_data_url_with_poster_image_returns_data_url(self):
         model = Mock()
-        model.poster_image = "aaaa=="
+        model.poster_image = b"stub"
         model.poster_mime = "image/png"
         model.poster = "https://example.com/poster.jpg"
 
         result = _poster_data_url(model)
 
-        self.assertEqual(result, "data:image/png;base64,aaaa==")
+        self.assertEqual(result, "data:image/png;base64,c3R1Yg==")
 
     def test_poster_data_url_without_poster_image_returns_poster_url(self):
         model = Mock()
@@ -352,21 +352,21 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
 
     def test_poster_data_url_without_mime_defaults_to_avif(self):
         model = Mock()
-        model.poster_image = "bbbb=="
+        model.poster_image = b"\x00"
         model.poster_mime = None
         model.poster = "https://example.com/poster.jpg"
 
         result = _poster_data_url(model)
 
-        self.assertEqual(result, "data:image/avif;base64,bbbb==")
+        self.assertEqual(result, "data:image/avif;base64,AA==")
 
     # ------------------------------------------------------------------
     # _data_url_to_bytes
     # ------------------------------------------------------------------
-    def test_data_url_to_bytes_valid_returns_b64_and_mime(self):
-        b64, mime = _data_url_to_bytes("data:image/avif;base64,AAAA==")
+    def test_data_url_to_bytes_valid_returns_bytes_and_mime(self):
+        image, mime = _data_url_to_bytes("data:image/avif;base64,AAAA==")
 
-        self.assertEqual(b64, "AAAA==")
+        self.assertEqual(image, b"\x00\x00\x00")
         self.assertEqual(mime, "image/avif")
 
     def test_data_url_to_bytes_none_returns_none_none(self):
@@ -463,7 +463,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         model.director = None
         model.actors = None
         model.poster = "https://example.com/poster.jpg"
-        model.poster_image = "c3R1ZmY="
+        model.poster_image = b"stuff"
         model.poster_mime = "image/jpeg"
         model.imdb_rating = None
         model.runtime = None

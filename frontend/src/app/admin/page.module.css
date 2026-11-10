@@ -272,6 +272,24 @@
   border-bottom: none;
 }
 
+.emptyState {
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.monoCell {
+  font-family: var(--font-mono, monospace);
+  color: var(--text-secondary);
+}
+
+.emailCell {
+  color: var(--text-secondary);
+}
+
+.dateCell {
+  color: var(--text-secondary);
+}
+
 /* Role badge */
 .roleBadge {
   display: inline-flex;

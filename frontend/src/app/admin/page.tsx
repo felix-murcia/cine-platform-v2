@@ -1,26 +1,22 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { RefreshCw, Tv, Download, Sparkles, User, UserPlus, Edit2 } from "lucide-react"
+import Link from "next/link"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  Film,
+  Tv,
+  Users,
+  RefreshCw,
+  UserPlus,
+  Edit2,
+} from "lucide-react"
 import { apiClient } from "@/lib/api"
 import styles from './page.module.css'
 
-const statCards = [
-  { title: "Películas", subtitle: "En catálogo", value: 142, icon: "🎬" },
-  { title: "Series", subtitle: "En catálogo", value: 38, icon: "📺" },
-  { title: "Usuarios", subtitle: "Registrados", value: 1210, icon: "👥" },
-  { title: "Jobs activos", subtitle: "Optimizando", value: 0, icon: "⚡" },
-  { title: "Downloads", subtitle: "Activos", value: 3, icon: "⬇️" },
-]
-
-const services = [
-  "Transmission",
-  "Base de Datos",
-  "Disco",
-  "Prowlarr",
-  "Jackett",
-  "FFmpeg API",
-]
+interface PageResponse {
+  items: unknown[]
+  total: number
+}
 
 interface UserType {
   id: string
@@ -39,38 +35,69 @@ interface UsersPage {
   total_pages: number
 }
 
+function useAdminStats() {
+  const movies = useQuery({
+    queryKey: ['admin', 'stats', 'movies'],
+    queryFn: () => apiClient.get<PageResponse>('/catalog/movies?limit=1&offset=0'),
+  })
+
+  const series = useQuery({
+    queryKey: ['admin', 'stats', 'series'],
+    queryFn: () => apiClient.get<PageResponse>('/catalog/series?limit=1&offset=0'),
+  })
+
+  const users = useQuery({
+    queryKey: ['admin', 'users'],
+    queryFn: () => apiClient.get<UsersPage>('/users?limit=20&offset=0'),
+  })
+
+  return { movies, series, users }
+}
+
 export default function AdminPage() {
-  const [refreshing, setRefreshing] = useState(false)
-  const [users, setUsers] = useState<UserType[]>([])
-  const [usersLoading, setUsersLoading] = useState(true)
-  const [usersError, setUsersError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const { movies, series, users } = useAdminStats()
 
-  const fetchUsers = async () => {
-    try {
-      setUsersLoading(true)
-      setUsersError(null)
-      const data = await apiClient.get<UsersPage>('/users?limit=20&offset=0')
-      setUsers(data.items ?? [])
-    } catch (err: any) {
-      setUsersError(err?.response?.data?.detail || "Error al cargar usuarios")
-    } finally {
-      setUsersLoading(false)
-    }
+  const isRefreshing =
+    movies.isFetching || series.isFetching || users.isFetching
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin', 'stats'] })
+    queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
   }
 
-  const handleRefresh = async () => {
-    setRefreshing(true)
-    await fetchUsers()
-    setRefreshing(false)
-  }
+  const stats = [
+    {
+      title: 'Películas',
+      subtitle: 'En catálogo',
+      value: movies.data?.total,
+      isLoading: movies.isLoading,
+      icon: Film,
+    },
+    {
+      title: 'Series',
+      subtitle: 'En catálogo',
+      value: series.data?.total,
+      isLoading: series.isLoading,
+      icon: Tv,
+    },
+    {
+      title: 'Usuarios',
+      subtitle: 'Registrados',
+      value: users.data?.total,
+      isLoading: users.isLoading,
+      icon: Users,
+    },
+  ]
 
-  useEffect(() => {
-    fetchUsers()
-  }, [])
+  const usersLoading = users.isLoading
+  const usersError = users.isError
+    ? 'Error al cargar usuarios'
+    : null
+  const userList = users.data?.items ?? []
 
   return (
     <div className={styles.page}>
-      {/* Page topbar */}
       <header className={styles.pageTopbar}>
         <div className={styles.pageTopbarLeft}>
           <span className={styles.pageLabel}>Panel Admin</span>
@@ -79,87 +106,50 @@ export default function AdminPage() {
         <div className={styles.pageTopbarRight}>
           <button
             className={styles.refreshBtn}
-            onClick={handleRefresh}
-            disabled={refreshing}
+            onClick={refresh}
+            disabled={isRefreshing}
           >
-            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
-            {refreshing ? "Actualizando..." : "Actualizar"}
+            <RefreshCw size={16} className={isRefreshing ? "animate-spin" : ""} />
+            {isRefreshing ? "Actualizando..." : "Actualizar"}
           </button>
         </div>
       </header>
 
-      {/* Stats Grid */}
       <div className={styles.statsGrid}>
-        {statCards.map(s => (
-          <article key={s.title} className={styles.statCard}>
-            <div className={styles.statIcon} aria-hidden="true">
-              <span style={{ fontSize: "1.5rem" }}>{s.icon}</span>
-            </div>
-            <p className={styles.statValue}>{s.value}</p>
-            <p className={styles.statTitle}>{s.title}</p>
-            <p className={styles.statSubtitle}>{s.subtitle}</p>
-          </article>
-        ))}
+        {stats.map((stat) => {
+          const Icon = stat.icon
+          return (
+            <article key={stat.title} className={styles.statCard}>
+              <div className={styles.statIcon} aria-hidden="true">
+                <Icon size={22} />
+              </div>
+              <p className={styles.statValue}>
+                {stat.isLoading ? '—' : (stat.value ?? '—')}
+              </p>
+              <p className={styles.statTitle}>{stat.title}</p>
+              <p className={styles.statSubtitle}>{stat.subtitle}</p>
+            </article>
+          )
+        })}
       </div>
 
-      {/* Estado de Servicios */}
-      <section className={styles.section}>
-        <header className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>
-            <span className={styles.sectionTitleIcon} aria-hidden="true">
-              <Download size={20} />
-            </span>
-            Estado de Servicios
-          </h2>
-        </header>
-        <div className={styles.sectionContent}>
-          <div className={styles.servicesGrid}>
-            {services.map(s => (
-              <div key={s} className={styles.serviceCard}>
-                <span className={styles.serviceName}>{s}</span>
-                <div className={styles.serviceStatus}>
-                  <span className={`${styles.serviceDot} ${styles.statusDotActive}`} aria-hidden="true" />
-                  <span>Activo</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Optimizaciones */}
-      <section className={styles.section}>
-        <header className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>
-            <span className={styles.sectionTitleIcon} aria-hidden="true">
-              <Sparkles size={20} />
-            </span>
-            Optimizaciones
-          </h2>
-        </header>
-        <div className={styles.sectionContent}>
-          <p className={styles.optimizationsEmpty}>Sin jobs activos.</p>
-        </div>
-      </section>
-
-      {/* Usuarios */}
       <section className={`${styles.section} ${styles.usersSection}`}>
         <header className={styles.usersHeader}>
           <h2 className={styles.usersHeaderTitle}>
             <span className={styles.usersHeaderTitleIcon} aria-hidden="true">
-              <User size={20} />
+              <Users size={20} />
             </span>
             Usuarios
           </h2>
-          <button className={styles.createUserBtn} onClick={() => alert("Crear usuario - pendiente")}>
+          <Link href="/admin/manage" className={styles.createUserBtn}>
             <UserPlus size={16} /> Nuevo usuario
-          </button>
+          </Link>
         </header>
 
         <div className={styles.usersTableWrapper}>
           {usersLoading && (
             <div className={styles.loadingState}>
-              <RefreshCw className="animate-spin" size={24} style={{ color: "var(--accent-color)" }} />
+              <RefreshCw className="animate-spin" size={24} />
               <p>Cargando usuarios...</p>
             </div>
           )}
@@ -167,7 +157,7 @@ export default function AdminPage() {
           {usersError && (
             <div className={styles.errorState}>
               <p>{usersError}</p>
-              <button className={styles.refreshBtn} onClick={fetchUsers}>
+              <button className={styles.refreshBtn} onClick={refresh}>
                 <RefreshCw size={16} /> Reintentar
               </button>
             </div>
@@ -187,43 +177,41 @@ export default function AdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {users.length === 0 ? (
+                {userList.length === 0 ? (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", padding: "48px", color: "var(--text-secondary)" }}>
+                    <td colSpan={7} className={styles.emptyState}>
                       Sin usuarios registrados.
                     </td>
                   </tr>
                 ) : (
-                  users.map(u => (
-                    <tr key={u.id}>
-                      <td style={{ fontFamily: "monospace", fontSize: "0.75rem", color: "var(--text-secondary)" }}>
-                        {u.id.slice(0, 8)}…
-                      </td>
-                      <td>{u.username}</td>
-                      <td style={{ wordBreak: "break-all", maxWidth: "200px" }}>{u.email}</td>
+                  userList.map((user) => (
+                    <tr key={user.id}>
+                      <td className={styles.monoCell}>{user.id.slice(0, 8)}…</td>
+                      <td>{user.username}</td>
+                      <td className={styles.emailCell}>{user.email}</td>
                       <td>
-                        <span className={`${styles.roleBadge} ${u.role === "admin" ? styles.roleBadgeAdmin : styles.roleBadgeUser}`}>
-                          {u.role}
+                        <span className={`${styles.roleBadge} ${user.role === "admin" ? styles.roleBadgeAdmin : styles.roleBadgeUser}`}>
+                          {user.role}
                         </span>
                       </td>
                       <td>
-                        <span className={`${styles.statusBadge} ${u.is_active ? styles.statusBadgeActive : styles.statusBadgeInactive}`}>
-                          <span className={`${styles.statusDot} ${u.is_active ? styles.statusDotActive : styles.statusDotInactive}`} aria-hidden="true" />
-                          {u.is_active ? "Activo" : "Inactivo"}
+                        <span className={`${styles.statusBadge} ${user.is_active ? styles.statusBadgeActive : styles.statusBadgeInactive}`}>
+                          <span className={`${styles.statusDot} ${user.is_active ? styles.statusDotActive : styles.statusDotInactive}`} aria-hidden="true" />
+                          {user.is_active ? "Activo" : "Inactivo"}
                         </span>
                       </td>
-                      <td style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-                        {u.created_at ? new Date(u.created_at).toLocaleDateString("es-ES") : "—"}
+                      <td className={styles.dateCell}>
+                        {user.created_at ? new Date(user.created_at).toLocaleDateString("es-ES") : "—"}
                       </td>
                       <td>
-                        <button
+                        <Link
+                          href="/admin/manage"
                           className={styles.editBtn}
-                          onClick={() => alert(`Editar usuario ${u.username} - pendiente`)}
                           title="Editar"
-                          aria-label={`Editar ${u.username}`}
+                          aria-label={`Editar ${user.username}`}
                         >
                           <Edit2 size={14} />
-                        </button>
+                        </Link>
                       </td>
                     </tr>
                   ))

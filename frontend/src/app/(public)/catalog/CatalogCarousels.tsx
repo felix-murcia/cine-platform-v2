@@ -4,6 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState, useTransition } from "react";
 import { apiClient } from "@/lib/api";
 import { MovieCard } from "@/components/MovieCard";
+import { useFavoriteIds } from "@/hooks/useFavoriteIds";
 
 interface MovieItem {
   id: string;
@@ -77,6 +78,7 @@ export function RecentCarousel() {
       return await apiClient.get<MovieItem[]>(`/catalog/movies/recent?limit=${PAGE_SIZE}`);
     },
   });
+  const { favoriteIds } = useFavoriteIds("movie");
 
   return (
     <section className="category-section" style={{ minHeight: "450px" }}>
@@ -117,6 +119,7 @@ export function RecentCarousel() {
                 genre={movie.genre}
                 created_at={movie.created_at}
                 language={movie.language}
+                favorite={favoriteIds?.has(movie.id)}
               />
             </div>
           ))}
@@ -135,7 +138,13 @@ export function RecentCarousel() {
   );
 }
 
-export function GenreCarousel({ genre }: { genre: string | null }) {
+export function GenreCarousel({
+  genre,
+  favoriteIds,
+}: {
+  genre: string | null;
+  favoriteIds?: ReadonlySet<string>;
+}) {
   const label = formatCategoryName(genre);
   const trackId = "track-" + String(genre).replace(/\s+/g, "-");
 
@@ -148,10 +157,11 @@ export function GenreCarousel({ genre }: { genre: string | null }) {
 
   const allMovies = genre ? (genreData?.[genre] ?? []) : [];
 
-  if (allMovies.length === 0) return null;
-
   const [page, setPage] = useState(0);
   const [isPending, startTransition] = useTransition();
+
+  if (allMovies.length === 0) return null;
+
   const totalPages = Math.ceil(allMovies.length / PAGE_SIZE);
   const current = allMovies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const hasMore = page < totalPages - 1;
@@ -203,6 +213,7 @@ export function GenreCarousel({ genre }: { genre: string | null }) {
                 genre={movie.genre}
                 created_at={movie.created_at}
                 language={movie.language}
+                favorite={favoriteIds?.has(movie.id)}
               />
             </div>
           ))}
@@ -235,13 +246,14 @@ export function GenreCarousels() {
       return await apiClient.get<Record<string, MovieItem[]>>("/catalog/movies/by-genre");
     },
   });
+  const { favoriteIds } = useFavoriteIds("movie");
 
   const genres = genreData ? sortedGenres(Object.keys(genreData)) : [];
 
   return (
     <div className="grid grid-cols-1 gap-8">
       {genres.map((genre) => (
-        <GenreCarousel key={genre} genre={genre} />
+        <GenreCarousel key={genre} genre={genre} favoriteIds={favoriteIds} />
       ))}
     </div>
   );

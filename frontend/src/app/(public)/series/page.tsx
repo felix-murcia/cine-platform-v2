@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api'
 import { SerieCard } from '@/components/SerieCard'
 import UserDropdown from '@/components/UserDropdown'
+import { useFavoriteIds } from '@/hooks/useFavoriteIds'
 
 interface SerieItem {
   id: string
@@ -59,7 +60,15 @@ function posterSrc(poster?: string | null): string {
   return "/images/default.avif";
 }
 
-function GenreCarousel({ genre, series }: { genre: string | null; series: SerieItem[] }) {
+function GenreCarousel({
+  genre,
+  series,
+  favoriteIds,
+}: {
+  genre: string | null
+  series: SerieItem[]
+  favoriteIds: ReadonlySet<string>
+}) {
   const label = formatCategoryName(genre);
   const trackId = `track-${String(genre).replace(/\s+/g, "-")}`;
 
@@ -98,6 +107,7 @@ function GenreCarousel({ genre, series }: { genre: string | null; series: SerieI
               year_start={serie.year_start}
               genre={serie.genre}
               created_at={serie.created_at}
+              favorite={favoriteIds.has(serie.id)}
             />
           ))}
         </div>
@@ -117,6 +127,7 @@ function GenreCarousel({ genre, series }: { genre: string | null; series: SerieI
 
 export default function SeriesPage() {
   const { data: genreData, isLoading: genreLoading, error: genreError } = useSeriesByGenre();
+  const { favoriteIds } = useFavoriteIds('serie');
 
   const isLoading = genreLoading;
   const error = genreError;
@@ -195,7 +206,12 @@ export default function SeriesPage() {
       {/* ── CARRUSELES POR CATEGORÍA ── */}
       <div className="grid grid-cols-1 gap-8">
         {genres.map((genre) => (
-          <GenreCarousel key={genre} genre={genre} series={genreData?.[genre] ?? []} />
+          <GenreCarousel
+            key={genre}
+            genre={genre}
+            series={genreData?.[genre] ?? []}
+            favoriteIds={favoriteIds}
+          />
         ))}
       </div>
     </div>

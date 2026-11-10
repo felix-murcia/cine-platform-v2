@@ -16,6 +16,8 @@ export interface SerieCardProps {
   genre?: string | null
   created_at?: string | null
   language?: string | null
+  /** Estado de favorito resuelto por el contenedor (evita N+1). */
+  favorite?: boolean
 }
 
 /** Construye la URL del póster: data URL (AVIF embebido en BD) o default.avif. */
@@ -25,7 +27,7 @@ function posterSrc(poster?: string | null): string {
   return '/images/default.avif'
 }
 
-export function SerieCard({ id, name, poster, year_start, genre, created_at, language }: SerieCardProps) {
+export function SerieCard({ id, name, poster, year_start, genre, created_at, language, favorite }: SerieCardProps) {
   const { user, isLoading: authLoading } = useAuthStore()
 
   const favoriteQuery = useQuery({
@@ -36,10 +38,10 @@ export function SerieCard({ id, name, poster, year_start, genre, created_at, lan
       )
       return data.favorite
     },
-    enabled: !!user && !authLoading,
+    enabled: favorite === undefined && !!user && !authLoading,
   })
 
-  const isFavorited = favoriteQuery.data ?? false
+  const isFavorited = favorite ?? favoriteQuery.data ?? false
   const dateBadge = dateBadgeLabel(created_at)
   const langBadge = languageBadge(language)
 

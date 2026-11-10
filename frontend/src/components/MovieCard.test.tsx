@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { QueryClient } from '@tanstack/react-query'
 import { MovieCard } from './MovieCard'
@@ -79,7 +79,10 @@ describe('MovieCard estructura', () => {
     renderCard(<MovieCard id="m1" title="Pelicula" has_poster />)
 
     await waitFor(() =>
-      expect(screen.getByTestId('poster-image')).toHaveAttribute('src', POSTER)
+      expect(screen.getByTestId('poster-image')).toHaveAttribute(
+        'src',
+        '/api/v1/catalog/movies/m1/poster'
+      )
     )
     expect(screen.getByTestId('poster-image').className).not.toContain('loaded')
 
@@ -178,5 +181,67 @@ describe('MovieCard badges', () => {
     renderCard(<MovieCard id="m9" title="Sin idioma" />)
 
     expect(screen.queryByTestId('lang-badge')).not.toBeInTheDocument()
+  })
+})
+
+describe('MovieCard lazy loading de póster', () => {
+  class MockIntersectionObserver {
+    static instances: MockIntersectionObserver[] = []
+    callback: IntersectionObserverCallback
+    elements: Element[] = []
+
+    constructor(callback: IntersectionObserverCallback) {
+      this.callback = callback
+      MockIntersectionObserver.instances.push(this)
+    }
+
+    observe(element: Element) {
+      this.elements.push(element)
+    }
+
+    unobserve() {}
+
+    disconnect() {}
+
+    takeRecords(): IntersectionObserverEntry[] {
+      return []
+    }
+  }
+
+  beforeEach(() => {
+    MockIntersectionObserver.instances = []
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('no pide el póster hasta que la tarjeta entra en pantalla', async () => {
+    renderCard(<MovieCard id="lazy1" title="Lazy" has_poster />)
+
+    const image = screen.getByTestId('poster-image')
+    expect(image).toHaveAttribute('src', '/images/default.avif')
+    expect(MockIntersectionObserver.instances).toHaveLength(1)
+
+    const observer = MockIntersectionObserver.instances[0]
+    act(() => {
+      observer.callback(
+        [
+          {
+            isIntersecting: true,
+            target: observer.elements[0],
+          } as IntersectionObserverEntry,
+        ],
+        observer as unknown as IntersectionObserver,
+      )
+    })
+
+    await waitFor(() =>
+      expect(screen.getByTestId('poster-image')).toHaveAttribute(
+        'src',
+        '/api/v1/catalog/movies/lazy1/poster',
+      ),
+    )
   })
 })
