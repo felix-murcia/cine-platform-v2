@@ -165,54 +165,7 @@
   --o-dur:    var(--dur-base);
 }
 
-/* ── Force admin/optimizer CSS variables into bundle (prevent Next.js dead-code elimination) ── */
-:root {
-  --a-bg: var(--a-bg);
-  --a-surface: var(--a-surface);
-  --a-surface-2: var(--a-surface-2);
-  --a-surface-3: var(--a-surface-3);
-  --a-accent: var(--a-accent);
-  --a-accent-dim: var(--a-accent-dim);
-  --a-text-1: var(--a-text-1);
-  --a-text-2: var(--a-text-2);
-  --a-text-3: var(--a-text-3);
-  --a-border: var(--a-border);
-  --a-border-hover: var(--a-border-hover);
-  --a-ok: var(--a-ok);
-  --a-warn: var(--a-warn);
-  --a-error: var(--a-error);
-  --a-shadow: var(--a-shadow);
-  --a-r: var(--a-r);
-  --a-ease: var(--a-ease);
-  --a-dur: var(--a-dur);
-  --admin-max-width: var(--admin-max-width);
-  --admin-border-radius: var(--admin-border-radius);
-  --admin-shadow: var(--admin-shadow);
-  --admin-transition: var(--admin-transition);
-
-  --o-bg: var(--o-bg);
-  --o-surface: var(--o-surface);
-  --o-surface-2: var(--o-surface-2);
-  --o-surface-3: var(--o-surface-3);
-  --o-accent: var(--o-accent);
-  --o-accent-dim: var(--o-accent-dim);
-  --o-accent-glow: var(--o-accent-glow);
-  --o-text-1: var(--o-text-1);
-  --o-text-2: var(--o-text-2);
-  --o-text-3: var(--o-text-3);
-  --o-border: var(--o-border);
-  --o-border-hover: var(--o-border-hover);
-  --o-ok: var(--o-ok);
-  --o-warn: var(--o-warn);
-  --o-error: var(--o-error);
-  --o-info: var(--o-info);
-  --o-shadow: var(--o-shadow);
-  --o-r: var(--o-r);
-  --o-ease: var(--o-ease);
-  --o-dur: var(--o-dur);
-}
-
-/* Force admin vars into bundle by USING them in property values */
+/* Force admin vars into bundle by USING them in property values (prevents Next.js dead-code elimination) */
 .admin-vars-anchor {
   display: none;
   background: var(--a-bg);
@@ -243,7 +196,7 @@
 /* ── Base ── */
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; color-scheme: dark; }
+html { scroll-behavior: smooth; color-scheme: dark; overflow-x: hidden; }
 
 body.dark-mode,
 body {
@@ -255,6 +208,7 @@ body {
   font-size: 16px;
   line-height: 1.65;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
 a { color: inherit; text-decoration: none; }
@@ -351,6 +305,8 @@ img { display: block; max-width: 100%; }
 .border-amber-400\-50  { border-color: rgba(251,191,36,0.5); }
 
 .bg-\\[\\#0A0A0A\\] { background-color: #0A0A0A; }
+.bg-a-bg { background-color: var(--a-bg); }
+.text-a-text-1 { color: var(--a-text-1); }
 .bg-\\[\\#0D0D0D\\] { background-color: #0D0D0D; }
 .bg-\\[\\#0F0F0F\\] { background-color: #0F0F0F; }
 .bg-\\[\\#111111\\] { background-color: #111111; }
@@ -530,7 +486,7 @@ img { display: block; max-width: 100%; }
   z-index: var(--z-menu);
   transition: width var(--menu-transition), transform var(--menu-transition);
   box-shadow: var(--shadow);
-  overflow-x: hidden;
+  overflow-x: visible;
   overflow-y: auto;
 }
 
@@ -542,8 +498,8 @@ img { display: block; max-width: 100%; }
 .side-menu.collapsed .menu-user-email,
 .side-menu.collapsed .menu-user-role,
 .side-menu.collapsed .menu-section-title,
-.side-menu.collapsed .menu-item span:last-child,
-.side-menu.collapsed .menu-logout span:last-child {
+.side-menu.collapsed .menu-item .menu-item-text,
+.side-menu.collapsed .menu-logout .menu-logout-text {
   display: none;
 }
 
@@ -554,25 +510,37 @@ img { display: block; max-width: 100%; }
   margin: 0 8px;
 }
 
-.menu-icon-collapsed { display: none; }
+/* Protect icons in collapsed state - both .menu-icon and inline SVG wrappers */
+.side-menu.collapsed .menu-icon,
+.side-menu.collapsed .menu-item > svg:first-child,
+.side-menu.collapsed .menu-logout > svg:first-child {
+  display: flex !important;
+  opacity: 1 !important;
+}
 
 .menu-collapse-btn {
   position: absolute;
   top: 28px;
-  right: 0px;
-  width: 20px;
-  height: 20px;
-  background: none;
-  border: none;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  background: var(--menu-bg);
+  border: 1px solid var(--menu-border-color);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   z-index: 1001;
   color: #b6b0b0;
-  transition: color var(--dur-base) var(--ease);
+  transition: color var(--dur-base) var(--ease), background var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);
+  box-shadow: var(--shadow);
 }
-.menu-collapse-btn:hover { color: var(--text-primary); }
+.menu-collapse-btn:hover { 
+  color: var(--text-primary); 
+  background: var(--menu-hover-bg);
+  transform: scale(1.05);
+}
 
 .menu-toggle {
   display: none;
@@ -625,6 +593,12 @@ img { display: block; max-width: 100%; }
   flex-direction: column;
   gap: 4px;
   padding: 0 12px;
+  min-height: 0; /* Allows flex child with mt-auto to work correctly */
+}
+
+.menu-logout-wrapper {
+  flex-shrink: 0;
+  margin-top: auto;
 }
 
 .menu-item {

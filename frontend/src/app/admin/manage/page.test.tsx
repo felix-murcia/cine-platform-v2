@@ -102,6 +102,12 @@ describe('AdminManagePage (diseño idéntico al legacy)', () => {
     // ── Estadísticas ──
     const statsGrid = await screen.findByTestId('stats-grid')
     expect(statsGrid).toHaveClass(styles.adminStats)
+    // Cada tarjeta de estadisticas debe llevar la clase statCard
+    const statCards = await screen.findAllByText(/^(Películas|Series|Usuarios|Almacenamiento|Optimizaciones|Ratio compresión)$/, { selector: 'p' })
+    expect(statCards).toHaveLength(6)
+    statCards.forEach((card) => {
+      expect(card.closest(`div.${styles.statCard}`)).toBeInTheDocument()
+    })
     await screen.findByTestId('stat-películas')
     await screen.findByTestId('stat-series')
     await screen.findByTestId('stat-usuarios')
@@ -112,6 +118,12 @@ describe('AdminManagePage (diseño idéntico al legacy)', () => {
     // ── Servicios ──
     const servicesGrid = await screen.findByTestId('services-grid')
     expect(servicesGrid).toHaveClass(styles.servicesGrid)
+    // Cada tarjeta de servicio debe llevar la clase serviceCard
+    const serviceCards = await screen.findAllByText(/^(Transmission|Base de Datos|Disco|Prowlarr|Jackett|FFmpeg API)$/, { selector: 'strong' })
+    expect(serviceCards).toHaveLength(6)
+    serviceCards.forEach((card) => {
+      expect(card.closest(`div.${styles.serviceCard}`)).toBeInTheDocument()
+    })
     await screen.findByTestId('svc-transmission')
     await screen.findByTestId('svc-database')
     await screen.findByTestId('svc-disk')
