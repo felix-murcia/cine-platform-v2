@@ -107,29 +107,29 @@
 
   /* ── Admin Panel tokens (from legacy admin) ── */
   --a-bg:        #0A0A0F;
-  --a-surface:   #0F0F18;
-  --a-surface-2: #16161F;
-  --a-surface-3: #1C1C27;
+  --a-surface:   #141414;
+  --a-surface-2: #111111;
+  --a-surface-3: #1C1C1C;
 
   --a-accent:     #C9A84C;
-  --a-accent-dim: rgba(201, 168, 76, 0.12);
+  --a-accent-dim: rgba(201, 168, 76, 0.15);
 
-  --a-text-1: #EDEAE0;
-  --a-text-2: #7A7880;
-  --a-text-3: #3E3C4A;
+  --a-text-1: #F2EFE9;
+  --a-text-2: #7A7A7A;
+  --a-text-3: #444444;
 
   --a-border:       rgba(255, 255, 255, 0.07);
-  --a-border-hover: rgba(255, 255, 255, 0.14);
+  --a-border-hover: rgba(201, 168, 76, 0.3);
 
-  --a-ok:    #3ecf8e;
+  --a-ok:    #4caf7d;
   --a-warn:  #e6a817;
   --a-error: #e05353;
 
   --a-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-  --a-r: 8px;
+  --a-r: 6px;
 
-  --a-ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --a-dur: 200ms;
+  --a-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --a-dur: 250ms;
 
   /* legacy aliases */
   --admin-max-width: 1200px;
