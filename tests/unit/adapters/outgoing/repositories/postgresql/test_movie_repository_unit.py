@@ -235,6 +235,51 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         self.mock_query.limit.assert_called_once_with(10)
 
     # ------------------------------------------------------------------
+    # list_paginated - orden estable (pagination determinista)
+    # ------------------------------------------------------------------
+    @patch(f"{MODULE}.MovieModel")
+    def test_list_paginated_uses_id_tiebreaker_when_sort_desc(self, mock_movie_model):
+        """Ante empates en la columna de orden, el id debe desempatar.
+
+        Sin un desempate unico, dos paginas con LIMIT/OFFSET pueden devolver
+        las mismas filas: PostgreSQL no garantiza el orden de los empates.
+        """
+        self.mock_query.offset.return_value.limit.return_value.all.return_value = []
+
+        self.repo.list_paginated(limit=10, offset=20, sort="year", dir="desc")
+
+        order_by = self.mock_query.order_by.call_args
+        self.assertEqual(len(order_by.args), 2)
+        self.assertIs(order_by.args[0], mock_movie_model.year.desc())
+        self.assertIs(order_by.args[1], mock_movie_model.id.desc())
+
+    @patch(f"{MODULE}.MovieModel")
+    def test_list_paginated_uses_id_tiebreaker_when_sort_asc(self, mock_movie_model):
+        """El desempate por id sigue la misma direccion que el sort pedido."""
+        self.mock_query.offset.return_value.limit.return_value.all.return_value = []
+
+        self.repo.list_paginated(limit=10, offset=0, sort="title", dir="asc")
+
+        order_by = self.mock_query.order_by.call_args
+        self.assertEqual(len(order_by.args), 2)
+        self.assertIs(order_by.args[0], mock_movie_model.title.asc())
+        self.assertIs(order_by.args[1], mock_movie_model.id.asc())
+
+    @patch(f"{MODULE}.MovieModel")
+    def test_list_paginated_default_sort_is_created_at_desc_with_id_tiebreaker(
+        self, mock_movie_model
+    ):
+        """Sort por defecto: created_at desc, con id como desempate estable."""
+        self.mock_query.offset.return_value.limit.return_value.all.return_value = []
+
+        self.repo.list_paginated(limit=10, offset=0)
+
+        order_by = self.mock_query.order_by.call_args
+        self.assertEqual(len(order_by.args), 2)
+        self.assertIs(order_by.args[0], mock_movie_model.created_at.desc())
+        self.assertIs(order_by.args[1], mock_movie_model.id.desc())
+
+    # ------------------------------------------------------------------
     # read list methods return lists
     # ------------------------------------------------------------------
     @patch(f"{MODULE}.MovieModel")

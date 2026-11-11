@@ -57,10 +57,39 @@ class TestPostgresMovieRepository:
         for i in range(25):
             repo.save(Movie(title=f"Movie {i}", year=2020 + i % 3))
 
-        items, total = repo.list_paginated(limit=10, offset=10)
+        page1, total = repo.list_paginated(limit=10, offset=0)
+        page2, _ = repo.list_paginated(limit=10, offset=10)
+        page3, _ = repo.list_paginated(limit=10, offset=20)
+
         assert total == 25
-        assert len(items) == 10
-        assert items[0].title == "Movie 10"
+        assert [len(p) for p in (page1, page2, page3)] == [10, 10, 5]
+        ids = [m.id for page in (page1, page2, page3) for m in page]
+        assert len(ids) == len(set(ids)) == 25
+
+    def test_list_paginated_pages_are_disjoint_when_sort_keys_tie(self, session):
+        """Con empates en la columna de orden, las páginas no deben solaparse.
+
+        25 películas con el mismo año: ordenar solo por year no es un orden
+        total y LIMIT/OFFSET puede repetir filas entre páginas. El id debe
+        desempatar de forma determinista.
+        """
+        repo = PostgresMovieRepository(session)
+        for i in range(25):
+            repo.save(Movie(title=f"Tie {i}", year=2020))
+
+        pages = [
+            repo.list_paginated(limit=10, offset=offset, sort="year", dir="desc")[0]
+            for offset in (0, 10, 20)
+        ]
+
+        items = [m for page in pages for m in page]
+        ids = [m.id for m in items]
+        assert len(ids) == len(set(ids)) == 25
+
+        # Con dir="desc" el orden total es (year desc, id desc): el id mas
+        # grande primero. sorted(keys, reverse=True) refleja ese orden.
+        keys = [(-m.year, m.id) for m in items]
+        assert keys == sorted(keys, reverse=True)
 
     def test_get_by_genre(self, session):
         repo = PostgresMovieRepository(session)
