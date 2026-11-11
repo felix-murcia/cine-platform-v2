@@ -1,4 +1,5 @@
-/* ===== OPTIMIZE PAGE — CSS Module (legacy optimizer visual clone) ===== */
+/* ===== OPTIMIZE PAGE — Legacy optimizer visual clone (--a-* vars only) ===== */
+/* Variables --a-* viven en globals.css (:root, líneas 108-138). Se usan aquí con var(--a-*). */
 
 /* ── Container ── */
 .container {
@@ -29,7 +30,7 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--o-accent);
+  color: var(--a-accent);
 }
 
 .pageHeading {
@@ -37,15 +38,15 @@
   font-family: var(--font-serif);
   font-size: 28px;
   font-weight: 700;
-  color: var(--o-text-1);
+  color: var(--a-text-1);
   line-height: 1.2;
 }
 
 /* ── Cards ── */
-.card {
-  background: var(--o-surface);
-  border: 1px solid var(--o-border);
-  border-radius: var(--border-radius-lg);
+.cardProfile {
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
   margin-bottom: 20px;
   overflow: hidden;
 }
@@ -59,7 +60,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--o-text-2);
+  color: var(--a-text-2);
   margin: 0 0 6px;
   display: flex;
   align-items: center;
@@ -67,13 +68,13 @@
 }
 
 .cardTitle svg {
-  color: var(--o-accent);
+  color: var(--a-accent);
   flex-shrink: 0;
 }
 
 .cardSubtitle {
   font-size: 13px;
-  color: var(--o-text-2);
+  color: var(--a-text-2);
   margin: 0 0 20px;
 }
 
@@ -93,7 +94,7 @@
   font-size: 1.4rem;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--o-accent);
+  color: var(--a-accent);
   line-height: 1.1;
 }
 
@@ -102,7 +103,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--o-text-3);
+  color: var(--a-text-3);
   margin-top: 4px;
 }
 
@@ -122,23 +123,23 @@
 }
 
 .profileCard {
-  background: var(--o-surface-2);
-  border: 1px solid var(--o-border);
-  border-radius: var(--o-r);
+  background: var(--a-surface-2);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
   padding: 16px 18px;
   cursor: pointer;
   flex: 1 1 180px;
-  transition: border-color var(--o-dur) var(--o-ease), background var(--o-dur) var(--o-ease);
+  transition: border-color var(--a-dur) var(--a-ease), background var(--a-dur) var(--a-ease);
 }
 
 .profileCard:hover {
-  border-color: var(--o-border-hover);
-  background: var(--o-surface-3);
+  border-color: var(--a-border-hover);
+  background: var(--a-surface-3);
 }
 
 .profileCard.selected {
-  border-color: var(--o-accent);
-  background: var(--o-accent-glow);
+  border-color: var(--a-accent);
+  background: var(--a-accent-dim);
 }
 
 .profileTitle {
@@ -149,7 +150,7 @@
 
 .profileDescription {
   font-size: 12px;
-  color: var(--o-text-2);
+  color: var(--a-text-2);
   margin-bottom: 10px;
   line-height: 1.5;
 }
@@ -173,17 +174,17 @@
 
 .badgeSpeed {
   background: rgba(76, 175, 125, 0.12);
-  color: var(--o-ok);
+  color: var(--a-ok);
 }
 
 .badgeQuality {
   background: rgba(232, 160, 48, 0.12);
-  color: var(--o-warn);
+  color: var(--a-warn);
 }
 
 .badgeSize {
   background: rgba(96, 165, 250, 0.12);
-  color: var(--o-info);
+  color: var(--a-info);
 }
 
 /* ── Estimate Info ── */
@@ -193,7 +194,7 @@
 
 .estimateInfo.show {
   display: block;
-  animation: optSlideIn 0.25s var(--o-ease);
+  animation: optSlideIn 0.25s var(--a-ease);
 }
 
 @keyframes optSlideIn {
@@ -208,27 +209,27 @@
 }
 
 /* ── Progress ── */
-.progressWrap {
-  background: var(--o-surface-2);
-  border: 1px solid var(--o-border);
-  border-radius: var(--o-r);
+.optProgressWrap {
+  background: var(--a-surface-2);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
   height: 6px;
   overflow: hidden;
   margin: 12px 0;
 }
 
-.progressBar {
+.optProgressBar {
   height: 100%;
-  background: var(--o-accent);
+  background: var(--a-accent);
   background: linear-gradient(
     90deg,
-    var(--o-accent) 0%,
+    var(--a-accent) 0%,
     rgba(201, 168, 76, 0.5) 50%,
-    var(--o-accent) 100%
+    var(--a-accent) 100%
   );
   background-size: 200% 100%;
   animation: oBarShimmer 1.4s linear infinite;
-  transition: width 0.3s var(--o-ease);
+  transition: width 0.3s var(--a-ease);
   font-size: 0;
 }
 
@@ -245,7 +246,7 @@
 .uploadProgress {
   width: 100%;
   height: 4px;
-  background: var(--o-surface-2);
+  background: var(--a-surface-2);
   border-radius: 2px;
   overflow: hidden;
   margin-top: 8px;
@@ -253,9 +254,9 @@
 
 .uploadProgressBar {
   height: 100%;
-  background: var(--o-accent);
+  background: var(--a-accent);
   border-radius: 2px;
-  transition: width 0.3s var(--o-ease);
+  transition: width 0.3s var(--a-ease);
   font-size: 0;
   min-width: 4px;
 }
@@ -264,8 +265,8 @@
 .spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid var(--o-border);
-  border-top-color: var(--o-accent);
+  border: 2px solid var(--a-border);
+  border-top-color: var(--a-accent);
   border-radius: 50%;
   animation: oSpin 0.7s linear infinite;
   display: inline-block;
@@ -283,21 +284,21 @@
 /* ── Tables ── */
 .tableWrap {
   overflow-x: auto;
-  border-radius: var(--o-r);
-  border: 1px solid var(--o-border);
+  border-radius: var(--a-r);
+  border: 1px solid var(--a-border);
 }
 
 .optTable {
   width: 100%;
   border-collapse: collapse;
-  color: var(--o-text-1);
+  color: var(--a-text-1);
   font-size: 13px;
 }
 
 .optTable th {
-  background: var(--o-surface-2);
-  color: var(--o-text-3);
-  border-bottom: 1px solid var(--o-border);
+  background: var(--a-surface-2);
+  color: var(--a-text-3);
+  border-bottom: 1px solid var(--a-border);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -312,10 +313,10 @@
 }
 
 .optTable td {
-  border-bottom: 1px solid var(--o-border);
+  border-bottom: 1px solid var(--a-border);
   padding: 10px 12px;
   vertical-align: middle;
-  color: var(--o-text-1);
+  color: var(--a-text-1);
 }
 
 .optTable tbody tr:last-child td {
@@ -323,21 +324,25 @@
 }
 
 .optTableStriped tbody tr:nth-of-type(odd) td {
-  background: var(--o-surface-2);
+  background: var(--a-surface-2);
 }
 
 .optTable tbody tr:hover td {
-  background: var(--o-surface-3);
+  background: var(--a-surface-3);
+}
+
+.processingState td {
+  font-weight: 500;
 }
 
 /* Status labels */
 .statusSuccess {
-  color: var(--o-ok);
+  color: var(--a-ok);
   font-weight: 600;
 }
 
 .statusError {
-  color: var(--o-error);
+  color: var(--a-error);
   font-weight: 600;
 }
 
@@ -347,18 +352,18 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--o-text-3);
+  background: var(--a-text-3);
   transition: background 200ms ease;
   flex-shrink: 0;
 }
 
 .statusDot.active {
-  background: var(--o-ok);
+  background: var(--a-ok);
   box-shadow: 0 0 6px rgba(76, 175, 125, 0.5);
 }
 
 .statusDot.error {
-  background: var(--o-error);
+  background: var(--a-error);
 }
 
 /* History row badges */
@@ -373,17 +378,17 @@
 
 .badgeOk {
   background: rgba(76, 175, 125, 0.15);
-  color: var(--o-ok);
+  color: var(--a-ok);
 }
 
 .badgeFail {
-  background: rgba(220, 38, 38, 0.15);
-  color: #f87171;
+  background: rgba(224, 83, 83, 0.15);
+  color: var(--a-error);
 }
 
 .badgeWarn {
   background: rgba(232, 160, 48, 0.15);
-  color: var(--o-warn);
+  color: var(--a-warn);
 }
 
 /* Opt badge */
@@ -392,7 +397,7 @@
   align-items: center;
   gap: 4px;
   background: rgba(201, 168, 76, 0.12);
-  color: var(--o-accent);
+  color: var(--a-accent);
   border: 1px solid rgba(201, 168, 76, 0.25);
   padding: 4px 12px;
   border-radius: 4px;
@@ -407,22 +412,22 @@
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  border-radius: var(--o-r);
+  border-radius: var(--a-r);
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  border: 1px solid var(--o-border);
-  transition: background var(--o-dur) var(--o-ease),
-    border-color var(--o-dur) var(--o-ease),
-    color var(--o-dur) var(--o-ease);
+  border: 1px solid var(--a-border);
+  transition: background var(--a-dur) var(--a-ease),
+    border-color var(--a-dur) var(--a-ease),
+    color var(--a-dur) var(--a-ease);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .btnPrimary {
-  background: var(--o-accent);
-  border-color: var(--o-accent);
+  background: var(--a-accent);
+  border-color: var(--a-accent);
   color: #0a0a0f;
   font-weight: 600;
 }
@@ -430,29 +435,6 @@
 .btnPrimary:hover {
   opacity: 0.85;
   color: #0a0a0f;
-}
-
-.btnSuccess {
-  background: rgba(62, 207, 142, 0.12);
-  border-color: rgba(62, 207, 142, 0.3);
-  color: var(--o-ok);
-}
-
-.btnSuccess:hover {
-  background: rgba(62, 207, 142, 0.2);
-  border-color: var(--o-ok);
-  color: var(--o-ok);
-}
-
-.btnDanger {
-  background: rgba(224, 83, 83, 0.1);
-  border-color: rgba(224, 83, 83, 0.25);
-  color: var(--o-error);
-}
-
-.btnDanger:hover {
-  background: rgba(224, 83, 83, 0.2);
-  border-color: var(--o-error);
 }
 
 .btnSm {
@@ -472,24 +454,24 @@
   gap: 6px;
   padding: 8px 16px;
   background: transparent;
-  border: 1px solid var(--o-border);
-  border-radius: var(--o-r);
-  color: var(--o-text-2);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  color: var(--a-text-2);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: color var(--o-dur) var(--o-ease),
-    border-color var(--o-dur) var(--o-ease),
-    background var(--o-dur) var(--o-ease);
+  transition: color var(--a-dur) var(--a-ease),
+    border-color var(--a-dur) var(--a-ease),
+    background var(--a-dur) var(--a-ease);
   white-space: nowrap;
   text-decoration: none;
   margin-right: 0;
 }
 
 .customFileUpload:hover {
-  color: var(--o-text-1);
-  border-color: var(--o-border-hover);
-  background: var(--o-surface-2);
+  color: var(--a-text-1);
+  border-color: var(--a-border-hover);
+  background: var(--a-surface-2);
 }
 
 .customFileUploadDisabled {
@@ -500,24 +482,25 @@
 
 /* Upload button */
 .uploadBtn {
-  background: var(--o-accent-dim);
+  background: var(--a-accent-dim);
   border: 1px solid rgba(201, 168, 76, 0.3);
-  color: var(--o-accent);
+  color: var(--a-accent);
   padding: 8px 16px;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  border-radius: var(--o-r);
-  transition: background var(--o-dur) var(--o-ease),
-    border-color var(--o-dur) var(--o-ease);
+  border-radius: var(--a-r);
+  transition: background var(--a-dur) var(--a-ease),
+    border-color var(--a-dur) var(--a-ease);
 }
 
 .uploadBtn:hover {
-  background: var(--o-accent-glow);
-  border-color: var(--o-accent);
+  background: var(--a-accent-glow);
+  border-color: var(--a-accent);
 }
 
-.uploadBtn:disabled {
+.uploadBtn:disabled,
+.uploadBtn.disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -530,36 +513,36 @@
   padding: 5px 12px;
   font-size: 12px;
   background: transparent;
-  border: 1px solid var(--o-border);
-  color: var(--o-text-2);
-  border-radius: var(--o-r);
+  border: 1px solid var(--a-border);
+  color: var(--a-text-2);
+  border-radius: var(--a-r);
   cursor: pointer;
-  transition: border-color var(--o-dur) var(--o-ease),
-    color var(--o-dur) var(--o-ease);
+  transition: border-color var(--a-dur) var(--a-ease),
+    color var(--a-dur) var(--a-ease);
 }
 
 .cancelUploadBtn:hover {
-  border-color: var(--o-error);
-  color: var(--o-error);
+  border-color: var(--a-error);
+  color: var(--a-error);
 }
 
 /* Cancel process button */
 .cancelProcessBtn {
   background: rgba(224, 83, 83, 0.1);
   border: 1px solid rgba(224, 83, 83, 0.25);
-  color: var(--o-error);
+  color: var(--a-error);
   padding: 10px 28px;
   font-size: 13px;
   font-weight: 500;
-  border-radius: var(--o-r);
+  border-radius: var(--a-r);
   cursor: pointer;
-  transition: background var(--o-dur) var(--o-ease),
-    border-color var(--o-dur) var(--o-ease);
+  transition: background var(--a-dur) var(--a-ease),
+    border-color var(--a-dur) var(--a-ease);
 }
 
 .cancelProcessBtn:hover {
   background: rgba(224, 83, 83, 0.18);
-  border-color: var(--o-error);
+  border-color: var(--a-error);
 }
 
 .cancelProcessBtn:active {
@@ -579,7 +562,7 @@
 .selectedFileLabel {
   flex: 1;
   font-size: 13px;
-  color: var(--o-text-2);
+  color: var(--a-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -592,14 +575,14 @@
 
 .videoPreviewContainer h6 {
   font-size: 11px;
-  color: var(--o-text-2);
+  color: var(--a-text-2);
   margin-bottom: 8px;
 }
 
 .videoPreview {
-  border: 1px solid var(--o-border);
+  border: 1px solid var(--a-border);
   background: #000;
-  border-radius: var(--o-r);
+  border-radius: var(--a-r);
   max-width: 100%;
   max-height: 240px;
   display: block;
@@ -609,21 +592,15 @@
 /* ── Status ── */
 .statusText {
   font-size: 13px;
-  color: var(--o-text-2);
+  color: var(--a-text-2);
 }
 
 .statusValue {
   font-family: monospace;
-  color: var(--o-accent);
+  color: var(--a-accent);
 }
 
-/* ── Processing state ── */
-.processingState td {
-  font-weight: 500;
-}
-
-/* ── Scrollbar ── */
-/* Global scrollbar styles moved to globals.css */
+/* ── Scrollbar (global en globals.css) ── */
 
 /* ── Responsive ── */
 @media (max-width: 992px) {
@@ -690,4 +667,13 @@
   .profileCard {
     padding: 12px;
   }
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 60vh;
+  color: var(--a-text-2);
 }
