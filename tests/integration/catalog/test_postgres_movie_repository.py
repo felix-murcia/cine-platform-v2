@@ -91,6 +91,32 @@ class TestPostgresMovieRepository:
         keys = [(-m.year, m.id) for m in items]
         assert keys == sorted(keys, reverse=True)
 
+    def test_list_paginated_sort_year_desc_returns_highest_year_first(self, session):
+        """sort=year&dir=desc debe devolver la pelicula de mayor ano primero.
+
+        El ORDER BY debe aplicarse sobre la columna year (desc) con desempate
+        por id (desc), para que la paginacion sea estable y no haya duplicados
+        entre paginas.
+        """
+        repo = PostgresMovieRepository(session)
+
+        repo.save(Movie(title="Old Movie", year=1998))
+        repo.save(Movie(title="Recent Movie", year=2024))
+        repo.save(Movie(title="Mid Movie", year=2010))
+
+        items, total = repo.list_paginated(limit=10, offset=0, sort="year", dir="desc")
+
+        assert total == 3
+        assert len(items) == 3
+        # La primera debe ser la de mayor ano (2024), no "Peaky Blinders" ni otra
+        # pelicula de menor ano.
+        assert items[0].year == 2024
+        assert items[0].title == "Recent Movie"
+        assert items[1].year == 2010
+        assert items[1].title == "Mid Movie"
+        assert items[2].year == 1998
+        assert items[2].title == "Old Movie"
+
     def test_get_by_genre(self, session):
         repo = PostgresMovieRepository(session)
         repo.save(Movie(title="A", genre="Sci-Fi"))
