@@ -11,7 +11,7 @@ interface WatchHistoryItem {
   duration_watched: number
 }
 
-interface MovieDetailLite {
+interface MediaDetailLite {
   id: string
   title: string
   poster?: string | null
@@ -34,11 +34,25 @@ export function useWatchHistory(userId: string) {
   })
 }
 
-export function useMovieDetailLite(mediaId: string) {
+function mediaDetailEndpoint(mediaType: string, mediaId: string): string {
+  switch (mediaType) {
+    case 'movie':
+      return `/catalog/movies/${mediaId}`
+    case 'serie':
+      return `/catalog/series/${mediaId}`
+    case 'episode':
+      // Episodes are part of a series; fetch the series and extract episode info
+      return `/catalog/series/${mediaId}`
+    default:
+      return `/catalog/movies/${mediaId}`
+  }
+}
+
+export function useMediaDetailLite(mediaType: string, mediaId: string) {
   return useQuery({
-    queryKey: ['movie-lite', mediaId],
+    queryKey: ['media-lite', mediaType, mediaId],
     queryFn: async () => {
-      return apiClient.get<MovieDetailLite>(`/catalog/movies/${mediaId}`)
+      return apiClient.get<MediaDetailLite>(mediaDetailEndpoint(mediaType, mediaId))
     },
     enabled: !!mediaId,
   })
@@ -104,7 +118,7 @@ function HistoryMovieItem({
 }: {
   item: WatchHistoryItem
 }) {
-  const { data: movie, isLoading, error } = useMovieDetailLite(item.media_id)
+  const { data: movie, isLoading, error } = useMediaDetailLite(item.media_type, item.media_id)
 
   if (isLoading) {
     return (
