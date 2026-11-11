@@ -6,9 +6,11 @@ import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { FavoriteToggle } from './FavoriteToggle'
 import { PosterImage } from './PosterImage'
+import { WatchedBadge } from './WatchedBadge'
 import { dateBadgeLabel, languageBadge } from '@/lib/mediaLabels'
 import { usePoster } from '@/hooks/usePoster'
 import { useEffect, useState, memo, useRef } from 'react'
+import styles from './MovieCard.module.css'
 
 export interface MovieCardProps {
   id: string
@@ -22,6 +24,10 @@ export interface MovieCardProps {
   language?: string | null
   /** Estado de favorito resuelto por el contenedor (evita N+1). */
   favorite?: boolean
+  /** Indica si el usuario ya vio (completó) esta película. */
+  is_watched?: boolean
+  /** Tipo de medio para generar el enlace correcto. */
+  mediaType?: 'movie' | 'serie'
 }
 
 export const MovieCard = memo(function MovieCard({
@@ -35,6 +41,8 @@ export const MovieCard = memo(function MovieCard({
   created_at,
   language,
   favorite,
+  is_watched = false,
+  mediaType = 'movie',
 }: MovieCardProps) {
   const { user, isLoading: authLoading } = useAuthStore()
   const cardRef = useRef<HTMLDivElement>(null)
@@ -94,45 +102,66 @@ export const MovieCard = memo(function MovieCard({
     return () => observer.disconnect()
   }, [poster, has_poster, id])
 
+  // Date badge class mapping
+  const dateBadgeClass = dateBadge
+    ? dateBadge.className === 'hoy'
+      ? styles.dateBadgeHoy
+      : dateBadge.className === 'ayer'
+      ? styles.dateBadgeAyer
+      : styles.dateBadgeSemana
+    : null
+
+  // Language badge class
+  const langBadgeClass = langBadge ? styles.langBadge : null
+
+  const href = mediaType === 'serie' ? `/series/${id}` : `/movies/${id}`
+
   return (
-    <Link href={`/movies/${id}`} className="block w-[200px] flex-shrink-0">
+    <Link href={href} className={styles.cardLink}>
       <div
         ref={cardRef}
         data-testid="media-card"
-        className="media-card flex flex-col h-full overflow-hidden"
-        style={{ contain: 'layout paint style' }}
+        className={styles.card}
       >
-        <PosterImage
-          key={blobUrl || 'default'}
-          src={blobUrl || '/images/default.avif'}
-          alt={title}
-          className="movie-thumb"
-        />
+        <div className={styles.posterWrapper}>
+          <PosterImage
+            key={blobUrl || 'default'}
+            src={blobUrl || '/images/default.avif'}
+            alt={title}
+            className={styles.poster}
+          />
 
-        {dateBadge && (
-          <span
-            data-testid="date-badge"
-            className={`new-badge ${dateBadge.className}`}
+          {dateBadge && (
+            <span
+              data-testid="date-badge"
+              className={`${styles.dateBadge} ${dateBadgeClass}`}
+            >
+              {dateBadge.text}
+            </span>
+          )}
+
+          {langBadge && langBadgeClass && (
+            <span
+              data-testid="lang-badge"
+              className={langBadgeClass}
+            >
+              {langBadge.text}
+            </span>
+          )}
+
+          <WatchedBadge isWatched={is_watched} variant="compact" />
+        </div>
+
+        <div className={styles.titleRow}>
+          <h3
+            data-testid="media-title"
+            className={styles.title}
+            title={title}
           >
-            {dateBadge.text}
-          </span>
-        )}
-
-        {langBadge && (
-          <span
-            data-testid="lang-badge"
-            className={`lang-badge ${langBadge.className}`}
-          >
-            {langBadge.text}
-          </span>
-        )}
-
-        <h3
-          data-testid="media-title"
-          className="movie-title truncate text-sm font-semibold leading-tight text-cine-secondary px-3"
-        >
-          {title}
-        </h3>
+            {title}
+          </h3>
+          {year && <span className={styles.year} data-testid="media-year">({year})</span>}
+        </div>
 
         {user && !authLoading && (
           <FavoriteToggle
@@ -140,7 +169,6 @@ export const MovieCard = memo(function MovieCard({
             mediaType="movie"
             mediaId={id}
             isFavorited={isFavorited}
-            className="absolute right-3 top-3 z-10"
           />
         )}
       </div>
