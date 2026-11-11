@@ -104,6 +104,11 @@
   color: var(--a-text-1);
 }
 
+.dlTabActive {
+  border-bottom-color: var(--a-accent);
+  color: var(--a-text-1);
+}
+
 .tabIcon {
   width: 16px;
   height: 16px;
@@ -222,6 +227,11 @@
 }
 
 .searchTab.active {
+  color: var(--a-accent);
+  background: var(--a-accent-dim);
+}
+
+.searchTabActive {
   color: var(--a-accent);
   background: var(--a-accent-dim);
 }
@@ -387,6 +397,27 @@
 }
 
 .searchStatus.error {
+  background: rgba(224, 83, 83, 0.1);
+  color: var(--a-error);
+  border: 1px solid rgba(224, 83, 83, 0.2);
+  border-radius: var(--a-r);
+}
+
+.searchStatusLoading {
+  background: rgba(96, 165, 250, 0.12);
+  color: #60a5fa;
+  border: 1px solid rgba(96, 165, 250, 0.2);
+  border-radius: var(--a-r);
+}
+
+.searchStatusSuccess {
+  background: rgba(76, 175, 125, 0.12);
+  color: var(--a-ok);
+  border: 1px solid rgba(76, 175, 125, 0.2);
+  border-radius: var(--a-r);
+}
+
+.searchStatusError {
   background: rgba(224, 83, 83, 0.1);
   color: var(--a-error);
   border: 1px solid rgba(224, 83, 83, 0.2);

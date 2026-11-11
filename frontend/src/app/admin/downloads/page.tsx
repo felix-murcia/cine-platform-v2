@@ -134,7 +134,7 @@ export default function DownloadsPage() {
         ].map((tab) => (
           <button
             key={tab.key}
-            className={`${styles.dlTab} ${activeTab === tab.key ? styles.active : ""}`}
+            className={`${styles.dlTab} ${activeTab === tab.key ? styles.dlTabActive : ""}`}
             onClick={() => setActiveTab(tab.key)}
             role="tab"
             aria-selected={activeTab === tab.key}
@@ -146,11 +146,11 @@ export default function DownloadsPage() {
       </div>
 
       {/* TAB: BUSCAR */}
-      <div className={`${styles.dlTabContent} ${activeTab === "search" ? styles.active : ""}`}>
+      <div className={`${styles.dlTabContent} ${activeTab === "search" ? styles.dlTabActive : ""}`}>
         <div className={styles.searchPanel}>
           <div className={styles.searchTabs} role="tablist">
             <button
-              className={`${styles.searchTab} ${searchMode === "search" ? styles.active : ""}`}
+              className={`${styles.searchTab} ${searchMode === "search" ? styles.searchTabActive : ""}`}
               onClick={() => { setSearchMode("search"); setStatus(null); }}
               role="tab"
               aria-selected={searchMode === "search"}
@@ -158,7 +158,7 @@ export default function DownloadsPage() {
               Buscar película
             </button>
             <button
-              className={`${styles.searchTab} ${searchMode === "url" ? styles.active : ""}`}
+              className={`${styles.searchTab} ${searchMode === "url" ? styles.searchTabActive : ""}`}
               onClick={() => { setSearchMode("url"); setStatus(null); }}
               role="tab"
               aria-selected={searchMode === "url"}
@@ -166,7 +166,7 @@ export default function DownloadsPage() {
               URL directa
             </button>
             <button
-              className={`${styles.searchTab} ${searchMode === "upload" ? styles.active : ""}`}
+              className={`${styles.searchTab} ${searchMode === "upload" ? styles.searchTabActive : ""}`}
               onClick={() => { setSearchMode("upload"); setStatus(null); }}
               role="tab"
               aria-selected={searchMode === "upload"}
@@ -235,7 +235,19 @@ export default function DownloadsPage() {
             </label>
           </div>
 
-          {status && <div className={`${styles.searchStatus} ${styles[status.type]}`}>{status.text}</div>}
+          {status && (
+            <div
+              className={
+                status.type === "loading"
+                  ? `${styles.searchStatus} ${styles.searchStatusLoading}`
+                  : status.type === "success"
+                  ? `${styles.searchStatus} ${styles.searchStatusSuccess}`
+                  : `${styles.searchStatus} ${styles.searchStatusError}`
+              }
+            >
+              {status.text}
+            </div>
+          )}
         </div>
       </div>
 
