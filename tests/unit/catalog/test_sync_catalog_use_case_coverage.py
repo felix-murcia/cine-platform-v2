@@ -69,6 +69,8 @@ def _make_use_case():
     mock_movie_reader = Mock()
     mock_movie_reader.list_all.return_value = []
     mock_movie_reader.search.return_value = []
+    # Una pelicula nueva tiene imdb_id que todavia no existe en BD.
+    mock_movie_reader.get_by_imdb_id.return_value = None
     mock_movie_writer = Mock()
 
     mock_serie_reader = Mock()

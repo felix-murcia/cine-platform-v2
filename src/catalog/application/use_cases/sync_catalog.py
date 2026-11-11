@@ -424,10 +424,72 @@ Refactor pendiente: Tarea 12.
             trailer_url=metadata.get("Trailer") if metadata else None,
         )
 
-        self._movie_writer.save(new_movie)
+        # Si el imdb_id ya existe en otra película (dos archivos con la misma
+        # película), actualizar la existente en lugar de insertar duplicado.
+        # Esto respeta el UNIQUE(imdb_id) de la tabla movies.
+        if new_movie.imdb_id:
+            existing_by_imdb = self._movie_reader.get_by_imdb_id(new_movie.imdb_id)
+            if existing_by_imdb is not None:
+                self._copy_movie_fields(existing_by_imdb, new_movie)
+                self._movie_writer.update(existing_by_imdb)
+                result.updated += 1
+                logger.info(
+                    "Película '%s' actualizada (imdb_id ya existía): %s",
+                    filename, new_movie.imdb_id,
+                )
+                return
+
+        try:
+            self._movie_writer.save(new_movie)
+        except IntegrityError:
+            # Duplicado de imdb_id (race condition o check previo fallido):
+            # se trata como ya existente, sin rollback (idempotencia).
+            result.skipped += 1
+            result.errors.append(
+                {"file": file_path, "error": "imdb_id duplicado en BD"}
+            )
+            logger.info(
+                "Película '%s' omitida (imdb_id ya existe en BD)", filename
+            )
+            return
+
         result.created += 1
         logger.info("Película '%s' creada con metadata_source=%s", filename, metadata_source)
 
+    @staticmethod
+    def _copy_movie_fields(dest: Movie, src: Movie) -> None:
+        """Copia todos los campos de `src` a `dest`, conservando el id de `dest`.
+
+        Se usa cuando el imdb_id ya existe en otra fila: actualizamos la
+        existente con los metadatos del nuevo archivo en lugar de insertar un
+        duplicado que violaría UNIQUE(imdb_id).
+        """
+        dest.title = src.title
+        dest.year = src.year
+        dest.path = src.path
+        dest.filename = src.filename
+        dest.thumbnail = src.thumbnail
+        dest.duration = src.duration
+        dest.size = src.size
+        dest.imdb_id = src.imdb_id
+        dest.plot = src.plot
+        dest.genre = src.genre
+        dest.director = src.director
+        dest.actors = src.actors
+        dest.poster = src.poster
+        dest.imdb_rating = src.imdb_rating
+        dest.runtime = src.runtime
+        dest.language = src.language
+        dest.country = src.country
+        dest.awards = src.awards
+        dest.box_office = src.box_office
+        dest.production = src.production
+        dest.trailer_url = src.trailer_url
+        dest.metadata_source = src.metadata_source
+        dest.is_optimized = src.is_optimized
+        dest.optimized_profile = src.optimized_profile
+        dest.codec = src.codec
+        dest.resolution = src.resolution
     async def _try_enrich_existing_movie(self, movie: Movie, result: SyncResult) -> bool:
         """Intenta enriquecer una película existente desde IMDb por imdb_id.
 

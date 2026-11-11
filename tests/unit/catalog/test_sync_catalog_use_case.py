@@ -692,6 +692,8 @@ def test_sync_nueva_pelicula_pasa_anio_a_imdb_y_guarda_el_del_anio_correcto():
     mock_movie_reader = Mock()
     mock_movie_reader.list_all.return_value = []
     mock_movie_reader.search.return_value = []
+    # Pelicula nueva: su imdb_id todavia no existe en BD.
+    mock_movie_reader.get_by_imdb_id.return_value = None
     mock_movie_writer = Mock()
     mock_serie_reader = Mock()
     mock_serie_reader.list_all.return_value = []
