@@ -146,7 +146,7 @@ export default function DownloadsPage() {
       </div>
 
       {/* TAB: BUSCAR */}
-      <div className={`${styles.dlTabContent} ${activeTab === "search" ? styles.dlTabActive : ""}`}>
+      <div className={`${styles.dlTabContent} ${activeTab === "search" ? styles.dlTabContentActive : ""}`}>
         <div className={styles.searchPanel}>
           <div className={styles.searchTabs} role="tablist">
             <button
@@ -255,7 +255,7 @@ export default function DownloadsPage() {
       {activeTab === "downloads" && (
         <div className={styles.dlTabContent}>
           <div className={styles.dlSectionHeader}>
-            <h2>Descargas Activas</h2>
+            <h2 className={styles.cardHeaderTitle}>Descargas Activas</h2>
             <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
           </div>
           {downloadsLoading ? (
@@ -282,7 +282,7 @@ export default function DownloadsPage() {
                 <div key={t.id} className={styles.dlDownloadItem}>
                   <div className={styles.dlDownloadHeader}>
                     <span className={styles.dlDownloadTitle}>{t.name}</span>
-                    <span className={`${styles.dlStatus} ${t.status}`}>{statusLabel(t.status)}</span>
+                    <span className={`${styles.dlStatus} ${t.status === "downloading" ? styles.dlStatusDownloading : t.status === "completed" ? styles.dlStatusCompleted : t.status === "pending" ? styles.dlStatusPending : styles.dlStatusFailed}`}>{statusLabel(t.status)}</span>
                   </div>
                   <div className={styles.dlInfoRow}>
                     <div className={styles.dlProgress}>
@@ -310,7 +310,7 @@ export default function DownloadsPage() {
                       </div>
                     </div>
                     <div className={styles.dlActions}>
-                      <button className={`${styles.dlBtnAction} ${styles.dlCancel}`} title="Cancelar">
+                      <button className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`} title="Cancelar">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <line x1="18" y1="6" x2="6" y2="18" />
                           <line x1="6" y1="6" x2="18" y2="18" />
@@ -339,7 +339,7 @@ export default function DownloadsPage() {
       {activeTab === "optimizations" && (
         <div className={styles.dlTabContent}>
           <div className={styles.dlSectionHeader}>
-            <h2>Optimizaciones Activas</h2>
+            <h2 className={styles.cardHeaderTitle}>Optimizaciones Activas</h2>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
               <button
@@ -370,7 +370,7 @@ export default function DownloadsPage() {
                 <div key={j.id} className={styles.dlDownloadItem}>
                   <div className={styles.dlDownloadHeader}>
                     <span className={styles.dlDownloadTitle}>{j.profile} — {j.movie_id}</span>
-                    <span className={`${styles.dlStatus} ${j.status}`}>{statusLabel(j.status)}</span>
+                    <span className={`${styles.dlStatus} ${j.status === "downloading" ? styles.dlStatusDownloading : j.status === "completed" ? styles.dlStatusCompleted : j.status === "pending" ? styles.dlStatusPending : styles.dlStatusFailed}`}>{statusLabel(j.status)}</span>
                   </div>
                   <div className={styles.dlInfoRow}>
                     <div className={styles.dlProgress}>
@@ -391,7 +391,7 @@ export default function DownloadsPage() {
                       </div>
                     </div>
                     <div className={styles.dlActions}>
-                      <button className={`${styles.dlBtnAction} ${styles.dlCancel}`} title="Cancelar">
+                      <button className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`} title="Cancelar">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <line x1="18" y1="6" x2="6" y2="18" />
                           <line x1="6" y1="6" x2="18" y2="18" />
@@ -418,7 +418,7 @@ export default function DownloadsPage() {
       {activeTab === "sync" && (
         <div className={styles.dlTabContent}>
           <div className={styles.dlSectionHeader}>
-            <h2>Sincronizador Automático de Subtítulos</h2>
+            <h2 className={styles.cardHeaderTitle}>Sincronizador Automático de Subtítulos</h2>
             <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
               <input type="text" placeholder="Buscar película..." className={styles.dlSyncInput} />
               <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
@@ -432,7 +432,7 @@ export default function DownloadsPage() {
       {activeTab === "history" && (
         <div className={styles.dlTabContent}>
           <div className={styles.dlSectionHeader}>
-            <h2>Historial</h2>
+            <h2 className={styles.cardHeaderTitle}>Historial</h2>
             <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
           </div>
           <div className={styles.historyList} id="history-list" />
