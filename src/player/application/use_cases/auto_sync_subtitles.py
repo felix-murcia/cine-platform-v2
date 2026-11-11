@@ -75,10 +75,13 @@ class AutoSyncSubtitlesUseCase:
         raw_srt_path = os.path.join(
             self._cache_dir, f"sub_{cache_key}_{language}.raw.srt"
         )
-        self._subtitle_service.download_raw_subtitle(
+        downloaded = self._subtitle_service.download_raw_subtitle(
             media_file.path, language, raw_srt_path,
             imdb_id=imdb_id,
         )
+        if not downloaded:
+            # No hay subtítulos disponibles (sin API key, sin IMDB ID, sin resultados)
+            return None
 
         # 2. Sincronizar con alass-cli (fallback ffsubsync) y guardar como VTT
         synced_path = os.path.join(

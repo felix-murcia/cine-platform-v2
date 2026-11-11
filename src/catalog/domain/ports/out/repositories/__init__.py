@@ -10,7 +10,9 @@ if TYPE_CHECKING:
 class IMovieReader:
     """Puerto para lectura de películas"""
 
-    def list_paginated(self, limit: int, offset: int) -> Tuple[List[Movie], int]: ...
+    def list_paginated(
+        self, limit: int, offset: int, sort: str = "created_at", dir: str = "desc"
+    ) -> Tuple[List[Movie], int]: ...
 
     def list_filtered(
         self, filters: "MovieFilter", limit: int, offset: int
