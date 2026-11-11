@@ -14,6 +14,7 @@ export interface PosterImageProps {
  * Póster con efecto blur-up: muestra un placeholder desenfocado y revela la
  * imagen real en cuanto termina de cargar.
  * Acepta blob URLs, data URLs o URLs normales.
+ * No impone aspect-ratio: lo controla el contenedor padre.
  */
 export function PosterImage({
   src,
@@ -32,10 +33,10 @@ export function PosterImage({
   }, [src])
 
   return (
-    <div data-testid="poster-frame" className="poster-frame">
+    <>
       <img
         data-testid="poster-placeholder"
-        className="poster-placeholder"
+        className={`poster-placeholder ${className}`}
         src={placeholderSrc}
         alt=""
         aria-hidden="true"
@@ -50,6 +51,6 @@ export function PosterImage({
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(true)}
       />
-    </div>
+    </>
   )
 }

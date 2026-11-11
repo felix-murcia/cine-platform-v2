@@ -4,43 +4,6 @@
  */
 
 export interface paths {
-    "/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Root */
-        get: operations["root__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Admin Sync Endpoint
-         * @description Ejecuta la sincronización completa del catálogo.
-         */
-        post: operations["admin_sync_endpoint_api_v1_admin_sync_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/catalog/movies": {
         parameters: {
             query?: never;
@@ -53,43 +16,6 @@ export interface paths {
         put?: never;
         /** Create Movie */
         post: operations["create_movie_api_v1_catalog_movies_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/catalog/movies/by-genre": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Movies By Genre
-         * @description Devuelve todas las películas agrupadas por género sin posters Base64 en listado.
-         */
-        get: operations["list_movies_by_genre_api_v1_catalog_movies_by_genre_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/catalog/movies/filter": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Filter Movies */
-        get: operations["filter_movies_api_v1_catalog_movies_filter_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -116,6 +42,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/movies/{movie_id}/poster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Movie Poster
+         * @description Sirve el póster de una película como imagen AVIF con caché agresiva.
+         *
+         *     Devuelve la imagen binaria (no JSON con Base64) para que el navegador
+         *     pueda cachearla eficientemente:
+         *
+         *     - Cache-Control: public, max-age=31536000, immutable
+         *       (pública, se guarda un año y nunca se revalida)
+         *     - ETag: "<sha256 del contenido>"
+         *       (peticiones condicionales If-None-Match responden 304 Not Modified)
+         *
+         *     Si el póster no cambia, el ETag no cambia y el navegador no vuelve a
+         *     descargar la imagen.
+         */
+        get: operations["get_movie_poster_api_v1_catalog_movies__movie_id__poster_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/movies/by-genre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Movies By Genre
+         * @description Devuelve todas las películas agrupadas por género sin posters Base64 en listado.
+         */
+        get: operations["list_movies_by_genre_api_v1_catalog_movies_by_genre_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/series/by-genre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Series By Genre
+         * @description Devuelve todas las series agrupadas por género.
+         *
+         *     El frontend renderiza un carrusel independiente por categoría/género,
+         *     igual que lo hace el catálogo de películas.
+         */
+        get: operations["list_series_by_genre_api_v1_catalog_series_by_genre_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/movies/search": {
         parameters: {
             query?: never;
@@ -125,6 +125,23 @@ export interface paths {
         };
         /** Search Movies */
         get: operations["search_movies_api_v1_catalog_movies_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/movies/filter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Filter Movies */
+        get: operations["filter_movies_api_v1_catalog_movies_filter_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -152,23 +169,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/catalog/movies/{movie_id}/poster": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Movie Poster */
-        get: operations["get_movie_poster_api_v1_catalog_movies__movie_id__poster_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/catalog/series": {
         parameters: {
             query?: never;
@@ -181,29 +181,6 @@ export interface paths {
         put?: never;
         /** Create Serie */
         post: operations["create_serie_api_v1_catalog_series_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/catalog/series/by-genre": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Series By Genre
-         * @description Devuelve todas las series agrupadas por género.
-         *
-         *     El frontend renderiza un carrusel independiente por categoría/género,
-         *     igual que lo hace el catálogo de películas.
-         */
-        get: operations["list_series_by_genre_api_v1_catalog_series_by_genre_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -246,7 +223,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/comments": {
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Users */
+        get: operations["list_users_api_v1_users_get"];
+        put?: never;
+        /** Create User */
+        post: operations["create_user_api_v1_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User */
+        get: operations["get_user_api_v1_users__user_id__get"];
+        /** Update User */
+        put: operations["update_user_api_v1_users__user_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/email/{email}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User By Email */
+        get: operations["get_user_by_email_api_v1_users_email__email__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/auth/login-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login Url */
+        post: operations["login_url_api_v1_users_auth_login_url_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/auth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Oauth2 Callback
+         * @description Callback BFF: recibe code del servidor OAuth2, canjea por token,
+         *     fija cookies de sesión y redirige al frontend.
+         */
+        get: operations["oauth2_callback_api_v1_users_auth_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/auth/token": {
         parameters: {
             query?: never;
             header?: never;
@@ -256,12 +324,445 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Create Comment
-         * @description Crea comentario. Autor y username se toman de la sesión.
+         * Exchange Token
+         * @description Intercambia el código de autorización por una sesión de Cine Platform.
          *
-         *     Rechaza 400 si el cliente envía user_id o username en el body.
+         *     Valida el código contra el servidor OAuth2 externo, obtiene el perfil del
+         *     usuario, vincula o crea el usuario local, firma un JWT propio de Cine
+         *     Platform y lo fija en la cookie httpOnly `cine_access_token`.
+         *
+         *     El cuerpo de la respuesta devuelve el perfil y la expiración, nunca el
+         *     access token (viaja solo en la cookie).
          */
-        post: operations["create_comment_api_v1_comments_post"];
+        post: operations["exchange_token_api_v1_users_auth_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Auth Me
+         * @description Devuelve el perfil del usuario autenticado (cookie o Bearer).
+         */
+        get: operations["auth_me_api_v1_users_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Token
+         * @description Renueva la sesión usando el refresh token opaco (cookie httpOnly).
+         *
+         *     - Lee la cookie `cine_refresh_token`.
+         *     - Rota: revoca el usado, emite uno nuevo en la misma familia.
+         *     - Emite un nuevo JWT interno de access (15 min) con iss/aud.
+         *     - Fija nuevas cookies `cine_access_token` y `cine_refresh_token`.
+         *     - Reutilización de refresh revocado -> revoca toda la familia y 401.
+         *     - Refresh caducado/revocado/ausente -> 401.
+         */
+        post: operations["refresh_token_api_v1_users_auth_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout
+         * @description Cierra la sesion del navegador.
+         *
+         *     - Borra cookies `cine_access_token`, `cine_csrf_token` y
+         *       `cine_refresh_token` (expiracion pasada, mismos atributos).
+         *     - Revoca el refresh token de la sesion en PostgreSQL.
+         *     - Exige CSRF si hay cookie de sesion valida (Fase 6).
+         *     - Devuelve 204.
+         */
+        post: operations["logout_api_v1_users_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/player/progress/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Progress Me
+         * @description Progreso de reproduccion del usuario autenticado (/me).
+         */
+        get: operations["list_progress_me_api_v1_player_progress_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/player/progress/me/{media_type}/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Progress Me
+         * @description Progreso del usuario autenticado para un contenido (/me).
+         */
+        get: operations["get_progress_me_api_v1_player_progress_me__media_type___media_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/player/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upsert Progress
+         * @description Upsert de progreso. user_id se toma de la sesion.
+         *
+         *     Rechaza 400 si el cliente envia user_id en el body.
+         */
+        post: operations["upsert_progress_api_v1_player_progress_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/player/progress/me/{media_type}/{media_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Completed Me
+         * @description Marca completado el progreso del usuario autenticado (/me).
+         */
+        post: operations["mark_completed_me_api_v1_player_progress_me__media_type___media_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/player/continue-watching/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Continue Watching Me
+         * @description Contenido en reproduccion del usuario autenticado (/me).
+         */
+        get: operations["continue_watching_me_api_v1_player_continue_watching_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/player/stream/{media_type}/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream Media
+         * @description Emite la URL firmada para reproducir un medio (ADR-018, hibrido).
+         *
+         *     - Cookie httpOnly via get_current_user (sin cookie -> 401).
+         *     - user_id en query -> 400 (se toma de la sesion, regla Fase 5b).
+         *     - media_type valido (movie/episode) -> 400.
+         *     - media_id UUID valido -> 400 (path traversal).
+         *     - Medio existe en catalogo -> 404 (no firmamos para medios inexistentes).
+         *     - Devuelve stream_url con token firmado (valido 10 min) + expires_at ISO UTC.
+         */
+        get: operations["stream_media_api_v1_player_stream__media_type___media_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stream/{media_type}/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream Media
+         * @description Sirve el fichero de video con Range, autorizado por token firmado.
+         */
+        get: operations["stream_media_api_v1_stream__media_type___media_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stream/{media_type}/{media_id}/subtitles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream Subtitles
+         * @description Sirve el fichero de subtítulos (.vtt) del medio, autorizado por token.
+         *
+         *     Usa el servicio encadenado (FFmpeg embebido → OpenSubtitles) para obtener
+         *     subtítulos reales. Si no hay subtítulos disponibles, responde 404 (nunca
+         *     inventa un VTT vacío).
+         */
+        get: operations["stream_subtitles_api_v1_stream__media_type___media_id__subtitles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stream/{media_type}/{media_id}/subtitles/auto-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Auto Sync Subtitles
+         * @description Descarga y sincroniza automáticamente los subtítulos de un medio.
+         *
+         *     Fuerza la descarga/extracción del subtítulo (.vtt) y aplica un ajuste de
+         *     timestamps (auto-sync) para que coincida con el audio del contenido.
+         *     Guarda el resultado en caché para servirlo posteriormente vía
+         *     GET /stream/{media_type}/{media_id}/subtitles.
+         *
+         *     Requiere token de stream válido (misma autorización que el stream).
+         */
+        post: operations["auto_sync_subtitles_api_v1_stream__media_type___media_id__subtitles_auto_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/history/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Watch History Me
+         * @description Historial de reproduccion del usuario autenticado (/me).
+         *
+         *     Comparte sesion con get_current_user a traves del mismo UoW:
+         *     si la peticion toca watch_history y usuarios, usan la misma transaccion.
+         */
+        get: operations["list_watch_history_me_api_v1_watchlist_history_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Watch History
+         * @description Registra historial de reproduccion. user_id se toma de la sesion.
+         *
+         *     Rechaza 400 si el cliente envia user_id en query.
+         */
+        post: operations["record_watch_history_api_v1_watchlist_history_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/favorites/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Favorites Me
+         * @description Favoritos del usuario autenticado (/me).
+         */
+        get: operations["list_favorites_me_api_v1_watchlist_favorites_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/favorites/me/{media_type}/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Is Favorite Me
+         * @description Indica si el contenido es favorito del usuario autenticado (/me).
+         */
+        get: operations["is_favorite_me_api_v1_watchlist_favorites_me__media_type___media_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove Favorite Me
+         * @description Elimina favorito del usuario autenticado (/me).
+         */
+        delete: operations["remove_favorite_me_api_v1_watchlist_favorites_me__media_type___media_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Favorite
+         * @description Anade favorito. user_id se toma de la sesion.
+         *
+         *     Rechaza 400 si el cliente envia user_id en query.
+         */
+        post: operations["add_favorite_api_v1_watchlist_favorites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/me/{media_type}/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Is In Watchlist Me
+         * @description Indica si el contenido está en el watchlist del usuario autenticado.
+         */
+        get: operations["is_in_watchlist_me_api_v1_watchlist_me__media_type___media_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove From Watchlist Me
+         * @description Elimina contenido del watchlist del usuario autenticado.
+         */
+        delete: operations["remove_from_watchlist_me_api_v1_watchlist_me__media_type___media_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/watchlist/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add To Watchlist
+         * @description Añade contenido al watchlist. user_id se toma de la sesión.
+         */
+        post: operations["add_to_watchlist_api_v1_watchlist__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -310,51 +811,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/downloads/torrents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Torrents
-         * @description Lista los torrents de Transmission.
-         */
-        get: operations["list_torrents_api_v1_downloads_torrents_get"];
-        put?: never;
-        /**
-         * Add Torrent
-         * @description Añade un torrent o magnet a Transmission.
-         */
-        post: operations["add_torrent_api_v1_downloads_torrents_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/downloads/torrents/{torrent_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove Torrent
-         * @description Elimina un torrent de Transmission.
-         */
-        delete: operations["remove_torrent_api_v1_downloads_torrents__torrent_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/downloads/torrents/{torrent_id}/start": {
+    "/api/v1/comments": {
         parameters: {
             query?: never;
             header?: never;
@@ -364,30 +821,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start Torrent
-         * @description Reanuda un torrent de Transmission.
+         * Create Comment
+         * @description Crea comentario. Autor y username se toman de la sesión.
+         *
+         *     Rechaza 400 si el cliente envía user_id o username en el body.
          */
-        post: operations["start_torrent_api_v1_downloads_torrents__torrent_id__start_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/downloads/torrents/{torrent_id}/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stop Torrent
-         * @description Detiene un torrent de Transmission.
-         */
-        post: operations["stop_torrent_api_v1_downloads_torrents__torrent_id__stop_post"];
+        post: operations["create_comment_api_v1_comments_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -446,7 +885,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/player/continue-watching/me": {
+    "/api/v1/admin/stats": {
         parameters: {
             query?: never;
             header?: never;
@@ -454,10 +893,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Continue Watching Me
-         * @description Contenido en reproduccion del usuario autenticado (/me).
+         * Admin Stats
+         * @description Estadísticas reales del sistema — coincide con legacy /api/admin/stats
          */
-        get: operations["continue_watching_me_api_v1_player_continue_watching_me_get"];
+        get: operations["admin_stats_api_v1_admin_stats_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -466,7 +905,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/player/progress": {
+    "/api/v1/admin/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Services
+         * @description Estado de servicios externos
+         */
+        get: operations["admin_services_api_v1_admin_services_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Jobs
+         * @description Jobs activos + historial de optimizaciones
+         */
+        get: operations["admin_jobs_api_v1_admin_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/propuestas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Propuestas
+         * @description Lista de propuestas de usuarios
+         */
+        get: operations["admin_propuestas_api_v1_admin_propuestas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/propuestas/{propuesta_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Update Propuesta
+         * @description Actualizar estado o notas de una propuesta
+         */
+        put: operations["admin_update_propuesta_api_v1_admin_propuestas__propuesta_id__put"];
+        post?: never;
+        /**
+         * Admin Delete Propuesta
+         * @description Eliminar una propuesta
+         */
+        delete: operations["admin_delete_propuesta_api_v1_admin_propuestas__propuesta_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync": {
         parameters: {
             query?: never;
             header?: never;
@@ -476,99 +999,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Upsert Progress
-         * @description Upsert de progreso. user_id se toma de la sesion.
-         *
-         *     Rechaza 400 si el cliente envia user_id en el body.
+         * Admin Sync Endpoint
+         * @description Ejecuta la sincronización completa del catálogo.
          */
-        post: operations["upsert_progress_api_v1_player_progress_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/player/progress/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Progress Me
-         * @description Progreso de reproduccion del usuario autenticado (/me).
-         */
-        get: operations["list_progress_me_api_v1_player_progress_me_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/player/progress/me/{media_type}/{media_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Progress Me
-         * @description Progreso del usuario autenticado para un contenido (/me).
-         */
-        get: operations["get_progress_me_api_v1_player_progress_me__media_type___media_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/player/progress/me/{media_type}/{media_id}/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Mark Completed Me
-         * @description Marca completado el progreso del usuario autenticado (/me).
-         */
-        post: operations["mark_completed_me_api_v1_player_progress_me__media_type___media_id__complete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/player/stream/{media_type}/{media_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Stream Media
-         * @description Emite la URL firmada para reproducir un medio (ADR-018, hibrido).
-         *
-         *     - Cookie httpOnly via get_current_user (sin cookie -> 401).
-         *     - user_id en query -> 400 (se toma de la sesion, regla Fase 5b).
-         *     - media_type valido (movie/episode) -> 400.
-         *     - media_id UUID valido -> 400 (path traversal).
-         *     - Medio existe en catalogo -> 404 (no firmamos para medios inexistentes).
-         *     - Devuelve stream_url con token firmado (valido 10 min) + expires_at ISO UTC.
-         */
-        get: operations["stream_media_api_v1_player_stream__media_type___media_id__get"];
-        put?: never;
-        post?: never;
+        post: operations["admin_sync_endpoint_api_v1_admin_sync_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -615,7 +1049,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/stream/{media_type}/{media_id}": {
+    "/api/v1/downloads/torrents": {
         parameters: {
             query?: never;
             header?: never;
@@ -623,58 +1057,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Stream Media
-         * @description Sirve el fichero de video con Range, autorizado por token firmado.
+         * List Torrents
+         * @description Lista los torrents de Transmission.
          */
-        get: operations["stream_media_api_v1_stream__media_type___media_id__get"];
+        get: operations["list_torrents_api_v1_downloads_torrents_get"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Users */
-        get: operations["list_users_api_v1_users_get"];
-        put?: never;
-        /** Create User */
-        post: operations["create_user_api_v1_users_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/auth/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
         /**
-         * Oauth2 Callback
-         * @description Callback BFF: recibe code del servidor OAuth2, canjea por token,
-         *     fija cookies de sesión y redirige al frontend.
+         * Add Torrent
+         * @description Añade un torrent o magnet a Transmission.
          */
-        get: operations["oauth2_callback_api_v1_users_auth_callback_get"];
-        put?: never;
-        post?: never;
+        post: operations["add_torrent_api_v1_downloads_torrents_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/auth/login-url": {
+    "/api/v1/downloads/torrents/{torrent_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -683,15 +1082,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Login Url */
-        post: operations["login_url_api_v1_users_auth_login_url_post"];
-        delete?: never;
+        post?: never;
+        /**
+         * Remove Torrent
+         * @description Elimina un torrent de Transmission.
+         */
+        delete: operations["remove_torrent_api_v1_downloads_torrents__torrent_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/auth/logout": {
+    "/api/v1/downloads/torrents/{torrent_id}/stop": {
         parameters: {
             query?: never;
             header?: never;
@@ -701,43 +1103,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Logout
-         * @description Cierra la sesion del navegador.
-         *
-         *     - Borra cookies `cine_access_token`, `cine_csrf_token` y
-         *       `cine_refresh_token` (expiracion pasada, mismos atributos).
-         *     - Revoca el refresh token de la sesion en PostgreSQL.
-         *     - Exige CSRF si hay cookie de sesion valida (Fase 6).
-         *     - Devuelve 204.
+         * Stop Torrent
+         * @description Detiene un torrent de Transmission.
          */
-        post: operations["logout_api_v1_users_auth_logout_post"];
+        post: operations["stop_torrent_api_v1_downloads_torrents__torrent_id__stop_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/auth/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Auth Me
-         * @description Devuelve el perfil del usuario autenticado (cookie o Bearer).
-         */
-        get: operations["auth_me_api_v1_users_auth_me_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/users/auth/refresh": {
+    "/api/v1/downloads/torrents/{torrent_id}/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -747,24 +1123,34 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Refresh Token
-         * @description Renueva la sesión usando el refresh token opaco (cookie httpOnly).
-         *
-         *     - Lee la cookie `cine_refresh_token`.
-         *     - Rota: revoca el usado, emite uno nuevo en la misma familia.
-         *     - Emite un nuevo JWT interno de access (15 min) con iss/aud.
-         *     - Fija nuevas cookies `cine_access_token` y `cine_refresh_token`.
-         *     - Reutilización de refresh revocado -> revoca toda la familia y 401.
-         *     - Refresh caducado/revocado/ausente -> 401.
+         * Start Torrent
+         * @description Reanuda un torrent de Transmission.
          */
-        post: operations["refresh_token_api_v1_users_auth_refresh_post"];
+        post: operations["start_torrent_api_v1_downloads_torrents__torrent_id__start_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/auth/token": {
+    "/api/v1/cast/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Descubre dispositivos DLNA/UPnP en la red */
+        get: operations["get_devices_api_v1_cast_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cast/play": {
         parameters: {
             query?: never;
             header?: never;
@@ -773,33 +1159,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Exchange Token
-         * @description Intercambia el código de autorización por una sesión de Cine Platform.
-         *
-         *     Valida el código contra el servidor OAuth2 externo, obtiene el perfil del
-         *     usuario, vincula o crea el usuario local, firma un JWT propio de Cine
-         *     Platform y lo fija en la cookie httpOnly `cine_access_token`.
-         *
-         *     El cuerpo de la respuesta devuelve el perfil y la expiración, nunca el
-         *     access token (viaja solo en la cookie).
-         */
-        post: operations["exchange_token_api_v1_users_auth_token_post"];
+        /** Envía la reproducción a un dispositivo DLNA */
+        post: operations["play_on_device_api_v1_cast_play_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/email/{email}": {
+    "/api/v1/cast/chromecast/devices": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get User By Email */
-        get: operations["get_user_by_email_api_v1_users_email__email__get"];
+        /** Descubre Chromecasts en la red */
+        get: operations["get_chromecast_devices_api_v1_cast_chromecast_devices_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -808,25 +1184,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get User */
-        get: operations["get_user_api_v1_users__user_id__get"];
-        /** Update User */
-        put: operations["update_user_api_v1_users__user_id__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/watchlist/favorites": {
+    "/api/v1/cast/chromecast/play": {
         parameters: {
             query?: never;
             header?: never;
@@ -835,100 +1193,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Add Favorite
-         * @description Anade favorito. user_id se toma de la sesion.
-         *
-         *     Rechaza 400 si el cliente envia user_id en query.
-         */
-        post: operations["add_favorite_api_v1_watchlist_favorites_post"];
+        /** Envía la reproducción a un Chromecast */
+        post: operations["chromecast_play_api_v1_cast_chromecast_play_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/watchlist/favorites/me": {
+    "/": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * List Favorites Me
-         * @description Favoritos del usuario autenticado (/me).
-         */
-        get: operations["list_favorites_me_api_v1_watchlist_favorites_me_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/watchlist/favorites/me/{media_type}/{media_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Is Favorite Me
-         * @description Indica si el contenido es favorito del usuario autenticado (/me).
-         */
-        get: operations["is_favorite_me_api_v1_watchlist_favorites_me__media_type___media_id__get"];
-        put?: never;
-        post?: never;
-        /**
-         * Remove Favorite Me
-         * @description Elimina favorito del usuario autenticado (/me).
-         */
-        delete: operations["remove_favorite_me_api_v1_watchlist_favorites_me__media_type___media_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/watchlist/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Record Watch History
-         * @description Registra historial de reproduccion. user_id se toma de la sesion.
-         *
-         *     Rechaza 400 si el cliente envia user_id en query.
-         */
-        post: operations["record_watch_history_api_v1_watchlist_history_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/watchlist/history/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Watch History Me
-         * @description Historial de reproduccion del usuario autenticado (/me).
-         *
-         *     Comparte sesion con get_current_user a traves del mismo UoW:
-         *     si la peticion toca watch_history y usuarios, usan la misma transaccion.
-         */
-        get: operations["list_watch_history_me_api_v1_watchlist_history_me_get"];
+        /** Root */
+        get: operations["root__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -975,64 +1256,10 @@ export interface components {
          *     username se ignora; se toma del perfil de la sesión.
          */
         CommentCreate: {
-            /** Comment Text */
-            comment_text: string;
-            /**
-             * Is Spoiler
-             * @default false
-             */
-            is_spoiler: boolean;
-            /** Movie Id */
-            movie_id: string;
-            /**
-             * Movie Title
-             * @default
-             */
-            movie_title: string;
-            /** Parent Comment Id */
-            parent_comment_id?: string | null;
-            /** Tmdb Id */
-            tmdb_id?: number | null;
             /** User Id */
             user_id?: string | null;
             /** Username */
             username?: string | null;
-        };
-        /** CommentOut */
-        CommentOut: {
-            /** Avatar Url */
-            avatar_url?: string | null;
-            /** Comment Text */
-            comment_text: string;
-            /** Created At */
-            created_at?: string | null;
-            /** Id */
-            id?: string | null;
-            /**
-             * Is Edited
-             * @default false
-             */
-            is_edited: boolean;
-            /**
-             * Is Hidden
-             * @default false
-             */
-            is_hidden: boolean;
-            /**
-             * Is Reported
-             * @default false
-             */
-            is_reported: boolean;
-            /**
-             * Is Spoiler
-             * @default false
-             */
-            is_spoiler: boolean;
-            /**
-             * Likes Count
-             * @default 0
-             */
-            likes_count: number;
             /** Movie Id */
             movie_id: string;
             /**
@@ -1040,12 +1267,20 @@ export interface components {
              * @default
              */
             movie_title: string;
-            /** Parent Comment Id */
-            parent_comment_id?: string | null;
             /** Tmdb Id */
             tmdb_id?: number | null;
-            /** Updated At */
-            updated_at?: string | null;
+            /** Comment Text */
+            comment_text: string;
+            /** Parent Comment Id */
+            parent_comment_id?: string | null;
+            /**
+             * Is Spoiler
+             * @default false
+             */
+            is_spoiler: boolean;
+        };
+        /** CommentOut */
+        CommentOut: {
             /** User Id */
             user_id: string;
             /**
@@ -1053,145 +1288,191 @@ export interface components {
              * @default
              */
             username: string;
+            /** Movie Id */
+            movie_id: string;
+            /**
+             * Movie Title
+             * @default
+             */
+            movie_title: string;
+            /** Tmdb Id */
+            tmdb_id?: number | null;
+            /** Comment Text */
+            comment_text: string;
+            /** Parent Comment Id */
+            parent_comment_id?: string | null;
+            /**
+             * Is Spoiler
+             * @default false
+             */
+            is_spoiler: boolean;
+            /** Id */
+            id?: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /**
+             * Is Edited
+             * @default false
+             */
+            is_edited: boolean;
+            /**
+             * Likes Count
+             * @default 0
+             */
+            likes_count: number;
+            /**
+             * Is Reported
+             * @default false
+             */
+            is_reported: boolean;
+            /**
+             * Is Hidden
+             * @default false
+             */
+            is_hidden: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
         };
         /** CommentPage */
         CommentPage: {
             /** Items */
             items: components["schemas"]["CommentOut"][];
+            /** Total */
+            total: number;
             /** Limit */
             limit: number;
             /** Offset */
             offset: number;
-            /** Total */
-            total: number;
         };
         /** EpisodeBase */
         EpisodeBase: {
-            /** Aired Date */
-            aired_date?: string | null;
-            /** Codec */
-            codec?: string | null;
-            /** Duration */
-            duration?: number | null;
+            /**
+             * Season
+             * @default 1
+             */
+            season: number;
             /**
              * Episode Number
              * @default 1
              */
             episode_number: number;
             /**
-             * Filename
+             * Title
              * @default
              */
-            filename: string;
-            /** Imdb Id */
-            imdb_id?: string | null;
-            /**
-             * Is Optimized
-             * @default false
-             */
-            is_optimized: boolean;
+            title: string;
             /**
              * Path
              * @default
              */
             path: string;
+            /**
+             * Filename
+             * @default
+             */
+            filename: string;
+            /** Thumbnail */
+            thumbnail?: string | null;
+            /** Duration */
+            duration?: number | null;
+            /** Size */
+            size?: number | null;
+            /** Imdb Id */
+            imdb_id?: string | null;
             /** Plot */
             plot?: string | null;
+            /** Aired Date */
+            aired_date?: string | null;
+            /** Codec */
+            codec?: string | null;
             /** Resolution */
             resolution?: string | null;
             /**
-             * Season
-             * @default 1
+             * Is Optimized
+             * @default false
              */
-            season: number;
-            /** Size */
-            size?: number | null;
-            /** Thumbnail */
-            thumbnail?: string | null;
-            /**
-             * Title
-             * @default
-             */
-            title: string;
+            is_optimized: boolean;
         };
         /** EpisodeOut */
         EpisodeOut: {
-            /** Aired Date */
-            aired_date?: string | null;
-            /** Codec */
-            codec?: string | null;
-            /** Duration */
-            duration?: number | null;
+            /**
+             * Season
+             * @default 1
+             */
+            season: number;
             /**
              * Episode Number
              * @default 1
              */
             episode_number: number;
             /**
-             * Filename
+             * Title
              * @default
              */
-            filename: string;
-            /** Id */
-            id?: string | null;
-            /** Imdb Id */
-            imdb_id?: string | null;
-            /**
-             * Is Optimized
-             * @default false
-             */
-            is_optimized: boolean;
+            title: string;
             /**
              * Path
              * @default
              */
             path: string;
+            /**
+             * Filename
+             * @default
+             */
+            filename: string;
+            /** Thumbnail */
+            thumbnail?: string | null;
+            /** Duration */
+            duration?: number | null;
+            /** Size */
+            size?: number | null;
+            /** Imdb Id */
+            imdb_id?: string | null;
             /** Plot */
             plot?: string | null;
+            /** Aired Date */
+            aired_date?: string | null;
+            /** Codec */
+            codec?: string | null;
             /** Resolution */
             resolution?: string | null;
             /**
-             * Season
-             * @default 1
+             * Is Optimized
+             * @default false
              */
-            season: number;
+            is_optimized: boolean;
+            /** Id */
+            id?: string | null;
             /** Serie Id */
             serie_id?: string | null;
-            /** Size */
-            size?: number | null;
-            /** Thumbnail */
-            thumbnail?: string | null;
-            /**
-             * Title
-             * @default
-             */
-            title: string;
         };
         /** FavoriteOut */
         FavoriteOut: {
-            /** Created At */
-            created_at?: string | null;
-            /** Id */
-            id?: string | null;
-            /** Media Id */
-            media_id: string;
+            /** User Id */
+            user_id: string;
             /**
              * Media Type
              * @default movie
              */
             media_type: string;
-            /** User Id */
-            user_id: string;
+            /** Media Id */
+            media_id: string;
+            /** Id */
+            id?: string | null;
+            /** Created At */
+            created_at?: string | null;
         };
         /** FavoriteToggle */
         FavoriteToggle: {
-            /** Media Id */
-            media_id: string;
             /**
              * Media Type
              * @default movie
              */
             media_type: string;
+            /** Media Id */
+            media_id: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1200,73 +1481,79 @@ export interface components {
         };
         /** MovieCreate */
         MovieCreate: {
-            /** Actors */
-            actors?: string | null;
-            /** Awards */
-            awards?: string | null;
-            /** Box Office */
-            box_office?: string | null;
-            /** Codec */
-            codec?: string | null;
-            /** Country */
-            country?: string | null;
-            /** Director */
-            director?: string | null;
-            /** Duration */
-            duration?: number | null;
-            /**
-             * Filename
-             * @default
-             */
-            filename: string;
-            /** Genre */
-            genre?: string | null;
-            /** Imdb Id */
-            imdb_id?: string | null;
-            /** Imdb Rating */
-            imdb_rating?: number | null;
-            /**
-             * Is Optimized
-             * @default false
-             */
-            is_optimized: boolean;
-            /** Language */
-            language?: string | null;
-            /**
-             * Metadata Source
-             * @default local
-             */
-            metadata_source: string;
-            /** Optimized Profile */
-            optimized_profile?: string | null;
+            /** Title */
+            title: string;
+            /** Year */
+            year?: number | null;
             /**
              * Path
              * @default
              */
             path: string;
-            /** Plot */
-            plot?: string | null;
-            /** Poster */
-            poster?: string | null;
-            /** Production */
-            production?: string | null;
-            /** Resolution */
-            resolution?: string | null;
-            /** Runtime */
-            runtime?: number | null;
-            /** Size */
-            size?: number | null;
+            /**
+             * Filename
+             * @default
+             */
+            filename: string;
             /** Thumbnail */
             thumbnail?: string | null;
+            /** Duration */
+            duration?: number | null;
+            /** Size */
+            size?: number | null;
+            /** Imdb Id */
+            imdb_id?: string | null;
+            /** Plot */
+            plot?: string | null;
+            /** Genre */
+            genre?: string | null;
+            /** Director */
+            director?: string | null;
+            /** Actors */
+            actors?: string | null;
+            /** Poster */
+            poster?: string | null;
+            /** Imdb Rating */
+            imdb_rating?: number | null;
+            /** Runtime */
+            runtime?: number | null;
+            /** Language */
+            language?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Awards */
+            awards?: string | null;
+            /** Box Office */
+            box_office?: string | null;
+            /** Production */
+            production?: string | null;
+            /** Codec */
+            codec?: string | null;
+            /** Resolution */
+            resolution?: string | null;
+            /**
+             * Is Optimized
+             * @default false
+             */
+            is_optimized: boolean;
+            /** Optimized Profile */
+            optimized_profile?: string | null;
+            /**
+             * Metadata Source
+             * @default local
+             */
+            metadata_source: string;
+            /** Trailer Url */
+            trailer_url?: string | null;
+        };
+        /** MovieListItemOut */
+        MovieListItemOut: {
+            /** Id */
+            id?: string | null;
             /** Title */
             title: string;
             /** Year */
             year?: number | null;
-        };
-        /** MovieListItemOut */
-        MovieListItemOut: {
-            /** Created At */
-            created_at?: string | null;
             /** Genre */
             genre?: string | null;
             /**
@@ -1274,105 +1561,108 @@ export interface components {
              * @default false
              */
             has_poster: boolean;
-            /** Id */
-            id?: string | null;
             /** Language */
             language?: string | null;
-            /** Title */
-            title: string;
-            /** Year */
-            year?: number | null;
+            /** Created At */
+            created_at?: string | null;
+            /**
+             * Is Watched
+             * @default false
+             */
+            is_watched: boolean;
         };
         /** MovieListPage */
         MovieListPage: {
             /** Items */
             items: components["schemas"]["MovieListItemOut"][];
+            /** Total */
+            total: number;
             /** Limit */
             limit: number;
             /** Offset */
             offset: number;
-            /** Total */
-            total: number;
         };
         /** MovieOut */
         MovieOut: {
-            /** Actors */
-            actors?: string | null;
-            /** Awards */
-            awards?: string | null;
-            /** Box Office */
-            box_office?: string | null;
-            /** Codec */
-            codec?: string | null;
-            /** Country */
-            country?: string | null;
-            /** Created At */
-            created_at?: string | null;
-            /** Director */
-            director?: string | null;
-            /** Duration */
-            duration?: number | null;
-            /**
-             * Filename
-             * @default
-             */
-            filename: string;
-            /** Genre */
-            genre?: string | null;
-            /** Id */
-            id?: string | null;
-            /** Imdb Id */
-            imdb_id?: string | null;
-            /** Imdb Rating */
-            imdb_rating?: number | null;
-            /**
-             * Is Optimized
-             * @default false
-             */
-            is_optimized: boolean;
-            /** Language */
-            language?: string | null;
-            /**
-             * Metadata Source
-             * @default local
-             */
-            metadata_source: string;
-            /** Optimized Profile */
-            optimized_profile?: string | null;
+            /** Title */
+            title: string;
+            /** Year */
+            year?: number | null;
             /**
              * Path
              * @default
              */
             path: string;
-            /** Plot */
-            plot?: string | null;
-            /** Poster */
-            poster?: string | null;
-            /** Production */
-            production?: string | null;
-            /** Resolution */
-            resolution?: string | null;
-            /** Runtime */
-            runtime?: number | null;
-            /** Size */
-            size?: number | null;
+            /**
+             * Filename
+             * @default
+             */
+            filename: string;
             /** Thumbnail */
             thumbnail?: string | null;
-            /** Title */
-            title: string;
-            /** Year */
-            year?: number | null;
+            /** Duration */
+            duration?: number | null;
+            /** Size */
+            size?: number | null;
+            /** Imdb Id */
+            imdb_id?: string | null;
+            /** Plot */
+            plot?: string | null;
+            /** Genre */
+            genre?: string | null;
+            /** Director */
+            director?: string | null;
+            /** Actors */
+            actors?: string | null;
+            /** Poster */
+            poster?: string | null;
+            /** Imdb Rating */
+            imdb_rating?: number | null;
+            /** Runtime */
+            runtime?: number | null;
+            /** Language */
+            language?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Awards */
+            awards?: string | null;
+            /** Box Office */
+            box_office?: string | null;
+            /** Production */
+            production?: string | null;
+            /** Codec */
+            codec?: string | null;
+            /** Resolution */
+            resolution?: string | null;
+            /**
+             * Is Optimized
+             * @default false
+             */
+            is_optimized: boolean;
+            /** Optimized Profile */
+            optimized_profile?: string | null;
+            /**
+             * Metadata Source
+             * @default local
+             */
+            metadata_source: string;
+            /** Trailer Url */
+            trailer_url?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Created At */
+            created_at?: string | null;
         };
         /** MoviePage */
         MoviePage: {
             /** Items */
             items: components["schemas"]["MovieOut"][];
+            /** Total */
+            total: number;
             /** Limit */
             limit: number;
             /** Offset */
             offset: number;
-            /** Total */
-            total: number;
         };
         /**
          * MovieUpdate
@@ -1383,86 +1673,86 @@ export interface components {
          *     por API puede romper el streaming de una película ya indexada (R-31).
          */
         MovieUpdate: {
-            /** Actors */
-            actors?: string | null;
-            /** Awards */
-            awards?: string | null;
-            /** Box Office */
-            box_office?: string | null;
-            /** Country */
-            country?: string | null;
-            /** Director */
-            director?: string | null;
-            /** Duration */
-            duration?: number | null;
-            /** Genre */
-            genre?: string | null;
-            /** Imdb Id */
-            imdb_id?: string | null;
-            /** Imdb Rating */
-            imdb_rating?: number | null;
-            /** Language */
-            language?: string | null;
-            /** Metadata Source */
-            metadata_source?: string | null;
-            /** Plot */
-            plot?: string | null;
-            /** Poster */
-            poster?: string | null;
-            /** Production */
-            production?: string | null;
-            /** Runtime */
-            runtime?: number | null;
-            /** Size */
-            size?: number | null;
-            /** Thumbnail */
-            thumbnail?: string | null;
             /** Title */
             title?: string | null;
             /** Year */
             year?: number | null;
+            /** Thumbnail */
+            thumbnail?: string | null;
+            /** Duration */
+            duration?: number | null;
+            /** Size */
+            size?: number | null;
+            /** Imdb Id */
+            imdb_id?: string | null;
+            /** Plot */
+            plot?: string | null;
+            /** Genre */
+            genre?: string | null;
+            /** Director */
+            director?: string | null;
+            /** Actors */
+            actors?: string | null;
+            /** Poster */
+            poster?: string | null;
+            /** Imdb Rating */
+            imdb_rating?: number | null;
+            /** Runtime */
+            runtime?: number | null;
+            /** Language */
+            language?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Awards */
+            awards?: string | null;
+            /** Box Office */
+            box_office?: string | null;
+            /** Production */
+            production?: string | null;
+            /** Metadata Source */
+            metadata_source?: string | null;
         };
         /** OptimizationJobCreate */
         OptimizationJobCreate: {
             /** Movie Id */
             movie_id: string;
             /**
-             * Profile
-             * @default
-             */
-            profile: string;
-            /**
              * Status
              * @default queued
              */
             status: string;
+            /**
+             * Profile
+             * @default
+             */
+            profile: string;
         };
         /** OptimizationJobOut */
         OptimizationJobOut: {
-            /** Completed At */
-            completed_at?: string | null;
-            /** Created At */
-            created_at?: string | null;
-            /** Error Message */
-            error_message?: string | null;
-            /** Id */
-            id?: string | null;
             /** Movie Id */
             movie_id: string;
-            /**
-             * Profile
-             * @default
-             */
-            profile: string;
-            /** Result File Path */
-            result_file_path?: string | null;
-            /** Started At */
-            started_at?: string | null;
             /**
              * Status
              * @default queued
              */
             status: string;
+            /**
+             * Profile
+             * @default
+             */
+            profile: string;
+            /** Id */
+            id?: string | null;
+            /** Result File Path */
+            result_file_path?: string | null;
+            /** Error Message */
+            error_message?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
         };
         /**
          * ProgressCreate
@@ -1472,6 +1762,18 @@ export interface components {
          */
         ProgressCreate: {
             /**
+             * Media Type
+             * @default movie
+             */
+            media_type: string;
+            /** Media Id */
+            media_id: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
              * Duration
              * @default 0
              */
@@ -1481,188 +1783,187 @@ export interface components {
              * @default false
              */
             is_completed: boolean;
-            /** Media Id */
-            media_id: string;
-            /**
-             * Media Type
-             * @default movie
-             */
-            media_type: string;
-            /**
-             * Position
-             * @default 0
-             */
-            position: number;
-            /** User Id */
-            user_id?: string | null;
             /**
              * Watch Count
              * @default 0
              */
             watch_count: number;
+            /** User Id */
+            user_id?: string | null;
         };
         /** ProgressOut */
         ProgressOut: {
-            /**
-             * Duration
-             * @default 0
-             */
-            duration: number;
-            /** Id */
-            id?: string | null;
-            /**
-             * Is Completed
-             * @default false
-             */
-            is_completed: boolean;
-            /** Media Id */
-            media_id: string;
+            /** User Id */
+            user_id: string;
             /**
              * Media Type
              * @default movie
              */
             media_type: string;
+            /** Media Id */
+            media_id: string;
             /**
              * Position
              * @default 0
              */
             position: number;
-            /** User Id */
-            user_id: string;
+            /**
+             * Duration
+             * @default 0
+             */
+            duration: number;
+            /**
+             * Is Completed
+             * @default false
+             */
+            is_completed: boolean;
             /**
              * Watch Count
              * @default 0
              */
             watch_count: number;
+            /** Id */
+            id?: string | null;
         };
         /** SerieCreate */
         SerieCreate: {
-            /** Actors */
-            actors?: string | null;
+            /** Name */
+            name: string;
+            /** Year Start */
+            year_start?: number | null;
+            /** Year End */
+            year_end?: number | null;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /** Thumbnail */
+            thumbnail?: string | null;
+            /** Imdb Id */
+            imdb_id?: string | null;
+            /** Plot */
+            plot?: string | null;
+            /** Genre */
+            genre?: string | null;
             /** Creator */
             creator?: string | null;
+            /** Actors */
+            actors?: string | null;
+            /** Poster */
+            poster?: string | null;
+            /** Imdb Rating */
+            imdb_rating?: number | null;
+            /** Total Seasons */
+            total_seasons?: number | null;
+            /** Trailer Url */
+            trailer_url?: string | null;
             /**
              * Episodes
              * @default []
              */
             episodes: components["schemas"]["EpisodeBase"][];
-            /** Genre */
-            genre?: string | null;
-            /** Imdb Id */
-            imdb_id?: string | null;
-            /** Imdb Rating */
-            imdb_rating?: number | null;
+        };
+        /** SerieOut */
+        SerieOut: {
             /** Name */
             name: string;
+            /** Year Start */
+            year_start?: number | null;
+            /** Year End */
+            year_end?: number | null;
             /**
              * Path
              * @default
              */
             path: string;
-            /** Plot */
-            plot?: string | null;
-            /** Poster */
-            poster?: string | null;
             /** Thumbnail */
             thumbnail?: string | null;
-            /** Total Seasons */
-            total_seasons?: number | null;
-            /** Year End */
-            year_end?: number | null;
-            /** Year Start */
-            year_start?: number | null;
-        };
-        /** SerieOut */
-        SerieOut: {
-            /** Actors */
-            actors?: string | null;
-            /** Created At */
-            created_at?: string | null;
+            /** Imdb Id */
+            imdb_id?: string | null;
+            /** Plot */
+            plot?: string | null;
+            /** Genre */
+            genre?: string | null;
             /** Creator */
             creator?: string | null;
+            /** Actors */
+            actors?: string | null;
+            /** Poster */
+            poster?: string | null;
+            /** Imdb Rating */
+            imdb_rating?: number | null;
+            /** Total Seasons */
+            total_seasons?: number | null;
+            /** Trailer Url */
+            trailer_url?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Created At */
+            created_at?: string | null;
             /**
              * Episodes
              * @default []
              */
             episodes: components["schemas"]["EpisodeOut"][];
-            /** Genre */
-            genre?: string | null;
-            /** Id */
-            id?: string | null;
-            /** Imdb Id */
-            imdb_id?: string | null;
-            /** Imdb Rating */
-            imdb_rating?: number | null;
-            /** Name */
-            name: string;
             /**
-             * Path
-             * @default
+             * Is Watched
+             * @default false
              */
-            path: string;
-            /** Plot */
-            plot?: string | null;
-            /** Poster */
-            poster?: string | null;
-            /** Thumbnail */
-            thumbnail?: string | null;
-            /** Total Seasons */
-            total_seasons?: number | null;
-            /** Year End */
-            year_end?: number | null;
-            /** Year Start */
-            year_start?: number | null;
+            is_watched: boolean;
         };
         /** SeriePage */
         SeriePage: {
             /** Items */
             items: components["schemas"]["SerieOut"][];
+            /** Total */
+            total: number;
             /** Limit */
             limit: number;
             /** Offset */
             offset: number;
-            /** Total */
-            total: number;
         };
         /** SerieUpdate */
         SerieUpdate: {
-            /** Actors */
-            actors?: string | null;
-            /** Creator */
-            creator?: string | null;
-            /** Genre */
-            genre?: string | null;
-            /** Imdb Id */
-            imdb_id?: string | null;
-            /** Imdb Rating */
-            imdb_rating?: number | null;
             /** Name */
             name?: string | null;
+            /** Year Start */
+            year_start?: number | null;
+            /** Year End */
+            year_end?: number | null;
             /**
              * Path
              * @default
              */
             path: string;
-            /** Plot */
-            plot?: string | null;
-            /** Poster */
-            poster?: string | null;
             /** Thumbnail */
             thumbnail?: string | null;
+            /** Imdb Id */
+            imdb_id?: string | null;
+            /** Plot */
+            plot?: string | null;
+            /** Genre */
+            genre?: string | null;
+            /** Creator */
+            creator?: string | null;
+            /** Actors */
+            actors?: string | null;
+            /** Poster */
+            poster?: string | null;
+            /** Imdb Rating */
+            imdb_rating?: number | null;
             /** Total Seasons */
             total_seasons?: number | null;
-            /** Year End */
-            year_end?: number | null;
-            /** Year Start */
-            year_start?: number | null;
+            /** Trailer Url */
+            trailer_url?: string | null;
         };
         /** StreamProgressOut */
         StreamProgressOut: {
             /**
-             * Can Resume
-             * @default false
+             * Position
+             * @default 0
              */
-            can_resume: boolean;
+            position: number;
             /**
              * Duration
              * @default 0
@@ -1674,24 +1975,24 @@ export interface components {
              */
             is_completed: boolean;
             /**
-             * Position
-             * @default 0
+             * Can Resume
+             * @default false
              */
-            position: number;
+            can_resume: boolean;
         };
         /** StreamSourceOut */
         StreamSourceOut: {
-            /** Expires At */
-            expires_at?: string | null;
+            /** Stream Url */
+            stream_url: string;
             /** Movie Id */
             movie_id: string;
+            /** Title */
+            title: string;
             /** Poster */
             poster?: string | null;
             progress?: components["schemas"]["StreamProgressOut"] | null;
-            /** Stream Url */
-            stream_url: string;
-            /** Title */
-            title: string;
+            /** Expires At */
+            expires_at?: string | null;
         };
         /**
          * TokenExchangeResponse
@@ -1701,18 +2002,18 @@ export interface components {
          *     Devuelve el perfil del usuario y la expiración.
          */
         TokenExchangeResponse: {
-            /** Email */
-            email: string;
-            /** Expires In */
-            expires_in: number;
             /** Id */
             id: string;
+            /** Email */
+            email: string;
+            /** Username */
+            username: string;
             /** Role */
             role: string;
             /** Roles */
             roles: string[];
-            /** Username */
-            username: string;
+            /** Expires In */
+            expires_in: number;
         };
         /** TokenResponse */
         TokenResponse: {
@@ -1726,55 +2027,55 @@ export interface components {
         };
         /** UserCreate */
         UserCreate: {
-            /** Avatar Url */
-            avatar_url?: string | null;
             /** Email */
             email: string;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
-            /** Oauth Id */
-            oauth_id?: string | null;
-            /** Oauth Provider */
-            oauth_provider?: string | null;
+            /** Username */
+            username: string;
             /**
              * Role
              * @default user
              */
             role: string;
-            /** Username */
-            username: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Oauth Provider */
+            oauth_provider?: string | null;
+            /** Oauth Id */
+            oauth_id?: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
         };
         /** UserOut */
         UserOut: {
-            /** Avatar Url */
-            avatar_url?: string | null;
-            /** Created At */
-            created_at?: string | null;
             /** Email */
             email: string;
-            /** Id */
-            id?: string | null;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
-            /** Last Login */
-            last_login?: string | null;
-            /** Oauth Id */
-            oauth_id?: string | null;
-            /** Oauth Provider */
-            oauth_provider?: string | null;
+            /** Username */
+            username: string;
             /**
              * Role
              * @default user
              */
             role: string;
-            /** Username */
-            username: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Oauth Provider */
+            oauth_provider?: string | null;
+            /** Oauth Id */
+            oauth_id?: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Last Login */
+            last_login?: string | null;
         };
         /** UserPage */
         UserPage: {
@@ -1785,42 +2086,51 @@ export interface components {
         };
         /** UserUpdate */
         UserUpdate: {
-            /** Avatar Url */
-            avatar_url?: string | null;
             /** Email */
             email?: string | null;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
-            /** Oauth Id */
-            oauth_id?: string | null;
-            /** Oauth Provider */
-            oauth_provider?: string | null;
+            /** Username */
+            username?: string | null;
             /**
              * Role
              * @default user
              */
             role: string;
-            /** Username */
-            username?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Oauth Provider */
+            oauth_provider?: string | null;
+            /** Oauth Id */
+            oauth_id?: string | null;
+            /** Avatar Url */
+            avatar_url?: string | null;
         };
         /** ValidationError */
         ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /** WatchHistoryOut */
         WatchHistoryOut: {
+            /** User Id */
+            user_id: string;
+            /**
+             * Media Type
+             * @default movie
+             */
+            media_type: string;
+            /** Media Id */
+            media_id: string;
             /**
              * Duration Watched
              * @default 0
@@ -1828,15 +2138,6 @@ export interface components {
             duration_watched: number;
             /** Id */
             id?: string | null;
-            /** Media Id */
-            media_id: string;
-            /**
-             * Media Type
-             * @default movie
-             */
-            media_type: string;
-            /** User Id */
-            user_id: string;
             /** Watch Date */
             watch_date?: string | null;
         };
@@ -1849,66 +2150,17 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    root__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    admin_sync_endpoint_api_v1_admin_sync_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_movies_api_v1_catalog_movies_get: {
         parameters: {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: string;
+                dir?: string;
             };
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1969,6 +2221,70 @@ export interface operations {
             };
         };
     };
+    list_recent_movies_api_v1_catalog_movies_recent_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovieListItemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_movie_poster_api_v1_catalog_movies__movie_id__poster_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                movie_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_movies_by_genre_api_v1_catalog_movies_by_genre_get: {
         parameters: {
             query?: never;
@@ -1991,12 +2307,32 @@ export interface operations {
             };
         };
     };
-    filter_movies_api_v1_catalog_movies_filter_get: {
+    list_series_by_genre_api_v1_catalog_series_by_genre_get: {
         parameters: {
-            query?: {
-                genre?: string | null;
-                year?: number | null;
-                optimized_only?: boolean;
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["SerieOut"][];
+                    };
+                };
+            };
+        };
+    };
+    search_movies_api_v1_catalog_movies_search_get: {
+        parameters: {
+            query: {
+                q: string;
                 limit?: number;
                 offset?: number;
             };
@@ -2026,41 +2362,12 @@ export interface operations {
             };
         };
     };
-    list_recent_movies_api_v1_catalog_movies_recent_get: {
+    filter_movies_api_v1_catalog_movies_filter_get: {
         parameters: {
             query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MovieListItemOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    search_movies_api_v1_catalog_movies_search_get: {
-        parameters: {
-            query: {
-                q: string;
+                genre?: string | null;
+                year?: number | null;
+                optimized_only?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -2189,44 +2496,15 @@ export interface operations {
             };
         };
     };
-    get_movie_poster_api_v1_catalog_movies__movie_id__poster_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                movie_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_series_api_v1_catalog_series_get: {
         parameters: {
             query?: {
                 limit?: number;
                 offset?: number;
             };
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2283,28 +2561,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_series_by_genre_api_v1_catalog_series_by_genre_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: components["schemas"]["SerieOut"][];
-                    };
                 };
             };
         };
@@ -2441,7 +2697,41 @@ export interface operations {
             };
         };
     };
-    create_comment_api_v1_comments_post: {
+    list_users_api_v1_users_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_user_api_v1_users_post: {
         parameters: {
             query?: never;
             header?: {
@@ -2452,7 +2742,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CommentCreate"];
+                "application/json": components["schemas"]["UserCreate"];
             };
         };
         responses: {
@@ -2462,7 +2752,870 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CommentOut"];
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_api_v1_users__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_user_api_v1_users__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_by_email_api_v1_users_email__email__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                email: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_url_api_v1_users_auth_login_url_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthURLResponse"];
+                };
+            };
+        };
+    };
+    oauth2_callback_api_v1_users_auth_callback_get: {
+        parameters: {
+            query: {
+                code: string;
+                state: string;
+                error?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exchange_token_api_v1_users_auth_token_post: {
+        parameters: {
+            query: {
+                code: string;
+                code_verifier: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenExchangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auth_me_api_v1_users_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_token_api_v1_users_auth_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    logout_api_v1_users_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_progress_me_api_v1_player_progress_me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_progress_me_api_v1_player_progress_me__media_type___media_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_progress_api_v1_player_progress_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_completed_me_api_v1_player_progress_me__media_type___media_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    continue_watching_me_api_v1_player_continue_watching_me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_media_api_v1_player_stream__media_type___media_id__get: {
+        parameters: {
+            query?: {
+                user_id?: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreamSourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_media_api_v1_stream__media_type___media_id__get: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: {
+                Range?: string | null;
+            };
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_subtitles_api_v1_stream__media_type___media_id__subtitles_get: {
+        parameters: {
+            query?: {
+                token?: string;
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    auto_sync_subtitles_api_v1_stream__media_type___media_id__subtitles_auto_sync_post: {
+        parameters: {
+            query?: {
+                token?: string;
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_watch_history_me_api_v1_watchlist_history_me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchHistoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_watch_history_api_v1_watchlist_history_post: {
+        parameters: {
+            query: {
+                media_type?: string;
+                media_id: string;
+                duration_watched?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_favorites_me_api_v1_watchlist_favorites_me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    is_favorite_me_api_v1_watchlist_favorites_me__media_type___media_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_favorite_me_api_v1_watchlist_favorites_me__media_type___media_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_favorite_api_v1_watchlist_favorites_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FavoriteToggle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    is_in_watchlist_me_api_v1_watchlist_me__media_type___media_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_from_watchlist_me_api_v1_watchlist_me__media_type___media_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_to_watchlist_api_v1_watchlist__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FavoriteToggle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -2609,57 +3762,20 @@ export interface operations {
             };
         };
     };
-    list_torrents_api_v1_downloads_torrents_get: {
+    create_comment_api_v1_comments_post: {
         parameters: {
-            query?: {
-                /** @description IDs separados por coma */
-                ids?: string | null;
+            query?: never;
+            header?: {
+                authorization?: string | null;
             };
-            header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentCreate"];
             };
         };
-    };
-    add_torrent_api_v1_downloads_torrents_post: {
-        parameters: {
-            query: {
-                /** @description URL magnet, URL .torrent o path local */
-                source: string;
-                /** @description Categoría de descarga */
-                category?: string | null;
-                /** @description Directorio de descarga */
-                download_dir?: string | null;
-                /** @description Iniciar pausado */
-                paused?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description Successful Response */
             201: {
@@ -2667,111 +3783,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_torrent_api_v1_downloads_torrents__torrent_id__delete: {
-        parameters: {
-            query?: {
-                /** @description Eliminar archivos descargados */
-                delete_files?: boolean;
-            };
-            header?: never;
-            path: {
-                torrent_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_torrent_api_v1_downloads_torrents__torrent_id__start_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                torrent_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    stop_torrent_api_v1_downloads_torrents__torrent_id__stop_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                torrent_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CommentOut"];
                 };
             };
             /** @description Validation Error */
@@ -2906,7 +3918,7 @@ export interface operations {
             };
         };
     };
-    continue_watching_me_api_v1_player_continue_watching_me_get: {
+    admin_stats_api_v1_admin_stats_get: {
         parameters: {
             query?: never;
             header?: {
@@ -2923,7 +3935,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProgressOut"][];
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -2937,7 +3949,7 @@ export interface operations {
             };
         };
     };
-    upsert_progress_api_v1_player_progress_post: {
+    admin_services_api_v1_admin_services_get: {
         parameters: {
             query?: never;
             header?: {
@@ -2946,11 +3958,176 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProgressCreate"];
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
+    };
+    admin_jobs_api_v1_admin_jobs_get: {
+        parameters: {
+            query?: {
+                active?: boolean;
+                history?: boolean;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_propuestas_api_v1_admin_propuestas_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_propuesta_api_v1_admin_propuestas__propuesta_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                propuesta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_propuesta_api_v1_admin_propuestas__propuesta_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                propuesta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_sync_endpoint_api_v1_admin_sync_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             201: {
@@ -2958,142 +4135,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProgressOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_progress_me_api_v1_player_progress_me_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProgressOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_progress_me_api_v1_player_progress_me__media_type___media_id__get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                media_type: string;
-                media_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProgressOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    mark_completed_me_api_v1_player_progress_me__media_type___media_id__complete_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                media_type: string;
-                media_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProgressOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    stream_media_api_v1_player_stream__media_type___media_id__get: {
-        parameters: {
-            query?: {
-                user_id?: string;
-            };
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                media_type: string;
-                media_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StreamSourceOut"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -3169,18 +4213,14 @@ export interface operations {
             };
         };
     };
-    stream_media_api_v1_stream__media_type___media_id__get: {
+    list_torrents_api_v1_downloads_torrents_get: {
         parameters: {
             query?: {
-                token?: string;
+                /** @description IDs separados por coma */
+                ids?: string | null;
             };
-            header?: {
-                Range?: string | null;
-            };
-            path: {
-                media_type: string;
-                media_id: string;
-            };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -3191,7 +4231,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
                 };
             };
             /** @description Validation Error */
@@ -3205,16 +4247,56 @@ export interface operations {
             };
         };
     };
-    list_users_api_v1_users_get: {
+    add_torrent_api_v1_downloads_torrents_post: {
+        parameters: {
+            query: {
+                /** @description URL magnet, URL .torrent o path local */
+                source: string;
+                /** @description Categoría de descarga */
+                category?: string | null;
+                /** @description Directorio de descarga */
+                download_dir?: string | null;
+                /** @description Iniciar pausado */
+                paused?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_torrent_api_v1_downloads_torrents__torrent_id__delete: {
         parameters: {
             query?: {
-                limit?: number;
-                offset?: number;
+                /** @description Eliminar archivos descargados */
+                delete_files?: boolean;
             };
-            header?: {
-                authorization?: string | null;
+            header?: never;
+            path: {
+                torrent_id: number;
             };
-            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -3225,7 +4307,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserPage"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -3239,28 +4323,26 @@ export interface operations {
             };
         };
     };
-    create_user_api_v1_users_post: {
+    stop_torrent_api_v1_downloads_torrents__torrent_id__stop_post: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
+            header?: never;
+            path: {
+                torrent_id: number;
             };
-            path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserCreate"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -3274,12 +4356,43 @@ export interface operations {
             };
         };
     };
-    oauth2_callback_api_v1_users_auth_callback_get: {
+    start_torrent_api_v1_downloads_torrents__torrent_id__start_post: {
         parameters: {
-            query: {
-                code: string;
-                state: string;
-                error?: string | null;
+            query?: never;
+            header?: never;
+            path: {
+                torrent_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_devices_api_v1_cast_devices_get: {
+        parameters: {
+            query?: {
+                refresh?: boolean;
             };
             header?: never;
             path?: never;
@@ -3307,14 +4420,20 @@ export interface operations {
             };
         };
     };
-    login_url_api_v1_users_auth_login_url_post: {
+    play_on_device_api_v1_cast_play_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3322,35 +4441,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthURLResponse"];
+                    "application/json": unknown;
                 };
             };
-        };
-    };
-    logout_api_v1_users_auth_logout_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
-    auth_me_api_v1_users_auth_me_get: {
+    get_chromecast_devices_api_v1_cast_chromecast_devices_get: {
         parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
+            query?: {
+                refresh?: boolean;
             };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -3376,240 +4486,20 @@ export interface operations {
             };
         };
     };
-    refresh_token_api_v1_users_auth_refresh_post: {
+    chromecast_play_api_v1_cast_chromecast_play_post: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TokenResponse"];
-                };
-            };
-        };
-    };
-    exchange_token_api_v1_users_auth_token_post: {
-        parameters: {
-            query: {
-                code: string;
-                code_verifier: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TokenExchangeResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_user_by_email_api_v1_users_email__email__get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                email: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_user_api_v1_users__user_id__get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_user_api_v1_users__user_id__put: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                "application/json": {
+                    [key: string]: unknown;
                 };
             };
         };
-    };
-    add_favorite_api_v1_watchlist_favorites_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FavoriteToggle"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FavoriteOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_favorites_me_api_v1_watchlist_favorites_me_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FavoriteOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    is_favorite_me_api_v1_watchlist_favorites_me__media_type___media_id__get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                media_type: string;
-                media_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -3631,79 +4521,10 @@ export interface operations {
             };
         };
     };
-    remove_favorite_me_api_v1_watchlist_favorites_me__media_type___media_id__delete: {
+    root__get: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
-            path: {
-                media_type: string;
-                media_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_watch_history_api_v1_watchlist_history_post: {
-        parameters: {
-            query: {
-                media_type?: string;
-                media_id: string;
-                duration_watched?: number;
-            };
-            header?: {
-                authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WatchHistoryOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_watch_history_me_api_v1_watchlist_history_me_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -3715,16 +4536,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WatchHistoryOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": unknown;
                 };
             };
         };

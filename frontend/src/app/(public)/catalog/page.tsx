@@ -1,6 +1,9 @@
-import { Suspense } from "react";
-import UserDropdown from "@/components/UserDropdown";
-import { RecentCarousel, GenreCarousels } from "./CatalogCarousels";
+"use client"
+
+import { Suspense } from "react"
+import UserDropdown from "@/components/UserDropdown"
+import { MovieGrid } from "@/components/MovieGrid"
+import { MovieGridSkeleton } from "@/components/MovieGridSkeleton"
 
 export default function CatalogPage() {
   return (
@@ -15,41 +18,9 @@ export default function CatalogPage() {
         </div>
       </div>
 
-      <Suspense fallback={<CarouselSkeleton />}>
-        <RecentCarousel />
-      </Suspense>
-
-      <Suspense fallback={<CarouselSkeleton />}>
-        <GenreCarousels />
+      <Suspense fallback={<MovieGridSkeleton />}>
+        <MovieGrid endpoint="/catalog/movies" />
       </Suspense>
     </div>
-  );
-}
-
-function CarouselSkeleton() {
-  return (
-    <section className="category-section" style={{ minHeight: "450px" }}>
-      <div className="category-header flex items-center justify-between mb-3">
-        <div className="flex flex-col gap-1">
-          <h3 className="category-title font-playfair font-black text-xl text-amber-400 animate-pulse">
-            Cargando...
-          </h3>
-        </div>
-      </div>
-      <div className="carousel-container relative">
-        <div className="carousel-track flex gap-4 overflow-x-auto pb-4 scrollbar-hide" style={{ alignItems: "flex-start" }}>
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="carousel-item" style={{ width: "200px", flexShrink: 0 }}>
-              <div className="card-gradient-wrapper">
-                <div className="media-card new-movie animate-pulse">
-                  <div className="aspect-[2/3] bg-slate-800 rounded-lg" />
-                  <div className="mt-2 h-4 bg-slate-700 rounded w-3/4 animate-pulse" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
+  )
 }
