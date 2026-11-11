@@ -32,7 +32,7 @@ class FakeSubtitleService:
     def download_raw_subtitle(self, file_path, lang_code, output_path, imdb_id=None):
         self.download_raw_calls.append((file_path, lang_code, output_path, imdb_id))
         if self._should_fail:
-            raise RuntimeError("OpenSubtitles falló al descargar subtítulo raw")
+            return False
         import os
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         with open(output_path, "w", encoding="utf-8") as f:
@@ -157,8 +157,8 @@ class TestChainedSubtitleService:
         _, _, _, imdb_id = opensubtitles.download_raw_calls[0]
         assert imdb_id == "tt1234567"
 
-    def test_download_raw_subtitle_propaga_excepcion_si_opensubtitles_falla(self, tmp_path):
-        """RED: si OpenSubtitles falla, se propaga la excepción (no hay silencios)."""
+    def test_download_raw_subtitle_devuelve_false_si_opensubtitles_falla(self, tmp_path):
+        """RED: si OpenSubtitles falla, devuelve False (no hay silencios)."""
         cache_dir = str(tmp_path / "cache")
         os.makedirs(cache_dir, exist_ok=True)
 
@@ -168,5 +168,6 @@ class TestChainedSubtitleService:
 
         output_path = os.path.join(cache_dir, "sub_test_raw.srt")
 
-        with pytest.raises(RuntimeError, match="OpenSubtitles falló"):
-            service.download_raw_subtitle("/media/movie.mkv", "es", output_path)
+        result = service.download_raw_subtitle("/media/movie.mkv", "es", output_path)
+
+        assert result is False

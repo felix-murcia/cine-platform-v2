@@ -6,6 +6,9 @@ import pytest
 
 from adapters.incoming.api.v1.catalog import (
     _episode_out,
+    _list_movies,
+    _list_recent_movies,
+    _list_series,
     _movie_list_out,
     _movie_out,
     _serie_out,
@@ -100,7 +103,7 @@ def test_serie_out():
                   creator=None, actors=None, poster=None, imdb_rating=None,
                   total_seasons=1, trailer_url=None, created_at=None, episodes=[])
     out = _serie_out(s)
-    assert out.name == "S"
+    assert out["name"] == "S"
 
 
 # ---------- list_movies ----------
@@ -112,7 +115,7 @@ def test_list_movies_cache_hit_exception_branch():
         "adapters.incoming.api.v1.catalog.MovieListPage.model_validate",
         side_effect=Exception("boom"),
     ):
-        res = list_movies(limit=10, offset=0, uow=uow)
+        res = _list_movies(limit=10, offset=0, uow=uow, current_user=None)
     assert res is not None
 
 
@@ -121,7 +124,7 @@ def test_list_movies_cache_set_exception():
     cache = _make_cache(hit=None)
     cache.set_movies_list.side_effect = Exception("boom")
     with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
-        res = list_movies(limit=10, offset=0, uow=uow)
+        res = _list_movies(limit=10, offset=0, uow=uow, current_user=None)
     assert res.total == 0
 
 
@@ -133,7 +136,7 @@ def test_list_recent_movies_cache_hit():
     cache = _make_cache()
     cache.get_movies_recent.return_value = cached
     with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
-        res = list_recent_movies(limit=5, uow=uow)
+        res = _list_recent_movies(limit=5, uow=uow, current_user=None)
     assert res == cached
 
 
@@ -142,7 +145,7 @@ def test_list_recent_movies_cache_set_exception():
     cache = _make_cache()
     cache.set_movies_recent.side_effect = Exception("boom")
     with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
-        res = list_recent_movies(limit=5, uow=uow)
+        res = _list_recent_movies(limit=5, uow=uow, current_user=None)
     assert res == []
 
 
@@ -309,7 +312,7 @@ def test_list_series():
                   creator=None, actors=None, poster=None, imdb_rating=None,
                   total_seasons=1, trailer_url=None, created_at=None, episodes=[])
     uow.series.list_paginated.return_value = ([s], 1)
-    res = list_series(limit=10, offset=0, uow=uow)
+    res = _list_series(limit=10, offset=0, uow=uow, current_user=None)
     assert res.total == 1
 
 

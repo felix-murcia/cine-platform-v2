@@ -27,7 +27,18 @@ beforeEach(() => {
   })
 })
 
-describe('PublicLayout (menú móvil)', () => {
+describe('PublicLayout (menú móvil y colapsable)', () => {
+  it('renderiza el sidebar colapsado por defecto', () => {
+    render(
+      <PublicLayout>
+        <p>contenido</p>
+      </PublicLayout>
+    )
+
+    const sidebar = screen.getByRole('complementary')
+    expect(sidebar).toHaveClass('collapsed')
+  })
+
   it('abre el menú lateral al pulsar el botón hamburguesa', () => {
     render(
       <PublicLayout>
@@ -65,5 +76,39 @@ describe('PublicLayout (menú móvil)', () => {
       'aria-expanded',
       'false'
     )
+  })
+
+  it('muestra el botón de login en la parte inferior del sidebar', () => {
+    render(
+      <PublicLayout>
+        <p>contenido</p>
+      </PublicLayout>
+    )
+
+    const loginLink = screen.getByRole('link', { name: 'Iniciar Sesión' })
+    expect(loginLink).toBeInTheDocument()
+    // Should be at the bottom (mt-auto)
+    expect(loginLink.closest('.menu-logout-wrapper')).toHaveClass('mt-auto')
+  })
+
+  it('muestra el botón de logout cuando el usuario está autenticado', () => {
+    vi.mocked(useAuthStore).mockImplementation((selector?: any) => {
+      const state = {
+        user: { email: 'test@test.com', role: 'user' },
+        logout: vi.fn(),
+        isLoading: false
+      }
+      return selector ? selector(state) : state
+    })
+
+    render(
+      <PublicLayout>
+        <p>contenido</p>
+      </PublicLayout>
+    )
+
+    const logoutBtn = screen.getByRole('button', { name: 'Cerrar Sesión' })
+    expect(logoutBtn).toBeInTheDocument()
+    expect(logoutBtn.closest('.menu-logout-wrapper')).toHaveClass('mt-auto')
   })
 })

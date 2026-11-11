@@ -60,10 +60,10 @@ describe('SerieCard', () => {
       />
     )
 
-    const frame = screen.getByTestId('poster-frame')
+    const placeholder = screen.getByTestId('poster-placeholder')
     const title = screen.getByTestId('media-title')
 
-    expect(frame.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(placeholder.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('revela el póster al cargar (blur-up)', () => {
