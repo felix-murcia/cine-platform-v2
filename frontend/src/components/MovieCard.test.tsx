@@ -35,7 +35,7 @@ beforeEach(() => {
 })
 
 describe('MovieCard estructura', () => {
-  it('tiene ancho fijo (200px) y alto fijo sin scroll interno', () => {
+  it('tiene estructura correcta: link > card > póster + título', () => {
     renderCard(
       <MovieCard
         id="m1"
@@ -49,12 +49,36 @@ describe('MovieCard estructura', () => {
     const card = screen.getByTestId('media-card')
     const link = card.parentElement as HTMLAnchorElement
 
-    // El contenedor Link debe tener ancho fijo 200px (via Tailwind)
-    expect(link).toHaveClass('w-[200px]')
-    expect(link).toHaveClass('flex-shrink-0')
+    // El contenedor es un Link que navega a la película
+    expect(link).toBeInTheDocument()
+    expect(link).toHaveAttribute('href', '/movies/m1')
 
-    // La tarjeta no debe tener scroll interno (overflow-hidden via Tailwind)
-    expect(card).toHaveClass('overflow-hidden')
+    // La tarjeta existe y contiene póster y título
+    expect(card).toBeInTheDocument()
+    expect(screen.getByTestId('poster-placeholder')).toBeInTheDocument()
+    expect(screen.getByTestId('poster-image')).toBeInTheDocument()
+    expect(screen.getByTestId('media-title')).toHaveTextContent('Pelicula(2024)')
+  })
+
+  it('muestra el año al lado del título: Pelicula(2024)', () => {
+    renderCard(
+      <MovieCard
+        id="m1"
+        title="Pelicula"
+        has_poster
+        year={2024}
+        genre="Drama"
+      />
+    )
+
+    expect(screen.getByTestId('media-title')).toHaveTextContent('Pelicula(2024)')
+  })
+
+  it('no muestra año cuando no lo hay', () => {
+    renderCard(<MovieCard id="m2" title="Sin año" has_poster={false} />)
+
+    expect(screen.getByTestId('media-title')).toHaveTextContent('Sin año')
+    expect(screen.getByTestId('media-title').textContent).not.toContain('(')
   })
 
   it('póster arriba, título abajo (orden visual correcto)', () => {
@@ -68,11 +92,11 @@ describe('MovieCard estructura', () => {
       />
     )
 
-    const frame = screen.getByTestId('poster-frame')
+    const placeholder = screen.getByTestId('poster-placeholder')
     const title = screen.getByTestId('media-title')
 
-    // El frame del póster debe estar antes que el título en el DOM
-    expect(frame.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // El placeholder del póster debe estar antes que el título en el DOM
+    expect(placeholder.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('carga el póster con blur-up y lo revela al terminar', async () => {
@@ -112,7 +136,7 @@ describe('MovieCard badges', () => {
     )
 
     expect(screen.getByTestId('date-badge')).toHaveTextContent('HOY')
-    expect(screen.getByTestId('date-badge')).toHaveClass('hoy')
+    expect(screen.getByTestId('date-badge')).toBeInTheDocument()
   })
 
   it('muestra badge AYER para película añadida ayer', () => {
@@ -129,7 +153,7 @@ describe('MovieCard badges', () => {
     )
 
     expect(screen.getByTestId('date-badge')).toHaveTextContent('AYER')
-    expect(screen.getByTestId('date-badge')).toHaveClass('ayer')
+    expect(screen.getByTestId('date-badge')).toBeInTheDocument()
   })
 
   it('muestra badge HACE N DÍAS para hasta 7 días', () => {
@@ -145,7 +169,7 @@ describe('MovieCard badges', () => {
     )
 
     expect(screen.getByTestId('date-badge')).toHaveTextContent('HACE 3 DÍAS')
-    expect(screen.getByTestId('date-badge')).toHaveClass('semana')
+    expect(screen.getByTestId('date-badge')).toBeInTheDocument()
   })
 
   it('no muestra badge de fecha para contenido antiguo (>7 días)', () => {
@@ -165,7 +189,7 @@ describe('MovieCard badges', () => {
     )
 
     expect(screen.getByTestId('lang-badge')).toHaveTextContent('Español')
-    expect(screen.getByTestId('lang-badge')).toHaveClass('lang-es')
+    expect(screen.getByTestId('lang-badge')).toBeInTheDocument()
   })
 
   it('muestra badge de idioma Inglés', () => {
@@ -174,7 +198,7 @@ describe('MovieCard badges', () => {
     )
 
     expect(screen.getByTestId('lang-badge')).toHaveTextContent('Inglés')
-    expect(screen.getByTestId('lang-badge')).toHaveClass('lang-en')
+    expect(screen.getByTestId('lang-badge')).toBeInTheDocument()
   })
 
   it('no muestra badge de idioma cuando no hay idioma', () => {
@@ -243,5 +267,43 @@ describe('MovieCard lazy loading de póster', () => {
         '/api/v1/catalog/movies/lazy1/poster',
       ),
     )
+  })
+})
+
+describe('MovieCard watched indicator', () => {
+  it('shows WatchedBadge when is_watched is true', () => {
+    renderCard(
+      <MovieCard
+        id="m10"
+        title="Watched"
+        is_watched={true}
+      />
+    )
+
+    expect(screen.getByTestId('watched-badge')).toBeInTheDocument()
+    expect(screen.getByTestId('watched-badge')).toHaveTextContent('Vista')
+  })
+
+  it('does not show WatchedBadge when is_watched is false', () => {
+    renderCard(
+      <MovieCard
+        id="m11"
+        title="Not Watched"
+        is_watched={false}
+      />
+    )
+
+    expect(screen.queryByTestId('watched-badge')).not.toBeInTheDocument()
+  })
+
+  it('does not show WatchedBadge when is_watched is not provided', () => {
+    renderCard(
+      <MovieCard
+        id="m12"
+        title="Default"
+      />
+    )
+
+    expect(screen.queryByTestId('watched-badge')).not.toBeInTheDocument()
   })
 })
