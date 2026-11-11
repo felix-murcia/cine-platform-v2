@@ -98,7 +98,7 @@ export default function AdminOptimizePage() {
 
   if (profilesLoading) {
     return (
-      <div className={styles.page}>
+      <div className={styles.container}>
         <header className={styles.pageTopbar}>
           <div className={styles.pageTopbarLeft}>
             <span className={styles.pageLabel}>Herramientas</span>
@@ -113,7 +113,7 @@ export default function AdminOptimizePage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.container}>
       <header className={styles.pageTopbar}>
         <div className={styles.pageTopbarLeft}>
           <span className={styles.pageLabel}>Herramientas</span>
@@ -138,28 +138,81 @@ export default function AdminOptimizePage() {
           <p className={styles.cardSubtitle}>Selecciona el equilibrio entre velocidad y calidad</p>
           <div className={styles.profileSelector}>
             <div className={styles.profilesGrid}>
-              {Object.entries(profiles).map(([key, profile]) => {
-                const isActive = key === selectedProfile
-                const name = PROFILE_NAMES[key] || key
-                return (
-                  <div
-                    key={key}
-                    className={`${styles.profileCard} ${isActive ? styles.selected : ''}`}
-                    data-profile={key}
-                    onClick={() => setSelectedProfile(key)}
-                  >
-                    <div className={styles.profileTitle} style={{ color: isActive ? 'var(--a-accent)' : 'var(--a-text-1)' }}>
-                      {name}
-                    </div>
-                    <div className={styles.profileDescription}>{profile.description}</div>
-                    <div className={styles.profileBadges}>
-                      <span className={`${styles.profileBadge} ${styles.badgeSpeed}`}>{profile.preset}</span>
-                      <span className={`${styles.profileBadge} ${styles.badgeQuality}`}>CRF 23</span>
-                      <span className={`${styles.profileBadge} ${styles.badgeSize}`}>{profile.resolution}</span>
-                    </div>
-                  </div>
-                )
-              })}
+              <div
+                className={`${styles.profileCard} ${styles.selected}`}
+                data-profile="balanced"
+                onClick={() => setSelectedProfile('balanced')}
+              >
+                <div className={styles.profileTitle} style={{ color: '#e8a030' }}>
+                  Balanceado
+                </div>
+                <div className={styles.profileDescription}>Wi-Fi - 720p (2 Mbps)</div>
+                <div className={styles.profileBadges}>
+                  <span className={`${styles.profileBadge} ${styles.badgeSpeed}`}>medium</span>
+                  <span className={`${styles.profileBadge} ${styles.badgeQuality}`}>CRF 23</span>
+                  <span className={`${styles.profileBadge} ${styles.badgeSize}`}>1280:720</span>
+                </div>
+              </div>
+              <div
+                className={styles.profileCard}
+                data-profile="fast"
+                onClick={() => setSelectedProfile('fast')}
+              >
+                <div className={styles.profileTitle} style={{ color: '#60a5fa' }}>
+                  Rápido
+                </div>
+                <div className={styles.profileDescription}>Tablet/4G - 480p (1 Mbps)</div>
+                <div className={styles.profileBadges}>
+                  <span className={`${styles.profileBadge} ${styles.badgeSpeed}`}>veryfast</span>
+                  <span className={`${styles.profileBadge} ${styles.badgeQuality}`}>CRF 23</span>
+                  <span className={`${styles.profileBadge} ${styles.badgeSize}`}>854:480</span>
+                </div>
+              </div>
+              <div
+                className={styles.profileCard}
+                data-profile="high_quality"
+                onClick={() => setSelectedProfile('high_quality')}
+              >
+                <div className={styles.profileTitle} style={{ color: '#fd7e14' }}>
+                  Alta Calidad
+                </div>
+                <div className={styles.profileDescription}>Fibra - 1080p (4 Mbps)</div>
+                <div className={styles.profileBadges}>
+                  <span className={`${styles.profileBadge} ${styles.badgeSpeed}`}>slow</span>
+                  <span className={`${styles.profileBadge} ${styles.badgeQuality}`}>CRF 23</span>
+                  <span className={`${styles.profileBadge} ${styles.badgeSize}`}>1920:1080</span>
+                </div>
+              </div>
+              <div
+                className={styles.profileCard}
+                data-profile="master"
+                onClick={() => setSelectedProfile('master')}
+              >
+                <div className={styles.profileTitle} style={{ color: 'var(--a-accent)' }}>
+                  Master
+                </div>
+                <div className={styles.profileDescription}>4K - Calidad original (8 Mbps)</div>
+                <div className={styles.profileBadges}>
+                  <span className={`${styles.profileBadge} ${styles.badgeSpeed}`}>slow</span>
+                  <span className={`${styles.profileBadge} ${styles.badgeQuality}`}>CRF 23</span>
+                  <span className={`${styles.profileBadge} ${styles.badgeSize}`}>Original</span>
+                </div>
+              </div>
+              <div
+                className={styles.profileCard}
+                data-profile="ultra_fast"
+                onClick={() => setSelectedProfile('ultra_fast')}
+              >
+                <div className={styles.profileTitle} style={{ color: '#4caf7d' }}>
+                  Ultra Rápido
+                </div>
+                <div className={styles.profileDescription}>Móvil/3G - 360p (500 kbps)</div>
+                <div className={styles.profileBadges}>
+                  <span className={`${styles.profileBadge} ${styles.badgeSpeed}`}>veryfast</span>
+                  <span className={`${styles.profileBadge} ${styles.badgeQuality}`}>CRF 23</span>
+                  <span className={`${styles.profileBadge} ${styles.badgeSize}`}>640:360</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

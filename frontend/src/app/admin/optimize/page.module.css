@@ -46,7 +46,7 @@
 .cardProfile {
   background: var(--a-surface);
   border: 1px solid var(--a-border);
-  border-radius: var(--a-r);
+  border-radius: 10px;
   margin-bottom: 20px;
   overflow: hidden;
 }
@@ -115,17 +115,23 @@
   flex-wrap: wrap;
 }
 
+/* ── Profile Selector ── */
+.profileSelector {
+  background: transparent;
+  padding: 0;
+}
+
 /* ── Profiles Grid ── */
 .profilesGrid {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 
 .profileCard {
   background: var(--a-surface-2);
   border: 1px solid var(--a-border);
-  border-radius: var(--a-r);
+  border-radius: 6px;
   padding: 16px 18px;
   cursor: pointer;
   flex: 1 1 180px;
@@ -510,7 +516,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  padding: 6px 12px;
   font-size: 12px;
   background: transparent;
   border: 1px solid var(--a-border);
