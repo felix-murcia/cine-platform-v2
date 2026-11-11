@@ -13,7 +13,9 @@ export default async function AdminLayoutWrapper({
   return (
     <QueryProvider>
       <AuthProvider>
-        <PublicLayout>{children}</PublicLayout>
+        <div className="bg-a-bg text-a-text-1 min-h-screen">
+          <PublicLayout>{children}</PublicLayout>
+        </div>
       </AuthProvider>
     </QueryProvider>
   )

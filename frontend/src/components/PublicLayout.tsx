@@ -34,14 +34,14 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center">
+      <div className="min-h-screen bg-a-bg flex items-center justify-center">
         <p className="text-slate-400">Cargando...</p>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-[#F2EFE9] font-inter">
+    <div className="min-h-screen bg-a-bg text-a-text-1 font-inter">
       {/* Mobile hamburger */}
       <button
         onClick={() => (mobileOpen ? closeMenu() : openMenu())}

@@ -1,26 +1,6 @@
 /* ===== ADMIN MANAGE PAGE — Legacy Admin Panel Visual Clone ===== */
-/* Legacy admin variables (from ~/Public/cine-platform/.../static/css/admin/variables.css) */
-:global(:root) {
-  --a-bg:        #0A0A0F;
-  --a-surface:   #0F0F18;
-  --a-surface-2: #16161F;
-  --a-surface-3: #1C1C27;
-  --a-accent:     #C9A84C;
-  --a-accent-dim: rgba(201, 168, 76, 0.12);
-  --a-text-1: #EDEAE0;
-  --a-text-2: #7A7880;
-  --a-text-3: #3E3C4A;
-  --a-border:       rgba(255, 255, 255, 0.07);
-  --a-border-hover: rgba(255, 255, 255, 0.14);
-  --a-ok:    #3ecf8e;
-  --a-warn:  #e6a817;
-  --a-error: #e05353;
-  --a-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-  --a-r: 8px;
-  --a-ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --a-dur: 200ms;
-  --admin-max-width: 1200px;
-}
+/* Las variables --a-* viven en globals.css (:root, líneas 108-138 y ancla .admin-vars-anchor 215-222).
+   Se usan aquí con var(--a-*) desde los módulos CSS. */
 
 .adminContainer {
   max-width: var(--admin-max-width);
