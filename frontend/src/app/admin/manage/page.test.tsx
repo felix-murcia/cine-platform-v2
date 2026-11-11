@@ -36,11 +36,11 @@ beforeEach(() => {
   })
 
   mockUseUsers.mockReturnValue({
-    data: { items: [] },
+    data: { items: [], total: 0, limit: 50, offset: 0 },
     isLoading: false,
     error: null,
     refetch: vi.fn(),
-  })
+  } as any)
 })
 
 afterEach(() => {

@@ -1,6 +1,6 @@
 /* ===== ADMIN MANAGE PAGE — Legacy Admin Panel Visual Clone ===== */
 /* Legacy admin variables (from ~/Public/cine-platform/.../static/css/admin/variables.css) */
-:root {
+:global(:root) {
   --a-bg:        #0A0A0F;
   --a-surface:   #0F0F18;
   --a-surface-2: #16161F;
