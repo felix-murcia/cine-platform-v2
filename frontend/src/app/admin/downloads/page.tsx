@@ -37,6 +37,7 @@ function useDownloads() {
     queryKey: ["downloads"],
     queryFn: async () => apiClient.get<TorrentItem[]>("/downloads/torrents"),
     retry: false,
+    refetchInterval: 3000,
   });
 }
 
@@ -45,6 +46,7 @@ function useOptimizationJobs() {
     queryKey: ["optimization-jobs"],
     queryFn: async () => apiClient.get<OptimizationJob[]>("/optimizer/jobs"),
     retry: false,
+    refetchInterval: 3000,
   });
 }
 
@@ -115,7 +117,7 @@ export default function DownloadsPage() {
           </span>
           <span className={styles.dlTopbarDivider}>·</span>
           <span id="active-optimizations-count">
-            {jobsLoading ? "–" : (jobs?.filter((j) => j.status === "downloading").length ?? 0)}
+            {jobsLoading ? "–" : (jobs?.length ?? 0)}
           </span>{" "}
           optimizaciones
         </div>
@@ -240,181 +242,199 @@ export default function DownloadsPage() {
       {/* TAB: DESCARGAS */}
       {activeTab === "downloads" && (
         <div className={styles.dlTabContent}>
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h2>Descargas Activas</h2>
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
-                <button
-                  className={styles.dlBtnAction}
-                  style={{ background: "var(--a-accent)", color: "#0A0A0F" }}
-                >
-                  + Optimizar archivo
-                </button>
-              </div>
+          <div className={styles.dlSectionHeader}>
+            <h2>Descargas Activas</h2>
+            <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+          </div>
+          {downloadsLoading ? (
+            <div className={styles.dlEmptyState}>
+              <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <h3>Cargando descargas...</h3>
             </div>
-            {downloadsLoading ? (
-              <div className={styles.dlEmptyState}>
-                <div className={styles.dlEmptyIcon}><Download size={32} /></div>
-                <h3>Cargando descargas...</h3>
-              </div>
-            ) : downloadsError ? (
-              <div className={styles.dlEmptyState}>
-                <div className={styles.dlEmptyIcon}><Download size={32} /></div>
-                <h3>Error cargando descargas</h3>
-              </div>
-            ) : (torrents?.length ?? 0) > 0 ? (
-              <div className={styles.dlProcessList}>
-                {torrents.map((t) => (
-                  <div key={t.id} className={styles.dlDownloadItem}>
-                    <div className={styles.dlDownloadHeader}>
-                      <span className={styles.dlDownloadTitle}>{t.name}</span>
-                      <span className={`${styles.dlStatus} ${t.status}`}>{statusLabel(t.status)}</span>
+          ) : downloadsError ? (
+            <div className={styles.dlEmptyState}>
+              <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <h3>Error cargando descargas</h3>
+            </div>
+          ) : (torrents?.length ?? 0) > 0 ? (
+            <div className={styles.dlProcessList}>
+              {torrents.map((t) => (
+                <div key={t.id} className={styles.dlDownloadItem}>
+                  <div className={styles.dlDownloadHeader}>
+                    <span className={styles.dlDownloadTitle}>{t.name}</span>
+                    <span className={`${styles.dlStatus} ${t.status}`}>{statusLabel(t.status)}</span>
+                  </div>
+                  <div className={styles.dlInfoRow}>
+                    <div className={styles.dlProgress}>
+                      <div className={styles.dlProgressContainer}>
+                        <div className={styles.dlProgressBar} style={{ width: `${t.progress}%` }} />
+                      </div>
+                      <div className={styles.dlProgressLabel}>
+                        <span>{t.progress}%</span>
+                        <span>{sizeMB(t.size_total)}</span>
+                      </div>
                     </div>
-                    <div className={styles.dlInfoRow}>
-                      <div className={styles.dlProgress}>
-                        <div className={styles.dlProgressContainer}>
-                          <div className={styles.dlProgressBar} style={{ width: `${t.progress}%` }} />
-                        </div>
-                        <div className={styles.dlProgressLabel}>
-                          <span>{t.progress}%</span>
-                          <span>{sizeMB(t.size_total)}</span>
-                        </div>
+                    <div className={styles.dlStats}>
+                      <div className={styles.dlStatItem}>
+                        <svg className={styles.dlStatIcon} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                        </svg>
+                        <span>{speedStr(t.rate_download)}</span>
                       </div>
-                      <div className={styles.dlStats}>
-                        <div className={styles.dlStatItem}>
-                          <span className={styles.dlStatIcon}>⚡</span>
-                          <span>{speedStr(t.rate_download)}</span>
-                        </div>
-                        <div className={styles.dlStatItem}>
-                          <span className={styles.dlStatIcon}>⏱</span>
-                          <span>{t.eta}s</span>
-                        </div>
+                      <div className={styles.dlStatItem}>
+                        <svg className={styles.dlStatIcon} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        <span>{t.eta}s</span>
                       </div>
-                      <div className={styles.dlActions}>
-                        <button className={`${styles.dlBtnAction} ${styles.dlCancel}`} title="Cancelar">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <line x1="18" y1="6" x2="6" y2="18" />
-                            <line x1="6" y1="6" x2="18" y2="18" />
-                          </svg>
-                        </button>
-                      </div>
+                    </div>
+                    <div className={styles.dlActions}>
+                      <button className={`${styles.dlBtnAction} ${styles.dlCancel}`} title="Cancelar">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                      </button>
                     </div>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className={styles.dlEmptyState}>
-                <div className={styles.dlEmptyIcon}><Download size={32} /></div>
-                <h3>No hay descargas activas</h3>
-                <p>Busca una película para comenzar a descargar.</p>
-              </div>
-            )}
-          </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.dlEmptyState}>
+              <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <h3>No hay descargas activas</h3>
+              <p>Busca una película para comenzar a descargar.</p>
+            </div>
+          )}
         </div>
       )}
 
       {/* TAB: OPTIMIZACIONES */}
       {activeTab === "optimizations" && (
         <div className={styles.dlTabContent}>
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h2>Optimizaciones Activas</h2>
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
-                <button
-                  className={styles.dlBtnAction}
-                  style={{ background: "var(--a-accent)", color: "#0A0A0F" }}
-                >
-                  + Optimizar archivo
-                </button>
-              </div>
+          <div className={styles.dlSectionHeader}>
+            <h2>Optimizaciones Activas</h2>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+              <button
+                className={`${styles.dlBtnAction} ${styles.dlBtnPrimary}`}
+                onClick={() => {}}
+              >
+                + Optimizar archivo
+              </button>
             </div>
-            {jobsLoading ? (
-              <div className={styles.dlEmptyState}>
-                <div className={styles.dlEmptyIcon}><Sparkles size={32} /></div>
-                <h3>Cargando optimizaciones...</h3>
-              </div>
-            ) : jobsError ? (
-              <div className={styles.dlEmptyState}>
-                <div className={styles.dlEmptyIcon}><Sparkles size={32} /></div>
-                <h3>Error cargando optimizaciones</h3>
-              </div>
-            ) : (jobs?.length ?? 0) > 0 ? (
-              <div className={styles.dlProcessList}>
-                {jobs.map((j) => (
-                  <div key={j.id} className={styles.dlDownloadItem}>
-                    <div className={styles.dlDownloadHeader}>
-                      <span className={styles.dlDownloadTitle}>{j.profile} — {j.movie_id}</span>
-                      <span className={`${styles.dlStatus} ${j.status}`}>{statusLabel(j.status)}</span>
+          </div>
+          {jobsLoading ? (
+            <div className={styles.dlEmptyState}>
+              <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+              <h3>Cargando optimizaciones...</h3>
+            </div>
+          ) : jobsError ? (
+            <div className={styles.dlEmptyState}>
+              <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+              <h3>Error cargando optimizaciones</h3>
+            </div>
+          ) : (jobs?.length ?? 0) > 0 ? (
+            <div className={styles.dlProcessList}>
+              {jobs.map((j) => (
+                <div key={j.id} className={styles.dlDownloadItem}>
+                  <div className={styles.dlDownloadHeader}>
+                    <span className={styles.dlDownloadTitle}>{j.profile} — {j.movie_id}</span>
+                    <span className={`${styles.dlStatus} ${j.status}`}>{statusLabel(j.status)}</span>
+                  </div>
+                  <div className={styles.dlInfoRow}>
+                    <div className={styles.dlProgress}>
+                      <div className={styles.dlProgressContainer}>
+                        <div className={styles.dlProgressBar} style={{ width: "100%" }} />
+                      </div>
+                      <div className={styles.dlProgressLabel}>
+                        <span>100%</span>
+                        <span>{j.result_file_path ?? "—"}</span>
+                      </div>
                     </div>
-                    <div className={styles.dlInfoRow}>
-                      <div className={styles.dlProgress}>
-                        <div className={styles.dlProgressContainer}>
-                          <div className={styles.dlProgressBar} style={{ width: "100%" }} />
-                        </div>
-                        <div className={styles.dlProgressLabel}>
-                          <span>100%</span>
-                          <span>{j.result_file_path ?? "—"}</span>
-                        </div>
+                    <div className={styles.dlStats}>
+                      <div className={styles.dlStatItem}>
+                        <svg className={styles.dlStatIcon} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                        </svg>
+                        <span>{j.status}</span>
                       </div>
-                      <div className={styles.dlStats}>
-                        <div className={styles.dlStatItem}>
-                          <span className={styles.dlStatIcon}>⚡</span>
-                          <span>{j.status}</span>
-                        </div>
-                      </div>
-                      <div className={styles.dlActions}>
-                        <button className={`${styles.dlBtnAction} ${styles.dlCancel}`} title="Cancelar">
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <line x1="18" y1="6" x2="6" y2="18" />
-                            <line x1="6" y1="6" x2="18" y2="18" />
-                          </svg>
-                        </button>
-                      </div>
+                    </div>
+                    <div className={styles.dlActions}>
+                      <button className={`${styles.dlBtnAction} ${styles.dlCancel}`} title="Cancelar">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                      </button>
                     </div>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className={styles.dlEmptyState}>
-                <div className={styles.dlEmptyIcon}><Sparkles size={32} /></div>
-                <h3>No hay optimizaciones activas</h3>
-                <p>Las optimizaciones inician automáticamente después de descargar.</p>
-              </div>
-            )}
-          </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.dlEmptyState}>
+              <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+              <h3>No hay optimizaciones activas</h3>
+              <p>Las optimizaciones inician automáticamente después de descargar.</p>
+            </div>
+          )}
         </div>
       )}
 
       {/* TAB: SINCRONIZADOR */}
       {activeTab === "sync" && (
         <div className={styles.dlTabContent}>
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h2>Sincronizador Automático de Subtítulos</h2>
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input type="text" placeholder="Buscar película..." className={styles.dlSyncInput} />
-                <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
-              </div>
+          <div className={styles.dlSectionHeader}>
+            <h2>Sincronizador Automático de Subtítulos</h2>
+            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+              <input type="text" placeholder="Buscar película..." className={styles.dlSyncInput} />
+              <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
             </div>
           </div>
+          <div className={styles.historyList} id="sync-list" />
         </div>
       )}
 
       {/* TAB: HISTORIAL */}
       {activeTab === "history" && (
         <div className={styles.dlTabContent}>
-          <div className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h2>Historial</h2>
-              <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
-            </div>
-            <div className={styles.dlEmptyState}>
-              <div className={styles.dlEmptyIcon}><History size={32} /></div>
-              <h3>Sin historial</h3>
-              <p>Los procesos completados aparecerán aquí.</p>
-            </div>
+          <div className={styles.dlSectionHeader}>
+            <h2>Historial</h2>
+            <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+          </div>
+          <div className={styles.historyList} id="history-list" />
+          <div id="history-pagination" className="pagination" />
+          <div className={styles.dlEmptyState} id="no-history" style={{ display: "none" }}>
+            <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+              <polyline points="10 9 9 9 8 9" />
+            </svg>
+            <h3>Sin historial</h3>
+            <p>Los procesos completados aparecerán aquí.</p>
           </div>
         </div>
       )}
