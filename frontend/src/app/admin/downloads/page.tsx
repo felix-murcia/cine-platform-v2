@@ -1,41 +1,54 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api";
 import { Search, Download, Sparkles, RefreshCw, History } from "lucide-react";
 import styles from "./page.module.css";
 
-interface DownloadItem {
-  id: string;
-  title: string;
-  status: "downloading" | "completed" | "pending" | "failed";
+interface TorrentItem {
+  id: number;
+  name: string;
+  hash: string;
+  status: string;
   progress: number;
-  speed: string;
-  size: string;
-  eta: string;
+  size_total: number;
+  size_downloaded: number;
+  rate_download: number;
+  eta: number;
+  category: string | null;
+  download_dir: string | null;
 }
 
-const DOWNLOADS: DownloadItem[] = [
-  { id: "1", title: "The Matrix 1999", status: "downloading", progress: 58, speed: "2.4 MB/s", size: "1.4 GB", eta: "12 min" },
-  { id: "2", title: "Inception 2010", status: "completed", progress: 100, speed: "5.6 MB/s", size: "2.1 GB", eta: "—" },
-  { id: "3", title: "Interstellar 2014", status: "pending", progress: 42, speed: "1.1 MB/s", size: "3.2 GB", eta: "45 min" },
-];
+interface OptimizationJob {
+  id: string;
+  movie_id: string;
+  status: string;
+  profile: string;
+  result_file_path?: string | null;
+  error_message?: string | null;
+  created_at?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+}
 
-const OPTIMIZATIONS: DownloadItem[] = [
-  { id: "o1", title: "The Matrix 1999 - Optimizado", status: "completed", progress: 100, speed: "—", size: "850 MB", eta: "—" },
-];
+function useDownloads() {
+  return useQuery({
+    queryKey: ["downloads"],
+    queryFn: async () => apiClient.get<TorrentItem[]>("/downloads/torrents"),
+    retry: false,
+  });
+}
+
+function useOptimizationJobs() {
+  return useQuery({
+    queryKey: ["optimization-jobs"],
+    queryFn: async () => apiClient.get<OptimizationJob[]>("/optimizer/jobs"),
+    retry: false,
+  });
+}
 
 const CATEGORIES = ["Películas", "Series", "Documentales", "Animación", "Música", "Libros", "Software"];
-
-const TORRENT_RESULTS = [
-  { id: "t1", title: "The Matrix 1999 1080p BluRay x264", indexer: "1337x", seeders: 842, leechers: 23, size: "1.4 GB", category: "Películas", spanish: true },
-  { id: "t2", title: "The Matrix Reloaded 2003 1080p WEB-DL", indexer: "RARBG", seeders: 431, leechers: 12, size: "2.1 GB", category: "Películas", spanish: false },
-  { id: "t3", title: "The Matrix Revolutions 2003 720p HDRip", indexer: "YTS", seeders: 128, leechers: 4, size: "1.1 GB", category: "Películas", spanish: true },
-  { id: "t4", title: "Inception 2010 2160p UHD BluRay", indexer: "1337x", seeders: 1520, leechers: 61, size: "8.4 GB", category: "Películas", spanish: true },
-  { id: "t5", title: "Interstellar 2014 1080p BluRay x265", indexer: "RARBG", seeders: 967, leechers: 33, size: "3.2 GB", category: "Películas", spanish: false },
-  { id: "t6", title: "El Padrino 1972 1080p Castellano", indexer: "MejorTorrent", seeders: 214, leechers: 8, size: "2.7 GB", category: "Películas", spanish: true },
-  { id: "t7", title: "Breaking Bad S01-S05 1080p WEB-DL", indexer: "YTS", seeders: 640, leechers: 19, size: "24.6 GB", category: "Series", spanish: true },
-  { id: "t8", title: "Planet Earth II 2016 2160p Documental", indexer: "1337x", seeders: 88, leechers: 2, size: "12.1 GB", category: "Documentales", spanish: false },
-];
 
 const TabIcons: Record<string, React.ElementType> = {
   search: Search,
@@ -45,14 +58,14 @@ const TabIcons: Record<string, React.ElementType> = {
   history: History,
 };
 
-const statusLabel = (s: DownloadItem["status"]): string => {
+const statusLabel = (s: string): string => {
   switch (s) {
     case "downloading": return "Descargando";
     case "completed": return "Completado";
     case "pending": return "Pendiente";
     case "failed": return "Fallido";
+    default: return s;
   }
-  return "";
 };
 
 const handleSearch = () => alert("Buscar película - pendiente");
@@ -68,28 +81,24 @@ export default function DownloadsPage() {
   const [category, setCategory] = useState("");
   const [spanishOnly, setSpanishOnly] = useState(true);
   const [status, setStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
-  const [results, setResults] = useState<typeof TORRENT_RESULTS | null>(null);
-  const [addedIds, setAddedIds] = useState<string[]>([]);
+
+  const { data: torrents, isLoading: downloadsLoading, error: downloadsError } = useDownloads();
+  const { data: jobs, isLoading: jobsLoading, error: jobsError } = useOptimizationJobs();
 
   const performSearch = () => {
     const term = query.trim();
-    if (!term) { setStatus({ type: "error", text: "Introduce un título para buscar." }); setResults(null); return; }
+    if (!term) { setStatus({ type: "error", text: "Introduce un título para buscar." }); return; }
     setStatus({ type: "loading", text: `Buscando «${term}»...` });
-    setResults(null);
-    const tokens = term.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
     setTimeout(() => {
-      const found = TORRENT_RESULTS.filter((r) => {
-        const title = r.title.toLowerCase();
-        const matchesTerm = tokens.length === 0 || tokens.every((t) => title.includes(t));
-        const matchesCategory = !category || r.category === category;
-        const matchesSpanish = !spanishOnly || r.spanish;
-        return matchesTerm && matchesCategory && matchesSpanish;
-      });
-      setResults(found);
-      setStatus(found.length > 0
-        ? { type: "success", text: `${found.length} resultados encontrados para ${term}.` }
-        : { type: "error", text: `Sin resultados para ${term}.` });
+      setStatus({ type: "error", text: "Búsqueda de indexers no implementada en V2." });
     }, 900);
+  };
+
+  const sizeMB = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1) + " MB";
+  const speedStr = (bps: number): string => {
+    if (bps < 1024) return bps + " B/s";
+    if (bps < 1024 * 1024) return (bps / 1024).toFixed(1) + " KB/s";
+    return (bps / 1024 / 1024).toFixed(1) + " MB/s";
   };
 
   return (
@@ -101,9 +110,14 @@ export default function DownloadsPage() {
           <h1 className={styles.pageHeading}>Descargas y Optimización</h1>
         </div>
         <div className={styles.dlTopbarMeta}>
-          <span id="active-downloads-count">{DOWNLOADS.filter(d => d.status === "downloading").length}</span>
+          <span id="active-downloads-count">
+            {downloadsLoading ? "–" : (torrents?.filter((t) => t.status === "downloading").length ?? 0)}
+          </span>
           <span className={styles.dlTopbarDivider}>·</span>
-          <span id="active-optimizations-count">{OPTIMIZATIONS.filter(o => o.status === "downloading").length}</span> optimizaciones
+          <span id="active-optimizations-count">
+            {jobsLoading ? "–" : (jobs?.filter((j) => j.status === "downloading").length ?? 0)}
+          </span>{" "}
+          optimizaciones
         </div>
       </div>
 
@@ -115,7 +129,7 @@ export default function DownloadsPage() {
           { key: "optimizations" as const, label: "Optimizaciones", icon: Sparkles },
           { key: "sync" as const, label: "Sincronizador", icon: RefreshCw },
           { key: "history" as const, label: "Historial", icon: History },
-        ].map(tab => (
+        ].map((tab) => (
           <button
             key={tab.key}
             className={`${styles.dlTab} ${activeTab === tab.key ? styles.active : ""}`}
@@ -132,7 +146,6 @@ export default function DownloadsPage() {
       {/* TAB: BUSCAR */}
       <div className={`${styles.dlTabContent} ${activeTab === "search" ? styles.active : ""}`}>
         <div className={styles.searchPanel}>
-          {/* Search Mode Tabs */}
           <div className={styles.searchTabs} role="tablist">
             <button
               className={`${styles.searchTab} ${searchMode === "search" ? styles.active : ""}`}
@@ -160,7 +173,6 @@ export default function DownloadsPage() {
             </button>
           </div>
 
-          {/* Search Input - Buscar */}
           {searchMode === "search" && (
             <div className={styles.searchInputGroup}>
               <input
@@ -175,7 +187,6 @@ export default function DownloadsPage() {
             </div>
           )}
 
-          {/* Search Input - URL Directa */}
           {searchMode === "url" && (
             <div className={styles.searchInputGroup}>
               <input
@@ -190,7 +201,6 @@ export default function DownloadsPage() {
             </div>
           )}
 
-          {/* Search Input - Subir .torrent */}
           {searchMode === "upload" && (
             <div className={styles.searchInputGroup}>
               <label className={styles.torrentFileLabel}>
@@ -202,7 +212,7 @@ export default function DownloadsPage() {
                 />
                 <span
                   className={styles.torrentFilePlaceholder}
-                  style={fileName ? { color: "var(--o-text-1)", fontStyle: "normal" } : undefined}
+                  style={fileName ? { color: "var(--a-text-1)", fontStyle: "normal" } : undefined}
                 >
                   {fileName || "Ningún archivo seleccionado"}
                 </span>
@@ -211,7 +221,6 @@ export default function DownloadsPage() {
             </div>
           )}
 
-          {/* Spanish Filter */}
           <div className={styles.categorySelector}>
             <label className={styles.filterToggle}>
               <input
@@ -224,196 +233,191 @@ export default function DownloadsPage() {
             </label>
           </div>
 
-          {/* Status Message */}
           {status && <div className={`${styles.searchStatus} ${styles[status.type]}`}>{status.text}</div>}
+        </div>
+      </div>
 
-          {/* Results Section */}
-          <div className={styles.resultsSection}>
-            <div className={styles.resultsGrid}>
-              {results === null ? (
-                <div className={styles.noResults}>
-                  <div className={styles.noResultsIcon}>🎬</div>
-                  <h3>Busca una película</h3>
-                  <p>Introduce un título y pulsa Buscar para ver resultados.</p>
-                </div>
-              ) : results.length === 0 ? (
-                <div className={styles.noResults}>
-                  <div className={styles.noResultsIcon}>🔍</div>
-                  <h3>Sin resultados</h3>
-                  <p>Prueba con otro título, categoría o desactiva el filtro de español.</p>
-                </div>
-              ) : (
-                results.map((r) => {
-                  const added = addedIds.includes(r.id);
-                  return (
-                    <div key={r.id} className={styles.resultCard}>
-                      <div className={styles.resultHeader}>
-                        <h3 className={styles.resultTitle}>{r.title}</h3>
-                        <span className={styles.resultIndexer}>{r.indexer}</span>
+      {/* TAB: DESCARGAS */}
+      {activeTab === "downloads" && (
+        <div className={styles.dlTabContent}>
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <h2>Descargas Activas</h2>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+                <button
+                  className={styles.dlBtnAction}
+                  style={{ background: "var(--a-accent)", color: "#0A0A0F" }}
+                >
+                  + Optimizar archivo
+                </button>
+              </div>
+            </div>
+            {downloadsLoading ? (
+              <div className={styles.dlEmptyState}>
+                <div className={styles.dlEmptyIcon}><Download size={32} /></div>
+                <h3>Cargando descargas...</h3>
+              </div>
+            ) : downloadsError ? (
+              <div className={styles.dlEmptyState}>
+                <div className={styles.dlEmptyIcon}><Download size={32} /></div>
+                <h3>Error cargando descargas</h3>
+              </div>
+            ) : (torrents?.length ?? 0) > 0 ? (
+              <div className={styles.dlProcessList}>
+                {torrents.map((t) => (
+                  <div key={t.id} className={styles.dlDownloadItem}>
+                    <div className={styles.dlDownloadHeader}>
+                      <span className={styles.dlDownloadTitle}>{t.name}</span>
+                      <span className={`${styles.dlStatus} ${t.status}`}>{statusLabel(t.status)}</span>
+                    </div>
+                    <div className={styles.dlInfoRow}>
+                      <div className={styles.dlProgress}>
+                        <div className={styles.dlProgressContainer}>
+                          <div className={styles.dlProgressBar} style={{ width: `${t.progress}%` }} />
+                        </div>
+                        <div className={styles.dlProgressLabel}>
+                          <span>{t.progress}%</span>
+                          <span>{sizeMB(t.size_total)}</span>
+                        </div>
                       </div>
-                      <div className={styles.resultMeta}>
-                        <span className={`${styles.resultMetaItem} ${styles.seeders} ${r.seeders === 0 ? styles.deadSeeders : ""}`}>
-                          ▲ {r.seeders} seeders
-                        </span>
-                        <span className={styles.resultMetaItem}>▼ {r.leechers} leechers</span>
-                        <span className={`${styles.resultMetaItem} ${styles.size}`}>{r.size}</span>
-                        {r.spanish && <span className={styles.resultMetaItem}>🇪🇸 Español</span>}
+                      <div className={styles.dlStats}>
+                        <div className={styles.dlStatItem}>
+                          <span className={styles.dlStatIcon}>⚡</span>
+                          <span>{speedStr(t.rate_download)}</span>
+                        </div>
+                        <div className={styles.dlStatItem}>
+                          <span className={styles.dlStatIcon}>⏱</span>
+                          <span>{t.eta}s</span>
+                        </div>
                       </div>
-                      <div className={styles.resultActions}>
-                        <button
-                          className={styles.btnDownload}
-                          onClick={() => setAddedIds((prev) => [...prev, r.id])}
-                          disabled={added}
-                        >
-                          <Download size={16} />
-                          {added ? "Añadida" : "Descargar"}
+                      <div className={styles.dlActions}>
+                        <button className={`${styles.dlBtnAction} ${styles.dlCancel}`} title="Cancelar">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                          </svg>
                         </button>
                       </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* TAB: DESCARGAS / OPTIMIZACIONES / SYNC / HISTORIAL (combined since they share layout) */}
-      <div className={`${styles.dlTabContent} ${activeTab !== "search" ? styles.active : ""}`}>
-        {/* Descargas Activas */}
-        <div className={styles.dlSectionHeader}>
-          <h2>Descargas Activas</h2>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
-            <button className={styles.dlBtnAction} style={{ background: "var(--o-accent)", color: "#0b0b10" }}>+ Optimizar archivo</button>
-          </div>
-        </div>
-        {DOWNLOADS.length > 0 ? (
-          <div className={styles.dlProcessList}>
-            {DOWNLOADS.map(d => (
-              <div key={d.id} className={styles.dlDownloadItem}>
-                <div className={styles.dlDownloadHeader}>
-                  <span className={styles.dlDownloadTitle}>{d.title}</span>
-                  <span className={`${styles.dlStatus} ${d.status}`}>{statusLabel(d.status)}</span>
-                </div>
-                <div className={styles.dlInfoRow}>
-                  <div className={styles.dlProgress}>
-                    <div className={styles.dlProgressContainer}>
-                      <div className={styles.dlProgressBar} style={{ width: `${d.progress}%` }} />
-                    </div>
-                    <div className={styles.dlProgressLabel}>
-                      <span>{d.progress}%</span>
-                      <span>{d.size}</span>
-                    </div>
                   </div>
-                  <div className={styles.dlStats}>
-                    <div className={styles.dlStatItem}>
-                      <span className={styles.dlStatIcon}>⚡</span>
-                      <span>{d.speed}</span>
-                    </div>
-                    <div className={styles.dlStatItem}>
-                      <span className={styles.dlStatIcon}>⏱</span>
-                      <span>{d.eta}</span>
-                    </div>
-                  </div>
-                  <div className={styles.dlActions}>
-                    <button className={`${styles.dlBtnAction} ${styles.dlCancel}`} title="Cancelar">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18" />
-                        <line x1="6" y1="6" x2="18" y2="18" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className={styles.dlEmptyState}>
-            <div className={styles.dlEmptyIcon}>
-              <Download size={32} />
-            </div>
-            <h3>No hay descargas activas</h3>
-            <p>Busca una película para comenzar a descargar.</p>
-          </div>
-        )}
-
-        {/* Optimizaciones Activas */}
-        <div className={styles.dlSectionHeader}>
-          <h2>Optimizaciones Activas</h2>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
-            <button className={styles.dlBtnAction} style={{ background: "var(--o-accent)", color: "#0b0b10" }}>+ Optimizar archivo</button>
-          </div>
-        </div>
-        {OPTIMIZATIONS.length > 0 ? (
-          <div className={styles.dlProcessList}>
-            {OPTIMIZATIONS.map(o => (
-              <div key={o.id} className={styles.dlDownloadItem}>
-                <div className={styles.dlDownloadHeader}>
-                  <span className={styles.dlDownloadTitle}>{o.title}</span>
-                  <span className={`${styles.dlStatus} ${o.status}`}>{statusLabel(o.status)}</span>
-                </div>
-                <div className={styles.dlInfoRow}>
-                  <div className={styles.dlProgress}>
-                    <div className={styles.dlProgressContainer}>
-                      <div className={styles.dlProgressBar} style={{ width: `${o.progress}%` }} />
-                    </div>
-                    <div className={styles.dlProgressLabel}>
-                      <span>{o.progress}%</span>
-                      <span>{o.size}</span>
-                    </div>
-                  </div>
-                  <div className={styles.dlStats}>
-                    <div className={styles.dlStatItem}>
-                      <span className={styles.dlStatIcon}>⚡</span>
-                      <span>{o.speed}</span>
-                    </div>
-                  </div>
-                  <div className={styles.dlActions}>
-                    <button className={`${styles.dlBtnAction} ${styles.dlCancel}`} title="Cancelar">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18" />
-                        <line x1="6" y1="6" x2="18" y2="18" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
+            ) : (
+              <div className={styles.dlEmptyState}>
+                <div className={styles.dlEmptyIcon}><Download size={32} /></div>
+                <h3>No hay descargas activas</h3>
+                <p>Busca una película para comenzar a descargar.</p>
               </div>
-            ))}
+            )}
           </div>
-        ) : (
-          <div className={styles.dlEmptyState}>
-            <div className={styles.dlEmptyIcon}>
-              <Sparkles size={32} />
+        </div>
+      )}
+
+      {/* TAB: OPTIMIZACIONES */}
+      {activeTab === "optimizations" && (
+        <div className={styles.dlTabContent}>
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <h2>Optimizaciones Activas</h2>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+                <button
+                  className={styles.dlBtnAction}
+                  style={{ background: "var(--a-accent)", color: "#0A0A0F" }}
+                >
+                  + Optimizar archivo
+                </button>
+              </div>
             </div>
-            <h3>No hay optimizaciones activas</h3>
-            <p>Las optimizaciones inician automáticamente después de descargar.</p>
+            {jobsLoading ? (
+              <div className={styles.dlEmptyState}>
+                <div className={styles.dlEmptyIcon}><Sparkles size={32} /></div>
+                <h3>Cargando optimizaciones...</h3>
+              </div>
+            ) : jobsError ? (
+              <div className={styles.dlEmptyState}>
+                <div className={styles.dlEmptyIcon}><Sparkles size={32} /></div>
+                <h3>Error cargando optimizaciones</h3>
+              </div>
+            ) : (jobs?.length ?? 0) > 0 ? (
+              <div className={styles.dlProcessList}>
+                {jobs.map((j) => (
+                  <div key={j.id} className={styles.dlDownloadItem}>
+                    <div className={styles.dlDownloadHeader}>
+                      <span className={styles.dlDownloadTitle}>{j.profile} — {j.movie_id}</span>
+                      <span className={`${styles.dlStatus} ${j.status}`}>{statusLabel(j.status)}</span>
+                    </div>
+                    <div className={styles.dlInfoRow}>
+                      <div className={styles.dlProgress}>
+                        <div className={styles.dlProgressContainer}>
+                          <div className={styles.dlProgressBar} style={{ width: "100%" }} />
+                        </div>
+                        <div className={styles.dlProgressLabel}>
+                          <span>100%</span>
+                          <span>{j.result_file_path ?? "—"}</span>
+                        </div>
+                      </div>
+                      <div className={styles.dlStats}>
+                        <div className={styles.dlStatItem}>
+                          <span className={styles.dlStatIcon}>⚡</span>
+                          <span>{j.status}</span>
+                        </div>
+                      </div>
+                      <div className={styles.dlActions}>
+                        <button className={`${styles.dlBtnAction} ${styles.dlCancel}`} title="Cancelar">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.dlEmptyState}>
+                <div className={styles.dlEmptyIcon}><Sparkles size={32} /></div>
+                <h3>No hay optimizaciones activas</h3>
+                <p>Las optimizaciones inician automáticamente después de descargar.</p>
+              </div>
+            )}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Sincronizador */}
-        <div className={styles.dlSectionHeader}>
-          <h2>Sincronizador Automático de Subtítulos</h2>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <input type="text" placeholder="Buscar película..." className={styles.dlSyncInput} />
-            <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+      {/* TAB: SINCRONIZADOR */}
+      {activeTab === "sync" && (
+        <div className={styles.dlTabContent}>
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <h2>Sincronizador Automático de Subtítulos</h2>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <input type="text" placeholder="Buscar película..." className={styles.dlSyncInput} />
+                <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+              </div>
+            </div>
           </div>
         </div>
+      )}
 
-        {/* Historial */}
-        <div className={styles.dlSectionHeader}>
-          <h2>Historial</h2>
-          <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
-        </div>
-        <div className={styles.dlEmptyState}>
-          <div className={styles.dlEmptyIcon}>
-            <History size={32} />
+      {/* TAB: HISTORIAL */}
+      {activeTab === "history" && (
+        <div className={styles.dlTabContent}>
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <h2>Historial</h2>
+              <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+            </div>
+            <div className={styles.dlEmptyState}>
+              <div className={styles.dlEmptyIcon}><History size={32} /></div>
+              <h3>Sin historial</h3>
+              <p>Los procesos completados aparecerán aquí.</p>
+            </div>
           </div>
-          <h3>Sin historial</h3>
-          <p>Los procesos completados aparecerán aquí.</p>
         </div>
-      </div>
+      )}
     </div>
   );
 }
