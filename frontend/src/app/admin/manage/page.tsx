@@ -301,10 +301,10 @@ export default function AdminManagePage() {
 
   const ESTADOS = ["pendiente", "revisada", "añadida", "rechazada"];
   const ESTADO_COLOR: Record<string, string> = {
-    pendiente: "#888",
-    revisada: "#e8a030",
-    añadida: "#4caf7d",
-    rechazada: "#e55",
+    pendiente: "var(--a-text-3)",
+    revisada: "var(--a-warn)",
+    añadida: "var(--a-ok)",
+    rechazada: "var(--a-error)",
   };
 
   const badgeColor = (estado: string) => ESTADO_COLOR[estado] || "#888";
@@ -798,7 +798,7 @@ export default function AdminManagePage() {
                         className={styles.propEstadoSel}
                         data-id={p.id}
                         defaultValue={p.estado}
-                        style={{ background: badgeColor(p.estado), border: "none", borderRadius: "4px", padding: "2px 6px", fontSize: "0.8rem", color: "#fff", cursor: "pointer" }}
+                        style={{ background: badgeColor(p.estado), border: "none", borderRadius: "4px", padding: "2px 6px", fontSize: "0.8rem", color: "var(--a-text-1)", cursor: "pointer" }}
                         onChange={(e) => {
                           const newEstado = e.target.value;
                           updatePropuesta(p.id, { estado: newEstado });
