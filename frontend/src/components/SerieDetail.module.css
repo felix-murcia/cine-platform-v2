@@ -21,8 +21,11 @@
 }
 
 .posterContainer {
-  width: 100%;
+  width: 50%;
   flex-shrink: 0;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 @media (min-width: 1024px) {
