@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { apiClient } from '@/lib/api'
+
+const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:5000'
 
 interface User {
   id: string
@@ -9,6 +10,21 @@ interface User {
   role: string
   roles?: string[]
   is_active: boolean
+}
+
+async function fetchFromBackend<T>(path: string, sessionToken: string): Promise<T> {
+  const res = await fetch(`${BACKEND_URL}${path}`, {
+    headers: {
+      Cookie: `cine_access_token=${sessionToken}`,
+      'Content-Type': 'application/json',
+    },
+    cache: 'no-store',
+  })
+
+  if (!res.ok) {
+    throw new Error(`Backend error ${res.status}`)
+  }
+  return res.json()
 }
 
 async function validateUserSession(): Promise<User | null> {
@@ -20,11 +36,7 @@ async function validateUserSession(): Promise<User | null> {
   }
 
   try {
-    const user = await apiClient.get<User>('/users/auth/me', {
-      headers: {
-        Cookie: `cine_access_token=${sessionToken}`,
-      },
-    })
+    const user = await fetchFromBackend<User>('/users/auth/me', sessionToken)
     return user
   } catch {
     return null
