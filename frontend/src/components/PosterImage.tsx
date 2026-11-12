@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, ReactNode } from 'react'
 
 export interface PosterImageProps {
   src: string
@@ -8,6 +8,8 @@ export interface PosterImageProps {
   placeholderSrc?: string
   priority?: boolean
   className?: string
+  /** Contenido que solo se renderiza cuando la imagen real ha cargado (badges, etc.). */
+  overlay?: ReactNode
 }
 
 /**
@@ -22,6 +24,7 @@ export function PosterImage({
   placeholderSrc = '/images/default.avif',
   priority = false,
   className = '',
+  overlay,
 }: PosterImageProps) {
   const [loaded, setLoaded] = useState(false)
   const [imgSrc, setImgSrc] = useState(src)
@@ -51,6 +54,11 @@ export function PosterImage({
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(true)}
       />
+      {loaded && overlay && (
+        <div className="poster-overlay absolute inset-0" aria-hidden="true">
+          {overlay}
+        </div>
+      )}
     </>
   )
 }
