@@ -45,6 +45,27 @@ export function SerieCard({ id, name, poster, year_start, genre, created_at, lan
   const dateBadge = dateBadgeLabel(created_at)
   const langBadge = languageBadge(language)
 
+  const badgeOverlay = (
+    <>
+      {dateBadge && (
+        <span
+          data-testid="date-badge"
+          className={`new-badge ${dateBadge.className}`}
+        >
+          {dateBadge.text}
+        </span>
+      )}
+      {langBadge && (
+        <span
+          data-testid="lang-badge"
+          className={`lang-badge ${langBadge.className}`}
+        >
+          {langBadge.text}
+        </span>
+      )}
+    </>
+  )
+
   return (
     <div className="carousel-item" style={{ width: '200px', flexShrink: 0 }}>
       <Link href={`/series/${id}`} className="card-gradient-wrapper block">
@@ -52,25 +73,7 @@ export function SerieCard({ id, name, poster, year_start, genre, created_at, lan
           data-testid="media-card"
           className="media-card flex flex-col h-full overflow-hidden"
         >
-          <PosterImage src={posterSrc(poster)} alt={name} className="movie-thumb" />
-
-          {dateBadge && (
-            <span
-              data-testid="date-badge"
-              className={`new-badge ${dateBadge.className}`}
-            >
-              {dateBadge.text}
-            </span>
-          )}
-
-          {langBadge && (
-            <span
-              data-testid="lang-badge"
-              className={`lang-badge ${langBadge.className}`}
-            >
-              {langBadge.text}
-            </span>
-          )}
+          <PosterImage src={posterSrc(poster)} alt={name} className="movie-thumb" overlay={badgeOverlay} />
 
           <div
             data-testid="media-title"
