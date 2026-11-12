@@ -143,7 +143,7 @@ export default function SerieDetail({ serieId }: SerieDetailProps) {
             <span className={styles.dot}>•</span>
             <span>{serie.total_seasons} Temporadas</span>
             <span className={styles.dot}>•</span>
-            <span>{genres.join(', ')}</span>
+            <span className={styles.genre}>{genres.join(', ')}</span>
           </div>
 
           {/* Tráiler */}

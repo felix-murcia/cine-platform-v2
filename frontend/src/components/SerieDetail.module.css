@@ -56,11 +56,33 @@
 
 .metadata {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 8px 12px;
   color: #00E5FF;
   font-weight: 600;
   margin-bottom: 1.5rem;
+}
+
+.metadata .genre {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .metadata {
+    gap: 4px 8px;
+    font-size: 0.875rem;
+  }
+
+  .metadata .genre {
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
 }
 
 .dot {
