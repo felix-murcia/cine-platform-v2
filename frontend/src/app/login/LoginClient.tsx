@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from 'react'
-import styles from './login.module.css'
 
 /**
  * Login client component: solo UI client-side (fondo WebGL + caja + botón).
@@ -181,7 +180,7 @@ export default function LoginClient() {
   }, [])
 
   return (
-    <div className={styles.loginRoot}>
+    <div className="login-root">
       {/* Fondo WebGL: fixed cubre todo el viewport (igual que legacy) */}
       <canvas
         id="shader-canvas"
@@ -199,12 +198,12 @@ export default function LoginClient() {
 
       {/* Caja de login: delante del fondo con z-index inline (igual que legacy) */}
       <div
-        className={styles.loginBox}
+        className="login-box"
         id="login-container"
         style={{ position: 'relative', zIndex: 1 }}
       >
         {/* Logo */}
-        <div className={styles.loginLogo}>
+        <div className="login-logo">
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
             <circle cx="12" cy="12" r="10" stroke="#C9A84C" strokeWidth="1.2" />
             <polygon points="10,8 16,12 10,16" fill="#C9A84C" />
@@ -212,26 +211,26 @@ export default function LoginClient() {
         </div>
 
         {/* Titulo */}
-        <h2 className={`${styles.loginTitle} font-playfair`}>
+        <h2 className="login-title font-playfair">
           Cine<span>Platform</span>
         </h2>
-        <p className={styles.loginSubtitle}>Streaming Premium</p>
-        <div className={styles.loginDivider} />
+        <p className="login-subtitle">Streaming Premium</p>
+        <div className="login-divider" />
 
         {/* Boton OAuth (estilo legacy: dorado, texto negro, mayusculas) */}
         <button
           type="button"
           id="oauth-login-btn"
-          className={styles.loginOauthBtn}
+          className="login-oauth-btn"
           disabled={loading}
           onClick={handleClick}
         >
           {loading ? 'Redirigiendo a OAuth2...' : 'Iniciar sesion'}
         </button>
 
-        {error && <p className={styles.loginError}>{error}</p>}
+        {error && <p className="login-error">{error}</p>}
 
-        <p className={styles.loginInfoText}>
+        <p className="login-info-text">
           Accede con tu cuenta OAuth2 segura
         </p>
       </div>
