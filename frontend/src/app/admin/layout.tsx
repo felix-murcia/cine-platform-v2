@@ -1,6 +1,7 @@
 import { requireAdminAuth } from './auth'
 import { QueryProvider } from '@/components/QueryProvider'
 import { AuthProvider } from '@/components/AuthProvider'
+import { AdminGuard } from '@/components/AdminGuard'
 import PublicLayout from '@/components/PublicLayout'
 
 export default async function AdminLayoutWrapper({
@@ -13,9 +14,11 @@ export default async function AdminLayoutWrapper({
   return (
     <QueryProvider>
       <AuthProvider>
-        <div className="bg-a-bg text-a-text-1 min-h-screen">
-          <PublicLayout>{children}</PublicLayout>
-        </div>
+        <AdminGuard>
+          <div className="bg-a-bg text-a-text-1 min-h-screen">
+            <PublicLayout>{children}</PublicLayout>
+          </div>
+        </AdminGuard>
       </AuthProvider>
     </QueryProvider>
   )
