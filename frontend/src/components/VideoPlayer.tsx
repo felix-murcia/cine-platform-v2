@@ -21,14 +21,30 @@ interface VideoPlayerProps {
   title?: string
 }
 
-/** Construye la URL del póster: si es una URL externa (IMDb), se sirve vía proxy del backend. */
-function posterSrc(poster?: string | null, imdb_id?: string | null): string {
+/** Construye la URL del póster para el atributo poster del <video>.
+ *  - Data URLs (AVIF embebido) -> endpoint /poster del backend por mediaId
+ *  - Rutas locales (/images/...) -> directas
+ *  - URLs externas IMDb -> proxy via imdb_id
+ *  - Sin póster -> default
+ */
+function getVideoPosterUrl(poster?: string | null, imdb_id?: string | null, mediaId?: string): string {
   if (!poster) return "/images/default.avif";
-  if (poster.startsWith("data:") || poster.startsWith("/")) return poster;
+  if (poster.startsWith("data:")) {
+    if (mediaId) return `/api/v1/catalog/movies/${mediaId}/poster`;
+    return "/images/default.avif";
+  }
+  if (poster.startsWith("/")) return poster;
   if (imdb_id && poster.startsWith("http")) {
     return `/api/v1/poster/${imdb_id}`;
   }
   return poster;
+}
+
+/** Construye la URL del póster para el modal de Cast.
+ *  Mismo lógica que getVideoPosterUrl.
+ */
+function getCastPosterUrl(poster?: string | null, imdb_id?: string | null, mediaId?: string): string {
+  return getVideoPosterUrl(poster, imdb_id, mediaId);
 }
 
 export function VideoPlayer({
@@ -268,7 +284,7 @@ export function VideoPlayer({
         ref={videoRef}
         data-testid="video-player"
         preload="metadata"
-        poster={posterSrc(poster, imdb_id) || undefined}
+        poster={getVideoPosterUrl(poster, imdb_id, mediaId) || undefined}
         controls
         crossOrigin="anonymous"
         playsInline
@@ -320,7 +336,7 @@ export function VideoPlayer({
           isOpen={castModalOpen}
           onClose={closeCastModal}
           movieTitle={title}
-          posterUrl={posterSrc(poster, imdb_id)}
+          posterUrl={getCastPosterUrl(poster, imdb_id, mediaId)}
           streamUrl={streamUrl}
         />
       )}
