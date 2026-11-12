@@ -23,14 +23,33 @@ interface MovieDetail {
   imdb_rating?: number | null
 }
 
-/** Construye la URL del póster: si es una URL externa (IMDb), se sirve vía proxy del backend. */
-function posterSrc(poster?: string | null, imdb_id?: string | null): string {
+/** Construye la URL del póster para la imagen <img>:
+ * - Si el póster es un data URL (AVIF embebido), usa el endpoint /poster del backend
+ *   para evitar problemas de tamaño en data URLs grandes.
+ * - Si es una URL externa (IMDb), usa el proxy del backend via imdb_id.
+ * - Si es una ruta local (/...), úsala directamente.
+ * - Si no hay póster, usa la imagen por defecto.
+ */
+function getPosterImageUrl(movieId: string, poster?: string | null, imdb_id?: string | null): string {
   if (!poster) return '/images/default.avif'
-  if (poster.startsWith('data:') || poster.startsWith('/')) return poster
+  // Data URLs grandes (AVIF embebido) -> endpoint /poster del backend
+  if (poster.startsWith('data:')) {
+    return `/api/v1/catalog/movies/${movieId}/poster`
+  }
+  // Rutas locales (/images/...) -> directas
+  if (poster.startsWith('/')) return poster
+  // URLs externas IMDb -> proxy via imdb_id
   if (imdb_id && poster.startsWith('http')) {
     return `/api/v1/poster/${imdb_id}`
   }
   return poster
+}
+
+/** Construye la URL del póster para el atributo poster del <video>.
+ *  El video poster acepta URLs, así que usamos la misma lógica.
+ */
+function getVideoPosterUrl(movieId: string, poster?: string | null, imdb_id?: string | null): string {
+  return getPosterImageUrl(movieId, poster, imdb_id)
 }
 
 interface MovieDetailPageProps {
@@ -97,7 +116,8 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
   const movie = movieQuery.data
   const stream = streamQuery.data
 
-  const posterImgSrc = posterSrc(movie.poster, movie.imdb_id)
+  const posterImgSrc = getPosterImageUrl(id, movie.poster, movie.imdb_id)
+  const videoPosterUrl = getVideoPosterUrl(id, movie.poster, movie.imdb_id)
   const genres = movie.genre ? String(movie.genre).split(',').map(g => g.trim()).filter(Boolean) : []
   const actors = movie.actors ? String(movie.actors).split(',').map(s => s.trim()).slice(0, 8) : []
 
@@ -118,7 +138,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
         {stream ? (
           <VideoPlayer
             streamUrl={stream.stream_url}
-            poster={movie.poster}
+            poster={videoPosterUrl}
             imdb_id={movie.imdb_id}
             mediaId={id}
             mediaType="movie"
@@ -135,16 +155,18 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
       {/* Movie info section */}
       <section className="movie-info">
         <div className="info-header">
-          {movie.poster ? (
-            <img
-              src={posterImgSrc}
-              alt={movie.title}
-              className="movie-poster"
-              loading="lazy"
-            />
-          ) : (
-            <div className="movie-poster-placeholder">Sin imagen</div>
-          )}
+          <div className="posterContainer">
+            {movie.poster ? (
+              <img
+                src={posterImgSrc}
+                alt={movie.title}
+                className="movie-poster"
+                loading="lazy"
+              />
+            ) : (
+              <div className="movie-poster-placeholder">Sin imagen</div>
+            )}
+          </div>
           <div className="movie-header">
             <h2>{movie.title}</h2>
             {movie.year && <span className="movie-year">({movie.year})</span>}
