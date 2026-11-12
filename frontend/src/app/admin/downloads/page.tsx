@@ -279,7 +279,7 @@ export default function DownloadsPage() {
             </div>
           ) : (torrents?.length ?? 0) > 0 ? (
             <div className={styles.dlProcessList}>
-              {torrents.map((t) => (
+              {torrents!.map((t) => (
                 <div key={t.id} className={styles.dlDownloadItem}>
                   <div className={styles.dlDownloadHeader}>
                     <span className={styles.dlDownloadTitle}>{t.name}</span>
@@ -367,7 +367,7 @@ export default function DownloadsPage() {
             </div>
           ) : (jobs?.length ?? 0) > 0 ? (
             <div className={styles.dlProcessList}>
-              {jobs.map((j) => (
+              {jobs!.map((j) => (
                 <div key={j.id} className={styles.dlDownloadItem}>
                   <div className={styles.dlDownloadHeader}>
                     <span className={styles.dlDownloadTitle}>{j.profile} — {j.movie_id}</span>
