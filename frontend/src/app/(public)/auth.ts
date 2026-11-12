@@ -36,7 +36,7 @@ async function validateUserSession(): Promise<User | null> {
   }
 
   try {
-    const user = await fetchFromBackend<User>('/users/auth/me', sessionToken)
+    const user = await fetchFromBackend<User>('/api/v1/users/auth/me', sessionToken)
     return user
   } catch {
     return null
