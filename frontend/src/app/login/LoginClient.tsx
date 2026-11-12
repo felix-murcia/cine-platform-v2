@@ -1,23 +1,13 @@
 "use client";
 
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import styles from './login.module.css'
 
 /**
- * Login client component: contiene todo el layout (fondo WebGL + caja de login + botón OAuth).
- * Estar todo en un mismo Client Component garantiza que los CSS modules se apliquen
- * correctamente y no haya problemas de stacking entre componentes separados.
+ * Login client component: solo UI client-side (fondo WebGL + caja + botón).
+ * El check de cookie y redirect se hace en el Server Component padre (page.tsx).
  */
-export default async function LoginClient() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('cine_access_token')?.value
-
-  if (token) {
-    redirect('/')
-  }
-
+export default function LoginClient() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
