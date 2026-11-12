@@ -11,6 +11,7 @@ import {
   Edit2,
 } from "lucide-react"
 import { apiClient } from "@/lib/api"
+import CineLogo from "@/components/CineLogo"
 import styles from './page.module.css'
 
 interface PageResponse {
@@ -100,6 +101,9 @@ export default function AdminPage() {
     <div className={styles.page}>
       <header className={styles.pageTopbar}>
         <div className={styles.pageTopbarLeft}>
+          <div className={styles.adminLogo}>
+            <CineLogo size={20} />
+          </div>
           <span className={styles.pageLabel}>Panel Admin</span>
           <h1 className={styles.pageHeading}>Panel de Administración</h1>
         </div>

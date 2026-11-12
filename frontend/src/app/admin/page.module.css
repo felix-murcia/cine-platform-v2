@@ -23,6 +23,19 @@
   gap: 4px;
 }
 
+.adminLogo {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--a-r);
+  background: var(--accent-glow);
+  border: 1px solid var(--a-border-hover);
+  margin-bottom: 4px;
+}
+
 .pageLabel {
   font-size: 0.72rem;
   font-weight: 600;
