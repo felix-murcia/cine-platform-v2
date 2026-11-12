@@ -102,7 +102,7 @@ export default function AdminPage() {
       <header className={styles.pageTopbar}>
         <div className={styles.pageTopbarLeft}>
           <div className={styles.adminLogo}>
-            <CineLogo size={20} />
+            <CineLogo size={36} />
           </div>
           <span className={styles.pageLabel}>Panel Admin</span>
           <h1 className={styles.pageHeading}>Panel de Administración</h1>
