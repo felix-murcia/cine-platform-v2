@@ -52,19 +52,19 @@
   line-height: 1.2;
 }
 
-.dl-topbar-meta {
+.dlTopbarMeta {
   font-size: 13px;
   color: var(--a-text-2);
   padding-bottom: 4px;
 }
 
-.dl-topbar-divider {
+.dlTopbarDivider {
   margin: 0 8px;
   color: var(--a-text-3);
 }
 
 /* ── MAIN TABS ── */
-.dl-tabs {
+.dlTabs {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
@@ -79,7 +79,7 @@
   display: none;
 }
 
-.dl-tab {
+.dlTab {
   flex: 0 0 auto;
   padding: 12px 20px;
   background: transparent;
@@ -94,7 +94,7 @@
   transition: color var(--a-dur) var(--a-ease), border-color var(--a-dur) var(--a-ease);
 }
 
-.dl-tab:hover {
+.dlTab:hover {
   color: var(--a-text-1);
 }
 
@@ -111,7 +111,7 @@
   margin-right: 6px;
 }
 
-.dl-tab-content {
+.dlTabContent {
   display: none;
   padding: 20px 0 40px 0;
   animation: fadeIn 0.2s var(--a-ease);
