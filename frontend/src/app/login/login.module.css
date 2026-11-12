@@ -21,6 +21,7 @@
 .login-box {
   position: relative;
   z-index: 1;
+  isolation: isolate;
   background: var(--bg-secondary);
   padding: 40px 36px;
   border-radius: var(--border-radius-xl);
