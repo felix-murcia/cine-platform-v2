@@ -1,6 +1,15 @@
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { LoginButton } from '@/components/LoginButton'
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const cookieStore = await cookies()
+  const token = cookieStore.get('cine_access_token')?.value
+
+  if (token) {
+    redirect('/')
+  }
+
   return (
     <main className="min-h-screen bg-cine-primary text-cine-secondary flex items-center justify-center">
       <div className="px-4">
