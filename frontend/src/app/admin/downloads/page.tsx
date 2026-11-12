@@ -111,10 +111,11 @@ export default function DownloadsPage() {
           <span className={styles.pageLabel}>Contenido</span>
           <h1 className={styles.pageHeading}>Descargas y Optimización</h1>
         </div>
-        <div className={styles.dlTopbarMeta}>
+        <div className={styles.dlTopbarMeta} style={{ textAlign: "right" }}>
           <span id="active-downloads-count">
             {downloadsLoading ? "–" : (torrents?.filter((t) => t.status === "downloading").length ?? 0)}
-          </span>
+          </span>{" "}
+          descargas activas
           <span className={styles.dlTopbarDivider}>·</span>
           <span id="active-optimizations-count">
             {jobsLoading ? "–" : (jobs?.length ?? 0)}
