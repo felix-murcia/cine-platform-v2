@@ -441,16 +441,17 @@ Refactor pendiente: Tarea 12.
 
         try:
             self._movie_writer.save(new_movie)
-        except IntegrityError:
-            # Duplicado de imdb_id (race condition o check previo fallido):
-            # se trata como ya existente, sin rollback (idempotencia).
+        except IntegrityError as e:
+            # Cualquier violación de constraint (UNIQUE path/filename/imdb_id,
+            # NOT NULL path/filename/title) → log WARNING, continuar.
+            # No rollback: la sesión ya está en estado inválido tras el flush,
+            # el siguiente loop crea nueva sesión vía writer.rollback() arriba.
+            error_msg = str(e.orig) if e.orig else str(e)
+            logger.warning(
+                "IntegrityError sincronizando '%s': %s", filename, error_msg
+            )
             result.skipped += 1
-            result.errors.append(
-                {"file": file_path, "error": "imdb_id duplicado en BD"}
-            )
-            logger.info(
-                "Película '%s' omitida (imdb_id ya existe en BD)", filename
-            )
+            result.errors.append({"file": file_path, "error": error_msg})
             return
 
         result.created += 1
@@ -780,8 +781,12 @@ Refactor pendiente: Tarea 12.
                 total_seasons or 0,
                 metadata_source,
             )
-        except IntegrityError:
-            # Serie ya existe por alguna restricción - verificar y actualizar si es necesario
+        except IntegrityError as e:
+            # Cualquier violación de constraint (UNIQUE path/name, NOT NULL) → log WARNING.
+            error_msg = str(e.orig) if e.orig else str(e)
+            logger.warning(
+                "IntegrityError sincronizando serie '%s': %s", serie_name, error_msg
+            )
             existing = self._find_existing_serie_by_name(serie_name)
             if existing:
                 # Actualizar episodios si faltan
@@ -793,10 +798,8 @@ Refactor pendiente: Tarea 12.
                         result.updated += 1
                 except Exception:
                     pass
-            # No contar como error - es idempotencia
-            logger.info(
-                "Serie '%s' ya existía o hubo conflicto de restricción", serie_name
-            )
+            result.skipped += 1
+            result.errors.append({"file": serie_name, "error": error_msg})
 
     def _find_existing_movie_by_filename(self, filename: str) -> Optional[Movie]:
         """Busca película existente por nombre de archivo (clave de identidad)."""
