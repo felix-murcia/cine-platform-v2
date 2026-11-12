@@ -75,6 +75,13 @@
   .info-header { flex-direction: column; align-items: center; text-align: center; }
 }
 
+/* Ocultar póster en móvil para evitar duplicado con el poster del video player */
+@media (max-width: 768px) {
+  .posterContainer {
+    display: none;
+  }
+}
+
 .movie-poster {
   flex-shrink: 0;
   width: 190px;
