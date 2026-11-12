@@ -182,11 +182,11 @@ export default function LoginClient() {
 
   return (
     <div className={styles.loginRoot}>
-      {/* Fondo WebGL: ocupa todo el root, detrás de la caja de login */}
+      {/* Fondo WebGL: fixed cubre todo el viewport (igual que legacy) */}
       <canvas
         id="shader-canvas"
         style={{
-          position: 'absolute',
+          position: 'fixed',
           top: 0,
           left: 0,
           width: '100%',
@@ -197,8 +197,12 @@ export default function LoginClient() {
         }}
       />
 
-      {/* Caja de login: delante del fondo */}
-      <div className={styles.loginBox} id="login-container">
+      {/* Caja de login: delante del fondo con z-index inline (igual que legacy) */}
+      <div
+        className={styles.loginBox}
+        id="login-container"
+        style={{ position: 'relative', zIndex: 1 }}
+      >
         {/* Logo */}
         <div className={styles.loginLogo}>
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
