@@ -46,6 +46,7 @@ MANIFEST
 *.tar.gz
 node_modules/
 .next/
+.next.old/
 dist/
 build/
 coverage/
