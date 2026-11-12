@@ -14,7 +14,7 @@ export default function LoginClient() {
     setError(null)
     setLoading(true)
     try {
-      const res = await fetch('/users/auth/login-url', {
+      const res = await fetch('/api/v1/users/auth/login-url', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
