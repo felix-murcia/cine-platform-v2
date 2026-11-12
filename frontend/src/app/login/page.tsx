@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { LoginCanvas } from './LoginCanvas'
+import { LoginButton } from './LoginButton'
 import styles from './login.module.css'
 
 export default async function LoginPage() {
@@ -30,68 +31,9 @@ export default async function LoginPage() {
         <p className={styles.loginSubtitle}>Streaming Premium</p>
         <div className={styles.loginDivider} />
 
-        {/* Boton OAuth (estilo legacy: dorado, texto negro, mayusculas) */}
-        <button
-          type="button"
-          id="oauth-login-btn"
-          className={styles.loginOauthBtn}
-          onClick={handleLoginClick}
-        >
-          Iniciar sesion
-        </button>
-
-        <p className={styles.loginInfoText}>
-          Accede con tu cuenta OAuth2 segura
-        </p>
+        {/* Boton OAuth (Client Component: maneja su propio onClick/estado) */}
+        <LoginButton />
       </div>
     </div>
   )
-}
-
-function handleLoginClick() {
-  // El flujo OAuth2 de V2 se gestiona desde el endpoint /users/auth/login-url
-  // (el mismo que usa el componente LoginButton). Mantiene coherencia con
-  // el backend de V2.
-  const btnEl = document.getElementById('oauth-login-btn')
-  const btn = btnEl as HTMLButtonElement | null
-  if (btn) {
-    btn.disabled = true
-    btn.textContent = 'Redirigiendo a OAuth2...'
-  }
-
-  fetch('/users/auth/login-url', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
-  })
-    .then(async (res) => {
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}))
-        throw new Error(err.error || 'Error al iniciar el flujo de autenticacion')
-      }
-      return res.json()
-    })
-    .then((data) => {
-      const { authorization_url } = data as { authorization_url?: string }
-      if (!authorization_url) {
-        throw new Error('authorization_url no recibida')
-      }
-      window.location.href = authorization_url
-    })
-    .catch((err) => {
-      console.error('Error iniciando OAuth2:', err)
-      if (btn) {
-        btn.disabled = false
-        btn.textContent = 'Iniciar sesion'
-      }
-      const errorMsg = document.createElement('p')
-      errorMsg.className = styles.loginError
-      errorMsg.textContent = 'Error: ' + err.message
-      const container = document.getElementById('login-container')
-      if (container) {
-        const prev = container.querySelector('.' + styles.loginError)
-        if (prev) prev.remove()
-        container.appendChild(errorMsg)
-      }
-    })
 }
