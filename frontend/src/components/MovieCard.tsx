@@ -9,7 +9,7 @@ import { PosterImage } from './PosterImage'
 import { WatchedBadge } from './WatchedBadge'
 import { dateBadgeLabel, languageBadge } from '@/lib/mediaLabels'
 import { usePoster } from '@/hooks/usePoster'
-import { useEffect, useState, memo, useRef } from 'react'
+import { useEffect, useState, memo, useRef, ReactNode } from 'react'
 import styles from './MovieCard.module.css'
 
 export interface MovieCardProps {
@@ -114,6 +114,28 @@ export const MovieCard = memo(function MovieCard({
   // Language badge class
   const langBadgeClass = langBadge ? styles.langBadge : null
 
+  const badgeOverlay = (
+    <>
+      {dateBadge && (
+        <span
+          data-testid="date-badge"
+          className={`${styles.dateBadge} ${dateBadgeClass}`}
+        >
+          {dateBadge.text}
+        </span>
+      )}
+      {langBadge && langBadgeClass && (
+        <span
+          data-testid="lang-badge"
+          className={langBadgeClass}
+        >
+          {langBadge.text}
+        </span>
+      )}
+      <WatchedBadge isWatched={is_watched} variant="compact" />
+    </>
+  )
+
   const href = mediaType === 'serie' ? `/series/${id}` : `/movies/${id}`
 
   return (
@@ -129,27 +151,8 @@ export const MovieCard = memo(function MovieCard({
             src={blobUrl || '/images/default.avif'}
             alt={title}
             className={styles.poster}
+            overlay={badgeOverlay}
           />
-
-          {dateBadge && (
-            <span
-              data-testid="date-badge"
-              className={`${styles.dateBadge} ${dateBadgeClass}`}
-            >
-              {dateBadge.text}
-            </span>
-          )}
-
-          {langBadge && langBadgeClass && (
-            <span
-              data-testid="lang-badge"
-              className={langBadgeClass}
-            >
-              {langBadge.text}
-            </span>
-          )}
-
-          <WatchedBadge isWatched={is_watched} variant="compact" />
         </div>
 
         <div className={styles.titleRow}>
