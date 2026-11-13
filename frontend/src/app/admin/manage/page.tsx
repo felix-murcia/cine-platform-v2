@@ -594,7 +594,9 @@ export default function AdminManagePage() {
                 ) : (
                   users.map((u) => (
                     <tr key={u.id}>
-                      <td style={{ fontFamily: "monospace", fontSize: "12px", color: "var(--a-text-3)" }}>{u.id}</td>
+                      <td style={{ fontFamily: "monospace", fontSize: "12px", color: "var(--a-text-3)" }} title={u.id}>
+                        {u.id.slice(-12)}
+                      </td>
                       <td>{u.username}</td>
                       <td>{u.email}</td>
                       <td>
