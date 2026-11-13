@@ -127,8 +127,14 @@ describe('MovieCard estructura', () => {
 })
 
 describe('MovieCard badges', () => {
+  function renderAndLoad(ui: React.ReactElement) {
+    const { container } = renderCard(ui)
+    fireEvent.load(screen.getByTestId('poster-image'))
+    return container
+  }
+
   it('muestra badge HOY para película añadida hoy', () => {
-    renderCard(
+    renderAndLoad(
       <MovieCard
         id="m3"
         title="Nueva"
@@ -145,7 +151,7 @@ describe('MovieCard badges', () => {
     const yesterday = new Date()
     yesterday.setDate(yesterday.getDate() - 1)
 
-    renderCard(
+    renderAndLoad(
       <MovieCard
         id="m4"
         title="Ayer"
@@ -162,7 +168,7 @@ describe('MovieCard badges', () => {
     const threeDaysAgo = new Date()
     threeDaysAgo.setDate(threeDaysAgo.getDate() - 3)
 
-    renderCard(
+    renderAndLoad(
       <MovieCard
         id="m5"
         title="Hace 3 dias"
@@ -178,7 +184,7 @@ describe('MovieCard badges', () => {
     const old = new Date()
     old.setDate(old.getDate() - 30)
 
-    renderCard(
+    renderAndLoad(
       <MovieCard id="m6" title="Antigua" created_at={old.toISOString()} />
     )
 
@@ -186,7 +192,7 @@ describe('MovieCard badges', () => {
   })
 
   it('muestra badge de idioma Español', () => {
-    renderCard(
+    renderAndLoad(
       <MovieCard id="m7" title="Español" language="Spanish" />
     )
 
@@ -195,7 +201,7 @@ describe('MovieCard badges', () => {
   })
 
   it('muestra badge de idioma Inglés', () => {
-    renderCard(
+    renderAndLoad(
       <MovieCard id="m8" title="Inglés" language="English" />
     )
 
@@ -204,7 +210,7 @@ describe('MovieCard badges', () => {
   })
 
   it('no muestra badge de idioma cuando no hay idioma', () => {
-    renderCard(<MovieCard id="m9" title="Sin idioma" />)
+    renderAndLoad(<MovieCard id="m9" title="Sin idioma" />)
 
     expect(screen.queryByTestId('lang-badge')).not.toBeInTheDocument()
   })
@@ -273,8 +279,13 @@ describe('MovieCard lazy loading de póster', () => {
 })
 
 describe('MovieCard watched indicator', () => {
+  function renderAndLoad(ui: React.ReactElement) {
+    renderCard(ui)
+    fireEvent.load(screen.getByTestId('poster-image'))
+  }
+
   it('shows WatchedBadge when is_watched is true', () => {
-    renderCard(
+    renderAndLoad(
       <MovieCard
         id="m10"
         title="Watched"
@@ -287,7 +298,7 @@ describe('MovieCard watched indicator', () => {
   })
 
   it('does not show WatchedBadge when is_watched is false', () => {
-    renderCard(
+    renderAndLoad(
       <MovieCard
         id="m11"
         title="Not Watched"
@@ -299,7 +310,7 @@ describe('MovieCard watched indicator', () => {
   })
 
   it('does not show WatchedBadge when is_watched is not provided', () => {
-    renderCard(
+    renderAndLoad(
       <MovieCard
         id="m12"
         title="Default"

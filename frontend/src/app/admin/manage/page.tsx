@@ -202,8 +202,9 @@ export default function AdminManagePage() {
 
   const refreshAll = async () => {
     setRefreshing(true);
+    const fetchOpts = { credentials: 'include' as RequestCredentials };
     try {
-      const res = await fetch("/api/v1/admin/stats");
+      const res = await fetch("/api/v1/admin/stats", fetchOpts);
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -225,7 +226,7 @@ export default function AdminManagePage() {
     }
 
     try {
-      const res = await fetch("/api/v1/admin/services");
+      const res = await fetch("/api/v1/admin/services", fetchOpts);
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -246,7 +247,7 @@ export default function AdminManagePage() {
     }
 
     try {
-      const res = await fetch("/api/v1/admin/jobs?active=true");
+      const res = await fetch("/api/v1/admin/jobs?active=true", fetchOpts);
       if (res.ok) {
         const data = await res.json();
         if (data.success) setJobs(data.jobs);
@@ -256,7 +257,7 @@ export default function AdminManagePage() {
     }
 
     try {
-      const res = await fetch("/api/v1/admin/jobs?history=true");
+      const res = await fetch("/api/v1/admin/jobs?history=true", fetchOpts);
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -269,7 +270,7 @@ export default function AdminManagePage() {
     }
 
     try {
-      const res = await fetch("/api/v1/admin/propuestas");
+      const res = await fetch("/api/v1/admin/propuestas", fetchOpts);
       if (res.ok) {
         const data = await res.json();
         if (data.success) setPropuestas(data.items);
@@ -309,12 +310,15 @@ export default function AdminManagePage() {
 
   const badgeColor = (estado: string) => ESTADO_COLOR[estado] || "#888";
 
+  const fetchOpts = { credentials: 'include' as RequestCredentials };
+
   const updatePropuesta = async (id: string, payload: Partial<PropuestaData>) => {
     try {
       await fetch(`/api/v1/admin/propuestas/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        credentials: 'include',
       });
       setPropuestas((prev) => prev.map((p) => (p.id === id ? { ...p, ...payload } : p)));
     } catch {
@@ -325,7 +329,7 @@ export default function AdminManagePage() {
   const deletePropuesta = async (id: string) => {
     if (!confirm("¿Eliminar esta propuesta?")) return;
     try {
-      const res = await fetch(`/api/v1/admin/propuestas/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/v1/admin/propuestas/${id}`, { method: "DELETE", credentials: 'include' });
       const data = await res.json();
       if (data.success) {
         setPropuestas((prev) => prev.filter((p) => p.id !== id));

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { QueryClient } from '@tanstack/react-query'
 import { SeriesGrid } from './SeriesGrid'
@@ -63,6 +63,11 @@ function renderGrid(ui: React.ReactElement) {
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
 }
 
+function triggerPosterLoad() {
+  const images = screen.getAllByTestId('poster-image')
+  images.forEach((img) => fireEvent.load(img))
+}
+
 const MOCK_SERIES = [
   { id: '1', name: 'Serie A', year_start: 2023, genre: 'Drama', is_watched: false },
   { id: '2', name: 'Serie B', year_start: 2022, genre: 'Action', is_watched: true },
@@ -123,6 +128,11 @@ describe('SeriesGrid', () => {
 
   it('shows watched badge on watched series', async () => {
     renderGrid(<SeriesGrid />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Serie B')).toBeInTheDocument()
+    })
+    triggerPosterLoad()
 
     await waitFor(() => {
       expect(screen.getByText('Serie B').closest('[data-testid="media-card"]')).toContainHTML('Vista')

@@ -29,6 +29,11 @@ beforeEach(() => {
 })
 
 describe('SerieCard', () => {
+  function renderAndLoad(ui: React.ReactElement) {
+    renderCard(ui)
+    fireEvent.load(screen.getByTestId('poster-image'))
+  }
+
   it('tiene ancho fijo (200px) y alto fijo sin scroll interno', () => {
     renderCard(
       <SerieCard
@@ -80,7 +85,7 @@ describe('SerieCard', () => {
   })
 
   it('muestra badge HOY para serie añadida hoy', () => {
-    renderCard(
+    renderAndLoad(
       <SerieCard
         id="s3"
         name="Serie nueva"
@@ -93,7 +98,7 @@ describe('SerieCard', () => {
   })
 
   it('muestra badge de idioma Inglés', () => {
-    renderCard(
+    renderAndLoad(
       <SerieCard
         id="s4"
         name="Serie en inglés"
@@ -106,7 +111,7 @@ describe('SerieCard', () => {
   })
 
   it('muestra badge de idioma Español', () => {
-    renderCard(
+    renderAndLoad(
       <SerieCard
         id="s5"
         name="Serie en español"

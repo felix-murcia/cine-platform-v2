@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { QueryClient } from '@tanstack/react-query'
 import { MovieGrid } from './MovieGrid'
@@ -63,6 +63,11 @@ function renderGrid(ui: React.ReactElement) {
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
 }
 
+function triggerPosterLoad() {
+  const images = screen.getAllByTestId('poster-image')
+  images.forEach((img) => fireEvent.load(img))
+}
+
 const MOCK_MOVIES = [
   { id: '1', title: 'Movie A', year: 2023, genre: 'Drama', has_poster: false, is_watched: false },
   { id: '2', title: 'Movie B', year: 2022, genre: 'Action', has_poster: false, is_watched: true },
@@ -124,12 +129,22 @@ describe('MovieGrid', () => {
     renderGrid(<MovieGrid />)
 
     await waitFor(() => {
+      expect(screen.getByText('Movie B')).toBeInTheDocument()
+    })
+    triggerPosterLoad()
+
+    await waitFor(() => {
       expect(screen.getByText('Movie B').closest('[data-testid="media-card"]')).toContainHTML('Vista')
     })
   })
 
   it('does not show watched badge on unwatched movies', async () => {
     renderGrid(<MovieGrid />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Movie A')).toBeInTheDocument()
+    })
+    triggerPosterLoad()
 
     await waitFor(() => {
       const movieA = screen.getByText('Movie A').closest('[data-testid="media-card"]')
