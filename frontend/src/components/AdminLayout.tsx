@@ -80,15 +80,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Logo */}
         <div className="menu-header h-16 flex items-center gap-3 px-4 border-b border-amber-900-20 bg-gradient-to-r from-slate-900 to-slate-950">
-          <div className="menu-logo w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shrink-0 shadow-md shadow-amber-500-30">
+          <div className="menu-logo w-9 h-9 rounded-lg from-amber-500 to-amber-300 flex items-center justify-center shrink-0">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="10" stroke="#C9A84C" strokeWidth="1.5"/>
               <polygon points="10,8 16,12 10,16" fill="#C9A84C"/>
             </svg>
           </div>
           {!collapsed && (
-            <h2 className="font-playfair font-black text-xl tracking-tighter text-amber-100">
-              Cine<span className="text-amber-400">V2</span>
+            <h2 className="font-playfair font-black text-xl text-amber-100">
+              Cine<span className="text-amber-400">Platform</span>
             </h2>
           )}
         </div>
@@ -172,7 +172,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <polygon points="10,8 16,12 10,16" fill="#C9A84C"/>
               </svg>
             </div>
-            <span className="font-black text-xl tracking-tighter text-amber-100">Cine<span className="text-amber-400">V2</span></span>
+            <span className="font-black text-xl text-amber-100">Cine<span className="text-amber-400">Platform</span></span>
           </div>
           <nav className="flex-1 px-2 py-4 overflow-y-auto">
             <div className="text-xs font-bold text-slate-500 uppercase tracking-widest px-3 mb-3">PRINCIPAL</div>
@@ -223,8 +223,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </button>
           
           <div className="flex items-center gap-4">
-            <h1 className="text-xl font-playfair font-black text-amber-100 tracking-tighter hidden md:block">
-              Cine <span className="text-amber-400">V2</span>
+            <h1 className="text-xl font-playfair font-black text-amber-100 hidden md:block">
+              Cine <span className="text-amber-400">Platform</span>
             </h1>
             <div className="flex gap-2 text-sm text-slate-400">
               <span>Admin</span>

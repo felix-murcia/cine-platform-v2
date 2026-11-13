@@ -88,14 +88,14 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
         {/* Logo */}
         <div className="menu-header flex items-center gap-3 px-4 pb-8 border-b border-white-7">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shrink-0 shadow-md shadow-amber-500-30">
+          <div className="menu-logo-wrapper w-9 h-9 rounded-lg from-amber-500 to-amber-300 flex items-center justify-left shrink-0">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="10" stroke="#C9A84C" strokeWidth="1.5" />
               <polygon points="10,8 16,12 10,16" fill="#C9A84C" />
             </svg>
           </div>
           {!collapsed && (
-            <h2 className="font-playfair font-black text-xl tracking-tighter text-white">
+            <h2 className="font-playfair font-black text-xl text-white">
               Cine<span className="text-amber-400">Platform</span>
             </h2>
           )}

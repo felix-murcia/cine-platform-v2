@@ -681,6 +681,11 @@ img { display: block; max-width: 100%; }
 
 .menu-logo { flex-shrink: 0; opacity: 0.9; }
 
+.menu-logo-wrapper {     
+    padding: initial;
+    margin-left: 12px;
+  }
+
 .menu-title-full {
   font-family: var(--font-serif);
   color: var(--text-primary);

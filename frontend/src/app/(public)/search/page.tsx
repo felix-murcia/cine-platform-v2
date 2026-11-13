@@ -17,7 +17,7 @@ export default function SearchPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950 text-slate-100 font-inter">
       <header className="border-b border-amber-900-20 bg-gradient-to-r from-slate-950-80 to-slate-900-60 backdrop-blur-md sticky top-0 z-30 shadow-md shadow-black-20 px-6 lg:px-8 py-4">
-        <h1 className="text-2xl font-playfair font-bold text-amber-100 tracking-tighter">🔍 Buscar y Descargar</h1>
+        <h1 className="text-2xl font-playfair font-bold text-amber-100">🔍 Buscar y Descargar</h1>
       </header>
       <main className="flex-1 px-4 lg:px-8 py-8 max-w-5xl mx-auto w-full">
         <div className="mb-6 rounded-xl bg-slate-950 border border-amber-900-20 p-5 shadow-lg shadow-black-20">
