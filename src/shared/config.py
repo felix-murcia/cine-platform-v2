@@ -133,12 +133,13 @@ OMDB_LANGUAGE = os.getenv("OMDB_LANGUAGE", "")
 FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:5001/optimize")
 FFMPEG_API_KEY = os.getenv("FFMPEG_API_KEY", "dev-ffmpeg-key")
 
-# External services
-PROWLARR_URL = os.getenv("PROWLARR_URL", "http://localhost:9090/api/prowlarr")
+# External services - Torrent stack (torrent-manager-net)
+PROWLARR_URL = os.getenv("PROWLARR_URL", "http://torrent-prowlarr:9696")
 PROWLARR_API_KEY = os.getenv("PROWLARR_API_KEY", "dev-prowlarr-key")
-JACKETT_URL = os.getenv("JACKETT_URL", "http://localhost:3000/api/jackett")
+JACKETT_URL = os.getenv("JACKETT_URL", "http://torrent-jackett:9117")
 JACKETT_API_KEY = os.getenv("JACKETT_API_KEY", "dev-jackett-key")
-TRANSMISSION_URL = os.getenv("TRANSMISSION_URL", "http://localhost:9091/transmission")
+TRANSMISSION_URL = os.getenv("TRANSMISSION_URL", "http://torrent-transmission:9091")
+TRANSMISSION_USER = os.getenv("TRANSMISSION_USER", "")
 TRANSMISSION_PASS = os.getenv("TRANSMISSION_PASS", "dev-transmission-pass")
 
 # Media folders

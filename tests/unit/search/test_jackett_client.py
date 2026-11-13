@@ -126,3 +126,30 @@ class TestJackettIndexerAdapter:
 
             adapter = JackettIndexerAdapter(api_key="test-key")
             assert adapter.search("inception") == []
+
+    def test_constructor_usa_config_defaults(self):
+        """Si no se pasan args, usa valores de src.shared.config (solo URL)."""
+        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_httpx, \
+             patch("adapters.outgoing.services.jackett_client.JACKETT_URL", "http://torrent-jackett:9117"):
+            mock_client = mock_httpx.return_value
+            from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+
+            adapter = JackettIndexerAdapter(api_key="test-key")
+
+            assert adapter._base_url == "http://torrent-jackett:9117"
+            assert adapter._api_key == "test-key"
+
+    def test_constructor_prioriza_args_sobre_config(self):
+        """Args explícitos tienen prioridad sobre config."""
+        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_httpx, \
+             patch("adapters.outgoing.services.jackett_client.JACKETT_URL", "http://config-url:9117"):
+            mock_client = mock_httpx.return_value
+            from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+
+            adapter = JackettIndexerAdapter(
+                base_url="http://explicit:9117",
+                api_key="explicit-key",
+            )
+
+            assert adapter._base_url == "http://explicit:9117"
+            assert adapter._api_key == "explicit-key"

@@ -221,3 +221,39 @@ class TestTransmissionClientAdapter:
         assert mock_client.post.call_count == 3
         ultima = mock_client.post.call_args
         assert ultima.kwargs["headers"]["X-Transmission-Session-Id"] == "sess-123"
+
+    def test_constructor_usa_config_defaults(self):
+        """Si no se pasan args, usa valores de src.shared.config."""
+        with patch("adapters.outgoing.services.transmission_client.httpx.Client") as mock_httpx, \
+             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_URL", "http://torrent-transmission:9091"), \
+             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_PASS", "secret-from-config"), \
+             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_USER", "transmission"):
+            mock_client = MagicMock()
+            mock_httpx.return_value = mock_client
+            from adapters.outgoing.services.transmission_client import TransmissionClientAdapter
+
+            sut = TransmissionClientAdapter()
+
+            assert sut._url == "http://torrent-transmission:9091"
+            assert sut._password == "secret-from-config"
+            assert sut._username == "transmission"
+
+    def test_constructor_prioriza_args_sobre_config(self):
+        """Args explícitos tienen prioridad sobre config."""
+        with patch("adapters.outgoing.services.transmission_client.httpx.Client") as mock_httpx, \
+             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_URL", "http://config-url:9091"), \
+             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_PASS", "config-pass"), \
+             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_USER", "config-user"):
+            mock_client = MagicMock()
+            mock_httpx.return_value = mock_client
+            from adapters.outgoing.services.transmission_client import TransmissionClientAdapter
+
+            sut = TransmissionClientAdapter(
+                url="http://explicit:9091",
+                username="explicit-user",
+                password="explicit-pass",
+            )
+
+            assert sut._url == "http://explicit:9091"
+            assert sut._username == "explicit-user"
+            assert sut._password == "explicit-pass"

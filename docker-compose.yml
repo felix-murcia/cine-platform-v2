@@ -92,6 +92,7 @@ services:
       - app-network
       - oauth-network
       - ffmpeg-network
+      - torrent-manager-net
 
   # Frontend Next.js — PROD (build estático, next start)
   frontend:
@@ -148,6 +149,9 @@ networks:
   ffmpeg-network:
     external: true
     name: ffmpeg-cuda_ffmpeg-network
+  torrent-manager-net:
+    external: true
+    name: torrent-manager-net
 
 volumes:
   postgres-data:

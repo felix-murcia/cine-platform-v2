@@ -87,3 +87,32 @@ class TestProwlarrIndexerAdapter:
             mock_client.get.side_effect = httpx.RequestError("caida")
             adapter = ProwlarrIndexerAdapter(api_key="test-key")
             assert adapter.search("inception") == []
+
+    def test_constructor_usa_config_defaults(self):
+        """Si no se pasan args, usa valores de src.shared.config."""
+        with patch("adapters.outgoing.services.prowlarr_client.httpx.Client") as mock_httpx, \
+             patch("adapters.outgoing.services.prowlarr_client.PROWLARR_URL", "http://torrent-prowlarr:9696"), \
+             patch("adapters.outgoing.services.prowlarr_client.PROWLARR_API_KEY", "secret-from-config"):
+            mock_client = mock_httpx.return_value
+            from adapters.outgoing.services.prowlarr_client import ProwlarrIndexerAdapter
+
+            adapter = ProwlarrIndexerAdapter()
+
+            assert adapter._base_url == "http://torrent-prowlarr:9696"
+            assert adapter._api_key == "secret-from-config"
+
+    def test_constructor_prioriza_args_sobre_config(self):
+        """Args explícitos tienen prioridad sobre config."""
+        with patch("adapters.outgoing.services.prowlarr_client.httpx.Client") as mock_httpx, \
+             patch("adapters.outgoing.services.prowlarr_client.PROWLARR_URL", "http://config-url:9696"), \
+             patch("adapters.outgoing.services.prowlarr_client.PROWLARR_API_KEY", "config-key"):
+            mock_client = mock_httpx.return_value
+            from adapters.outgoing.services.prowlarr_client import ProwlarrIndexerAdapter
+
+            adapter = ProwlarrIndexerAdapter(
+                base_url="http://explicit:9696",
+                api_key="explicit-key",
+            )
+
+            assert adapter._base_url == "http://explicit:9696"
+            assert adapter._api_key == "explicit-key"
