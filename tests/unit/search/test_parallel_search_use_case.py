@@ -1,0 +1,131 @@
+"""Tests para ParallelSearchUseCase (TDD: Red -> Green)."""
+from unittest.mock import MagicMock
+
+import pytest
+
+from src.search.domain.models import SearchResult
+from src.search.domain.ports.out import IIndexerService
+
+
+class TestParallelSearchUseCase:
+    def test_execute_llama_a_ambos_indexadores_en_paralelo(self):
+        from src.search.application.use_cases.parallel_search import (
+            ParallelSearchUseCase,
+        )
+        mock_prowlarr = MagicMock(spec=IIndexerService)
+        mock_prowlarr.search.return_value = [
+            SearchResult(
+                guid="g1", title="t1", indexer="prowlarr", size=100,
+                seeders=10, leechers=1, magnet_url="m", torrent_url="t",
+                publish_date="d", categories=["c"], source="prowlarr",
+            )
+        ]
+        mock_jackett = MagicMock(spec=IIndexerService)
+        mock_jackett.search.return_value = [
+            SearchResult(
+                guid="g2", title="t2", indexer="jackett", size=200,
+                seeders=5, leechers=2, magnet_url="m", torrent_url="t",
+                publish_date="d", categories=["c"], source="jackett",
+            )
+        ]
+        uc = ParallelSearchUseCase(prowlarr=mock_prowlarr, jackett=mock_jackett)
+        results = uc.execute("inception", limit=10)
+
+        assert len(results) == 2
+        mock_prowlarr.search.assert_called_once_with(query="inception", limit=10)
+        mock_jackett.search.assert_called_once_with(query="inception", limit=10)
+
+    def test_execute_ordena_por_seeders_descendente(self):
+        from src.search.application.use_cases.parallel_search import (
+            ParallelSearchUseCase,
+        )
+        mock_prowlarr = MagicMock(spec=IIndexerService)
+        mock_prowlarr.search.return_value = [
+            SearchResult(
+                guid="g1", title="low", indexer="prowlarr", size=100,
+                seeders=5, leechers=1, magnet_url="m", torrent_url="t",
+                publish_date="d", categories=["c"], source="prowlarr",
+            )
+        ]
+        mock_jackett = MagicMock(spec=IIndexerService)
+        mock_jackett.search.return_value = [
+            SearchResult(
+                guid="g2", title="high", indexer="jackett", size=200,
+                seeders=42, leechers=2, magnet_url="m", torrent_url="t",
+                publish_date="d", categories=["c"], source="jackett",
+            )
+        ]
+        uc = ParallelSearchUseCase(prowlarr=mock_prowlarr, jackett=mock_jackett)
+        results = uc.execute("inception", limit=10)
+
+        assert len(results) == 2
+        assert results[0].title == "high"
+        assert results[0].seeders == 42
+        assert results[1].title == "low"
+        assert results[1].seeders == 5
+
+    def test_execute_query_vacio_lanza_value_error(self):
+        from src.search.application.use_cases.parallel_search import (
+            ParallelSearchUseCase,
+        )
+        mock_prowlarr = MagicMock(spec=IIndexerService)
+        mock_jackett = MagicMock(spec=IIndexerService)
+        uc = ParallelSearchUseCase(prowlarr=mock_prowlarr, jackett=mock_jackett)
+
+        with pytest.raises(ValueError):
+            uc.execute("")
+        with pytest.raises(ValueError):
+            uc.execute("   ")
+        mock_prowlarr.search.assert_not_called()
+        mock_jackett.search.assert_not_called()
+
+    def test_execute_limita_resultados_tras_mezcla(self):
+        from src.search.application.use_cases.parallel_search import (
+            ParallelSearchUseCase,
+        )
+        mock_prowlarr = MagicMock(spec=IIndexerService)
+        mock_prowlarr.search.return_value = [
+            SearchResult(
+                guid=f"g{i}", title=f"t{i}", indexer="prowlarr", size=100,
+                seeders=100 - i, leechers=1, magnet_url="m", torrent_url="t",
+                publish_date="d", categories=["c"], source="prowlarr",
+            )
+            for i in range(5)
+        ]
+        mock_jackett = MagicMock(spec=IIndexerService)
+        mock_jackett.search.return_value = []
+        uc = ParallelSearchUseCase(prowlarr=mock_prowlarr, jackett=mock_jackett)
+        results = uc.execute("inception", limit=3)
+
+        assert len(results) == 3
+        assert results[0].seeders == 100
+        assert results[1].seeders == 99
+        assert results[2].seeders == 98
+
+    def test_execute_mezcla_resultados_de_ambos_indexadores(self):
+        from src.search.application.use_cases.parallel_search import (
+            ParallelSearchUseCase,
+        )
+        mock_prowlarr = MagicMock(spec=IIndexerService)
+        mock_prowlarr.search.return_value = [
+            SearchResult(
+                guid="g1", title="prowlarr-result", indexer="prowlarr", size=100,
+                seeders=10, leechers=1, magnet_url="m", torrent_url="t",
+                publish_date="d", categories=["c"], source="prowlarr",
+            )
+        ]
+        mock_jackett = MagicMock(spec=IIndexerService)
+        mock_jackett.search.return_value = [
+            SearchResult(
+                guid="g2", title="jackett-result", indexer="jackett", size=200,
+                seeders=20, leechers=2, magnet_url="m", torrent_url="t",
+                publish_date="d", categories=["c"], source="jackett",
+            )
+        ]
+        uc = ParallelSearchUseCase(prowlarr=mock_prowlarr, jackett=mock_jackett)
+        results = uc.execute("inception", limit=10)
+
+        sources = {r.source for r in results}
+        assert sources == {"prowlarr", "jackett"}
+        titles = {r.title for r in results}
+        assert titles == {"prowlarr-result", "jackett-result"}
