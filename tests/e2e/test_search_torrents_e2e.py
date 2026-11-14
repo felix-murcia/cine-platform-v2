@@ -57,7 +57,7 @@ def torrents_client():
 
 def test_post_search_torrents_llama_a_ambos_indexadores(torrents_client):
     client, mock_prowlarr, mock_jackett = torrents_client
-    resp = client.post("/api/v1/search/torrents?query=inception&limit=10")
+    resp = client.post("/api/v1/search/torrents", json={"query": "inception", "limit": 10})
     assert resp.status_code == 200
     data = resp.json()
     assert len(data) == 2
@@ -67,7 +67,7 @@ def test_post_search_torrents_llama_a_ambos_indexadores(torrents_client):
 
 def test_post_search_torrents_ordena_por_seeders_desc(torrents_client):
     client, _, _ = torrents_client
-    resp = client.post("/api/v1/search/torrents?query=inception&limit=10")
+    resp = client.post("/api/v1/search/torrents", json={"query": "inception", "limit": 10})
     assert resp.status_code == 200
     data = resp.json()
     assert data[0]["seeders"] >= data[1]["seeders"]
@@ -77,12 +77,12 @@ def test_post_search_torrents_ordena_por_seeders_desc(torrents_client):
 
 def test_post_search_torrents_query_vacio_retorna_400(torrents_client):
     client, _, _ = torrents_client
-    resp = client.post("/api/v1/search/torrents?query=%20%20&limit=10")
+    resp = client.post("/api/v1/search/torrents", json={"query": "  ", "limit": 10})
     assert resp.status_code == 400
     assert "detail" in resp.json()
 
 
 def test_post_search_torrents_query_vacio_retorna_422(torrents_client):
     client, _, _ = torrents_client
-    resp = client.post("/api/v1/search/torrents?query=&limit=10")
+    resp = client.post("/api/v1/search/torrents", json={"query": "", "limit": 10})
     assert resp.status_code == 422
