@@ -1,0 +1,104 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { apiClient } from '@/lib/api'
+import { SearchTab } from './SearchTab'
+
+vi.mock('@/lib/api', () => ({
+  apiClient: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+}))
+
+const mockPost = vi.mocked(apiClient.post)
+
+function renderSearch() {
+  return render(<SearchTab />)
+}
+
+afterEach(() => vi.clearAllMocks())
+
+describe('SearchTab (pestaña Buscar)', () => {
+  beforeEach(() => {
+    mockPost.mockResolvedValue([])
+  })
+
+  it('renderiza input de búsqueda y botón Buscar', () => {
+    renderSearch()
+    expect(screen.getByPlaceholderText(/buscar/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /buscar/i })).toBeInTheDocument()
+  })
+
+  it('llama a POST /search/torrents con {query, limit: 20} al buscar', async () => {
+    mockPost.mockResolvedValue([])
+    renderSearch()
+    const input = screen.getByPlaceholderText(/buscar/i)
+    fireEvent.change(input, { target: { value: 'The Matrix' } })
+    fireEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await (new Promise((r) => setTimeout(r, 50)) as unknown as void)
+    expect(
+      mockPost.mock.calls.some(
+        ([p, b]) =>
+          String(p) === '/search/torrents' &&
+          (b as { query: string; limit: number }).query === 'The Matrix' &&
+          (b as { query: string; limit: number }).limit === 20
+      )
+    ).toBe(true)
+  })
+
+  it('muestra los resultados en tabla: título, indexer, seeders, leechers, tamaño, Descargar', async () => {
+    mockPost.mockResolvedValue([
+      {
+        guid: 'g1',
+        title: 'The Matrix 1999',
+        indexer: 'Prowlarr',
+        size: 1_500_000_000,
+        seeders: 12,
+        leechers: 3,
+        magnet_url: 'magnet:?xt=urn:btih:abc',
+        torrent_url: null,
+      },
+    ])
+    renderSearch()
+    fireEvent.change(screen.getByPlaceholderText(/buscar/i), {
+      target: { value: 'Matrix' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+      expect(screen.getByText('Prowlarr')).toBeInTheDocument()
+      expect(screen.getByText('12')).toBeInTheDocument()
+      expect(screen.getByText('3')).toBeInTheDocument()
+      expect(screen.getByText('1430.51 MB')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /descargar/i })).toBeInTheDocument()
+    })
+  })
+
+  it('al hacer clic en Descargar llama a POST /downloads/torrents con source', async () => {
+    mockPost.mockResolvedValue([
+      {
+        guid: 'g1',
+        title: 'The Matrix 1999',
+        indexer: 'Prowlarr',
+        size: 1_500_000_000,
+        seeders: 12,
+        leechers: 3,
+        magnet_url: 'magnet:?xt=urn:btih:abc',
+        torrent_url: null,
+      },
+    ])
+    renderSearch()
+    fireEvent.change(screen.getByPlaceholderText(/buscar/i), {
+      target: { value: 'Matrix' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /descargar/i })).toBeInTheDocument()
+    })
+    fireEvent.click(screen.getByRole('button', { name: /descargar/i }))
+    await waitFor(() => {
+      expect(
+        mockPost.mock.calls.some(([p]) =>
+          String(p).includes('/downloads/torrents') && String(p).includes('source=')
+        )
+      ).toBe(true)
+    })
+  })
+})
