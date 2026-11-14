@@ -1,65 +1,63 @@
-"use client"
+"use client";
 
-import { useQuery } from "@tanstack/react-query"
-import { apiClient } from "@/lib/api"
-import styles from "./page.module.css"
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api";
+import styles from "./page.module.css";
 
 interface Profile {
-  id: string
-  name: string
-  description: string
-  parameters: Record<string, unknown>
+  id: string;
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
 }
 
 interface ActiveJob {
-  id: string
-  status: string
-  progress: number
-  profile: string
-  movie_id: string
+  id: string;
+  status: string;
+  progress: number;
+  profile: string;
+  movie_id: string;
 }
 
 interface HistoryEntry {
-  id: string
-  movie_id: string
-  status: string
-  profile: string
-  progress: number
-  created_at?: string | null
+  id: string;
+  movie_id: string;
+  status: string;
+  profile: string;
+  progress: number;
+  created_at?: string | null;
 }
 
 export function OptimizationTab() {
   const { data: profiles = [] } = useQuery({
     queryKey: ["optimizer-profiles"],
     queryFn: async () => {
-      const data = await apiClient.get<Profile[]>("/optimizer/profiles")
-      return Array.isArray(data) ? data : []
+      const data = await apiClient.get<Profile[]>("/optimizer/profiles");
+      return Array.isArray(data) ? data : [];
     },
     retry: false,
-  })
+  });
 
   const { data: active = [] } = useQuery({
     queryKey: ["optimizer-active"],
     queryFn: async () => {
       const data = await apiClient.get<ActiveJob[]>(
         "/optimizer/optimize-torrent/active",
-      )
-      return Array.isArray(data) ? data : []
+      );
+      return Array.isArray(data) ? data : [];
     },
     retry: false,
     refetchInterval: 5000,
-  })
+  });
 
   const { data: history = [] } = useQuery({
     queryKey: ["optimizer-history-latest"],
     queryFn: async () => {
-      const data = await apiClient.get<HistoryEntry[]>(
-        "/optimization-history/latest",
-      )
-      return Array.isArray(data) ? data : []
+      const data = await apiClient.get<HistoryEntry[]>("/optimization-history/latest");
+      return Array.isArray(data) ? data : [];
     },
     retry: false,
-  })
+  });
 
   return (
     <section className={styles.optimizationPanel}>
@@ -115,7 +113,7 @@ export function OptimizationTab() {
         )}
       </div>
 
-      {/* Historial reciente */}
+      {/* Historial de optimizaciones */}
       <div className={styles.optSection}>
         <h3 className={styles.optSectionTitle}>Historial reciente</h3>
         {history.length === 0 ? (
@@ -146,5 +144,5 @@ export function OptimizationTab() {
         )}
       </div>
     </section>
-  )
+  );
 }

@@ -1211,3 +1211,188 @@
   color: var(--a-text-2);
   font-size: 13px;
 }
+
+/* ── MODO DE BÚSQUEDA (pestaña Buscar) ── */
+.searchTabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--a-border);
+  padding-bottom: 10px;
+}
+
+.searchTab {
+  background: var(--a-surface-3);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  padding: 8px 14px;
+  font-size: 13px;
+  color: var(--a-text-2);
+  cursor: pointer;
+  transition: all var(--a-dur) var(--a-ease);
+}
+
+.searchTab:hover {
+  border-color: var(--a-border-hover);
+  color: var(--a-text-1);
+}
+
+.searchTabActive {
+  background: var(--a-accent);
+  border-color: var(--a-accent);
+  color: #0A0A0F;
+}
+
+/* Barra de búsqueda + input */
+.searchInputGroup {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  background: var(--a-surface-2);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  color: var(--a-text-1);
+  font-size: 14px;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--a-accent);
+  box-shadow: 0 0 0 3px var(--a-accent-dim);
+}
+
+.searchInput::placeholder {
+  color: var(--a-text-3);
+}
+
+.searchButton {
+  background: var(--a-accent);
+  border: 1px solid var(--a-accent);
+  border-radius: var(--a-r);
+  padding: 10px 18px;
+  color: #0A0A0F;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all var(--a-dur) var(--a-ease);
+  white-space: nowrap;
+}
+
+.searchButton:hover:not(:disabled) {
+  background: var(--a-accent-dim);
+  transform: translateY(-1px);
+}
+
+.searchButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Selector de categoría / filtro (recuperado) */
+.categorySelector {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.filterToggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.filterToggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.filterSlider {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  background: var(--a-border);
+  border-radius: 12px;
+  margin-right: 10px;
+  transition: background var(--a-dur) var(--a-ease);
+}
+
+.filterToggle input:checked + .filterSlider {
+  background: var(--a-accent);
+}
+
+.filterLabel {
+  font-size: 13px;
+  color: var(--a-text-1);
+}
+
+/* Área de estado (recuperado) */
+.searchStatus {
+  padding: 10px 14px;
+  border-radius: var(--a-r);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.searchStatusLoading {
+  background: rgba(100, 116, 139, 0.1);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  color: var(--a-text-2);
+}
+
+.searchStatusSuccess {
+  background: rgba(76, 175, 125, 0.15);
+  border: 1px solid rgba(76, 175, 125, 0.3);
+  color: #4caf7d;
+}
+
+.searchStatusError {
+  background: rgba(220, 38, 38, 0.15);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  color: #f87171;
+}
+
+/* Sincronizador de subtítulos (integrado en Descargas) */
+.syncPanel {
+  margin-top: 24px;
+  background: var(--a-surface-2);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  padding: 18px;
+}
+
+.syncInputGroup {
+  margin-top: 10px;
+}
+
+.syncInput {
+  width: 100%;
+  max-width: 420px;
+  padding: 10px 14px;
+  background: var(--a-surface-3);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  color: var(--a-text-1);
+  font-size: 14px;
+}
+
+.syncInput:focus {
+  outline: none;
+  border-color: var(--a-accent);
+  box-shadow: 0 0 0 3px var(--a-accent-dim);
+}
+
+.syncList {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
