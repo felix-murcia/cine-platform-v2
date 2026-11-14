@@ -44,6 +44,10 @@ class IEncoderService:
         """Verifica que la API de FFmpeg está disponible."""
         ...
 
+    def gpu_available(self) -> bool:
+        """Indica si el servicio de FFmpeg reporta una GPU usable."""
+        ...
+
 
 class IOptimizationQueue:
     """Puerto para cola de trabajos de optimización"""
@@ -55,3 +59,5 @@ class IOptimizationQueue:
     def list_jobs(self) -> List[OptimizationJob]: ...
 
     def cancel_job(self, job_id: str) -> bool: ...
+
+    def update_job(self, job: OptimizationJob) -> bool: ...

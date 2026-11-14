@@ -42,3 +42,4 @@ class OptimizationJobModel(Base):
     completed_at = Column(DateTime, nullable=True)
     result_file_path = Column(Text, nullable=True)
     error_message = Column(Text, nullable=True)
+    progress = Column(Float, nullable=False, default=0.0)

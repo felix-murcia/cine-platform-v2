@@ -17,11 +17,20 @@ class OptimizationJob:
     completed_at: Optional[datetime] = None
     result_file_path: Optional[str] = None
     error_message: Optional[str] = None
+    progress: float = 0.0
 
     # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
 
     def update_status(self, value: str) -> None:
         self.status = value or "queued"
+
+    def update_progress(self, value: float) -> None:
+        """Actualiza el progreso (0-100), clampeado al rango valido."""
+        try:
+            v = float(value)
+        except (TypeError, ValueError):
+            v = 0.0
+        self.progress = min(100.0, max(0.0, v))
 
     def start(self) -> None:
         from datetime import datetime
