@@ -9,4 +9,4 @@ class GetGpuStatusUseCase:
         self._encoder = encoder
 
     def execute(self):
-        return {"gpu_available": bool(self._encoder.gpu_available())}
+        return self._encoder.gpu_available()

@@ -14,17 +14,33 @@ def test_get_gpu_status_devuelve_disponible():
     with patch(
         "adapters.incoming.api.v1.optimizer.encoder_service"
     ) as mock_encoder:
-        mock_encoder.return_value.gpu_available.return_value = True
+        mock_encoder.return_value.gpu_available.return_value = {
+            "success": True,
+            "gpu_available": True,
+            "gpu_name": "NVIDIA GeForce GTX 960M",
+        }
         resp = _client().get("/api/v1/optimizer/optimize-torrent/gpu-status")
     assert resp.status_code == 200
-    assert resp.json() == {"gpu_available": True}
+    assert resp.json() == {
+        "success": True,
+        "gpu_available": True,
+        "gpu_name": "NVIDIA GeForce GTX 960M",
+    }
 
 
 def test_get_gpu_status_devuelve_no_disponible():
     with patch(
         "adapters.incoming.api.v1.optimizer.encoder_service"
     ) as mock_encoder:
-        mock_encoder.return_value.gpu_available.return_value = False
+        mock_encoder.return_value.gpu_available.return_value = {
+            "success": True,
+            "gpu_available": False,
+            "gpu_name": None,
+        }
         resp = _client().get("/api/v1/optimizer/optimize-torrent/gpu-status")
     assert resp.status_code == 200
-    assert resp.json() == {"gpu_available": False}
+    assert resp.json() == {
+        "success": True,
+        "gpu_available": False,
+        "gpu_name": None,
+    }

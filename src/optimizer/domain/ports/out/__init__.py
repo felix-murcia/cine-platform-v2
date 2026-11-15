@@ -46,8 +46,8 @@ class IEncoderService:
         """Verifica que la API de FFmpeg está disponible."""
         ...
 
-    def gpu_available(self) -> bool:
-        """Indica si el servicio de FFmpeg reporta una GPU usable."""
+    def gpu_available(self) -> dict:
+        """Devuelve {success, gpu_available, gpu_name} del servicio de FFmpeg."""
         ...
 
 
