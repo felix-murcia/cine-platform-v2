@@ -41,6 +41,7 @@ interface SearchResultItem {
   leechers: number;
   magnet_url: string | null;
   torrent_url: string | null;
+  language?: string;
 }
 
 function useDownloads() {
@@ -98,8 +99,15 @@ export default function DownloadsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const resultsPerPage = 20;
 
-  const totalPages = Math.max(1, Math.ceil(results.length / resultsPerPage));
-  const currentResults = results.slice((currentPage - 1) * resultsPerPage, currentPage * resultsPerPage);
+  const filteredResults = spanishOnly
+    ? results.filter(isSpanishResult)
+    : results;
+
+  const totalPages = Math.max(1, Math.ceil(filteredResults.length / resultsPerPage));
+  const currentResults = filteredResults.slice(
+    (currentPage - 1) * resultsPerPage,
+    currentPage * resultsPerPage,
+  );
 
   const prevPage = () => { if (currentPage > 1) setCurrentPage(currentPage - 1); };
   const nextPage = () => { if (currentPage < totalPages) setCurrentPage(currentPage + 1); };
@@ -116,7 +124,8 @@ export default function DownloadsPage() {
       const data = await apiClient.post<SearchResultItem[]>("/search/torrents", { query: term, limit: 100 });
       const items = Array.isArray(data) ? data : [];
       setResults(items);
-      setStatus({ type: "success", text: `${items.length} resultado(s) encontrado(s).` });
+      const matchesSpanish = spanishOnly ? items.filter(isSpanishResult).length : items.length;
+      setStatus({ type: "success", text: `${matchesSpanish} resultado(s) encontrado(s).` });
     } catch {
       setStatus({ type: "error", text: "No se pudieron obtener los resultados de búsqueda." });
     }
@@ -127,6 +136,11 @@ export default function DownloadsPage() {
     if (bps < 1024) return bps + " B/s";
     if (bps < 1024 * 1024) return (bps / 1024).toFixed(1) + " KB/s";
     return (bps / 1024 / 1024).toFixed(1) + " MB/s";
+  };
+
+  const isSpanishResult = (r: SearchResultItem): boolean => {
+    const l = (r.language || "").toLowerCase();
+    return l.includes("español") || l.includes("castellano") || l.includes("latino");
   };
 
   return (
