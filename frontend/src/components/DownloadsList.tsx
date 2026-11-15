@@ -90,23 +90,24 @@ export function useAddTorrent() {
       queryClient.setQueryData<TorrentItem[]>(['downloads'], [...previous, optimistic]);
       return { previous };
     },
-    onSuccess: (data, body, context) => {
+    onSuccess: (data: unknown, body, context) => {
+      const result = data as { id: number; name: string; hash: string; status?: string; category?: string; download_dir: string | null };
       const previous = context?.previous ?? [];
       const current = queryClient.getQueryData<TorrentItem[]>(['downloads']) ?? [];
       // Sustituir el optimístico (id -1) por el torrent real del servidor.
       const withoutOptimistic = current.filter((t) => t.id !== -1);
       const real: TorrentItem = {
-        id: data.id,
-        name: data.name,
-        hash: data.hash,
-        status: data.status ?? 'downloading',
+        id: result.id,
+        name: result.name,
+        hash: result.hash ?? '',
+        status: result.status ?? 'downloading',
         progress: 0,
         size_total: 0,
         size_downloaded: 0,
         rate_download: 0,
         eta: 0,
-        category: data.category,
-        download_dir: data.download_dir,
+        category: result.category ?? null,
+        download_dir: result.download_dir ?? null,
       };
       queryClient.setQueryData<TorrentItem[]>(['downloads'], [...withoutOptimistic, real]);
       queryClient.invalidateQueries({ queryKey: ['downloads'] });
