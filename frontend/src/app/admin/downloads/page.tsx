@@ -64,6 +64,8 @@ function useOptimizationJobs() {
 
 const CATEGORIES = ["Películas", "Series", "Documentales", "Animación", "Música", "Libros", "Software"];
 
+const DOWNLOAD_CATEGORY_DEFAULT = "Películas";
+
 const TabIcons: Record<string, React.ElementType> = {
   search: Search,
   downloads: Download,
@@ -95,6 +97,7 @@ export default function DownloadsPage() {
   const [category, setCategory] = useState("");
   const [spanishOnly, setSpanishOnly] = useState(true);
   const [status, setStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
+  const [downloadStatus, setDownloadStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const resultsPerPage = 20;
@@ -138,6 +141,40 @@ export default function DownloadsPage() {
       setStatus({ type: "success", text: `${matchesSpanish} resultado(s) encontrado(s).` });
     } catch {
       setStatus({ type: "error", text: "No se pudieron obtener los resultados de búsqueda." });
+    }
+  };
+
+  const getDownloadSource = (r: SearchResultItem): string | null =>
+    r.magnet_url ?? r.torrent_url ?? null;
+
+  const classifyApiError = (e: unknown): { status?: number; message: string } => {
+    if (e instanceof Error) {
+      const m = e.message.match(/^API error (\d+): (.*)$/);
+      if (m) return { status: Number(m[1]), message: m[2] };
+      return { message: e.message };
+    }
+    return { message: String(e) };
+  };
+
+  const handleDownload = async (r: SearchResultItem) => {
+    const source = getDownloadSource(r);
+    if (!source) return;
+    setDownloadStatus({ type: "loading", text: `Iniciando descarga de "${r.title}"...` });
+    try {
+      await apiClient.post("/downloads/torrents", {
+        source,
+        category: DOWNLOAD_CATEGORY_DEFAULT,
+      });
+      setDownloadStatus({ type: "success", text: `Descarga iniciada: ${r.title}` });
+    } catch (e) {
+      const { status: s, message } = classifyApiError(e);
+      const isClientError = s !== undefined && s >= 400 && s < 500;
+      setDownloadStatus({
+        type: "error",
+        text: isClientError
+          ? `Error de solicitud: ${message}`
+          : `Error del servidor o red: ${message}`,
+      });
     }
   };
 
@@ -294,6 +331,20 @@ export default function DownloadsPage() {
             </div>
           )}
 
+          {downloadStatus && (
+            <div
+              className={
+                downloadStatus.type === "loading"
+                  ? `${styles.searchStatus} ${styles.searchStatusLoading}`
+                  : downloadStatus.type === "success"
+                  ? `${styles.searchStatus} ${styles.searchStatusSuccess}`
+                  : `${styles.searchStatus} ${styles.searchStatusError}`
+              }
+            >
+              {downloadStatus.text}
+            </div>
+          )}
+
           {/* Tabla de resultados con paginación */}
           {results.length > 0 && (
             <div className={styles.searchResults}>
@@ -319,8 +370,11 @@ export default function DownloadsPage() {
                       <td>
                         <button
                           className={styles.searchButton}
-                          onClick={() => { /* descarga pendiente */ }}
-                          disabled={!r.magnet_url && !r.torrent_url}
+                          onClick={() => handleDownload(r)}
+                          disabled={
+                            !getDownloadSource(r) ||
+                            downloadStatus?.type === "loading"
+                          }
                         >
                           Descargar
                         </button>

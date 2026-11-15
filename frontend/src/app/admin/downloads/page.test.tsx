@@ -1,66 +1,161 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { apiClient } from '@/lib/api'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from '@/lib/queryClient'
 import DownloadsPage from './page'
+import { apiClient } from '@/lib/api'
 
 vi.mock('@/lib/api', () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  apiClient: {
+    get: vi.fn(),
+    post: vi.fn(),
+  },
 }))
 
 const mockGet = vi.mocked(apiClient.get)
 const mockPost = vi.mocked(apiClient.post)
 
-function renderPage() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
+const renderWithQueryClient = (component: React.ReactElement) => {
   return render(
-    <QueryClientProvider client={client}>
-      <DownloadsPage />
-    </QueryClientProvider>,
+    <QueryClientProvider client={queryClient}>{component}</QueryClientProvider>
   )
 }
 
-afterEach(() => cleanup())
+const searchResultWithMagnet = {
+  guid: 'guid-1',
+  title: 'The Matrix 1999',
+  indexer: 'prowlarr',
+  size: 1_800_000_000,
+  seeders: 42,
+  leechers: 5,
+  magnet_url: 'magnet:?xt=urn:btih:abc123',
+  torrent_url: null,
+  language: null,
+}
+
+const searchResultWithTorrentOnly = {
+  guid: 'guid-2',
+  title: 'Inception 2010',
+  indexer: 'jackett',
+  size: 2_200_000_000,
+  seeders: 10,
+  leechers: 2,
+  magnet_url: null,
+  torrent_url: 'http://example.com/inception.torrent',
+  language: null,
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
+  queryClient.clear()
   mockGet.mockResolvedValue([])
-  mockPost.mockResolvedValue({})
+  mockPost.mockResolvedValue({ ok: true })
 })
 
-describe('Admin /downloads (3 pestañas)', () => {
-  it('renderiza las 3 pestañas: Buscar, Descargas, Optimización', () => {
-    renderPage()
-    expect(screen.getByRole('tab', { name: 'Buscar' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Descargas' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Optimización' })).toBeInTheDocument()
+describe('DownloadsPage - boton descargar', () => {
+  it('llama a POST /downloads/torrents con magnet_url cuando existe', async () => {
+    mockPost.mockResolvedValueOnce([
+      searchResultWithMagnet as any,
+    ])
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    // Ejecutar búsqueda para poblar resultados
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^descargar$/i }))
+    })
+
+    expect(mockPost).toHaveBeenCalledWith('/downloads/torrents', {
+      source: 'magnet:?xt=urn:btih:abc123',
+      category: 'Películas',
+    })
   })
 
-  it('no renderiza pestañas eliminadas (Sincronizador, Historial)', () => {
-    renderPage()
-    expect(screen.queryByRole('tab', { name: 'Sincronizador' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Historial' })).not.toBeInTheDocument()
+  it('llama a POST /downloads/torrents con torrent_url cuando magnet_url es null', async () => {
+    mockPost.mockResolvedValueOnce([
+      searchResultWithTorrentOnly as any,
+    ])
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'inception' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('Inception 2010')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^descargar$/i }))
+    })
+
+    expect(mockPost).toHaveBeenCalledWith('/downloads/torrents', {
+      source: 'http://example.com/inception.torrent',
+      category: 'Películas',
+    })
   })
 
-  it('la pestaña activa por defecto es Buscar', () => {
-    renderPage()
-    expect(screen.getByRole('tab', { name: 'Buscar' })).toHaveAttribute('aria-selected', 'true')
+  it('muestra exito en el area de status cuando la descarga inicia', async () => {
+    mockPost.mockResolvedValueOnce([
+      searchResultWithMagnet as any,
+    ])
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^descargar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText(/descarga iniciada/i)).toBeInTheDocument()
+    })
   })
 
-  it('cambia la pestaña activa al hacer clic', () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: 'Descargas' }))
-    expect(screen.getByRole('tab', { name: 'Descargas' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: 'Buscar' })).toHaveAttribute('aria-selected', 'false')
-  })
+  it('deshabilita el boton cuando no hay source disponible', async () => {
+    mockPost.mockResolvedValueOnce([
+      {
+        ...searchResultWithMagnet,
+        magnet_url: null,
+        torrent_url: null,
+      } as any,
+    ])
 
-  it('usa useState para controlar la pestaña activa (persiste entre clics)', () => {
-    renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: 'Optimización' }))
-    expect(screen.getByRole('tab', { name: 'Optimización' })).toHaveAttribute('aria-selected', 'true')
-    fireEvent.click(screen.getByRole('tab', { name: 'Buscar' }))
-    expect(screen.getByRole('tab', { name: 'Buscar' })).toHaveAttribute('aria-selected', 'true')
+    renderWithQueryClient(<DownloadsPage />)
+
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    const btn = screen.getByRole('button', { name: /^descargar$/i })
+    expect(btn).toBeDisabled()
   })
 })
