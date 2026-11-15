@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
+import React from 'react'
+import { render, screen, waitFor, fireEvent, act, renderHook } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/lib/queryClient'
-import { DownloadsList } from '@/components/DownloadsList'
+import { DownloadsList, useAddTorrent } from '@/components/DownloadsList'
 import { apiClient } from '@/lib/api'
 
 vi.mock('@/lib/api', () => ({
@@ -123,5 +124,55 @@ describe('DownloadsList', () => {
     await waitFor(() => {
       expect(screen.getByText('Error cargando descargas')).toBeInTheDocument()
     })
+  })
+})
+
+describe('useAddTorrent', () => {
+  beforeEach(() => {
+    vi.spyOn(queryClient, 'invalidateQueries').mockClear()
+  })
+
+  it('llama a POST /downloads/torrents e invalida la query [downloads] al tener éxito', async () => {
+    mockPost.mockResolvedValue({ id: 1, name: 'The Matrix 1999' })
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+
+    const { result } = renderHook(() => useAddTorrent(), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        source: 'magnet:?xt=urn:btih:abc123',
+        category: 'Películas',
+      })
+    })
+
+    expect(mockPost).toHaveBeenCalledWith('/downloads/torrents', {
+      source: 'magnet:?xt=urn:btih:abc123',
+      category: 'Películas',
+    })
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ['downloads'],
+    })
+  })
+
+  it('no invalida la query si la mutación falla', async () => {
+    mockPost.mockRejectedValue(new Error('API error 502: ...'))
+
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+
+    const { result } = renderHook(() => useAddTorrent(), { wrapper })
+
+    await expect(
+      result.current.mutateAsync({
+        source: 'magnet:?xt=urn:btih:abc123',
+        category: 'Películas',
+      }),
+    ).rejects.toThrow()
+
+    expect(queryClient.invalidateQueries).not.toHaveBeenCalled()
   })
 })

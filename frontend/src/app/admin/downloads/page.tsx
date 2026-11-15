@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
+import { useAddTorrent } from "@/components/DownloadsList";
 import { Search, Download, Sparkles, RefreshCw, History } from "lucide-react";
 import styles from "./page.module.css";
 
@@ -127,6 +128,7 @@ export default function DownloadsPage() {
 
   const { data: torrents, isLoading: downloadsLoading, error: downloadsError } = useDownloads();
   const { data: jobs, isLoading: jobsLoading, error: jobsError } = useOptimizationJobs();
+  const addTorrent = useAddTorrent();
 
   const performSearch = async () => {
     const term = query.trim();
@@ -161,7 +163,7 @@ export default function DownloadsPage() {
     if (!source) return;
     setDownloadStatus({ type: "loading", text: `Iniciando descarga de "${r.title}"...` });
     try {
-      await apiClient.post("/downloads/torrents", {
+      await addTorrent.mutateAsync({
         source,
         category: DOWNLOAD_CATEGORY_DEFAULT,
       });

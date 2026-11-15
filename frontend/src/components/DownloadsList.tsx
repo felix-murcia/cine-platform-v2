@@ -63,6 +63,18 @@ export function useStartTorrent() {
   });
 }
 
+export function useAddTorrent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { source: string; category: string }) => {
+      return apiClient.post(`/downloads/torrents`, body);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['downloads'] });
+    },
+  });
+}
+
 export function DownloadsList() {
   const { data: torrents, isLoading, error } = useDownloads();
   const removeTorrent = useRemoveTorrent();

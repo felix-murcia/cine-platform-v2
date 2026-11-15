@@ -158,4 +158,33 @@ describe('DownloadsPage - boton descargar', () => {
     const btn = screen.getByRole('button', { name: /^descargar$/i })
     expect(btn).toBeDisabled()
   })
+
+  it('invalida la lista de descargas tras iniciar una descarga', async () => {
+    mockPost.mockResolvedValueOnce([
+      searchResultWithMagnet as any,
+    ])
+    const spyInvalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^descargar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText(/descarga iniciada/i)).toBeInTheDocument()
+    })
+
+    expect(spyInvalidate).toHaveBeenCalledWith({ queryKey: ['downloads'] })
+  })
 })
