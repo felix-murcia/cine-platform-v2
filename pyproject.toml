@@ -41,3 +41,8 @@ target = "src/"
 
 [tool.mypy]
 python_version = "3.12"
+
+[tool.pytest.ini_options]
+markers = [
+    "integration: tests de integración con servicios externos (skip si no hay credenciales)",
+]

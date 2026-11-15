@@ -4,6 +4,7 @@ httpx mockeado. Valida el contrato de TransmissionClientAdapter sin infraestruct
 """
 from unittest.mock import MagicMock, patch
 
+import base64
 import pytest
 
 from src.download.domain.models import Torrent
@@ -14,6 +15,22 @@ def _make_response(status_code: int = 200, json_data: dict | None = None, header
     response.status_code = status_code
     response.headers = headers or {}
     response.json.return_value = json_data or {"result": "success", "arguments": {}}
+    response.raise_for_status = MagicMock()
+    return response
+
+
+def _make_httpx_response(
+    status_code: int = 200,
+    content: bytes = b"",
+    headers: dict | None = None,
+    url: str = "http://example.com/",
+) -> MagicMock:
+    """Respuesta HTTP saliente (para httpx.get mockeado)."""
+    response = MagicMock()
+    response.status_code = status_code
+    response.headers = headers or {}
+    response.content = content
+    response.url = url
     response.raise_for_status = MagicMock()
     return response
 
@@ -257,3 +274,147 @@ class TestTransmissionClientAdapter:
             assert sut._url == "http://explicit:9091"
             assert sut._username == "explicit-user"
             assert sut._password == "explicit-pass"
+
+
+class TestAddTorrentRedirect:
+    """Tests de resolución de redirección 301 y metainfo base64 (replica legacy)."""
+
+    @pytest.fixture
+    def adapter(self) -> tuple:
+        with patch(
+            "adapters.outgoing.services.transmission_client.httpx.Client"
+        ) as mock_httpx:
+            mock_client = MagicMock()
+            mock_httpx.return_value = mock_client
+            from adapters.outgoing.services.transmission_client import (
+                TransmissionClientAdapter,
+            )
+            adapter_instance = TransmissionClientAdapter()
+            yield adapter_instance, mock_client
+
+    def test_magnet_prioridad_envia_filename_sin_peticion_http(self, adapter):
+        """Magnet: se envía como filename directamente, sin httpx.get."""
+        sut, mock_client = adapter
+        mock_client.post.return_value = _make_response(
+            json_data={
+                "result": "success",
+                "arguments": {
+                    "torrent-added": {"id": 1, "name": "t", "hashString": "h"}
+                },
+            }
+        )
+        magnet = "magnet:?xt=urn:btih:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
+        with patch(
+            "adapters.outgoing.services.transmission_client.httpx.get"
+        ) as mock_get:
+            result = sut.add_torrent(magnet, category="Películas")
+
+        mock_get.assert_not_called()
+        payload = mock_client.post.call_args.kwargs["json"]
+        assert payload["method"] == "torrent-add"
+        assert payload["arguments"]["filename"] == magnet
+        assert "metainfo" not in payload["arguments"]
+        assert result["id"] == 1
+
+    def test_redirect_301_a_magnet_envia_filename_final(self, adapter):
+        """301 con Location a magnet: se usa el magnet final como filename."""
+        sut, mock_client = adapter
+        mock_client.post.return_value = _make_response(
+            json_data={
+                "result": "success",
+                "arguments": {
+                    "torrent-added": {"id": 2, "name": "t", "hashString": "h"}
+                },
+            }
+        )
+        magnet_final = "magnet:?xt=urn:btih:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+
+        with patch(
+            "adapters.outgoing.services.transmission_client.httpx.get"
+        ) as mock_get:
+            mock_get.return_value = _make_httpx_response(
+                status_code=301, headers={"Location": magnet_final}
+            )
+            sut.add_torrent("http://prowlarr/download/123", category="Películas")
+
+        mock_get.assert_called_once()
+        _, kwargs = mock_get.call_args
+        assert kwargs["allow_redirects"] is False
+        payload = mock_client.post.call_args.kwargs["json"]
+        assert payload["arguments"]["filename"] == magnet_final
+        assert "metainfo" not in payload["arguments"]
+
+    def test_redirect_301_a_url_http_envia_metainfo_base64(self, adapter):
+        """301 con Location a URL HTTP: descarga .torrent y envía metainfo base64."""
+        sut, mock_client = adapter
+        mock_client.post.return_value = _make_response(
+            json_data={
+                "result": "success",
+                "arguments": {
+                    "torrent-added": {"id": 3, "name": "t", "hashString": "h"}
+                },
+            }
+        )
+        torrent_content = b"d8:announce12:http://tracker/13:announceee"
+
+        with patch(
+            "adapters.outgoing.services.transmission_client.httpx.get"
+        ) as mock_get:
+            mock_get.side_effect = [
+                _make_httpx_response(
+                    status_code=301, headers={"Location": "http://sitio.com/file.torrent"}
+                ),
+                _make_httpx_response(status_code=200, content=torrent_content),
+            ]
+            sut.add_torrent("http://prowlarr/download/123", category="Películas")
+
+        assert mock_get.call_count == 2
+        payload = mock_client.post.call_args.kwargs["json"]
+        expected_metainfo = base64.b64encode(torrent_content).decode("utf-8")
+        assert payload["arguments"]["metainfo"] == expected_metainfo
+        assert "filename" not in payload["arguments"]
+
+    def test_redirect_301_403_lanza_transmissionerror(self, adapter):
+        """301 a URL HTTP que devuelve 403: TransmissionError con mensaje de auth."""
+        sut, _ = adapter
+
+        with patch(
+            "adapters.outgoing.services.transmission_client.httpx.get"
+        ) as mock_get:
+            mock_get.side_effect = [
+                _make_httpx_response(
+                    status_code=301, headers={"Location": "http://sitio.com/file.torrent"}
+                ),
+                _make_httpx_response(status_code=403),
+            ]
+            from adapters.outgoing.services.transmission_client import TransmissionError
+
+            with pytest.raises(TransmissionError) as exc:
+                sut.add_torrent("http://prowlarr/download/123")
+        assert "autenticación" in str(exc.value).lower()
+
+    def test_url_directa_200_contenido_torrent_envia_metainfo(self, adapter):
+        """URL HTTP directa con 200 y contenido .torrent: envía metainfo base64."""
+        sut, mock_client = adapter
+        mock_client.post.return_value = _make_response(
+            json_data={
+                "result": "success",
+                "arguments": {
+                    "torrent-added": {"id": 4, "name": "t", "hashString": "h"}
+                },
+            }
+        )
+        torrent_content = b"d10:pieces5:...."
+
+        with patch(
+            "adapters.outgoing.services.transmission_client.httpx.get"
+        ) as mock_get:
+            mock_get.return_value = _make_httpx_response(
+                status_code=200, content=torrent_content
+            )
+            sut.add_torrent("http://sitio.com/file.torrent")
+
+        payload = mock_client.post.call_args.kwargs["json"]
+        expected_metainfo = base64.b64encode(torrent_content).decode("utf-8")
+        assert payload["arguments"]["metainfo"] == expected_metainfo
