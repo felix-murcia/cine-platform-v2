@@ -99,6 +99,16 @@ export default function DownloadsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const resultsPerPage = 20;
 
+  const isSpanishResult = (r: SearchResultItem): boolean => {
+    const l = (r.language || "").toLowerCase();
+    // Si se detectó un idioma distinto a español/latino/castellano, excluir.
+    // Incluir: español detectado, multiidioma, o idioma no detectado (null).
+    if (l && !l.includes("español") && !l.includes("castellano") && !l.includes("latino") && !l.includes("multiidioma")) {
+      return false;
+    }
+    return true;
+  };
+
   const filteredResults = spanishOnly
     ? results.filter(isSpanishResult)
     : results;
@@ -137,12 +147,6 @@ export default function DownloadsPage() {
     if (bps < 1024 * 1024) return (bps / 1024).toFixed(1) + " KB/s";
     return (bps / 1024 / 1024).toFixed(1) + " MB/s";
   };
-
-  const isSpanishResult = (r: SearchResultItem): boolean => {
-    const l = (r.language || "").toLowerCase();
-    return l.includes("español") || l.includes("castellano") || l.includes("latino");
-  };
-
   return (
     <div className={styles.downloadsPage}>
       {/* Page topbar */}
