@@ -717,6 +717,33 @@
   color: white;
 }
 
+.dlBtnOptimize {
+  color: #a855f7;
+}
+
+.dlBtnOptimize:hover {
+  background: #a855f7;
+  border-color: #a855f7;
+  color: white;
+}
+
+.dlBtnPauseResume {
+  color: #22c55e;
+}
+
+.dlBtnPauseResume:hover {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: white;
+}
+
+.dlOptimizeModal {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 16px;
+  position: relative;
+}
+
 .dlBtnPrimary {
   background: var(--a-accent);
   border-color: var(--a-accent);

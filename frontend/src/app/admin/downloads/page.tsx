@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
-import { useAddTorrent } from "@/components/DownloadsList";
+import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
 import { Search, Download, Sparkles, RefreshCw, History } from "lucide-react";
 import styles from "./page.module.css";
 
@@ -115,6 +115,10 @@ export default function DownloadsPage() {
   const [spanishOnly, setSpanishOnly] = useState(true);
   const [status, setStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
+  const [optimizeModal, setOptimizeModal] = useState<{ open: boolean; torrent: TorrentItem | null }>({ open: false, torrent: null });
+  const [optimizeCategory, setOptimizeCategory] = useState<string>("Películas");
+  const [optimizeProfile, setOptimizeProfile] = useState<string>("balanced");
+  const [optimizeOutputName, setOptimizeOutputName] = useState<string>("");
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const resultsPerPage = 20;
@@ -145,6 +149,11 @@ export default function DownloadsPage() {
   const { data: torrents, isLoading: downloadsLoading, error: downloadsError } = useDownloads();
   const { data: jobs, isLoading: jobsLoading, error: jobsError } = useOptimizationJobs();
   const addTorrent = useAddTorrent();
+  const stopTorrent = useStopTorrent();
+  const startTorrent = useStartTorrent();
+  const removeTorrent = useRemoveTorrent();
+  const optimizeTorrent = useOptimizeTorrent();
+  const { data: gpuStatus, isLoading: gpuLoading } = useGpuStatus();
 
   const performSearch = async () => {
     const term = query.trim();
@@ -194,6 +203,59 @@ export default function DownloadsPage() {
           : `Error del servidor o red: ${message}`,
       });
     }
+  };
+
+  const isTorrentActive = (t: TorrentItem): boolean =>
+    t.status === "downloading" || t.status === "seeding";
+
+  // Solo se puede optimizar si la descarga está completada (patrón legacy)
+  const isTorrentOptimizable = (t: TorrentItem): boolean =>
+    t.status === "seeding" || t.status === "completed" || t.progress >= 99.9;
+
+  const handleRemove = async (id: number) => {
+    if (!window.confirm(`¿Eliminar la descarga \"${id}\"?`)) return;
+    await removeTorrent.mutateAsync(id);
+  };
+
+  const handleToggle = async (t: TorrentItem) => {
+    if (isTorrentActive(t)) {
+      await stopTorrent.mutateAsync(t.id);
+    } else {
+      await startTorrent.mutateAsync(t.id);
+    }
+  };
+
+  const handleOptimize = (t: TorrentItem) => {
+    setOptimizeOutputName(t.name.replace(/\.[^/.]+$/, ""));
+    setOptimizeCategory(t.category ?? "Películas");
+    setOptimizeModal({ open: true, torrent: t });
+  };
+
+  const handleStartOptimization = async () => {
+    if (!optimizeModal.torrent) return;
+    if (!optimizeOutputName.trim()) {
+      window.alert("Por favor, ingresa un nombre para el archivo de salida");
+      return;
+    }
+    const outputName = optimizeOutputName.indexOf(".") === -1
+      ? optimizeOutputName + ".mp4"
+      : optimizeOutputName;
+    try {
+      await optimizeTorrent.mutateAsync({
+        torrent_id: String(optimizeModal.torrent.id),
+        profile: optimizeProfile,
+      });
+      setOptimizeModal({ open: false, torrent: null });
+      setOptimizeOutputName("");
+      window.alert("Optimización iniciada. Puedes ver el progreso en la pestaña de Optimizaciones.");
+    } catch (err) {
+      window.alert("Error al iniciar la optimización: " + (err as Error).message);
+    }
+  };
+
+  const handleCloseOptimizeModal = () => {
+    setOptimizeModal({ open: false, torrent: null });
+    setOptimizeOutputName("");
   };
 
   const sizeMB = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1) + " MB";
@@ -486,11 +548,34 @@ export default function DownloadsPage() {
                       </div>
                     </div>
                     <div className={styles.dlActions}>
-                      <button className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`} title="Cancelar">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <line x1="18" y1="6" x2="6" y2="18" />
-                          <line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
+                      {isTorrentOptimizable(t) && (
+                        <button
+                          className={`${styles.dlBtnAction} ${styles.dlBtnOptimize}`}
+                          onClick={() => handleOptimize(t)}
+                          disabled={optimizeTorrent.isPending}
+                          title="Optimizar"
+                          aria-label="Optimizar"
+                        >
+                          🚀 Optimizar
+                        </button>
+                      )}
+                      <button
+                        className={`${styles.dlBtnAction} ${styles.dlBtnPauseResume}`}
+                        onClick={() => handleToggle(t)}
+                        disabled={stopTorrent.isPending || startTorrent.isPending}
+                        title={isTorrentActive(t) ? "Pausar" : "Reanudar"}
+                        aria-label={isTorrentActive(t) ? "Pausar" : "Reanudar"}
+                      >
+                        {isTorrentActive(t) ? "⏸️" : "▶️"}
+                      </button>
+                      <button
+                        className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                        onClick={() => handleRemove(t.id)}
+                        disabled={removeTorrent.isPending}
+                        title="Eliminar"
+                        aria-label="Eliminar"
+                      >
+                        🗑️ Eliminar
                       </button>
                     </div>
                   </div>
@@ -623,6 +708,93 @@ export default function DownloadsPage() {
             </svg>
             <h3>Sin historial</h3>
             <p>Los procesos completados aparecerán aquí.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de optimización (patrón legacy: categoría, perfil, nombre salida, estado GPU) */}
+      {optimizeModal.open && optimizeModal.torrent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={handleCloseOptimizeModal}>
+          <div className={`${styles.card} ${styles.dlOptimizeModal}`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-cine-secondary">🚀 Optimizar Torrent</h2>
+              <button
+                onClick={handleCloseOptimizeModal}
+                className="text-cine-secondary-70 hover:text-cine-secondary"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="mb-4">
+              <p className="text-cine-secondary-70 text-sm"><strong>Archivo original:</strong> {optimizeModal.torrent.name}</p>
+              <p className="text-cine-secondary-70 text-sm"><strong>Tamaño:</strong> {sizeMB(optimizeModal.torrent.size_total)}</p>
+              <p className="text-cine-secondary-70 text-sm">
+                <strong>GPU:</strong>
+                {gpuLoading ? "Verificando..."
+                : gpuStatus?.gpu_available && gpuStatus?.gpu_name
+                ? `✅ ${gpuStatus.gpu_name} detectada`
+                : gpuStatus?.success === false
+                ? "❌ Error verificando GPU"
+                : "⚠️ Sin GPU (usando CPU)"}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">Categoría:</label>
+                <select
+                  value={optimizeCategory}
+                  onChange={(e) => setOptimizeCategory(e.target.value)}
+                  className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
+                >
+                  {["Películas", "Series", "Documentales", "Animación", "Música", "Libros", "Software"].map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">Perfil de optimización:</label>
+                <select
+                  value={optimizeProfile}
+                  onChange={(e) => setOptimizeProfile(e.target.value)}
+                  className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
+                >
+                  <option value="balanced">Equilibrado</option>
+                  <option value="fast">Rápido</option>
+                  <option value="high">Alta calidad</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">Nombre de salida:</label>
+                <input
+                  type="text"
+                  value={optimizeOutputName}
+                  onChange={(e) => setOptimizeOutputName(e.target.value)}
+                  placeholder={optimizeModal.torrent.name}
+                  className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
+                />
+                <p className="text-[10px] text-cine-secondary-60 mt-1">Se añadirá la extensión .mp4 automáticamente si no la tiene.</p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex gap-2">
+              <button
+                onClick={handleCloseOptimizeModal}
+                className="flex-1 px-4 py-2 bg-cine-secondary-10 hover:bg-cine-secondary-20 rounded text-cine-secondary-70 text-sm font-medium transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleStartOptimization}
+                disabled={optimizeTorrent.isPending || !optimizeOutputName.trim()}
+                className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 rounded text-white text-sm font-medium transition-colors"
+              >
+                {optimizeTorrent.isPending ? "Iniciando..." : "🚀 Iniciar Optimización"}
+              </button>
+            </div>
           </div>
         </div>
       )}
