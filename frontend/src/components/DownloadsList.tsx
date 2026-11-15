@@ -121,6 +121,8 @@ export function useAddTorrent() {
 export function DownloadsList() {
   const { data: torrents, isLoading, error } = useDownloads();
   const removeTorrent = useRemoveTorrent();
+  const stopTorrent = useStopTorrent();
+  const startTorrent = useStartTorrent();
 
   const items = torrents ?? [];
 
@@ -181,6 +183,18 @@ export function DownloadsList() {
     await removeTorrent.mutateAsync(id);
   };
 
+  const handleToggle = async (t: TorrentItem) => {
+    const isActive = t.status === "downloading" || t.status === "seeding";
+    if (isActive) {
+      await stopTorrent.mutateAsync(t.id);
+    } else {
+      await startTorrent.mutateAsync(t.id);
+    }
+  };
+
+  const isTorrentActive = (t: TorrentItem): boolean =>
+    t.status === "downloading" || t.status === "seeding";
+
   return (
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold text-cine-secondary mb-8">Descargas Activas</h1>
@@ -214,12 +228,22 @@ export function DownloadsList() {
                 <td className="px-4 py-3 text-cine-secondary-50 text-xs">{t.eta}s</td>
                 <td className="px-4 py-3 text-right">
                   <button
+                    onClick={() => handleToggle(t)}
+                    disabled={stopTorrent.isPending || startTorrent.isPending}
+                    className="p-2 rounded-lg text-slate-400 hover:text-green-400 hover:bg-green-900/20 transition-colors disabled:opacity-50"
+                    aria-label={isTorrentActive(t) ? "Pausar" : "Reanudar"}
+                    title={isTorrentActive(t) ? "Pausar" : "Reanudar"}
+                  >
+                    {isTorrentActive(t) ? "⏸️" : "▶️"}
+                  </button>
+                  <button
                     onClick={() => handleRemove(t.id)}
                     disabled={removeTorrent.isPending}
-                    className="p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-900/20 transition-colors disabled:opacity-50"
+                    className="ml-1 p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-900/20 transition-colors disabled:opacity-50"
+                    aria-label="Eliminar"
                     title="Eliminar"
                   >
-                    Eliminar
+                    🗑️ Eliminar
                   </button>
                 </td>
               </tr>
