@@ -136,8 +136,10 @@ FFMPEG_API_KEY = os.getenv("FFMPEG_API_KEY", "dev-ffmpeg-key")
 # External services - Torrent stack (torrent-manager-net)
 PROWLARR_URL = os.getenv("PROWLARR_URL")
 PROWLARR_API_KEY = os.getenv("PROWLARR_API_KEY", "dev-prowlarr-key")
+PROWLARR_ENABLED = os.getenv("PROWLARR_ENABLED", "true") == "true"
 JACKETT_URL = os.getenv("JACKETT_URL")
 JACKETT_API_KEY = os.getenv("JACKETT_API_KEY", "dev-jackett-key")
+JACKETT_ENABLED = os.getenv("JACKETT_ENABLED", "true") == "true"
 TRANSMISSION_URL = os.getenv("TRANSMISSION_URL")
 TRANSMISSION_USER = os.getenv("TRANSMISSION_USER", "")
 TRANSMISSION_PASS = os.getenv("TRANSMISSION_PASS", "dev-transmission-pass")
