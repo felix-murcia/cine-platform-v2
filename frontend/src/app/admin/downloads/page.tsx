@@ -429,7 +429,7 @@ export default function DownloadsPage() {
 
       {/* TAB: DESCARGAS */}
       {activeTab === "downloads" && (
-        <div className={styles.dlTabContent}>
+        <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
           <div className={styles.dlSectionHeader}>
             <h2 className={styles.cardHeaderTitle}>Descargas Activas</h2>
             <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
@@ -513,7 +513,7 @@ export default function DownloadsPage() {
 
       {/* TAB: OPTIMIZACIONES */}
       {activeTab === "optimizations" && (
-        <div className={styles.dlTabContent}>
+        <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
           <div className={styles.dlSectionHeader}>
             <h2 className={styles.cardHeaderTitle}>Optimizaciones Activas</h2>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -592,7 +592,7 @@ export default function DownloadsPage() {
 
       {/* TAB: SINCRONIZADOR */}
       {activeTab === "sync" && (
-        <div className={styles.dlTabContent}>
+        <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
           <div className={styles.dlSectionHeader}>
             <h2 className={styles.cardHeaderTitle}>Sincronizador Automático de Subtítulos</h2>
             <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
@@ -606,7 +606,7 @@ export default function DownloadsPage() {
 
       {/* TAB: HISTORIAL */}
       {activeTab === "history" && (
-        <div className={styles.dlTabContent}>
+        <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
           <div className={styles.dlSectionHeader}>
             <h2 className={styles.cardHeaderTitle}>Historial</h2>
             <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
