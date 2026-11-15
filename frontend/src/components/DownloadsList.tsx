@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { apiClient } from '@/lib/api';
 
 interface TorrentItem {
@@ -17,6 +18,23 @@ interface TorrentItem {
   download_dir: string | null;
 }
 
+interface GpuStatus {
+  gpu_available: boolean;
+  gpu_name?: string | null;
+  success: boolean;
+}
+
+interface OptimizeJob {
+  id: string;
+  status: string;
+  profile: string;
+  result_file_path: string | null;
+  error_message: string | null;
+  created_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+}
+
 export function useDownloads() {
   return useQuery({
     queryKey: ['downloads'],
@@ -24,6 +42,30 @@ export function useDownloads() {
       return apiClient.get<TorrentItem[]>(`/downloads/torrents`);
     },
     retry: false,
+  });
+}
+
+export function useGpuStatus() {
+  return useQuery<GpuStatus>({
+    queryKey: ['optimizer-gpu-status'],
+    queryFn: async () => {
+      return apiClient.get<GpuStatus>(`/optimizer/optimize-torrent/gpu-status`);
+    },
+    retry: false,
+    refetchInterval: 30000,
+  });
+}
+
+export function useOptimizeTorrent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { torrent_id: string; profile?: string }) => {
+      return apiClient.post<OptimizeJob>(`/optimizer/optimize-torrent`, body);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['optimizer-jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['downloads'] });
+    },
   });
 }
 
@@ -118,13 +160,32 @@ export function useAddTorrent() {
   });
 }
 
+const OPTIMIZE_CATEGORIES = [
+  "Películas", "Series", "Documentales", "Animación", "Música", "Libros", "Software",
+];
+
+const OPTIMIZE_PROFILES = [
+  { value: "balanced", label: "Equilibrado" },
+  { value: "fast", label: "Rápido" },
+  { value: "high", label: "Alta calidad" },
+];
+
 export function DownloadsList() {
   const { data: torrents, isLoading, error } = useDownloads();
+  const { data: gpuStatus, isLoading: gpuLoading } = useGpuStatus();
+  const optimizeTorrent = useOptimizeTorrent();
   const removeTorrent = useRemoveTorrent();
   const stopTorrent = useStopTorrent();
   const startTorrent = useStartTorrent();
 
   const items = torrents ?? [];
+  const [optimizeModal, setOptimizeModal] = useState<{ open: boolean; torrent: TorrentItem | null }>({
+    open: false,
+    torrent: null,
+  });
+  const [optimizeCategory, setOptimizeCategory] = useState<string>(OPTIMIZE_CATEGORIES[0]);
+  const [optimizeProfile, setOptimizeProfile] = useState<string>(OPTIMIZE_PROFILES[0].value);
+  const [optimizeOutputName, setOptimizeOutputName] = useState<string>('');
 
   if (isLoading) {
     return (
@@ -195,6 +256,43 @@ export function DownloadsList() {
   const isTorrentActive = (t: TorrentItem): boolean =>
     t.status === "downloading" || t.status === "seeding";
 
+  // Solo se puede optimizar si la descarga está completada (patrón legacy)
+  const isTorrentOptimizable = (t: TorrentItem): boolean =>
+    t.status === "seeding" || t.status === "completed" || t.progress >= 99.9;
+
+  const handleOptimize = (t: TorrentItem) => {
+    setOptimizeOutputName(t.name.replace(/\.[^/.]+$/, ''));
+    setOptimizeCategory(t.category ?? OPTIMIZE_CATEGORIES[0]);
+    setOptimizeModal({ open: true, torrent: t });
+  };
+
+  const handleStartOptimization = async () => {
+    if (!optimizeModal.torrent) return;
+    if (!optimizeOutputName.trim()) {
+      window.alert('Por favor, ingresa un nombre para el archivo de salida');
+      return;
+    }
+    const outputName = optimizeOutputName.indexOf('.') === -1
+      ? optimizeOutputName + '.mp4'
+      : optimizeOutputName;
+    try {
+      await optimizeTorrent.mutateAsync({
+        torrent_id: String(optimizeModal.torrent.id),
+        profile: optimizeProfile,
+      });
+      setOptimizeModal({ open: false, torrent: null });
+      setOptimizeOutputName('');
+      window.alert('Optimización iniciada. Puedes ver el progreso en la pestaña de Optimizaciones.');
+    } catch (err) {
+      window.alert('Error al iniciar la optimización: ' + (err as Error).message);
+    }
+  };
+
+  const handleCloseOptimizeModal = () => {
+    setOptimizeModal({ open: false, torrent: null });
+    setOptimizeOutputName('');
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold text-cine-secondary mb-8">Descargas Activas</h1>
@@ -227,10 +325,21 @@ export function DownloadsList() {
                 <td className="px-4 py-3 text-cine-secondary-50 text-xs">{t.rate_download} B/s</td>
                 <td className="px-4 py-3 text-cine-secondary-50 text-xs">{t.eta}s</td>
                 <td className="px-4 py-3 text-right">
+                  {isTorrentOptimizable(t) && (
+                    <button
+                      onClick={() => handleOptimize(t)}
+                      disabled={optimizeTorrent.isPending}
+                      className="mb-1 p-2 rounded-lg text-slate-400 hover:text-purple-400 hover:bg-purple-900/20 transition-colors disabled:opacity-50"
+                      aria-label="Optimizar"
+                      title="Optimizar"
+                    >
+                      🚀 Optimizar
+                    </button>
+                  )}
                   <button
                     onClick={() => handleToggle(t)}
                     disabled={stopTorrent.isPending || startTorrent.isPending}
-                    className="p-2 rounded-lg text-slate-400 hover:text-green-400 hover:bg-green-900/20 transition-colors disabled:opacity-50"
+                    className="ml-1 p-2 rounded-lg text-slate-400 hover:text-green-400 hover:bg-green-900/20 transition-colors disabled:opacity-50"
                     aria-label={isTorrentActive(t) ? "Pausar" : "Reanudar"}
                     title={isTorrentActive(t) ? "Pausar" : "Reanudar"}
                   >
@@ -251,6 +360,95 @@ export function DownloadsList() {
           </tbody>
         </table>
       </div>
+
+      {/* Modal de optimización (patrón legacy) */}
+      {optimizeModal.open && optimizeModal.torrent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={handleCloseOptimizeModal}>
+          <div className="bg-cine-secondary-5 border border-cine-secondary-20 rounded-lg p-6 w-full max-w-md mx-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-cine-secondary">🚀 Optimizar Torrent</h2>
+              <button
+                onClick={handleCloseOptimizeModal}
+                className="text-cine-secondary-70 hover:text-cine-secondary"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="mb-4">
+              <p className="text-cine-secondary-70 text-sm"><strong>Archivo original:</strong> {optimizeModal.torrent.name}</p>
+              <p className="text-cine-secondary-70 text-sm"><strong>Tamaño:</strong> {optimizeModal.torrent.size_total} MB</p>
+              <p className="text-cine-secondary-70 text-sm">
+                <strong>GPU:</strong>
+                {gpuLoading ? 'Verificando...'
+                : gpuStatus?.gpu_available && gpuStatus?.gpu_name
+                ? `✅ ${gpuStatus.gpu_name} detectada`
+                : gpuStatus?.success === false
+                ? '❌ Error verificando GPU'
+                : '⚠️ Sin GPU (usando CPU)'}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">Categoría:</label>
+                <select
+                  value={optimizeCategory}
+                  onChange={(e) => setOptimizeCategory(e.target.value)}
+                  className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
+                >
+                  {OPTIMIZE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">Perfil de optimización:</label>
+                <select
+                  value={optimizeProfile}
+                  onChange={(e) => setOptimizeProfile(e.target.value)}
+                  className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
+                >
+                  {OPTIMIZE_PROFILES.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">Nombre de salida:</label>
+                <input
+                  type="text"
+                  value={optimizeOutputName}
+                  onChange={(e) => setOptimizeOutputName(e.target.value)}
+                  placeholder={optimizeModal.torrent.name}
+                  className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
+                />
+                <p className="text-[10px] text-cine-secondary-60 mt-1">Se añadirá la extensión .mp4 automáticamente si no la tiene.</p>
+              </div>
+
+              <input type="hidden" value={String(optimizeModal.torrent.id)} />
+            </div>
+
+            <div className="mt-6 flex gap-2">
+              <button
+                onClick={handleCloseOptimizeModal}
+                className="flex-1 px-4 py-2 bg-cine-secondary-10 hover:bg-cine-secondary-20 rounded text-cine-secondary-70 text-sm font-medium transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleStartOptimization}
+                disabled={optimizeTorrent.isPending || !optimizeOutputName.trim()}
+                className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 rounded text-white text-sm font-medium transition-colors"
+              >
+                {optimizeTorrent.isPending ? 'Iniciando...' : '🚀 Iniciar Optimización'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
