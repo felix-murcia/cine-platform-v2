@@ -138,7 +138,7 @@ class TestTransmissionClientAdapter:
         assert t.id == 1
         assert t.name == "Película"
         assert t.hash_string == "hash1"
-        assert t.status == 4
+        assert t.status == "downloading"
         assert t.progress == 1.0
         assert t.size_when_done == 1000
         assert t.downloaded_ever == 1000
@@ -152,6 +152,56 @@ class TestTransmissionClientAdapter:
         assert t.files == [{"name": "f.mkv", "size": 1000}]
         assert t.category == "Acción"
         assert t.download_dir == "/descargas"
+
+    @pytest.mark.parametrize(
+        "status_int, status_esperado",
+        [
+            (0, "stopped"),
+            (1, "check_wait"),
+            (2, "checking"),
+            (3, "download_wait"),
+            (4, "downloading"),
+            (5, "seed_wait"),
+            (6, "seeding"),
+        ],
+    )
+    def test_get_torrents_mapea_status_enteros_a_strings(
+        self, adapter: tuple, status_int: int, status_esperado: str
+    ):
+        """Transmission devuelve status como entero; el adaptador debe
+        traducirlo a string consistente para el dominio y el frontend."""
+        sut, mock_client = adapter
+        mock_client.post.return_value = _make_response(
+            json_data={
+                "result": "success",
+                "arguments": {
+                    "torrents": [
+                        {
+                            "id": 1,
+                            "name": "t",
+                            "hashString": "h",
+                            "status": status_int,
+                            "progress": 0.5,
+                            "sizeWhenDone": 100,
+                            "downloadedEver": 50,
+                            "uploadRatio": 1.0,
+                            "rateUpload": 0,
+                            "rateDownload": 0,
+                            "eta": 0,
+                            "addedDate": 1000,
+                            "doneDate": None,
+                            "magnetLink": None,
+                            "files": [],
+                            "labels": [],
+                            "downloadDir": None,
+                        }
+                    ]
+                },
+            }
+        )
+        torrents = sut.get_torrents()
+        assert len(torrents) == 1
+        assert torrents[0].status == status_esperado
 
     def test_get_torrent_devuelve_uno_o_none(self, adapter: tuple) -> None:
         sut, mock_client = adapter
