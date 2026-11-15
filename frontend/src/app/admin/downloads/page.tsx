@@ -153,7 +153,7 @@ export default function DownloadsPage() {
   const startTorrent = useStartTorrent();
   const removeTorrent = useRemoveTorrent();
   const optimizeTorrent = useOptimizeTorrent();
-  const { data: gpuStatus, isLoading: gpuLoading } = useGpuStatus();
+  const { data: gpuStatus, isLoading: gpuLoading, refetch: refetchGpu } = useGpuStatus();
 
   const performSearch = async () => {
     const term = query.trim();
@@ -225,7 +225,13 @@ export default function DownloadsPage() {
     }
   };
 
-  const handleOptimize = (t: TorrentItem) => {
+  const handleOptimize = async (t: TorrentItem) => {
+    // Consultar estado de la GPU al abrir el modal (patrón legacy: checkGpuStatus en showOptimizeModal)
+    try {
+      await refetchGpu();
+    } catch {
+      // Si falla la consulta, se muestra el último estado conocido o "Sin GPU"
+    }
     setOptimizeOutputName(t.name.replace(/\.[^/.]+$/, ""));
     setOptimizeCategory(t.category ?? "Películas");
     setOptimizeModal({ open: true, torrent: t });
