@@ -89,7 +89,7 @@ def test_redirect_301_con_torrent_url_real_envia_metainfo_o_filename():
     resp = httpx.get(
         torrent_url,
         timeout=30,
-        allow_redirects=False,
+        follow_redirects=False,
         headers={"User-Agent": "Mozilla/5.0"},
     )
     assert resp.status_code in (301, 302, 307, 308), (

@@ -340,7 +340,7 @@ class TestAddTorrentRedirect:
 
         mock_get.assert_called_once()
         _, kwargs = mock_get.call_args
-        assert kwargs["allow_redirects"] is False
+        assert kwargs["follow_redirects"] is False
         payload = mock_client.post.call_args.kwargs["json"]
         assert payload["arguments"]["filename"] == magnet_final
         assert "metainfo" not in payload["arguments"]
