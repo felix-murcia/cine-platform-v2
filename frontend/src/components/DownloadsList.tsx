@@ -69,8 +69,50 @@ export function useAddTorrent() {
     mutationFn: async (body: { source: string; category: string }) => {
       return apiClient.post(`/downloads/torrents`, body);
     },
-    onSuccess: () => {
+    // Estado optimista inmediato (patrón legacy): el POST ya devuelve
+    // status: "downloading", así que se muestra al instante sin esperar el GET.
+    onMutate: async (body) => {
+      await queryClient.cancelQueries({ queryKey: ['downloads'] });
+      const previous = queryClient.getQueryData<TorrentItem[]>(['downloads']) ?? [];
+      const optimistic: TorrentItem = {
+        id: -1, // temporal, se reemplaza con el id real en onSuccess
+        name: body.source,
+        hash: '',
+        status: 'downloading',
+        progress: 0,
+        size_total: 0,
+        size_downloaded: 0,
+        rate_download: 0,
+        eta: 0,
+        category: body.category,
+        download_dir: null,
+      };
+      queryClient.setQueryData<TorrentItem[]>(['downloads'], [...previous, optimistic]);
+      return { previous };
+    },
+    onSuccess: (data, body, context) => {
+      const previous = context?.previous ?? [];
+      const current = queryClient.getQueryData<TorrentItem[]>(['downloads']) ?? [];
+      // Sustituir el optimístico (id -1) por el torrent real del servidor.
+      const withoutOptimistic = current.filter((t) => t.id !== -1);
+      const real: TorrentItem = {
+        id: data.id,
+        name: data.name,
+        hash: data.hash,
+        status: data.status ?? 'downloading',
+        progress: 0,
+        size_total: 0,
+        size_downloaded: 0,
+        rate_download: 0,
+        eta: 0,
+        category: data.category,
+        download_dir: data.download_dir,
+      };
+      queryClient.setQueryData<TorrentItem[]>(['downloads'], [...withoutOptimistic, real]);
       queryClient.invalidateQueries({ queryKey: ['downloads'] });
+    },
+    onError: (_err, _body, context) => {
+      queryClient.setQueryData<TorrentItem[]>(['downloads'], context?.previous ?? []);
     },
   });
 }
