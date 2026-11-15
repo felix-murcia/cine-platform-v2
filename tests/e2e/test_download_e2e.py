@@ -85,7 +85,8 @@ def test_list_torrents_by_ids(download_client):
 def test_add_torrent(download_client):
     client, mock_torrent_client = download_client
     resp = client.post(
-        "/api/v1/downloads/torrents?source=magnet:?xt=urn:btih:hash42&category=Acción"
+        "/api/v1/downloads/torrents",
+        json={"source": "magnet:?xt=urn:btih:hash42", "category": "Acción"},
     )
     assert resp.status_code == 201
     data = resp.json()
@@ -98,11 +99,22 @@ def test_add_torrent(download_client):
     )
 
 
-def test_add_torrent_empty_source_raises_400(download_client):
+def test_add_torrent_empty_source_raises_422(download_client):
     client, _ = download_client
-    resp = client.post("/api/v1/downloads/torrents?source=")
-    assert resp.status_code == 400
-    assert "source" in resp.text.lower() or "vac" in resp.text.lower()
+    resp = client.post(
+        "/api/v1/downloads/torrents", json={"source": "", "category": "Acción"}
+    )
+    assert resp.status_code == 422
+    assert "source" in resp.text.lower()
+
+
+def test_add_torrent_invalid_source_raises_422(download_client):
+    client, _ = download_client
+    resp = client.post(
+        "/api/v1/downloads/torrents",
+        json={"source": "no-es-un-magnet-ni-url", "category": "Acción"},
+    )
+    assert resp.status_code == 422
 
 
 def test_stop_torrent(download_client):
@@ -134,3 +146,17 @@ def test_remove_torrent_with_delete_files(download_client):
     resp = client.delete("/api/v1/downloads/torrents/3?delete_files=true")
     assert resp.status_code == 200
     mock_torrent_client.remove_torrent.assert_called_once_with(torrent_id=3, delete_files=True)
+
+
+def test_add_torrent_transmission_error_devuelve_502(download_client):
+    client, mock_torrent_client = download_client
+    from adapters.outgoing.services.transmission_client import TransmissionError
+    mock_torrent_client.add_torrent.side_effect = TransmissionError(
+        "unrecognized info", status_code=500
+    )
+    resp = client.post(
+        "/api/v1/downloads/torrents",
+        json={"source": "magnet:?xt=urn:btih:hash42", "category": "Acción"},
+    )
+    assert resp.status_code == 502
+    assert "Transmission" in resp.text
