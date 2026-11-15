@@ -149,12 +149,30 @@ export function DownloadsList() {
 
   const statusLabel = (s: string): string => {
     switch (s) {
-      case 'downloading': return 'Descargando';
-      case 'completed': return 'Completado';
-      case 'pending': return 'Pendiente';
-      case 'failed': return 'Fallido';
+      case "stopped": return "Detenido";
+      case "check_wait": return "Esperando verificación";
+      case "checking": return "Verificando";
+      case "download_wait": return "En cola";
+      case "downloading": return "Descargando";
+      case "seed_wait": return "Esperando compartir";
+      case "seeding": return "Compartiendo";
+      case "completed": return "Completado";
+      case "failed": return "Fallido";
       default: return s;
     }
+  };
+
+  const STATUS_CLASS: Record<string, string> = {
+    stopped: "bg-slate-600/20 text-slate-400",
+    check_wait: "bg-blue-500/20 text-blue-400",
+    checking: "bg-blue-500/20 text-blue-400",
+    download_wait: "bg-orange-500/20 text-orange-400",
+    downloading: "bg-green-500/20 text-green-400",
+    seed_wait: "bg-yellow-500/20 text-yellow-400",
+    seeding: "bg-cyan-500/20 text-cyan-400",
+    completed: "bg-blue-500/20 text-blue-400",
+    pending: "bg-orange-500/20 text-orange-400",
+    failed: "bg-red-500/20 text-red-400",
   };
 
   const handleRemove = async (id: number) => {
@@ -183,7 +201,7 @@ export function DownloadsList() {
               <tr key={t.id} className="hover:bg-cine-secondary-5 transition">
                 <td className="px-4 py-3 text-cine-secondary text-sm">{t.name}</td>
                 <td className="px-4 py-3 text-sm">
-                  <span className="px-2 py-1 rounded-full text-xs font-medium bg-cine-secondary-10 text-cine-secondary">
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_CLASS[t.status] ?? STATUS_CLASS["failed"]}`}>
                     {statusLabel(t.status)}
                   </span>
                 </td>

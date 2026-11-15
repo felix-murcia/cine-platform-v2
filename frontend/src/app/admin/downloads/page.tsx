@@ -75,12 +75,28 @@ const TabIcons: Record<string, React.ElementType> = {
   history: History,
 };
 
+const STATUS_CLASS: Record<string, string> = {
+  stopped: styles.dlStatusStopped,
+  check_wait: styles.dlStatusCheckWait,
+  checking: styles.dlStatusChecking,
+  download_wait: styles.dlStatusDownloadWait,
+  downloading: styles.dlStatusDownloading,
+  seed_wait: styles.dlStatusSeedWait,
+  seeding: styles.dlStatusSeeding,
+  completed: styles.dlStatusCompleted,
+  pending: styles.dlStatusPending,
+  failed: styles.dlStatusFailed,
+};
+
 const statusLabel = (s: string): string => {
   switch (s) {
+    case "stopped": return "Detenido";
+    case "check_wait": return "Esperando verificación";
+    case "checking": return "Verificando";
+    case "download_wait": return "En cola";
     case "downloading": return "Descargando";
-    case "completed": return "Completado";
-    case "pending": return "Pendiente";
-    case "failed": return "Fallido";
+    case "seed_wait": return "Esperando compartir";
+    case "seeding": return "Compartiendo";
     default: return s;
   }
 };
@@ -196,7 +212,7 @@ export default function DownloadsPage() {
         </div>
         <div className={styles.dlTopbarMeta} style={{ textAlign: "right" }}>
           <span id="active-downloads-count">
-            {downloadsLoading ? "–" : (torrents?.filter((t) => t.status === "downloading").length ?? 0)}
+            {downloadsLoading ? "–" : (torrents?.filter((t) => t.status === "downloading" || t.status === "seeding").length ?? 0)}
           </span>{" "}
           descargas activas
           <span className={styles.dlTopbarDivider}>·</span>
@@ -442,7 +458,7 @@ export default function DownloadsPage() {
                 <div key={t.id} className={styles.dlDownloadItem}>
                   <div className={styles.dlDownloadHeader}>
                     <span className={styles.dlDownloadTitle}>{t.name}</span>
-                    <span className={`${styles.dlStatus} ${t.status === "downloading" ? styles.dlStatusDownloading : t.status === "completed" ? styles.dlStatusCompleted : t.status === "pending" ? styles.dlStatusPending : styles.dlStatusFailed}`}>{statusLabel(t.status)}</span>
+                    <span className={`${styles.dlStatus} ${STATUS_CLASS[t.status] || styles.dlStatusPending}`}>{statusLabel(t.status)}</span>
                   </div>
                   <div className={styles.dlInfoRow}>
                     <div className={styles.dlProgress}>
