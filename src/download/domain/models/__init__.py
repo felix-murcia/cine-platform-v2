@@ -31,7 +31,7 @@ class Torrent:
             "name": self.name,
             "hash": self.hash_string,
             "status": self.status,
-            "progress": round(self.progress * 100, 1),
+            "progress": round((self.progress or 0.0) * 100, 1),
             "size_total": self.size_when_done,
             "size_downloaded": self.downloaded_ever,
             "upload_ratio": round(self.upload_ratio, 2),
