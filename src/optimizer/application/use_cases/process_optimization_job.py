@@ -2,10 +2,10 @@
 
 Flujo:
   1. Obtiene el trabajo por id (objeto de dominio).
-  2. Valida que tenga input_path y output_path.
-  3. Llama a TorrentOptimizerService.start_optimization() que lanza el procesamiento
-     asíncrono (hilos de monitoreo + llamada a ffmpeg-api-prod).
-  4. Retorna inmediatamente el process_id (job_id).
+  2. Llama a TorrentOptimizerService.start_optimization() que:
+     - Si no hay input_path/output_path, intenta obtenerlos de Transmission (fallback legacy).
+     - Lanza hilos de monitoreo + llamada a ffmpeg-api-prod.
+  3. Retorna inmediatamente el job_id.
 """
 
 from src.optimizer.application.use_cases.get_optimization_job_status import (
@@ -27,12 +27,9 @@ class ProcessOptimizationJobUseCase:
         if job is None:
             raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
 
-        if not job.input_path or not job.output_path:
-            raise ValueError(
-                "El trabajo no tiene input_path ni output_path definidos"
-            )
-
-        # Iniciar procesamiento asíncrono (no bloqueante)
+        # Iniciar procesamiento asíncrono (no bloqueante).
+        # TorrentOptimizerService.start_optimization() se encarga de resolver
+        # input_path/output_path vía Transmission si no vienen definidos.
         self._optimizer_service.start_optimization(job_id)
 
         return {
