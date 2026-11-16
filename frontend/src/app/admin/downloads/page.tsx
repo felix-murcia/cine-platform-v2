@@ -264,11 +264,20 @@ export default function DownloadsPage() {
     setOptimizeOutputName("");
   };
 
-  const sizeMB = (bytes: number): string => (bytes / 1024 / 1024).toFixed(1) + " MB";
+  const sizeGB = (bytes: number): string => (bytes / 1024 / 1024 / 1024).toFixed(1) + " GB";
   const speedStr = (bps: number): string => {
     if (bps < 1024) return bps + " B/s";
     if (bps < 1024 * 1024) return (bps / 1024).toFixed(1) + " KB/s";
     return (bps / 1024 / 1024).toFixed(1) + " MB/s";
+  };
+
+  // Formatea segundos a HH:MM:SS (patrón legacy de tiempo restante)
+  const formatEta = (seconds: number): string => {
+    if (!seconds && seconds !== 0) return "--:--:--";
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
+    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
   return (
     <div className={styles.downloadsPage}>
@@ -535,7 +544,7 @@ export default function DownloadsPage() {
                       </div>
                       <div className={styles.dlProgressLabel}>
                         <span>{t.progress}%</span>
-                        <span>{sizeMB(t.size_total)}</span>
+                        <span>{sizeGB(t.size_total)}</span>
                       </div>
                     </div>
                     <div className={styles.dlStats}>
@@ -550,7 +559,7 @@ export default function DownloadsPage() {
                           <circle cx="12" cy="12" r="10" />
                           <polyline points="12 6 12 12 16 14" />
                         </svg>
-                        <span>{t.eta}s</span>
+                        <span>{formatEta(t.eta)}</span>
                       </div>
                     </div>
                     <div className={styles.dlActions}>
@@ -734,7 +743,7 @@ export default function DownloadsPage() {
 
             <div className="mb-4">
               <p className="text-cine-secondary-70 text-sm"><strong>Archivo original:</strong> {optimizeModal.torrent.name}</p>
-              <p className="text-cine-secondary-70 text-sm"><strong>Tamaño:</strong> {sizeMB(optimizeModal.torrent.size_total)}</p>
+              <p className="text-cine-secondary-70 text-sm"><strong>Tamaño:</strong> {sizeGB(optimizeModal.torrent.size_total)}</p>
               <p className="text-cine-secondary-70 text-sm">
                 <strong>GPU:</strong>
                 {gpuLoading ? "Verificando..."
