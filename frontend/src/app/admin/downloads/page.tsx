@@ -308,6 +308,7 @@ export default function DownloadsPage() {
         profile: optimizeProfile,
         input_path: inputPath,
         output_path: outputPath,
+        filename: torrent.name,
       });
       // Patrón legacy: cerrar modal, notificar, cambiar a pestaña Optimizaciones
       setOptimizeModal({ open: false, torrent: null });

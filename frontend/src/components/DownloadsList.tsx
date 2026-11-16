@@ -288,6 +288,7 @@ export function DownloadsList() {
       await optimizeTorrent.mutateAsync({
         torrent_id: String(optimizeModal.torrent.id),
         profile: optimizeProfile,
+        filename: optimizeModal.torrent.name,
       });
       setOptimizeModal({ open: false, torrent: null });
       setOptimizeOutputName('');
