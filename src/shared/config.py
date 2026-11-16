@@ -130,7 +130,7 @@ OMDB_API_KEY = os.getenv("OMDB_API_KEY", "dev-omdb-key")
 OMDB_LANGUAGE = os.getenv("OMDB_LANGUAGE", "")
 
 # FFmpeg API configuration
-FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:5001/optimize")
+FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:8080")
 FFMPEG_API_KEY = os.getenv("FFMPEG_API_KEY", "dev-ffmpeg-key")
 
 # External services - Torrent stack (torrent-manager-net)
