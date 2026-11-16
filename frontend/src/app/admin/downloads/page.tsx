@@ -274,6 +274,7 @@ export default function DownloadsPage() {
   // Formatea segundos a HH:MM:SS (patrón legacy de tiempo restante)
   const formatEta = (seconds: number): string => {
     if (!seconds && seconds !== 0) return "--:--:--";
+    if (seconds < 0) return "00:00:00";
     const h = Math.floor(seconds / 3600);
     const m = Math.floor((seconds % 3600) / 60);
     const s = Math.floor(seconds % 60);
