@@ -1,20 +1,68 @@
+# Git
 .git
 .gitignore
+
+# Variables de entorno
 .env
 .env.*
 !.env.example
+
+# Dependencias Python
+.venv
+venv
+
+# Node modules
 node_modules
 frontend/node_modules
 frontend/.next
-frontend/e2e/.auth
-frontend/coverage
+
+# Cachés y compilados
 **/__pycache__
 **/*.pyc
-.venv
-venv
-media
-*.db
-*.log
 .pytest_cache
 .mypy_cache
 .ruff_cache
+
+# Documentación (no necesaria en la imagen)
+doc
+docs
+*.md
+
+# Tests (no necesarios en la imagen)
+tests
+
+# Scripts de desarrollo (docker-entrypoint.sh se copia explícitamente)
+Makefile
+run_dev.sh
+run_prod.sh
+run_front_dev.sh
+scripts
+!scripts/docker-entrypoint.sh
+
+# Cobertura y reportes
+htmlcov
+.coverage
+.openapi.json
+
+# Config y caché locales
+.config
+.coverage
+
+# Medios y bases de datos locales
+media
+*.db
+*.log
+
+# Herramientas de desarrollo del agente
+.claude
+.codegraph
+.opencode
+.impeccable
+
+# Backup y archivos temporales
+backup_antes_del_reset.sql
+debug_e2e.db
+cine_platform_dev.db
+task_prompt.md
+PLAN_SUBTITLE_SYNC.md
+PLAY_VISUAL_PLAN.md
