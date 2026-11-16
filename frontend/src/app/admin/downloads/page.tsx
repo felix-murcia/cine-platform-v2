@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
 import { Search, Download, Sparkles, RefreshCw, History } from "lucide-react";
@@ -120,6 +120,8 @@ export default function DownloadsPage() {
   const [optimizeCategories, setOptimizeCategories] = useState<{ value: string; label: string }[]>([]);
   const [optimizeProfile, setOptimizeProfile] = useState<string>("balanced");
   const [optimizeOutputName, setOptimizeOutputName] = useState<string>("");
+  const [optimizeNotification, setOptimizeNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [isStartingOptimization, setIsStartingOptimization] = useState(false);
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const resultsPerPage = 20;
@@ -149,6 +151,7 @@ export default function DownloadsPage() {
 
   const { data: torrents, isLoading: downloadsLoading, error: downloadsError } = useDownloads();
   const { data: jobs, isLoading: jobsLoading, error: jobsError } = useOptimizationJobs();
+  const queryClient = useQueryClient();
   const addTorrent = useAddTorrent();
   const stopTorrent = useStopTorrent();
   const startTorrent = useStartTorrent();
@@ -263,6 +266,8 @@ export default function DownloadsPage() {
   };
 
   const handleOptimize = async (t: TorrentItem) => {
+    // Limpiar notificación previa al abrir el modal
+    setOptimizeNotification(null);
     // Consultar estado de la GPU al abrir el modal (patrón legacy: checkGpuStatus en showOptimizeModal)
     try {
       await refetchGpu();
@@ -278,10 +283,15 @@ export default function DownloadsPage() {
 
   const handleStartOptimization = async () => {
     if (!optimizeModal.torrent) return;
-    if (!optimizeOutputName.trim()) {
-      window.alert("Por favor, ingresa un nombre para el archivo de salida");
+    if (!optimizeCategory) {
+      setOptimizeNotification({ type: "error", text: "Selecciona una categoría antes de iniciar." });
       return;
     }
+    if (!optimizeOutputName.trim()) {
+      setOptimizeNotification({ type: "error", text: "Ingresa un nombre para el archivo de salida." });
+      return;
+    }
+    setIsStartingOptimization(true);
     const outputName = optimizeOutputName.indexOf(".") === -1
       ? optimizeOutputName + ".mp4"
       : optimizeOutputName;
@@ -290,17 +300,32 @@ export default function DownloadsPage() {
         torrent_id: String(optimizeModal.torrent.id),
         profile: optimizeProfile,
       });
+      // Patrón legacy: cerrar modal, notificar, cambiar a pestaña Optimizaciones
       setOptimizeModal({ open: false, torrent: null });
       setOptimizeOutputName("");
-      window.alert("Optimización iniciada. Puedes ver el progreso en la pestaña de Optimizaciones.");
+      setIsStartingOptimization(false);
+      setOptimizeNotification({
+        type: "success",
+        text: "⚡ Optimización iniciada. El progreso aparece en la pestaña Optimizaciones.",
+      });
+      setActiveTab("optimizations");
+      queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
+      // Limpiar notificación tras 5 segundos
+      setTimeout(() => setOptimizeNotification(null), 5000);
     } catch (err) {
-      window.alert("Error al iniciar la optimización: " + (err as Error).message);
+      setIsStartingOptimization(false);
+      setOptimizeNotification({
+        type: "error",
+        text: "Error al iniciar la optimización: " + (err as Error).message,
+      });
+      setTimeout(() => setOptimizeNotification(null), 5000);
     }
   };
 
   const handleCloseOptimizeModal = () => {
     setOptimizeModal({ open: false, torrent: null });
     setOptimizeOutputName("");
+    setOptimizeNotification(null);
   };
 
   const sizeGB = (bytes: number): string => (bytes / 1024 / 1024 / 1024).toFixed(1) + " GB";
@@ -666,6 +691,19 @@ export default function DownloadsPage() {
               </button>
             </div>
           </div>
+          {optimizeNotification && (
+            <div
+              className={
+                styles.searchStatus +
+                " " +
+                (optimizeNotification.type === "success"
+                  ? styles.searchStatusSuccess
+                  : styles.searchStatusError)
+              }
+            >
+              {optimizeNotification.text}
+            </div>
+          )}
           {jobsLoading ? (
             <div className={styles.dlEmptyState}>
               <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -850,13 +888,16 @@ export default function DownloadsPage() {
               <button
                 onClick={handleStartOptimization}
                 disabled={
+                  isStartingOptimization ||
                   optimizeTorrent.isPending ||
                   !optimizeOutputName.trim() ||
                   !optimizeCategory
                 }
                 className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 rounded text-white text-sm font-medium transition-colors"
               >
-                {optimizeTorrent.isPending ? "Iniciando..." : "🚀 Iniciar Optimización"}
+                {isStartingOptimization || optimizeTorrent.isPending
+                  ? "⏳ Iniciando..."
+                  : "🚀 Iniciar Optimización"}
               </button>
             </div>
           </div>
