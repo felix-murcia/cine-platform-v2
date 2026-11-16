@@ -26,6 +26,7 @@ interface OptimizationJob {
   movie_id: string;
   status: string;
   profile: string;
+  progress: number;
   result_file_path?: string | null;
   error_message?: string | null;
   created_at?: string | null;
@@ -326,6 +327,35 @@ export default function DownloadsPage() {
     setOptimizeModal({ open: false, torrent: null });
     setOptimizeOutputName("");
     setOptimizeNotification(null);
+  };
+
+  const handleCancelJob = async (jobId: string) => {
+    if (!window.confirm("¿Cancelar esta optimización?")) return;
+    try {
+      await apiClient.post(`/optimizer/cancel`);
+      setOptimizeNotification({
+        type: "success",
+        text: "Optimización cancelada correctamente.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    } catch (err) {
+      setOptimizeNotification({
+        type: "error",
+        text: "Error al cancelar la optimización: " + (err as Error).message,
+      });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    }
+  };
+
+  // Formatea segundos a HH:MM:SS para el ETA
+  const formatTime = (seconds: number | null | undefined): string => {
+    if (!seconds && seconds !== 0) return "--:--:--";
+    if (seconds < 0) return "00:00:00";
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
+    return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
   const sizeGB = (bytes: number): string => (bytes / 1024 / 1024 / 1024).toFixed(1) + " GB";
@@ -719,42 +749,78 @@ export default function DownloadsPage() {
               <h3>Error cargando optimizaciones</h3>
             </div>
           ) : (jobs?.length ?? 0) > 0 ? (
-            <div className={styles.dlProcessList}>
-              {jobs!.map((j) => (
-                <div key={j.id} className={styles.dlDownloadItem}>
-                  <div className={styles.dlDownloadHeader}>
-                    <span className={styles.dlDownloadTitle}>{j.profile} — {j.movie_id}</span>
-                    <span className={`${styles.dlStatus} ${j.status === "downloading" ? styles.dlStatusDownloading : j.status === "completed" ? styles.dlStatusCompleted : j.status === "pending" ? styles.dlStatusPending : styles.dlStatusFailed}`}>{statusLabel(j.status)}</span>
-                  </div>
-                  <div className={styles.dlInfoRow}>
-                    <div className={styles.dlProgress}>
-                      <div className={styles.dlProgressContainer}>
-                        <div className={styles.dlProgressBar} style={{ width: "100%" }} />
+            <div className={styles.dlOptimizationList}>
+              {jobs!.map((j) => {
+                const isRunning = j.status === "queued" || j.status === "started" || j.status === "running";
+                const isCompleted = j.status === "completed";
+                const isError = j.status === "error" || j.status === "failed";
+                const statusClass = isRunning
+                  ? styles.dlOptStatusRunning
+                  : isCompleted
+                  ? styles.dlOptStatusCompleted
+                  : isError
+                  ? styles.dlOptStatusError
+                  : styles.dlOptStatusPending;
+                const statusText =
+                  isRunning && j.progress > 0
+                    ? `⚡ ${j.progress.toFixed(1)}%`
+                    : isCompleted
+                    ? "✅ Completado"
+                    : isError
+                    ? "❌ Error"
+                    : statusLabel(j.status);
+                const inputName = j.movie_id ? j.movie_id.split("/").pop() : "Optimización";
+                const outputName = j.result_file_path ? j.result_file_path.split("/").pop() : null;
+
+                return (
+                  <div key={j.id} className={styles.dlOptimizationCard}>
+                    <div className={styles.dlOptHeader}>
+                      <span className={styles.dlOptTitle}>{inputName}</span>
+                      <span className={`${styles.dlOptStatus} ${statusClass}`}>{statusText}</span>
+                    </div>
+                    <div className={styles.dlOptMeta}>
+                      <span className={styles.dlOptMetaItem}>
+                        📋 {j.profile}
+                      </span>
+                      <span className={styles.dlOptMetaItem}>
+                        ⏱️ {formatTime(j.progress > 0 && isRunning ? 3600 : null)}
+                      </span>
+                      {outputName && (
+                        <span className={styles.dlOptMetaItem}>
+                          📁 {outputName}
+                        </span>
+                      )}
+                    </div>
+                    {j.error_message && (
+                      <div className={styles.dlOptError}>
+                        ⚠️ {j.error_message}
                       </div>
-                      <div className={styles.dlProgressLabel}>
-                        <span>100%</span>
-                        <span>{j.result_file_path ?? "—"}</span>
+                    )}
+                    <div className={styles.dlOptProgress}>
+                      <div className={styles.dlOptProgressContainer}>
+                        <div
+                          className={styles.dlOptProgressBar}
+                          style={{ width: `${j.progress}%` }}
+                        />
+                      </div>
+                      <div className={styles.dlOptProgressLabel}>
+                        <span>{j.progress.toFixed(1)}%</span>
                       </div>
                     </div>
-                    <div className={styles.dlStats}>
-                      <div className={styles.dlStatItem}>
-                        <svg className={styles.dlStatIcon} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-                        </svg>
-                        <span>{j.status}</span>
-                      </div>
-                    </div>
-                    <div className={styles.dlActions}>
-                      <button className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`} title="Cancelar">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <line x1="18" y1="6" x2="6" y2="18" />
-                          <line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
+                    <div className={styles.dlOptActions}>
+                      <button
+                        onClick={() => handleCancelJob(String(j.id))}
+                        disabled={isCompleted || isError}
+                        className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                        title="Cancelar optimización"
+                        aria-label="Cancelar optimización"
+                      >
+                        ❌ Cancelar
                       </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className={styles.dlEmptyState}>
