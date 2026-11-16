@@ -16,6 +16,7 @@ class OptimizationJob:
     output_path: Optional[str] = None
     torrent_id: Optional[str] = None
     api_process_id: Optional[str] = None
+    filename: Optional[str] = None
     created_at: datetime = datetime.now()
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
