@@ -1,7 +1,4 @@
 """Caso de uso: procesar un trabajo de optimización con el encoder FFmpeg."""
-from src.optimizer.application.use_cases.get_optimization_job_status import (
-    GetOptimizationJobStatusUseCase,
-)
 from src.optimizer.domain.ports.out import IEncoderService, IOptimizationQueue
 
 
@@ -9,7 +6,7 @@ class ProcessOptimizationJobUseCase:
     """Ejecuta la optimización de un trabajo usando el servicio FFmpeg.
 
     Flujo:
-      1. Obtiene el trabajo por id.
+      1. Obtiene el trabajo por id (objeto de dominio).
       2. Lo pasa a estado "started".
       3. Llama a IEncoderService.encode(input_path, output_path, profile).
       4. Si ok: marca "completed" con progress 100 y result_file_path.
@@ -22,8 +19,7 @@ class ProcessOptimizationJobUseCase:
 
     def execute(self, job_id: str) -> dict:
         """Procesa el trabajo de optimización. Devuelve un dict con el resultado."""
-        status_uc = GetOptimizationJobStatusUseCase(self._queue)
-        job = status_uc.execute(job_id)
+        job = self._queue.get_status(job_id)
         if job is None:
             raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
 
