@@ -116,7 +116,8 @@ export default function DownloadsPage() {
   const [status, setStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
   const [optimizeModal, setOptimizeModal] = useState<{ open: boolean; torrent: TorrentItem | null }>({ open: false, torrent: null });
-  const [optimizeCategory, setOptimizeCategory] = useState<string>("Películas");
+  const [optimizeCategory, setOptimizeCategory] = useState<string>("");
+  const [optimizeCategories, setOptimizeCategories] = useState<{ value: string; label: string }[]>([]);
   const [optimizeProfile, setOptimizeProfile] = useState<string>("balanced");
   const [optimizeOutputName, setOptimizeOutputName] = useState<string>("");
   const [results, setResults] = useState<SearchResultItem[]>([]);
@@ -225,6 +226,42 @@ export default function DownloadsPage() {
     }
   };
 
+  const categoryLabel = (value: string): string => {
+    const special: Record<string, string> = {
+      action: "Acción",
+      comedia: "Comedia",
+      crimen: "Crimen",
+      drama: "Drama",
+      sci_fi: "Ciencia Ficción",
+      suspense: "Suspense",
+      terror: "Terror",
+      thriller: "Thriller",
+      western: "Western",
+    };
+    if (special[value]) return special[value];
+    return value
+      .split("_")
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+  };
+
+  const fetchCategories = async () => {
+    try {
+      const data = await apiClient.get<{ name: string; path: string }[]>(
+        "/downloads/categories"
+      );
+      const cats = Array.isArray(data) ? data : [];
+      setOptimizeCategories(
+        cats.map((c) => ({ value: c.name, label: categoryLabel(c.name) }))
+      );
+      if (cats.length > 0 && !optimizeCategory) {
+        setOptimizeCategory(cats[0].name);
+      }
+    } catch {
+      setOptimizeCategories([]);
+    }
+  };
+
   const handleOptimize = async (t: TorrentItem) => {
     // Consultar estado de la GPU al abrir el modal (patrón legacy: checkGpuStatus en showOptimizeModal)
     try {
@@ -232,8 +269,10 @@ export default function DownloadsPage() {
     } catch {
       // Si falla la consulta, se muestra el último estado conocido o "Sin GPU"
     }
+    // Cargar categorías del filesystem al abrir el modal (patrón legacy: loadCategories en showOptimizeModal)
+    await fetchCategories();
     setOptimizeOutputName(t.name.replace(/\.[^/.]+$/, ""));
-    setOptimizeCategory(t.category ?? "Películas");
+    setOptimizeCategory(optimizeCategories.length > 0 ? optimizeCategories[0].value : "");
     setOptimizeModal({ open: true, torrent: t });
   };
 
@@ -758,14 +797,19 @@ export default function DownloadsPage() {
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">Categoría:</label>
+                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">
+                  Categoría:
+                </label>
                 <select
                   value={optimizeCategory}
                   onChange={(e) => setOptimizeCategory(e.target.value)}
                   className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
                 >
-                  {["Películas", "Series", "Documentales", "Animación", "Música", "Libros", "Software"].map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
+                  <option value="" disabled>
+                    Seleccionar categoría...
+                  </option>
+                  {optimizeCategories.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
                   ))}
                 </select>
               </div>
@@ -805,7 +849,11 @@ export default function DownloadsPage() {
               </button>
               <button
                 onClick={handleStartOptimization}
-                disabled={optimizeTorrent.isPending || !optimizeOutputName.trim()}
+                disabled={
+                  optimizeTorrent.isPending ||
+                  !optimizeOutputName.trim() ||
+                  !optimizeCategory
+                }
                 className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 rounded text-white text-sm font-medium transition-colors"
               >
                 {optimizeTorrent.isPending ? "Iniciando..." : "🚀 Iniciar Optimización"}
