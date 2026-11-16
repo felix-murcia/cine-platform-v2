@@ -356,6 +356,24 @@ export default function DownloadsPage() {
     }
   };
 
+  const handleRetryJob = async (jobId: string) => {
+    try {
+      await apiClient.post(`/optimizer/retry/${jobId}`);
+      setOptimizeNotification({
+        type: "success",
+        text: "Reintento de optimización iniciado.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    } catch (err) {
+      setOptimizeNotification({
+        type: "error",
+        text: "Error al reintentar la optimización: " + (err as Error).message,
+      });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    }
+  };
+
   // Formatea segundos a HH:MM:SS para el ETA
   const formatTime = (seconds: number | null | undefined): string => {
     if (!seconds && seconds !== 0) return "--:--:--";
@@ -816,15 +834,27 @@ export default function DownloadsPage() {
                       </div>
                     </div>
                     <div className={styles.dlOptActions}>
-                      <button
-                        onClick={() => handleCancelJob(String(j.id))}
-                        disabled={isCompleted || isError}
-                        className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
-                        title="Cancelar optimización"
-                        aria-label="Cancelar optimización"
-                      >
-                        ❌ Cancelar
-                      </button>
+                      {isError ? (
+                        <button
+                          onClick={() => handleRetryJob(String(j.id))}
+                          disabled={false}
+                          className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                          title="Reintentar optimización"
+                          aria-label="Reintentar optimización"
+                        >
+                          🔄 Reintentar
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleCancelJob(String(j.id))}
+                          disabled={isCompleted || isError}
+                          className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                          title="Cancelar optimización"
+                          aria-label="Cancelar optimización"
+                        >
+                          ❌ Cancelar
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
