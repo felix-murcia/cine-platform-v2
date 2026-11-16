@@ -27,6 +27,8 @@ interface OptimizationJob {
   status: string;
   profile: string;
   progress: number;
+  input_path?: string | null;
+  output_path?: string | null;
   result_file_path?: string | null;
   error_message?: string | null;
   created_at?: string | null;
@@ -296,10 +298,16 @@ export default function DownloadsPage() {
     const outputName = optimizeOutputName.indexOf(".") === -1
       ? optimizeOutputName + ".mp4"
       : optimizeOutputName;
+    const torrent = optimizeModal.torrent;
+    const downloadDir = torrent.download_dir || "";
+    const inputPath = downloadDir ? `${downloadDir}/${torrent.name}` : undefined;
+    const outputPath = downloadDir ? `${downloadDir}/${outputName}` : undefined;
     try {
       await optimizeTorrent.mutateAsync({
-        torrent_id: String(optimizeModal.torrent.id),
+        torrent_id: String(torrent.id),
         profile: optimizeProfile,
+        input_path: inputPath,
+        output_path: outputPath,
       });
       // Patrón legacy: cerrar modal, notificar, cambiar a pestaña Optimizaciones
       setOptimizeModal({ open: false, torrent: null });

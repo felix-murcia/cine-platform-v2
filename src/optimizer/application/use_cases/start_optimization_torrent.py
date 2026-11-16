@@ -11,7 +11,14 @@ class StartOptimizationTorrentUseCase:
     def __init__(self, queue: IOptimizationQueue):
         self._queue = queue
 
-    def execute(self, torrent_id=None, movie_id=None, profile="balanced") -> OptimizationJob:
+    def execute(
+        self,
+        torrent_id=None,
+        movie_id=None,
+        profile="balanced",
+        input_path=None,
+        output_path=None,
+    ) -> OptimizationJob:
         """Crea el trabajo en estado queued y lo encola. Requiere al menos un id."""
         if not torrent_id and not movie_id:
             raise ValueError("Se requiere torrent_id o movie_id")
@@ -20,5 +27,7 @@ class StartOptimizationTorrentUseCase:
             movie_id=movie_id or str(uuid4()),
             status="queued",
             profile=profile or "balanced",
+            input_path=input_path,
+            output_path=output_path,
         )
         return self._queue.enqueue(job)

@@ -12,6 +12,8 @@ class OptimizationJob:
     movie_id: UUID = UUID(int=0)
     status: str = "queued"
     profile: str = ""
+    input_path: Optional[str] = None
+    output_path: Optional[str] = None
     created_at: datetime = datetime.now()
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None

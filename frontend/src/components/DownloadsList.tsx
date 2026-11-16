@@ -28,6 +28,9 @@ interface OptimizeJob {
   id: string;
   status: string;
   profile: string;
+  progress: number;
+  input_path?: string | null;
+  output_path?: string | null;
   result_file_path: string | null;
   error_message: string | null;
   created_at: string | null;
@@ -59,12 +62,18 @@ export function useGpuStatus() {
 export function useOptimizeTorrent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { torrent_id: string; profile?: string }) => {
+    mutationFn: async (body: {
+      torrent_id: string;
+      profile?: string;
+      input_path?: string;
+      output_path?: string;
+    }) => {
       return apiClient.post<OptimizeJob>(`/optimizer/optimize-torrent`, body);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['optimizer-jobs'] });
       queryClient.invalidateQueries({ queryKey: ['downloads'] });
+      queryClient.invalidateQueries({ queryKey: ['optimization-jobs'] });
     },
   });
 }
