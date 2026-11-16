@@ -1,24 +1,28 @@
-"""Caso de uso: procesar un trabajo de optimización con el encoder FFmpeg."""
-from src.optimizer.domain.ports.out import IEncoderService, IOptimizationQueue
+"""Caso de uso: procesar un trabajo de optimización con el encoder FFmpeg (asíncrono, como legacy).
+
+Flujo:
+  1. Obtiene el trabajo por id (objeto de dominio).
+  2. Valida que tenga input_path y output_path.
+  3. Llama a TorrentOptimizerService.start_optimization() que lanza el procesamiento
+     asíncrono (hilos de monitoreo + llamada a ffmpeg-api-prod).
+  4. Retorna inmediatamente el process_id (job_id).
+"""
+
+from src.optimizer.application.use_cases.get_optimization_job_status import (
+    GetOptimizationJobStatusUseCase,
+)
+from src.optimizer.domain.ports.out import IOptimizationQueue
 
 
 class ProcessOptimizationJobUseCase:
-    """Ejecuta la optimización de un trabajo usando el servicio FFmpeg.
+    """Ejecuta la optimización de un trabajo usando el servicio FFmpeg de forma asíncrona."""
 
-    Flujo:
-      1. Obtiene el trabajo por id (objeto de dominio).
-      2. Lo pasa a estado "started".
-      3. Llama a IEncoderService.encode(input_path, output_path, profile).
-      4. Si ok: marca "completed" con progress 100 y result_file_path.
-      5. Si error: marca "failed" con error_message.
-    """
-
-    def __init__(self, queue: IOptimizationQueue, encoder: IEncoderService):
+    def __init__(self, queue: IOptimizationQueue, optimizer_service):
         self._queue = queue
-        self._encoder = encoder
+        self._optimizer_service = optimizer_service
 
     def execute(self, job_id: str) -> dict:
-        """Procesa el trabajo de optimización. Devuelve un dict con el resultado."""
+        """Inicia el procesamiento asíncrono del trabajo. Devuelve un dict con el resultado."""
         job = self._queue.get_status(job_id)
         if job is None:
             raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
@@ -28,39 +32,12 @@ class ProcessOptimizationJobUseCase:
                 "El trabajo no tiene input_path ni output_path definidos"
             )
 
-        job.start()
-        self._queue.update_job(job)
+        # Iniciar procesamiento asíncrono (no bloqueante)
+        self._optimizer_service.start_optimization(job_id)
 
-        try:
-            result = self._encoder.encode(
-                job.input_path, job.output_path, job.profile
-            )
-
-            if result.get("ok") is False:
-                job.set_error(result.get("error", "optimización falló"))
-                self._queue.update_job(job)
-                return {
-                    "id": str(job.id),
-                    "status": job.status,
-                    "progress": job.progress,
-                    "error": job.error_message,
-                }
-
-            job.update_progress(100.0)
-            job.complete(result.get("output_path", job.output_path))
-            self._queue.update_job(job)
-            return {
-                "id": str(job.id),
-                "status": job.status,
-                "progress": job.progress,
-                "result_file_path": job.result_file_path,
-            }
-        except Exception as exc:  # noqa: BLE001 - infra falla se reporta como error
-            job.set_error(str(exc))
-            self._queue.update_job(job)
-            return {
-                "id": str(job.id),
-                "status": job.status,
-                "progress": job.progress,
-                "error": job.error_message,
-            }
+        return {
+            "id": str(job.id),
+            "status": job.status,
+            "progress": job.progress,
+            "message": "Optimización iniciada. Consulte el progreso en GET /optimizer/optimize-torrent/status/{id}.",
+        }

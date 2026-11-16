@@ -67,3 +67,25 @@ class IOptimizationQueue:
     def update_job(self, job: OptimizationJob) -> bool: ...
 
     def delete(self, job_id: str) -> bool: ...
+
+
+class IOptimizerAPI:
+    """Puerto para comunicarse con la API de FFmpeg de forma asíncrona."""
+
+    def start_optimization(
+        self, input_path: str, output_path: str, params: list
+    ) -> str:
+        """Inicia una optimización en la API de FFmpeg. Devuelve el process_id."""
+        ...
+
+    def get_status(self, process_id: str) -> Optional[dict]:
+        """Obtiene el estado de una optimización en la API de FFmpeg."""
+        ...
+
+    def cancel_optimization(self, process_id: str) -> bool:
+        """Cancela una optimización en la API de FFmpeg."""
+        ...
+
+    def check_gpu_available(self) -> dict:
+        """Devuelve {success, gpu_available, gpu_name} del servicio de FFmpeg."""
+        ...
