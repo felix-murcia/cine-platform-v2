@@ -29,5 +29,6 @@ class StartOptimizationTorrentUseCase:
             profile=profile or "balanced",
             input_path=input_path,
             output_path=output_path,
+            torrent_id=str(torrent_id) if torrent_id else None,
         )
         return self._queue.enqueue(job)
