@@ -145,7 +145,7 @@ TRANSMISSION_USER = os.getenv("TRANSMISSION_USER", "")
 TRANSMISSION_PASS = os.getenv("TRANSMISSION_PASS", "dev-transmission-pass")
 
 # Media folders
-MOVIES_FOLDER = os.getenv("MOVIES_FOLDER", "/mnt/DATA_2TB/audiovisual/movies")
+MOVIES_FOLDER = os.getenv("MOVIES_FOLDER", "/mnt/DATA_2TB/audiovisual/mkv")
 SERIES_FOLDER = os.getenv("SERIES_FOLDER", "/mnt/DATA_2TB/audiovisual/series")
 ADMIN_FOLDER = os.getenv("ADMIN_FOLDER", "/mnt/DATA_2TB/audiovisual/admin")
 
