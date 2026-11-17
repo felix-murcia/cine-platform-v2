@@ -18,6 +18,7 @@ class StartOptimizationTorrentUseCase:
         profile="balanced",
         input_path=None,
         output_path=None,
+        category=None,
         filename=None,
     ) -> OptimizationJob:
         """Crea el trabajo en estado queued y lo encola. Requiere al menos un id."""
@@ -30,6 +31,7 @@ class StartOptimizationTorrentUseCase:
             profile=profile or "balanced",
             input_path=input_path,
             output_path=output_path,
+            category=category,
             torrent_id=str(torrent_id) if torrent_id else None,
             filename=filename,
         )

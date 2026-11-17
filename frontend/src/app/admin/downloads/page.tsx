@@ -303,13 +303,16 @@ export default function DownloadsPage() {
     const torrent = optimizeModal.torrent;
     const downloadDir = torrent.download_dir || "";
     const inputPath = downloadDir ? `${downloadDir}/${torrent.name}` : undefined;
-    const outputPath = downloadDir ? `${downloadDir}/${outputName}` : undefined;
+    // output_path se compone en el backend bajo la carpeta de películas optimizadas (MOVIES_FOLDER/optimized),
+    // nunca junto al fuente en /downloads. Se envía solo el nombre de salida.
+    const outputNameOnly = outputName;
     try {
       await optimizeTorrent.mutateAsync({
         torrent_id: String(torrent.id),
         profile: optimizeProfile,
         input_path: inputPath,
-        output_path: outputPath,
+        output_path: outputNameOnly,
+        category: optimizeCategory,
         filename: torrent.name,
       });
       // Patrón legacy: cerrar modal, notificar, cambiar a pestaña Optimizaciones

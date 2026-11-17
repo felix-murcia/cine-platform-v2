@@ -48,3 +48,4 @@ class OptimizationJobModel(Base):
     output_path = Column(Text, nullable=True)
     torrent_id = Column(String(100), nullable=True)
     api_process_id = Column(String(100), nullable=True)
+    category = Column(String(100), nullable=True)
