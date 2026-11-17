@@ -23,6 +23,7 @@ class OptimizationJob:
     result_file_path: Optional[str] = None
     error_message: Optional[str] = None
     progress: float = 0.0
+    eta: Optional[int] = None
 
     # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
 

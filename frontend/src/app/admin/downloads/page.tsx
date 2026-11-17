@@ -24,6 +24,7 @@ interface TorrentItem {
 interface OptimizationJob {
   id: string;
   movie_id: string;
+  filename: string | null;
   status: string;
   profile: string;
   progress: number;
@@ -31,6 +32,7 @@ interface OptimizationJob {
   output_path?: string | null;
   result_file_path?: string | null;
   error_message?: string | null;
+  eta?: number | null;
   created_at?: string | null;
   started_at?: string | null;
   completed_at?: string | null;
@@ -341,7 +343,7 @@ export default function DownloadsPage() {
   const handleCancelJob = async (jobId: string) => {
     if (!window.confirm("¿Cancelar esta optimización?")) return;
     try {
-      await apiClient.post(`/optimizer/cancel`);
+      await apiClient.post(`/optimizer/cancel/${jobId}`);
       setOptimizeNotification({
         type: "success",
         text: "Optimización cancelada correctamente.",
@@ -796,7 +798,7 @@ export default function DownloadsPage() {
                     : isError
                     ? "❌ Error"
                     : statusLabel(j.status);
-                const inputName = j.movie_id ? j.movie_id.split("/").pop() : "Optimización";
+                const inputName = j.filename || j.movie_id.split("/").pop() || "Optimización";
                 const outputName = j.result_file_path ? j.result_file_path.split("/").pop() : null;
 
                 return (
@@ -810,7 +812,7 @@ export default function DownloadsPage() {
                         📋 {j.profile}
                       </span>
                       <span className={styles.dlOptMetaItem}>
-                        ⏱️ {formatTime(j.progress > 0 && isRunning ? 3600 : null)}
+                        ⏱️ {formatTime(j.eta)}
                       </span>
                       {outputName && (
                         <span className={styles.dlOptMetaItem}>
