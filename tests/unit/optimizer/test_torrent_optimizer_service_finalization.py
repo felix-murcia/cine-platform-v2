@@ -70,3 +70,30 @@ def test_is_usable_input_file_acepta_ficheros(tmp_path: Path):
     video.write_bytes(b"video")
 
     assert _service()._is_usable_input_file(str(video)) is True
+
+
+def test_compose_output_path_usa_categoria_y_nombre_sanitizado(monkeypatch):
+    from adapters.outgoing.services import torrent_optimizer_service as module
+    from src.optimizer.domain.models import OptimizationJob
+
+    monkeypatch.setattr(module, "MOVIES_FOLDER", "/media/movies")
+    job = OptimizationJob(
+        output_path="Al Este Del Oeste (1984)-optimized",
+        category="western",
+    )
+
+    result = _service()._compose_output_path(job)
+
+    assert result == "/media/movies/western/Al-Este-Del-Oeste-(1984)-optimized.mp4"
+
+
+def test_compose_output_path_sin_categoria_usa_la_raiz(monkeypatch):
+    from adapters.outgoing.services import torrent_optimizer_service as module
+    from src.optimizer.domain.models import OptimizationJob
+
+    monkeypatch.setattr(module, "MOVIES_FOLDER", "/media/movies")
+    job = OptimizationJob(output_path="The Matrix (1999)", category=None)
+
+    result = _service()._compose_output_path(job)
+
+    assert result == "/media/movies/The-Matrix-(1999)-optimized.mp4"
