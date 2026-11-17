@@ -202,8 +202,10 @@ def test_sync_elimina_pelicula_huerfana_de_bbdd():
         filename_parser=mock_parser,
     )
 
-    # No tocar FS real en el barrido
-    use_case._find_all_video_files = Mock(return_value=[])
+    # Barrido con al menos un archivo: la salvaguarda de raíz vacía no aplica
+    use_case._find_all_video_files = Mock(
+        side_effect=lambda base: ["/movies/vigente.mp4"] if base == MOVIES_FOLDER else []
+    )
 
     # FS: solo vigente.mp4 existe; borrada.mp4 ya no existe
     with patch(
@@ -385,8 +387,10 @@ def test_sync_elimina_serie_huerfana_de_bbdd():
         filename_parser=mock_parser,
     )
 
-    # No tocar FS real en el barrido
-    use_case._find_all_video_files = Mock(return_value=[])
+    # Barrido con al menos un archivo: la salvaguarda de raíz vacía no aplica
+    use_case._find_all_video_files = Mock(
+        side_effect=lambda base: ["/series/vigente/episodio.mp4"] if base == SERIES_FOLDER else []
+    )
 
     # FS: solo vigente existe
     with patch(
@@ -660,7 +664,9 @@ def test_backfill_local_metadata_sin_resultados_mantiene_local():
 
     assert pelicula_local.metadata_source == "local"
     mock_movie_writer.update.assert_not_called()
-    assert result.imdb_failures >= 1
+    # "IMDb no encontró resultados" no es un fallo de API: no incrementa
+    # imdb_failures (decisión documentada en _backfill_local_metadata).
+    assert result.imdb_failures == 0
 
 
 def test_sync_nueva_pelicula_pasa_anio_a_imdb_y_guarda_el_del_anio_correcto():

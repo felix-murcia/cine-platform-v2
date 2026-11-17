@@ -122,8 +122,23 @@ Refactor pendiente: Tarea 12.
 
         # 3. Limpieza de huérfanos: eliminar de BD registros cuyo archivo
         #    ya no existe en el filesystem (películas y series).
-        await self._remove_orphan_movies(result)
-        await self._remove_orphan_series(result)
+        #    Salvaguarda: si el barrido de una raíz no encuentra ningún archivo,
+        #    la limpieza de esa raíz se omite. Una raíz vacía o mal montada no
+        #    debe borrar el catálogo completo.
+        if movie_files:
+            await self._remove_orphan_movies(result)
+        else:
+            logger.warning(
+                "Barrido de películas sin archivos en %s: se omite la limpieza de huérfanos",
+                MOVIES_FOLDER,
+            )
+        if serie_files:
+            await self._remove_orphan_series(result)
+        else:
+            logger.warning(
+                "Barrido de series sin archivos en %s: se omite la limpieza de huérfanos",
+                SERIES_FOLDER,
+            )
 
         try:
             from adapters.config.container import catalog_cache

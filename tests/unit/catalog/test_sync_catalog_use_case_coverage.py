@@ -553,3 +553,39 @@ async def test_execute_procesa_series_procesado_suma_archivos():
     assert result.processed == 2
     assert result.created == 2
     assert mocks["serie_writer"].save.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_execute_no_elimina_peliculas_si_el_barrido_no_encuentra_archivos():
+    """Si la raíz de películas está vacía o mal montada, no se borra el catálogo."""
+    use_case, mocks = _make_use_case()
+    pelicula = Mock(id="m-1", title="Pelicula", path="/test/movies/pelicula.mp4")
+    mocks["movie_reader"].list_all.return_value = [pelicula]
+    use_case._find_all_video_files = Mock(return_value=[])
+
+    with _executing_context(), patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=False,
+    ):
+        result = await use_case.execute()
+
+    assert result.deleted == 0
+    mocks["movie_writer"].delete.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_execute_no_elimina_series_si_el_barrido_no_encuentra_archivos():
+    """Si la raíz de series está vacía o mal montada, no se borra el catálogo."""
+    use_case, mocks = _make_use_case()
+    serie = Mock(id="s-1", name="Serie", path="/test/series/serie/ep1.mp4")
+    mocks["serie_reader"].list_all.return_value = [serie]
+    use_case._find_all_video_files = Mock(return_value=[])
+
+    with _executing_context(), patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=False,
+    ):
+        result = await use_case.execute()
+
+    assert result.deleted == 0
+    mocks["serie_writer"].delete.assert_not_called()
