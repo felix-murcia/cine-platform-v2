@@ -67,6 +67,7 @@ export function useOptimizeTorrent() {
       profile?: string;
       input_path?: string;
       output_path?: string;
+      category?: string;
       filename?: string;
     }) => {
       return apiClient.post<OptimizeJob>(`/optimizer/optimize-torrent`, body);

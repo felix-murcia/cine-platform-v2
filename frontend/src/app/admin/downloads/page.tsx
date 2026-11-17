@@ -301,17 +301,15 @@ export default function DownloadsPage() {
       ? optimizeOutputName + "-optimized.mp4"
       : optimizeOutputName.replace(/\.[^/.]+$/, "-optimized.mp4");
     const torrent = optimizeModal.torrent;
-    const downloadDir = torrent.download_dir || "";
-    const inputPath = downloadDir ? `${downloadDir}/${torrent.name}` : undefined;
-    // output_path se compone en el backend bajo la carpeta de películas optimizadas (MOVIES_FOLDER/optimized),
+    // El backend resuelve el fichero de video real vía Transmission a partir de
+    // torrent_id. No se envía input_path: download_dir es un directorio.
+    // output_path se compone en el backend bajo MOVIES_FOLDER/<categoría>/,
     // nunca junto al fuente en /downloads. Se envía solo el nombre de salida.
-    const outputNameOnly = outputName;
     try {
       await optimizeTorrent.mutateAsync({
         torrent_id: String(torrent.id),
         profile: optimizeProfile,
-        input_path: inputPath,
-        output_path: outputNameOnly,
+        output_path: outputName,
         category: optimizeCategory,
         filename: torrent.name,
       });
