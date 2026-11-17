@@ -297,9 +297,10 @@ export default function DownloadsPage() {
       return;
     }
     setIsStartingOptimization(true);
-    const outputName = optimizeOutputName.indexOf(".") === -1
-      ? optimizeOutputName + "-optimized.mp4"
-      : optimizeOutputName.replace(/\.[^/.]+$/, "-optimized.mp4");
+    // El nombre final lo compone el backend: aplica la convención de nombres
+    // del optimizador y añade el sufijo "-optimized". El frontend solo envía
+    // el nombre editable tal cual.
+    const outputName = optimizeOutputName.trim();
     const torrent = optimizeModal.torrent;
     // El backend resuelve el fichero de video real vía Transmission a partir de
     // torrent_id. No se envía input_path: download_dir es un directorio.
@@ -982,7 +983,9 @@ export default function DownloadsPage() {
                   placeholder={optimizeModal.torrent.name}
                   className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
                 />
-                <p className="text-[10px] text-cine-secondary-60 mt-1">Se añadirá la extensión .mp4 automáticamente si no la tiene.</p>
+                <p className="text-[10px] text-cine-secondary-60 mt-1">
+                  Se normalizará a formato Título-(Año)-optimized.mp4. El año entre paréntesis se conserva.
+                </p>
               </div>
             </div>
 
