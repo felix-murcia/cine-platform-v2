@@ -43,3 +43,8 @@ class OptimizationJobModel(Base):
     result_file_path = Column(Text, nullable=True)
     error_message = Column(Text, nullable=True)
     progress = Column(Float, nullable=False, default=0.0)
+    filename = Column(String(500), nullable=True)
+    input_path = Column(Text, nullable=True)
+    output_path = Column(Text, nullable=True)
+    torrent_id = Column(String(100), nullable=True)
+    api_process_id = Column(String(100), nullable=True)

@@ -50,7 +50,7 @@ services:
       - JWT_SECRET_KEY=dev-jwt-secret-change-in-production
       - JWT_AUDIENCE=oauth2-resource
       - STREAM_SIGNING_KEY=dev-stream-signing-key-change-in-production
-      - DATABASE_URL=postgresql://cine_user:cine_pass@postgres:5432/cine_platform
+      - DATABASE_URL=postgresql://cine_user:dev_pass@postgres:5432/cine_platform
       - REDIS_URL=redis://redis:6379/0
       - OAUTH2_URL=http://oauth2server-dev:8080
       - OAUTH2_CLIENT_ID=cine-platform
