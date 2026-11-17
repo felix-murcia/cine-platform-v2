@@ -18,7 +18,7 @@ class OptimizationJob:
     api_process_id: Optional[str] = None
     filename: Optional[str] = None
     category: Optional[str] = None
-    created_at: datetime = datetime.now()
+    created_at: datetime = field(default_factory=datetime.now)
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
     result_file_path: Optional[str] = None
