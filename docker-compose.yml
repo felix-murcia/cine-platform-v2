@@ -79,7 +79,7 @@ services:
       - /mnt/DATA_2TB/audiovisual/movies:/media/movies:rw
       - /mnt/DATA_2TB/audiovisual/series:/media/series:ro
       - /mnt/DATA_2TB/administracion-peliculas/downloads:/downloads:ro
-      - /mnt/DATA_2TB/administracion-peliculas/ffmpeg/outputs:/shared/outputs:ro
+      - /mnt/DATA_2TB/administracion-peliculas/ffmpeg/outputs:/shared/outputs:rw
     depends_on:
       postgres:
         condition: service_healthy
