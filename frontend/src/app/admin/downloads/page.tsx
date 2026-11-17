@@ -298,8 +298,8 @@ export default function DownloadsPage() {
     }
     setIsStartingOptimization(true);
     const outputName = optimizeOutputName.indexOf(".") === -1
-      ? optimizeOutputName + ".mp4"
-      : optimizeOutputName;
+      ? optimizeOutputName + "-optimized.mp4"
+      : optimizeOutputName.replace(/\.[^/.]+$/, "-optimized.mp4");
     const torrent = optimizeModal.torrent;
     const downloadDir = torrent.download_dir || "";
     const inputPath = downloadDir ? `${downloadDir}/${torrent.name}` : undefined;
