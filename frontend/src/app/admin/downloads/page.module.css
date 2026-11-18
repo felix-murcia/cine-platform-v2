@@ -747,6 +747,16 @@
   color: white;
 }
 
+.dlBtnSync {
+  color: var(--a-success);
+}
+
+.dlBtnSync:hover {
+  background: var(--a-success);
+  border-color: var(--a-success);
+  color: #0A0A0F;
+}
+
 .dlOptimizeModal {
   width: 100%;
   max-width: 480px;

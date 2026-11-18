@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
@@ -184,6 +184,7 @@ export default function DownloadsPage() {
   const [optimizeNotification, setOptimizeNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [syncNotification, setSyncNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [syncQuery, setSyncQuery] = useState("");
+  const [syncPage, setSyncPage] = useState(1);
   const [isStartingOptimization, setIsStartingOptimization] = useState(false);
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -220,6 +221,16 @@ export default function DownloadsPage() {
   const filteredSyncMovies = syncMovies.filter(
     (m) => !syncQuery.trim() || (m.title || "").toLowerCase().includes(syncQuery.trim().toLowerCase()),
   );
+  const syncResultsPerPage = 20;
+  const syncTotalPages = Math.max(1, Math.ceil(filteredSyncMovies.length / syncResultsPerPage));
+  const paginatedSyncMovies = filteredSyncMovies.slice(
+    (syncPage - 1) * syncResultsPerPage,
+    syncPage * syncResultsPerPage,
+  );
+
+  useEffect(() => {
+    setSyncPage(1);
+  }, [syncQuery]);
   const queryClient = useQueryClient();
   const addTorrent = useAddTorrent();
   const stopTorrent = useStopTorrent();
@@ -1138,6 +1149,21 @@ export default function DownloadsPage() {
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
           <div className={styles.dlSectionHeader}>
             <h2 className={styles.cardHeaderTitle}>Sincronizador Automático de Subtítulos</h2>
+            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+              <input
+                type="text"
+                placeholder="Buscar película..."
+                className={styles.dlSyncInput}
+                value={syncQuery}
+                onChange={(e) => setSyncQuery(e.target.value)}
+              />
+              <button
+                className={styles.dlBtnAction}
+                onClick={() => queryClient.invalidateQueries({ queryKey: ["catalog-sync-movies"] })}
+              >
+                Actualizar
+              </button>
+            </div>
           </div>
           {syncNotification && (
             <div
@@ -1170,29 +1196,51 @@ export default function DownloadsPage() {
             </div>
           ) : (
             <div className={styles.historyList} id="sync-list">
-              {filteredSyncMovies.map((m) => (
+              {paginatedSyncMovies.map((m) => (
                 <div key={m.id} className={styles.historyRow}>
                   <div className={styles.historyRowTop}>
                     <span className={styles.historyRowTitle} title={m.title}>
                       {m.title} {m.year ? `(${m.year})` : ""}
                     </span>
+                    <div className={styles.historyRowRight}>
+                      <button
+                        className={`${styles.dlBtnAction} ${styles.dlBtnSync}`}
+                        onClick={() => handleSyncSubtitles(m.id)}
+                        disabled={syncLoading}
+                      >
+                        🎵 Sincronizar Subtítulos
+                      </button>
+                    </div>
                   </div>
                   {m.path && (
                     <div className={styles.historyRowMeta}>
                       <span className={styles.hMetaItem}>{m.path}</span>
                     </div>
                   )}
-                  <div className={styles.historyRowRight}>
-                    <button
-                      className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
-                      onClick={() => handleSyncSubtitles(m.id)}
-                      disabled={syncLoading}
-                    >
-                      🎵 Sincronizar Subtítulos
-                    </button>
-                  </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {syncTotalPages > 1 && (
+            <div className={styles.searchPagination}>
+              <span>{syncPage} de {syncTotalPages}</span>
+              <div className={styles.searchPaginationControls}>
+                <button
+                  className={styles.searchPaginationBtn}
+                  onClick={() => setSyncPage((p) => Math.max(1, p - 1))}
+                  disabled={syncPage === 1}
+                >
+                  Anterior
+                </button>
+                <button
+                  className={styles.searchPaginationBtn}
+                  onClick={() => setSyncPage((p) => Math.min(syncTotalPages, p + 1))}
+                  disabled={syncPage === syncTotalPages}
+                >
+                  Siguiente
+                </button>
+              </div>
             </div>
           )}
         </div>
