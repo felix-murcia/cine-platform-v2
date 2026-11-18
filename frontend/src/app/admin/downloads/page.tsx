@@ -163,7 +163,6 @@ const statusLabel = (s: string): string => {
 };
 
 const handleSearch = () => alert("Buscar película - pendiente");
-const handleDirectUrl = () => alert("URL añadida a la cola - pendiente");
 const handleUpload = () => alert("Archivo .torrent añadido - pendiente");
 
 export default function DownloadsPage() {
@@ -279,6 +278,35 @@ export default function DownloadsPage() {
         category: DOWNLOAD_CATEGORY_DEFAULT,
       });
       setDownloadStatus({ type: "success", text: `Descarga iniciada: ${r.title}` });
+    } catch (e) {
+      const { status: s, message } = classifyApiError(e);
+      const isClientError = s !== undefined && s >= 400 && s < 500;
+      setDownloadStatus({
+        type: "error",
+        text: isClientError
+          ? `Error de solicitud: ${message}`
+          : `Error del servidor o red: ${message}`,
+      });
+    }
+  };
+
+  const handleDirectUrl = async () => {
+    const url = torrentUrl.trim();
+    if (!url) {
+      setDownloadStatus({ type: "error", text: "Por favor, introduce una URL de torrent" });
+      return;
+    }
+    if (!url.startsWith("magnet:") && !url.startsWith("http")) {
+      setDownloadStatus({ type: "error", text: "La URL debe ser magnet: o http(s)://" });
+      return;
+    }
+    setDownloadStatus({ type: "loading", text: "Iniciando descarga..." });
+    try {
+      await addTorrent.mutateAsync({
+        source: url,
+        category: DOWNLOAD_CATEGORY_DEFAULT,
+      });
+      setDownloadStatus({ type: "success", text: "Descarga iniciada correctamente" });
     } catch (e) {
       const { status: s, message } = classifyApiError(e);
       const isClientError = s !== undefined && s >= 400 && s < 500;

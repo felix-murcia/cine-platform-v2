@@ -533,3 +533,80 @@ describe('DownloadsPage - pestaña Sincronizador', () => {
     })
   })
 })
+
+describe('DownloadsPage - pestaña URL directa', () => {
+  it('muestra error cuando la URL esta vacia y no llama al backend', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url.startsWith('/catalog/movies/filter')) {
+        return Promise.resolve({ items: [], total: 0, limit: 100, offset: 0 })
+      }
+      return Promise.resolve([])
+    })
+    mockPost.mockResolvedValue({})
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /buscar película/i }))
+    fireEvent.click(screen.getByRole('tab', { name: /url directa/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Por favor, introduce una URL de torrent')).toBeInTheDocument()
+    })
+    expect(mockPost).not.toHaveBeenCalled()
+  })
+
+  it('muestra error cuando la URL no es magnet ni http', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url.startsWith('/catalog/movies/filter')) {
+        return Promise.resolve({ items: [], total: 0, limit: 100, offset: 0 })
+      }
+      return Promise.resolve([])
+    })
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /buscar película/i }))
+    fireEvent.click(screen.getByRole('tab', { name: /url directa/i }))
+    fireEvent.change(screen.getByPlaceholderText('Pegar URL magnet o torrent...'), { target: { value: 'ftp://invalid' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('La URL debe ser magnet: o http(s)://')).toBeInTheDocument()
+    })
+    expect(mockPost).not.toHaveBeenCalled()
+  })
+
+  it('descarga un magnet via POST /downloads/torrents', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url.startsWith('/catalog/movies/filter')) {
+        return Promise.resolve({ items: [], total: 0, limit: 100, offset: 0 })
+      }
+      return Promise.resolve([])
+    })
+    mockPost.mockResolvedValue({ id: 99, name: 'magnet:?xt=urn:btih:abc123', hash: '', status: 'downloading', category: 'Películas', download_dir: null })
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /buscar película/i }))
+    fireEvent.click(screen.getByRole('tab', { name: /url directa/i }))
+    fireEvent.change(screen.getByPlaceholderText('Pegar URL magnet o torrent...'), { target: { value: 'magnet:?xt=urn:btih:abc123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar' }))
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith('/downloads/torrents', {
+        source: 'magnet:?xt=urn:btih:abc123',
+        category: 'Películas',
+      })
+    })
+    await waitFor(() => {
+      expect(screen.getByText(/descarga iniciada/i)).toBeInTheDocument()
+    })
+  })
+})
