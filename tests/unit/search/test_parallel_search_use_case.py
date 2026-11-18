@@ -234,3 +234,64 @@ class TestParallelSearchUseCase:
         assert sources == {"prowlarr", "jackett"}
         titles = {r.title for r in results}
         assert titles == {"prowlarr-result", "jackett-result"}
+
+    def test_execute_fallo_parcial_devuelve_resultados_del_indexador_sano(self):
+        """Un indexador caído no debe tirar los resultados del que sí responde."""
+        from src.search.application.use_cases.parallel_search import (
+            ParallelSearchUseCase,
+        )
+        from src.search.domain.errors import IndexerUnavailableError
+
+        mock_prowlarr = MagicMock(spec=IIndexerService)
+        mock_prowlarr.search.side_effect = IndexerUnavailableError(
+            "prowlarr", "HTTP 400"
+        )
+        mock_jackett = MagicMock(spec=IIndexerService)
+        mock_jackett.search.return_value = [
+            SearchResult(
+                guid="g2", title="jackett-result", indexer="jackett", size=200,
+                seeders=20, leechers=2, magnet_url="m", torrent_url="t",
+                publish_date="d", categories=["c"], source="jackett",
+            )
+        ]
+        uc = ParallelSearchUseCase(prowlarr=mock_prowlarr, jackett=mock_jackett)
+        results = uc.execute("inception", limit=10)
+
+        assert [r.title for r in results] == ["jackett-result"]
+
+    def test_execute_todos_los_indexadores_caidos_lanza_indexer_unavailable(self):
+        """Si ningún indexador responde, el fallo se propaga (no se simula 0 resultados)."""
+        from src.search.application.use_cases.parallel_search import (
+            ParallelSearchUseCase,
+        )
+        from src.search.domain.errors import IndexerUnavailableError
+
+        mock_prowlarr = MagicMock(spec=IIndexerService)
+        mock_prowlarr.search.side_effect = IndexerUnavailableError(
+            "prowlarr", "HTTP 400"
+        )
+        mock_jackett = MagicMock(spec=IIndexerService)
+        mock_jackett.search.side_effect = IndexerUnavailableError(
+            "jackett", "timeout"
+        )
+        uc = ParallelSearchUseCase(prowlarr=mock_prowlarr, jackett=mock_jackett)
+
+        with pytest.raises(IndexerUnavailableError) as exc_info:
+            uc.execute("inception", limit=10)
+
+        detalle = str(exc_info.value)
+        assert "prowlarr" in detalle
+        assert "jackett" in detalle
+
+    def test_execute_indexador_sano_que_devuelve_vacio_no_es_un_fallo(self):
+        """Un indexador que responde sin resultados no debe convertirse en error."""
+        from src.search.application.use_cases.parallel_search import (
+            ParallelSearchUseCase,
+        )
+        mock_prowlarr = MagicMock(spec=IIndexerService)
+        mock_prowlarr.search.return_value = []
+        mock_jackett = MagicMock(spec=IIndexerService)
+        mock_jackett.search.return_value = []
+        uc = ParallelSearchUseCase(prowlarr=mock_prowlarr, jackett=mock_jackett)
+
+        assert uc.execute("inception", limit=10) == []

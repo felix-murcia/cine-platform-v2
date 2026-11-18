@@ -88,17 +88,19 @@ def test_search_content_con_torrents(monkeypatch):
     app.dependency_overrides[get_uow] = lambda: mock_uow
 
     mock_torrent = Mock()
-    mock_torrent.guid = "g1"
-    mock_torrent.title = "Torrent X"
-    mock_torrent.indexer = "jackett"
-    mock_torrent.size = 100
-    mock_torrent.seeders = 10
-    mock_torrent.leechers = 2
-    mock_torrent.magnet_url = "magnet:..."
-    mock_torrent.torrent_url = None
-    mock_torrent.publish_date = None
-    mock_torrent.categories = []
-    mock_torrent.source = "jackett"
+    mock_torrent.to_dict.return_value = {
+        "guid": "g1",
+        "title": "Torrent X",
+        "indexer": "jackett",
+        "size": 100,
+        "seeders": 10,
+        "leechers": 2,
+        "magnet_url": "magnet:...",
+        "torrent_url": None,
+        "publish_date": None,
+        "categories": [],
+        "source": "jackett",
+    }
 
     mock_indexer = Mock()
     mock_indexer.return_value.search.return_value = [mock_torrent]
@@ -111,3 +113,23 @@ def test_search_content_con_torrents(monkeypatch):
         assert resp.status_code == 200
         data = resp.json()
         assert any(d["type"] == "torrent" for d in data)
+
+
+def test_search_torrents_sin_indexadores_devuelve_503():
+    """Si todos los indexadores fallan, el cliente debe ver un error, no 0 resultados."""
+    from src.search.domain.errors import IndexerUnavailableError
+
+    app = _build_app()
+    caido = Mock()
+    caido.search.side_effect = IndexerUnavailableError("prowlarr", "HTTP 400")
+
+    with patch(
+        "adapters.incoming.api.v1.search.prowlarr_indexer", return_value=caido
+    ), patch(
+        "adapters.incoming.api.v1.search.jackett_indexer", return_value=caido
+    ):
+        client = TestClient(app, raise_server_exceptions=False)
+        resp = client.post("/search/torrents", json={"query": "matrix", "limit": 5})
+
+    assert resp.status_code == 503
+    assert "prowlarr" in resp.json()["detail"]

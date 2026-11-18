@@ -17,6 +17,31 @@ interface SearchResultItem {
 
 type SearchMode = "search" | "url" | "upload";
 
+/**
+ * Extrae el detalle del backend del mensaje de `apiClient`
+ * (`API error <status>: <body>`) para no ocultar una caída de indexadores
+ * detrás de un mensaje genérico.
+ */
+function describeSearchError(err: unknown): string {
+  const fallback = "No se pudieron obtener los resultados de búsqueda.";
+  if (!(err instanceof Error)) {
+    return fallback;
+  }
+  const bodyMatch = /^API error \d+: ([\s\S]*)$/.exec(err.message);
+  if (!bodyMatch) {
+    return fallback;
+  }
+  try {
+    const body = JSON.parse(bodyMatch[1]) as { detail?: unknown };
+    if (typeof body.detail === "string" && body.detail.trim()) {
+      return `${fallback.slice(0, -1)}: ${body.detail}`;
+    }
+  } catch {
+    // El cuerpo no es JSON: se usa el mensaje genérico.
+  }
+  return fallback;
+}
+
 export function SearchTab() {
   const [query, setQuery] = useState("");
   const [searchMode, setSearchMode] = useState<SearchMode>("search");
@@ -58,8 +83,8 @@ export function SearchTab() {
           ? `${items.length} resultado(s) encontrado(s).`
           : "No se encontraron resultados.",
       });
-    } catch {
-      setStatus({ type: "error", text: "No se pudieron obtener los resultados de búsqueda." });
+    } catch (err) {
+      setStatus({ type: "error", text: describeSearchError(err) });
     } finally {
       setLoading(false);
     }

@@ -102,3 +102,25 @@ describe('SearchTab (pestaña Buscar)', () => {
     })
   })
 })
+
+describe('SearchTab — error del backend', () => {
+  beforeEach(() => {
+    mockPost.mockReset()
+  })
+
+  it('muestra el detalle del backend cuando ningún indexador responde', async () => {
+    mockPost.mockRejectedValue(
+      new Error('API error 503: {"detail":"prowlarr no disponible: HTTP 400"}')
+    )
+    renderSearch()
+    fireEvent.change(screen.getByPlaceholderText(/buscar/i), {
+      target: { value: 'Matrix' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await waitFor(() => {
+      expect(
+        screen.getByText(/prowlarr no disponible: HTTP 400/)
+      ).toBeInTheDocument()
+    })
+  })
+})

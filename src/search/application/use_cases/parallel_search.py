@@ -2,6 +2,7 @@
 import asyncio
 from typing import List
 
+from src.search.domain.errors import IndexerUnavailableError
 from src.search.domain.models import SearchResult
 from src.search.domain.ports.out import IIndexerService
 
@@ -29,6 +30,8 @@ class ParallelSearchUseCase:
         """Busca en los indexadores habilitados en paralelo y devuelve resultados unificados.
 
         Los resultados se ordenan por seeders (descendente) y se limita a `limit`.
+        Si un indexador falla, se conservan los resultados del resto. Solo si
+        fallan todos se propaga `IndexerUnavailableError`.
         """
         query = (query or "").strip()
         if not query:
@@ -45,12 +48,23 @@ class ParallelSearchUseCase:
             )
 
         async def _gather():
-            return await asyncio.gather(*calls) if calls else []
+            return await asyncio.gather(*calls, return_exceptions=True) if calls else []
 
-        results_per_indexer = asyncio.run(_gather())
+        resultados = asyncio.run(_gather())
 
         merged: List[SearchResult] = []
-        for results in results_per_indexer:
-            merged.extend(results)
+        fallos: List[BaseException] = []
+        for resultado in resultados:
+            if isinstance(resultado, BaseException):
+                fallos.append(resultado)
+            else:
+                merged.extend(resultado)
+
+        if fallos and len(fallos) == len(resultados):
+            raise IndexerUnavailableError(
+                "Ningún indexador disponible: "
+                + "; ".join(str(fallo) for fallo in fallos)
+            )
+
         merged.sort(key=lambda r: r.seeders, reverse=True)
         return merged[:limit]
