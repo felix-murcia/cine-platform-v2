@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 
 import '@/app/globals.css';
 
-import { Providers } from '@/components/Providers';
-
 export const metadata: Metadata = {
   title: 'Cine Platform V2',
   description:
@@ -27,7 +25,7 @@ export default function RootLayout({
         />
       </head>
       <body className="dark-mode">
-        <Providers>{children}</Providers>
+        {children}
       </body>
     </html>
   );
