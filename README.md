@@ -149,16 +149,45 @@ docker volume rm cine-platform-v2_frontend-node_modules 2>/dev/null; true
 docker compose up -d --build frontend-dev
 ```
 
+### El buscador de Descargas/Optimización devuelve 0 resultados
+
+**Causa más frecuente**: Prowlarr rechaza al backend por cabecera `Host`. El
+backend lo llama por DNS de Docker (`http://torrent-prowlarr:9696`), y Prowlarr
+solo acepta los hosts listados en `AllowedHosts` (`/config/config.xml`). Cuando
+el host no coincide responde `400 Bad Request - Invalid Hostname`.
+
+**Comprobación**:
+
+```bash
+docker logs cine-platform-v2-backend-1 --tail 50 | grep -i prowlarr
+# "The host 'torrent-prowlarr:9696' does not match an allowed host"
+curl -s http://localhost:5003/api/v1/search/health
+# {"catalog":true,"prowlarr":false,...}  -> Prowlarr no está disponible
+```
+
+**Solución**: permitir el host del backend en Prowlarr (o `*`).
+
+```bash
+docker stop torrent-prowlarr
+docker run --rm -v cine_prowlarr_config_prod:/config alpine \
+  sed -i 's|<AllowedHosts>[^<]*</AllowedHosts>|<AllowedHosts>*</AllowedHosts>|' /config/config.xml
+docker start torrent-prowlarr
+```
+
+Tras el arreglo, `GET /api/v1/search/health` debe devolver `"prowlarr":true`.
+Si ningún indexador responde, `POST /api/v1/search/torrents` devuelve **503**
+con el detalle, en lugar de una lista vacía que parezca "sin resultados".
+
 ---
 
 ## 🚀 Quick Start (Development)
 
 ```bash
-# 1. Start all services with hot reload
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# 1. Start all services with the dev profile (fixed by COMPOSE_PROFILES=dev)
+docker compose up -d --build
 
 # 2. View frontend logs (shows HMR activity)
-docker logs cine-platform-v2-frontend-1 -f
+docker logs cine-platform-v2-frontend-dev-1 -f
 
 # 3. Access at http://localhost:3003 (or your Tailscale IP:3003)
 ```
