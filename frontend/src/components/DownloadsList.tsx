@@ -137,7 +137,7 @@ export function useAddTorrent() {
       const previous = queryClient.getQueryData<TorrentItem[]>(['downloads']) ?? [];
       const optimistic: TorrentItem = {
         id: -1, // temporal, se reemplaza con el id real en onSuccess
-        name: body.source,
+        name: body.source ?? body.torrent_content ?? "Descarga",
         hash: '',
         status: 'downloading',
         progress: 0,
