@@ -677,6 +677,9 @@ describe('DownloadsPage - pestaña Optimizaciones', () => {
 
     renderWithQueryClient(<DownloadsPage />)
 
+    await waitFor(() => {
+      expect(queryClient.getQueryData(['downloads'])).not.toBeNull()
+    })
     fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /\+ optimizar archivo/i }))

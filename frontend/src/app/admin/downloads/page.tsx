@@ -443,6 +443,16 @@ export default function DownloadsPage() {
     setOptimizeModal({ open: true, torrent: t });
   };
 
+  const handleOptimizeFromOptimizationsTab = async () => {
+    const candidates = (torrents ?? []).filter(isTorrentOptimizable);
+    const target = candidates[candidates.length - 1];
+    if (!target) {
+      setOptimizeNotification({ type: "error", text: "No hay descargas completadas para optimizar." });
+      return;
+    }
+    await handleOptimize(target);
+  };
+
   const handleStartOptimization = async () => {
     if (!optimizeModal.torrent) return;
     if (!optimizeCategory) {
@@ -1050,7 +1060,7 @@ export default function DownloadsPage() {
               <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
               <button
                 className={`${styles.dlBtnAction} ${styles.dlBtnPrimary}`}
-                onClick={() => {}}
+                onClick={() => { void handleOptimizeFromOptimizationsTab(); }}
               >
                 + Optimizar archivo
               </button>
