@@ -380,7 +380,27 @@ export default function DownloadsPage() {
     }
   };
 
-  const handleRetryJob = async (jobId: string) => {
+  const handleRetryJob = async (jobId: string, job?: any) => {
+    // Si se pasa el job (cancelado), abrir modal con sus datos
+    if (job) {
+      setOptimizeNotification(null);
+      await fetchCategories();
+      // Extraer nombre editable del output_path (quitar categoría y -optimized.mp4)
+      let editableName = job.filename?.replace(/\.[^/.]+$/, "") || "";
+      if (job.output_path) {
+        const base = job.output_path.split("/").pop() || "";
+        editableName = base.replace(/-optimized\.mp4$/, "");
+      }
+      setOptimizeOutputName(editableName);
+      setOptimizeCategory(job.category || (optimizeCategories.length > 0 ? optimizeCategories[0].value : ""));
+      setOptimizeProfile(job.profile || "balanced");
+      // Necesitamos el torrent_id para re-enviar. Buscar en jobs de Transmission si hace falta
+      // Por ahora usamos el torrent_id guardado en el job si existe
+      setOptimizeModal({ open: true, torrent: { id: job.torrent_id, name: job.filename } as any });
+      setActiveTab("search"); // Cambiar a pestaña de búsqueda donde está el modal
+      return;
+    }
+    // Fallback: reintento automático vía API (para jobs en error/queued)
     try {
       await apiClient.post(`/optimizer/retry/${jobId}`);
       setOptimizeNotification({
@@ -804,12 +824,15 @@ export default function DownloadsPage() {
                 const isRunning = j.status === "queued" || j.status === "started" || j.status === "running";
                 const isCompleted = j.status === "completed";
                 const isError = j.status === "error" || j.status === "failed";
+                const isCancelled = j.status === "cancelled";
                 const statusClass = isRunning
                   ? styles.dlOptStatusRunning
                   : isCompleted
                   ? styles.dlOptStatusCompleted
                   : isError
                   ? styles.dlOptStatusError
+                  : isCancelled
+                  ? styles.dlOptStatusCancelled
                   : styles.dlOptStatusPending;
                 const statusText =
                   isRunning && j.progress > 0
@@ -818,6 +841,8 @@ export default function DownloadsPage() {
                     ? "✅ Completado"
                     : isError
                     ? "❌ Error"
+                    : isCancelled
+                    ? "⏹ Cancelado"
                     : statusLabel(j.status);
                 const inputName = j.filename || j.movie_id.split("/").pop() || "Optimización";
                 const outputName = j.result_file_path ? j.result_file_path.split("/").pop() : null;
@@ -858,9 +883,9 @@ export default function DownloadsPage() {
                       </div>
                     </div>
                     <div className={styles.dlOptActions}>
-                      {isError ? (
+                      {isError || isCancelled ? (
                         <button
-                          onClick={() => handleRetryJob(String(j.id))}
+                          onClick={() => handleRetryJob(String(j.id), j)}
                           disabled={false}
                           className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
                           title="Reintentar optimización"
