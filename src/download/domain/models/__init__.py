@@ -3,6 +3,20 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 
+@dataclass(frozen=True)
+class OptimizationTrace:
+    """Rastro en BD de una optimización asociada a una descarga.
+
+    El rastro pertenece a la descarga, no a la película: la copia optimizada
+    vive en la biblioteca y es intocable.
+    """
+
+    id: str
+    status: str
+    torrent_id: Optional[str] = None
+    filename: Optional[str] = None
+
+
 @dataclass
 class Torrent:
     """Entidad que representa una descarga de torrent de Transmission."""
