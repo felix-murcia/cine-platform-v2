@@ -55,3 +55,18 @@ class OptimizationJob:
         self.completed_at = datetime.now()
         self.error_message = error_message
         self.status = "failed"
+
+    def reset_for_resume(self) -> None:
+        """Limpia el estado de una ejecución previa antes de reanudar el trabajo.
+
+        Descarta el api_process_id del intento anterior (puede apuntar a un
+        proceso muerto), reinicia progreso/ETA, borra el error y deja el
+        trabajo listo para volver a encolarse.
+        """
+        self.api_process_id = None
+        self.progress = 0.0
+        self.eta = None
+        self.error_message = None
+        self.result_file_path = None
+        self.completed_at = None
+        self.status = "queued"

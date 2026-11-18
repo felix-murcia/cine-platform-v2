@@ -380,6 +380,43 @@ export default function DownloadsPage() {
     }
   };
 
+  const handleResumeJob = async (jobId: string) => {
+    try {
+      await apiClient.post(`/optimizer/resume/${jobId}`);
+      setOptimizeNotification({
+        type: "success",
+        text: "Optimización reanudada.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    } catch (err) {
+      setOptimizeNotification({
+        type: "error",
+        text: "Error al reanudar la optimización: " + (err as Error).message,
+      });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    }
+  };
+
+  const handleDeleteJob = async (jobId: string) => {
+    try {
+      await apiClient.delete(`/api/v1/optimization-history/${jobId}`);
+      setOptimizeNotification({
+        type: "success",
+        text: "Optimización eliminada.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["optimizer-history-latest"] });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    } catch (err) {
+      setOptimizeNotification({
+        type: "error",
+        text: "Error al eliminar la optimización: " + (err as Error).message,
+      });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    }
+  };
+
   const handleRetryJob = async (jobId: string, job?: any) => {
     // Si se pasa el job (cancelado), abrir modal con sus datos
     if (job) {
@@ -883,7 +920,28 @@ export default function DownloadsPage() {
                       </div>
                     </div>
                     <div className={styles.dlOptActions}>
-                      {isError || isCancelled ? (
+                      {isCancelled ? (
+                        <>
+                          <button
+                            onClick={() => handleResumeJob(String(j.id))}
+                            disabled={false}
+                            className={`${styles.dlBtnAction} ${styles.dlBtnClose}`}
+                            title="Reanudar optimización con los mismos datos"
+                            aria-label="Reanudar optimización"
+                          >
+                            ▶️ Reanudar
+                          </button>
+                          <button
+                            onClick={() => handleDeleteJob(String(j.id))}
+                            disabled={false}
+                            className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                            title="Eliminar optimización"
+                            aria-label="Eliminar optimización"
+                          >
+                            🗑 Eliminar
+                          </button>
+                        </>
+                      ) : isError ? (
                         <button
                           onClick={() => handleRetryJob(String(j.id), j)}
                           disabled={false}

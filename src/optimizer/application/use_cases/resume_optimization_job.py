@@ -1,0 +1,44 @@
+"""Caso de uso: reanudar un trabajo de optimización cancelado o fallido."""
+from src.optimizer.domain.models import OptimizationJob
+from src.optimizer.domain.ports.out import IOptimizationQueue
+
+RESUMABLE_STATUSES = {"queued", "cancelled", "failed"}
+
+
+class ResumeOptimizationJobUseCase:
+    """Reanuda un trabajo existente conservando sus datos (input, output, profile).
+
+    Limpia el estado de la ejecución anterior (api_process_id, progreso, error)
+    y relanza el procesamiento asíncrono con el mismo trabajo.
+    """
+
+    def __init__(self, queue: IOptimizationQueue, optimizer_service):
+        self._queue = queue
+        self._optimizer_service = optimizer_service
+
+    def execute(self, job_id: str) -> dict:
+        job = self._queue.get_status(job_id)
+        if job is None:
+            raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
+        if job.status not in RESUMABLE_STATUSES:
+            raise ValueError(
+                f"No se puede reanudar un trabajo en estado '{job.status}'"
+            )
+
+        job.reset_for_resume()
+        self._queue.update_job(job)
+
+        self._optimizer_service.start_optimization(job_id)
+
+        resumed = self._queue.get_status(job_id) or job
+        return _to_dict(resumed)
+
+
+def _to_dict(job: OptimizationJob) -> dict:
+    return {
+        "id": str(job.id),
+        "status": job.status,
+        "progress": job.progress,
+        "profile": job.profile,
+        "message": "Optimización reanudada.",
+    }
