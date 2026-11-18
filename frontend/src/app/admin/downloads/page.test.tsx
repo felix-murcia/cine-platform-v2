@@ -248,6 +248,77 @@ describe('DownloadsPage - eliminar descarga', () => {
     })
   })
 
+describe('DownloadsPage - pestaña Historial', () => {
+    const historyEntry = {
+      id: 'h1',
+      job_id: '943061e4-5449-4b69-9649-837eeb8826a7',
+      torrent_id: '1',
+      torrent_name: 'Sinners (2025) [1080p] [WEBRip] [5.1] [YTS.MX]',
+      movie_name: 'Sinners (2025) [1080p] [WEBRip] [5.1] [YTS.MX]',
+      category: 'terror',
+      status: 'completed',
+      created_at: '2026-11-18T15:29:00',
+      optimization_duration_seconds: 1420,
+      compression_ratio: 62.5,
+      original_size_bytes: 9000000000,
+      file_size_bytes: 3420000000,
+    }
+
+    it('muestra todas las entradas del historial desde GET /optimization-history/', async () => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/downloads/torrents') return Promise.resolve([])
+        if (url === '/optimizer/jobs') return Promise.resolve([])
+        if (url.startsWith('/downloads/categories')) return Promise.resolve([])
+        if (url === '/optimization-history/') return Promise.resolve([historyEntry])
+        return Promise.resolve([])
+      })
+
+      renderWithQueryClient(<DownloadsPage />)
+
+      fireEvent.click(screen.getByRole('tab', { name: /historial/i }))
+      await waitFor(() => {
+        expect(screen.getByText('Sinners (2025) [1080p] [WEBRip] [5.1] [YTS.MX]')).toBeInTheDocument()
+      })
+
+      expect(mockGet).toHaveBeenCalledWith('/optimization-history/')
+    })
+
+    it('muestra varias entradas del historial', async () => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/downloads/torrents') return Promise.resolve([])
+        if (url === '/optimizer/jobs') return Promise.resolve([])
+        if (url.startsWith('/downloads/categories')) return Promise.resolve([])
+        if (url === '/optimization-history/') return Promise.resolve([historyEntry, { ...historyEntry, id: 'h2', status: 'error', error_message: 'ffmpeg fallo', torrent_name: 'The Matrix (1999) [1080p] [WEBRip]' }])
+        return Promise.resolve([])
+      })
+
+      renderWithQueryClient(<DownloadsPage />)
+
+      fireEvent.click(screen.getByRole('tab', { name: /historial/i }))
+      await waitFor(() => {
+        expect(screen.getByText('Sinners (2025) [1080p] [WEBRip] [5.1] [YTS.MX]')).toBeInTheDocument()
+      })
+      expect(screen.getByText('The Matrix (1999) [1080p] [WEBRip]')).toBeInTheDocument()
+      expect(screen.getByText('Sinners (2025) [1080p] [WEBRip] [5.1] [YTS.MX]')).toBeInTheDocument()
+    })
+
+    it('muestra estado vacío cuando el historial no tiene entradas', async () => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/downloads/torrents') return Promise.resolve([])
+        if (url === '/optimizer/jobs') return Promise.resolve([])
+        if (url.startsWith('/downloads/categories')) return Promise.resolve([])
+        if (url === '/optimization-history/') return Promise.resolve([])
+        return Promise.resolve([])
+      })
+
+      renderWithQueryClient(<DownloadsPage />)
+
+      fireEvent.click(screen.getByRole('tab', { name: /historial/i }))
+      await waitFor(() => {
+        expect(screen.getByText('Sin historial')).toBeInTheDocument()
+      })
+    })
+})
 
   it('deshabilita Eliminar mientras la descarga esta en curso', async () => {
     mockGet.mockImplementation((url: string) => {

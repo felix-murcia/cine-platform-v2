@@ -38,6 +38,28 @@ interface OptimizationJob {
   completed_at?: string | null;
 }
 
+interface OptimizationHistoryEntry {
+  id: string;
+  job_id?: string | null;
+  torrent_id?: string | null;
+  torrent_name?: string | null;
+  movie_name?: string | null;
+  category?: string | null;
+  input_file?: string | null;
+  output_file?: string | null;
+  output_filename?: string | null;
+  profile?: string | null;
+  optimization_start?: string | null;
+  optimization_end?: string | null;
+  optimization_duration_seconds?: number | null;
+  status?: string | null;
+  error_message?: string | null;
+  file_size_bytes?: number | null;
+  original_size_bytes?: number | null;
+  compression_ratio?: number | null;
+  created_at?: string | null;
+}
+
 interface SearchResultItem {
   guid: string;
   title: string;
@@ -65,6 +87,19 @@ function useOptimizationJobs() {
     queryFn: async () => apiClient.get<OptimizationJob[]>("/optimizer/jobs"),
     retry: false,
     refetchInterval: 3000,
+  });
+}
+
+function useOptimizationHistory() {
+  return useQuery({
+    queryKey: ["optimizer-history"],
+    queryFn: async () => {
+      const data = await apiClient.get<OptimizationHistoryEntry[]>(
+        "/optimization-history/",
+      );
+      return Array.isArray(data) ? data : [];
+    },
+    retry: false,
   });
 }
 
@@ -156,6 +191,7 @@ export default function DownloadsPage() {
 
   const { data: torrents, isLoading: downloadsLoading, error: downloadsError } = useDownloads();
   const { data: jobs, isLoading: jobsLoading, error: jobsError } = useOptimizationJobs();
+  const { data: history = [], isLoading: historyLoading, error: historyError } = useOptimizationHistory();
   const queryClient = useQueryClient();
   const addTorrent = useAddTorrent();
   const stopTorrent = useStopTorrent();
@@ -234,6 +270,7 @@ export default function DownloadsPage() {
         text: `Descarga eliminada: ${summary?.jobs_removed ?? 0} trabajos de optimización y ${summary?.files_removed ?? 0} archivos.`,
       });
       queryClient.invalidateQueries({ queryKey: ["optimizer-history-latest"] });
+      queryClient.invalidateQueries({ queryKey: ["optimizer-history"] });
       queryClient.invalidateQueries({ queryKey: ["optimizer-active"] });
     } catch (e) {
       const { message } = classifyApiError(e);
@@ -387,6 +424,7 @@ export default function DownloadsPage() {
       });
       queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["optimizer-history-latest"] });
+      queryClient.invalidateQueries({ queryKey: ["optimizer-history"] });
       queryClient.invalidateQueries({ queryKey: ["optimizer-active"] });
       queryClient.invalidateQueries({ queryKey: ["downloads"] });
       setTimeout(() => setOptimizeNotification(null), 5000);
@@ -426,6 +464,7 @@ export default function DownloadsPage() {
       });
       queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["optimizer-history-latest"] });
+      queryClient.invalidateQueries({ queryKey: ["optimizer-history"] });
       queryClient.invalidateQueries({ queryKey: ["optimizer-active"] });
       queryClient.invalidateQueries({ queryKey: ["downloads"] });
       setTimeout(() => setOptimizeNotification(null), 5000);
@@ -502,6 +541,42 @@ export default function DownloadsPage() {
     const s = Math.floor(seconds % 60);
     return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
+
+  const HISTORY_STATUS_META: Record<string, { label: string; className: string }> = {
+    completed: { label: "Completado", className: styles.badgeOk },
+    error: { label: "Error", className: styles.badgeFail },
+    failed: { label: "Error", className: styles.badgeFail },
+    cancelled: { label: "Cancelado", className: styles.badgeWarn },
+    pending: { label: "Pendiente", className: styles.badgeWarn },
+  };
+
+  const historyStatusMeta = (status?: string | null): { label: string; className: string } => {
+    const key = status || "pending";
+    return HISTORY_STATUS_META[key] || { label: status || "Pendiente", className: styles.badgeWarn };
+  };
+
+  const formatHistoryDate = (value?: string | null): string | null => {
+    if (!value) return null;
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return null;
+    const date = d.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+    const time = d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    return `${date} ${time}`;
+  };
+
+  const historyMetaItems = (h: OptimizationHistoryEntry): string[] => {
+    const items: string[] = [];
+    if (h.category) items.push(h.category);
+    const date = formatHistoryDate(h.created_at);
+    if (date) items.push(date);
+    if (h.optimization_duration_seconds) items.push(`Optimización: ${formatTime(h.optimization_duration_seconds)}`);
+    if (h.compression_ratio) items.push(`${h.compression_ratio.toFixed(1)}% menos`);
+    const original = h.original_size_bytes;
+    const optimized = h.file_size_bytes;
+    if (original && optimized) items.push(`${sizeGB(original)} → ${sizeGB(optimized)}`);
+    return items;
+  };
+
   return (
     <div className={styles.downloadsPage}>
       {/* Page topbar */}
@@ -1031,19 +1106,68 @@ export default function DownloadsPage() {
             <h2 className={styles.cardHeaderTitle}>Historial</h2>
             <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
           </div>
-          <div className={styles.historyList} id="history-list" />
+          {historyLoading ? (
+            <div className={styles.dlEmptyState}>
+              <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <h3>Cargando historial...</h3>
+            </div>
+          ) : historyError ? (
+            <div className={styles.dlEmptyState}>
+              <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <h3>Error cargando historial</h3>
+              <p>No se pudo obtener el historial de optimizaciones.</p>
+            </div>
+          ) : history.length === 0 ? (
+            <div className={styles.dlEmptyState} id="no-history">
+              <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+                <polyline points="10 9 9 9 8 9" />
+              </svg>
+              <h3>Sin historial</h3>
+              <p>Los procesos completados aparecerán aquí.</p>
+            </div>
+          ) : (
+            <div className={styles.historyList} id="history-list">
+              {history.map((h) => {
+                const statusMeta = historyStatusMeta(h.status);
+                const title = h.torrent_name || h.movie_name || "Optimización";
+                const metaItems = historyMetaItems(h);
+                return (
+                  <div key={h.id} className={styles.historyRow}>
+                    <div className={styles.historyRowTop}>
+                      <span className={styles.historyRowTitle} title={title}>{title}</span>
+                      <div className={styles.historyRowRight}>
+                        <span className={`${styles.historyRowBadge} ${statusMeta.className}`}>{statusMeta.label}</span>
+                      </div>
+                    </div>
+                    {h.error_message && (
+                      <div className={styles.historyCardError}>⚠️ {h.error_message}</div>
+                    )}
+                    <div className={styles.historyRowMeta}>
+                      {metaItems.map((m, idx) => (
+                        <span key={idx}>
+                          {idx > 0 && <span className={styles.hMetaSeparator}>•</span>}
+                          <span className={styles.hMetaItem}>{m}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <div id="history-pagination" className="pagination" />
-          <div className={styles.dlEmptyState} id="no-history" style={{ display: "none" }}>
-            <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-              <polyline points="10 9 9 9 8 9" />
-            </svg>
-            <h3>Sin historial</h3>
-            <p>Los procesos completados aparecerán aquí.</p>
-          </div>
         </div>
       )}
 
