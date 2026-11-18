@@ -711,4 +711,39 @@ describe('DownloadsPage - pestaña Optimizaciones', () => {
       expect(screen.getByText('No hay descargas completadas para optimizar.')).toBeInTheDocument()
     })
   })
+
+  it('invalora el catalogo tras cerrar una optimizacion completada', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/downloads/torrents') return Promise.resolve([{ ...torrentToPurge, status: 'completed', progress: 100, size_total: 1_800_000_000, size_downloaded: 1_800_000_000 }])
+      if (url === '/optimizer/jobs') return Promise.resolve([
+        {
+          id: 'job-1',
+          movie_id: '943061e4-5449-4b69-9649-837eeb8826a7',
+          filename: 'The Matrix 1999 [1080p] [BluRay]',
+          status: 'completed',
+          profile: 'balanced',
+          progress: 100,
+        },
+      ])
+      if (url === '/optimizer/optimize-torrent/gpu-status') return Promise.resolve({ gpu_available: false, success: true })
+      if (url === '/optimization-history/') return Promise.resolve([])
+      return Promise.resolve([])
+    })
+    const spyInvalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /cerrar/i })).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /cerrar/i }))
+    })
+
+    await waitFor(() => {
+      expect(spyInvalidate).toHaveBeenCalledWith({ queryKey: ['catalog-sync-movies'] })
+    })
+  })
 })

@@ -563,6 +563,11 @@ export default function DownloadsPage() {
       queryClient.invalidateQueries({ queryKey: ["optimizer-history"] });
       queryClient.invalidateQueries({ queryKey: ["optimizer-active"] });
       queryClient.invalidateQueries({ queryKey: ["downloads"] });
+      // Tras cerrar una optimización completada, el catálogo debe refrescarse
+      // para añadir la película optimizada como nueva entrada.
+      queryClient.invalidateQueries({ queryKey: ["catalog-sync-movies"] });
+      await apiClient.post("/admin/sync");
+      queryClient.invalidateQueries({ queryKey: ["movies"] });
       setTimeout(() => setOptimizeNotification(null), 5000);
     } catch (err) {
       setOptimizeNotification({
