@@ -664,3 +664,48 @@ describe('DownloadsPage - pestaña URL directa', () => {
     })
   })
 })
+
+describe('DownloadsPage - pestaña Optimizaciones', () => {
+  it('abre el modal de optimización al pulsar + Optimizar archivo con la última descarga completada', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/downloads/torrents') return Promise.resolve([{ ...torrentToPurge, status: 'completed', progress: 100, size_total: 1_800_000_000, size_downloaded: 1_800_000_000 }])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url === '/optimizer/optimize-torrent/gpu-status') return Promise.resolve({ gpu_available: false, success: true })
+      if (url === '/optimization-history/') return Promise.resolve([])
+      return Promise.resolve([])
+    })
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /\+ optimizar archivo/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText(/optimizar torrent/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText(/The Matrix 1999/)).toBeInTheDocument()
+  })
+
+  it('muestra error cuando no hay descargas optimizables', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/downloads/torrents') return Promise.resolve([])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url === '/optimizer/optimize-torrent/gpu-status') return Promise.resolve({ gpu_available: false, success: true })
+      if (url === '/optimization-history/') return Promise.resolve([])
+      return Promise.resolve([])
+    })
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /\+ optimizar archivo/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('No hay descargas completadas para optimizar.')).toBeInTheDocument()
+    })
+  })
+})
