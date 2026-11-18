@@ -691,7 +691,7 @@ describe('DownloadsPage - pestaña Optimizaciones', () => {
     expect(screen.getByText(/The Matrix 1999/)).toBeInTheDocument()
   })
 
-  it('muestra error cuando no hay descargas optimizables', async () => {
+  it('abre el modal de optimización al pulsar + Optimizar archivo sin descargas optimizables', async () => {
     mockGet.mockImplementation((url: string) => {
       if (url === '/downloads/torrents') return Promise.resolve([])
       if (url === '/optimizer/jobs') return Promise.resolve([])
@@ -707,9 +707,11 @@ describe('DownloadsPage - pestaña Optimizaciones', () => {
       fireEvent.click(screen.getByRole('button', { name: /\+ optimizar archivo/i }))
     })
 
+    // Debe abrir el modal de optimización (patrón legacy), no el banner de error
     await waitFor(() => {
-      expect(screen.getByText('No hay descargas completadas para optimizar.')).toBeInTheDocument()
+      expect(screen.getByText('Optimizar Archivo')).toBeInTheDocument()
     })
+    expect(screen.queryByText('No hay descargas completadas para optimizar.')).not.toBeInTheDocument()
   })
 
   it('invalora el catalogo tras cerrar una optimizacion completada', async () => {
