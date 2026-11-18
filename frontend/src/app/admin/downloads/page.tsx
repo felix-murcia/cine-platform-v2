@@ -60,6 +60,14 @@ interface OptimizationHistoryEntry {
   created_at?: string | null;
 }
 
+interface CatalogMovie {
+  id: string;
+  title: string;
+  year?: number | null;
+  path?: string | null;
+  genre?: string | null;
+}
+
 interface SearchResultItem {
   guid: string;
   title: string;
@@ -98,6 +106,19 @@ function useOptimizationHistory() {
         "/optimization-history/",
       );
       return Array.isArray(data) ? data : [];
+    },
+    retry: false,
+  });
+}
+
+function useSyncMovies() {
+  return useQuery({
+    queryKey: ["catalog-sync-movies"],
+    queryFn: async () => {
+      const data = await apiClient.get<{ items?: CatalogMovie[] }>(
+        "/catalog/movies/filter?limit=100",
+      );
+      return data?.items ?? [];
     },
     retry: false,
   });
@@ -161,6 +182,8 @@ export default function DownloadsPage() {
   const [optimizeProfile, setOptimizeProfile] = useState<string>("balanced");
   const [optimizeOutputName, setOptimizeOutputName] = useState<string>("");
   const [optimizeNotification, setOptimizeNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [syncNotification, setSyncNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [syncQuery, setSyncQuery] = useState("");
   const [isStartingOptimization, setIsStartingOptimization] = useState(false);
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -192,6 +215,11 @@ export default function DownloadsPage() {
   const { data: torrents, isLoading: downloadsLoading, error: downloadsError } = useDownloads();
   const { data: jobs, isLoading: jobsLoading, error: jobsError } = useOptimizationJobs();
   const { data: history = [], isLoading: historyLoading, error: historyError } = useOptimizationHistory();
+  const { data: syncMovies = [], isLoading: syncLoading } = useSyncMovies();
+
+  const filteredSyncMovies = syncMovies.filter(
+    (m) => !syncQuery.trim() || (m.title || "").toLowerCase().includes(syncQuery.trim().toLowerCase()),
+  );
   const queryClient = useQueryClient();
   const addTorrent = useAddTorrent();
   const stopTorrent = useStopTorrent();
@@ -412,6 +440,26 @@ export default function DownloadsPage() {
         text: "Error al cancelar la optimización: " + (err as Error).message,
       });
       setTimeout(() => setOptimizeNotification(null), 5000);
+    }
+  };
+
+  const handleSyncSubtitles = async (movieId: string) => {
+    setSyncNotification(null);
+    try {
+      const result = await apiClient.post<{ success: boolean }>(
+        "/admin/subtitles/auto-sync",
+        { movie_id: movieId },
+      );
+      if (result?.success) {
+        setSyncNotification({ type: "success", text: "Subtítulos sincronizados correctamente." });
+      } else {
+        setSyncNotification({ type: "error", text: "No se pudo sincronizar los subtítulos." });
+      }
+    } catch (err) {
+      setSyncNotification({
+        type: "error",
+        text: "Error al sincronizar los subtítulos: " + (err as Error).message,
+      });
     }
   };
 
@@ -1090,12 +1138,63 @@ export default function DownloadsPage() {
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
           <div className={styles.dlSectionHeader}>
             <h2 className={styles.cardHeaderTitle}>Sincronizador Automático de Subtítulos</h2>
-            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-              <input type="text" placeholder="Buscar película..." className={styles.dlSyncInput} />
-              <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
-            </div>
           </div>
-          <div className={styles.historyList} id="sync-list" />
+          {syncNotification && (
+            <div
+              className={
+                styles.searchStatus +
+                " " +
+                (syncNotification.type === "success"
+                  ? styles.searchStatusSuccess
+                  : styles.searchStatusError)
+              }
+            >
+              {syncNotification.text}
+            </div>
+          )}
+          {syncLoading ? (
+            <div className={styles.dlEmptyState}>
+              <h3>Cargando películas...</h3>
+            </div>
+          ) : filteredSyncMovies.length === 0 ? (
+            <div className={styles.dlEmptyState} id="no-sync-movies">
+              <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+                <polyline points="10 9 9 9 8 9" />
+              </svg>
+              <h3>No se encontraron películas</h3>
+              <p>No se encontraron películas con ese nombre.</p>
+            </div>
+          ) : (
+            <div className={styles.historyList} id="sync-list">
+              {filteredSyncMovies.map((m) => (
+                <div key={m.id} className={styles.historyRow}>
+                  <div className={styles.historyRowTop}>
+                    <span className={styles.historyRowTitle} title={m.title}>
+                      {m.title} {m.year ? `(${m.year})` : ""}
+                    </span>
+                  </div>
+                  {m.path && (
+                    <div className={styles.historyRowMeta}>
+                      <span className={styles.hMetaItem}>{m.path}</span>
+                    </div>
+                  )}
+                  <div className={styles.historyRowRight}>
+                    <button
+                      className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                      onClick={() => handleSyncSubtitles(m.id)}
+                      disabled={syncLoading}
+                    >
+                      🎵 Sincronizar Subtítulos
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

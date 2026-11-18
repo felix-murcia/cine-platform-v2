@@ -356,3 +356,61 @@ describe('DownloadsPage - pestaña Historial', () => {
     })
   })
 })
+
+describe('DownloadsPage - pestaña Sincronizador', () => {
+  it('muestra estado vacio cuando no hay peliculas', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url.startsWith('/catalog/movies/filter')) {
+        return Promise.resolve({ items: [], total: 0, limit: 100, offset: 0 })
+      }
+      return Promise.resolve([])
+    })
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /sincronizador/i }))
+    await waitFor(() => {
+      expect(screen.getByText('No se encontraron películas')).toBeInTheDocument()
+    })
+  })
+
+  it('lista peliculas y sincroniza subtitulo por movie_id', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url.startsWith('/catalog/movies/filter')) {
+        return Promise.resolve({
+          items: [
+            { id: '943061e4-5449-4b69-9649-837eeb8826a7', title: 'Sinners', year: 2025, path: '/media/movies/terror/Sinners.mp4' },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        })
+      }
+      return Promise.resolve([])
+    })
+    mockPost.mockResolvedValue({ success: true, synced_path: '/tmp/synced.vtt' })
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /sincronizador/i }))
+    await waitFor(() => {
+      expect(screen.getByText(/sincronizar/i)).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /sincronizar/i }))
+    })
+
+    expect(mockPost).toHaveBeenCalledWith('/admin/subtitles/auto-sync', {
+      movie_id: '943061e4-5449-4b69-9649-837eeb8826a7',
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('Subtítulos sincronizados correctamente.')).toBeInTheDocument()
+    })
+  })
+})
