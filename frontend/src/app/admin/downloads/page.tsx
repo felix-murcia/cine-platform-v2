@@ -343,7 +343,6 @@ export default function DownloadsPage() {
   };
 
   const handleCancelJob = async (jobId: string) => {
-    if (!window.confirm("¿Cancelar esta optimización?")) return;
     try {
       await apiClient.post(`/optimizer/cancel/${jobId}`);
       setOptimizeNotification({
