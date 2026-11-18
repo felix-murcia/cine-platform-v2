@@ -481,4 +481,55 @@ describe('DownloadsPage - pestaña Sincronizador', () => {
       expect(screen.getByText('2 de 2')).toBeInTheDocument()
     })
   })
+
+  it('muestra spinner al sincronizar y check verde al terminar', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url.startsWith('/catalog/movies/filter')) {
+        return Promise.resolve({
+          items: [
+            { id: '943061e4-5449-4b69-9649-837eeb8826a7', title: 'Sinners', year: 2025, path: '/media/a/Sinners.mp4' },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        })
+      }
+      return Promise.resolve([])
+    })
+    let resolvePost: (value: { success: boolean }) => void = () => {}
+    mockPost.mockImplementation(
+      () => new Promise<{ success: boolean }>((resolve) => { resolvePost = resolve }),
+    )
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /sincronizador/i }))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /sincronizar/i })).toBeEnabled()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /sincronizar/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /sincronizar/i })).toBeDisabled()
+      expect(screen.getByLabelText('Sincronizando')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      resolvePost({ success: true })
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('Subtítulos sincronizados correctamente.')).toBeInTheDocument()
+    })
+    await waitFor(() => {
+      const btn = screen.getByRole('button', { name: /sincronizar/i })
+      expect(btn).toBeEnabled()
+      expect(btn.textContent).toContain('✅')
+    })
+  })
 })

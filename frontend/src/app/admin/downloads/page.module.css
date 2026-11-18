@@ -757,6 +757,16 @@
   color: #0A0A0F;
 }
 
+@keyframes dlSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dlBtnSpin {
+  animation: dlSpin 0.8s linear infinite;
+}
+
 .dlOptimizeModal {
   width: 100%;
   max-width: 480px;

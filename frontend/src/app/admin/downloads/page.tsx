@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
-import { Search, Download, Sparkles, RefreshCw, History } from "lucide-react";
+import { Search, Download, Sparkles, RefreshCw, History, Loader2 } from "lucide-react";
 import styles from "./page.module.css";
 
 interface TorrentItem {
@@ -185,6 +185,8 @@ export default function DownloadsPage() {
   const [syncNotification, setSyncNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [syncQuery, setSyncQuery] = useState("");
   const [syncPage, setSyncPage] = useState(1);
+  const [syncingMovieId, setSyncingMovieId] = useState<string | null>(null);
+  const [syncedMovieIds, setSyncedMovieIds] = useState<Set<string>>(new Set());
   const [isStartingOptimization, setIsStartingOptimization] = useState(false);
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -456,6 +458,7 @@ export default function DownloadsPage() {
 
   const handleSyncSubtitles = async (movieId: string) => {
     setSyncNotification(null);
+    setSyncingMovieId(movieId);
     try {
       const result = await apiClient.post<{ success: boolean }>(
         "/admin/subtitles/auto-sync",
@@ -463,6 +466,7 @@ export default function DownloadsPage() {
       );
       if (result?.success) {
         setSyncNotification({ type: "success", text: "Subtítulos sincronizados correctamente." });
+        setSyncedMovieIds((prev) => new Set(prev).add(movieId));
       } else {
         setSyncNotification({ type: "error", text: "No se pudo sincronizar los subtítulos." });
       }
@@ -471,6 +475,8 @@ export default function DownloadsPage() {
         type: "error",
         text: "Error al sincronizar los subtítulos: " + (err as Error).message,
       });
+    } finally {
+      setSyncingMovieId(null);
     }
   };
 
@@ -1206,9 +1212,16 @@ export default function DownloadsPage() {
                       <button
                         className={`${styles.dlBtnAction} ${styles.dlBtnSync}`}
                         onClick={() => handleSyncSubtitles(m.id)}
-                        disabled={syncLoading}
+                        disabled={syncLoading || syncingMovieId !== null}
                       >
-                        🎵 Sincronizar Subtítulos
+                        {syncingMovieId === m.id ? (
+                          <Loader2 size={14} className={styles.dlBtnSpin} aria-label="Sincronizando" />
+                        ) : syncedMovieIds.has(m.id) ? (
+                          "✅"
+                        ) : (
+                          "🎵"
+                        )}
+                        Sincronizar Subtítulos
                       </button>
                     </div>
                   </div>
