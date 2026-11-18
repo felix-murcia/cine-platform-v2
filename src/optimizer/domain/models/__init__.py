@@ -70,3 +70,57 @@ class OptimizationJob:
         self.result_file_path = None
         self.completed_at = None
         self.status = "queued"
+
+
+@dataclass
+class OptimizationHistoryEntry:
+    """Entrada persistente del historial de optimizaciones."""
+
+    id: str
+    job_id: str
+    status: str
+    created_at: datetime
+    torrent_id: Optional[str] = None
+    torrent_name: Optional[str] = None
+    movie_name: Optional[str] = None
+    category: Optional[str] = None
+    input_file: Optional[str] = None
+    output_file: Optional[str] = None
+    output_filename: Optional[str] = None
+    profile: Optional[str] = None
+    optimization_start: Optional[datetime] = None
+    optimization_end: Optional[datetime] = None
+    optimization_duration_seconds: Optional[int] = None
+    error_message: Optional[str] = None
+    file_size_bytes: Optional[int] = None
+    original_size_bytes: Optional[int] = None
+    compression_ratio: Optional[float] = None
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "job_id": self.job_id,
+            "torrent_id": self.torrent_id,
+            "torrent_name": self.torrent_name,
+            "movie_name": self.movie_name,
+            "category": self.category,
+            "input_file": self.input_file,
+            "output_file": self.output_file,
+            "output_filename": self.output_filename,
+            "profile": self.profile,
+            "optimization_start": self.optimization_start.isoformat() if self.optimization_start else None,
+            "optimization_end": self.optimization_end.isoformat() if self.optimization_end else None,
+            "optimization_duration_seconds": self.optimization_duration_seconds,
+            "status": self.status,
+            "error_message": self.error_message,
+            "file_size_bytes": self.file_size_bytes,
+            "original_size_bytes": self.original_size_bytes,
+            "compression_ratio": self.compression_ratio,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            # Campos compatibles con la UI de historial reciente (jobs)
+            "movie_id": self.movie_name or self.job_id,
+            "progress": 100.0 if self.status == "completed" else 0.0,
+            "result_file_path": self.output_file,
+            "started_at": self.optimization_start.isoformat() if self.optimization_start else None,
+            "completed_at": self.optimization_end.isoformat() if self.optimization_end else None,
+        }

@@ -1,41 +1,42 @@
-"""Tests unitarios para GetLatestOptimizationsUseCase (RED)."""
-from uuid import uuid4
+"""Tests unitarios para GetLatestOptimizationsUseCase."""
+from datetime import datetime
 from unittest.mock import MagicMock
 
-from src.optimizer.domain.models import OptimizationJob
-from src.optimizer.domain.ports.out import IOptimizationQueue
+from src.optimizer.domain.models import OptimizationHistoryEntry
+from src.optimizer.domain.ports.out import IOptimizationHistoryRepository
 
 
-def _job(status, progress=0.0, profile="balanced"):
-    return OptimizationJob(
-        id=uuid4(), movie_id="movie-1", status=status, profile=profile
+def _entry(i: int) -> OptimizationHistoryEntry:
+    return OptimizationHistoryEntry(
+        id=str(i),
+        job_id=f"job-{i}",
+        status="completed",
+        created_at=datetime(2026, 1, 1),
     )
 
 
 class TestGetLatestOptimizationsUseCase:
-    def test_devuelve_ultimas_10_ordenadas_por_fecha_desc(self):
+    def test_devuelve_ultimas_10(self):
         from src.optimizer.application.use_cases.get_latest_optimizations import (
             GetLatestOptimizationsUseCase,
         )
-        jobs = [_job("completed", 100.0) for _ in range(15)]
-        mock_queue = MagicMock(spec=IOptimizationQueue)
-        mock_queue.list_jobs.return_value = jobs
 
-        uc = GetLatestOptimizationsUseCase(mock_queue)
-        result = uc.execute()
+        repo = MagicMock(spec=IOptimizationHistoryRepository)
+        repo.list_entries.return_value = [_entry(i) for i in range(10)]
+
+        result = GetLatestOptimizationsUseCase(repo).execute()
 
         assert len(result) == 10
-        mock_queue.list_jobs.assert_called_once()
+        repo.list_entries.assert_called_once_with(limit=10, offset=0)
 
     def test_devuelve_todos_si_menos_de_10(self):
         from src.optimizer.application.use_cases.get_latest_optimizations import (
             GetLatestOptimizationsUseCase,
         )
-        jobs = [_job("queued", 0.0) for _ in range(3)]
-        mock_queue = MagicMock(spec=IOptimizationQueue)
-        mock_queue.list_jobs.return_value = jobs
 
-        uc = GetLatestOptimizationsUseCase(mock_queue)
-        result = uc.execute()
+        repo = MagicMock(spec=IOptimizationHistoryRepository)
+        repo.list_entries.return_value = [_entry(i) for i in range(3)]
+
+        result = GetLatestOptimizationsUseCase(repo).execute()
 
         assert len(result) == 3

@@ -380,18 +380,20 @@ export default function DownloadsPage() {
 
   const handleCloseJob = async (jobId: string) => {
     try {
-      await apiClient.delete(`/api/v1/optimization-history/${jobId}`);
+      await apiClient.post(`/optimizer/jobs/${jobId}/close`);
       setOptimizeNotification({
         type: "success",
-        text: "Optimización eliminada del historial.",
+        text: "Optimización cerrada: historial actualizado y rastros eliminados.",
       });
       queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["optimizer-history-latest"] });
+      queryClient.invalidateQueries({ queryKey: ["optimizer-active"] });
+      queryClient.invalidateQueries({ queryKey: ["downloads"] });
       setTimeout(() => setOptimizeNotification(null), 5000);
     } catch (err) {
       setOptimizeNotification({
         type: "error",
-        text: "Error al eliminar del historial: " + (err as Error).message,
+        text: "Error al cerrar la optimización: " + (err as Error).message,
       });
       setTimeout(() => setOptimizeNotification(null), 5000);
     }
@@ -417,13 +419,15 @@ export default function DownloadsPage() {
 
   const handleDeleteJob = async (jobId: string) => {
     try {
-      await apiClient.delete(`/api/v1/optimization-history/${jobId}`);
+      await apiClient.post(`/optimizer/jobs/${jobId}/close`);
       setOptimizeNotification({
         type: "success",
-        text: "Optimización eliminada.",
+        text: "Optimización cerrada y rastros eliminados.",
       });
       queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
       queryClient.invalidateQueries({ queryKey: ["optimizer-history-latest"] });
+      queryClient.invalidateQueries({ queryKey: ["optimizer-active"] });
+      queryClient.invalidateQueries({ queryKey: ["downloads"] });
       setTimeout(() => setOptimizeNotification(null), 5000);
     } catch (err) {
       setOptimizeNotification({

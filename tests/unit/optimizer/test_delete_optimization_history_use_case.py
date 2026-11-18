@@ -1,7 +1,7 @@
-"""Tests unitarios para DeleteOptimizationHistoryUseCase (RED)."""
+"""Tests unitarios para DeleteOptimizationHistoryUseCase."""
 from unittest.mock import MagicMock
 
-from src.optimizer.domain.ports.out import IOptimizationQueue
+from src.optimizer.domain.ports.out import IOptimizationHistoryRepository
 
 
 class TestDeleteOptimizationHistoryUseCase:
@@ -9,20 +9,20 @@ class TestDeleteOptimizationHistoryUseCase:
         from src.optimizer.application.use_cases.delete_optimization_history import (
             DeleteOptimizationHistoryUseCase,
         )
-        mock_queue = MagicMock(spec=IOptimizationQueue)
-        mock_queue.delete.return_value = True
 
-        uc = DeleteOptimizationHistoryUseCase(mock_queue)
-        assert uc.execute("job-1") is True
-        mock_queue.delete.assert_called_once_with("job-1")
+        repo = MagicMock(spec=IOptimizationHistoryRepository)
+        repo.delete.return_value = True
+
+        assert DeleteOptimizationHistoryUseCase(repo).execute("h-1") is True
+        repo.delete.assert_called_once_with("h-1")
 
     def test_elimina_entrada_inexistente_retorna_false(self):
         from src.optimizer.application.use_cases.delete_optimization_history import (
             DeleteOptimizationHistoryUseCase,
         )
-        mock_queue = MagicMock(spec=IOptimizationQueue)
-        mock_queue.delete.return_value = False
 
-        uc = DeleteOptimizationHistoryUseCase(mock_queue)
-        assert uc.execute("no-existe") is False
-        mock_queue.delete.assert_called_once_with("no-existe")
+        repo = MagicMock(spec=IOptimizationHistoryRepository)
+        repo.delete.return_value = False
+
+        assert DeleteOptimizationHistoryUseCase(repo).execute("no-existe") is False
+        repo.delete.assert_called_once_with("no-existe")

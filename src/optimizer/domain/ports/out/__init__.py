@@ -1,6 +1,6 @@
 """Puertos de salida - Repositorio y servicios de optimización"""
 from typing import List, Optional
-from src.optimizer.domain.models import OptimizationJob
+from src.optimizer.domain.models import OptimizationHistoryEntry, OptimizationJob
 
 
 class IOptimizationJobRepository:
@@ -89,3 +89,17 @@ class IOptimizerAPI:
     def check_gpu_available(self) -> dict:
         """Devuelve {success, gpu_available, gpu_name} del servicio de FFmpeg."""
         ...
+
+
+class IOptimizationHistoryRepository:
+    """Puerto para persistencia del historial de optimizaciones."""
+
+    def add(self, entry: OptimizationHistoryEntry) -> OptimizationHistoryEntry: ...
+
+    def get_by_id(self, entry_id: str) -> Optional[OptimizationHistoryEntry]: ...
+
+    def list_entries(
+        self, limit: Optional[int] = None, offset: Optional[int] = None
+    ) -> List[OptimizationHistoryEntry]: ...
+
+    def delete(self, entry_id: str) -> bool: ...
