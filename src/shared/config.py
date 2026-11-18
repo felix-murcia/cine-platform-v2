@@ -148,6 +148,7 @@ TRANSMISSION_PASS = os.getenv("TRANSMISSION_PASS", "dev-transmission-pass")
 MOVIES_FOLDER = os.getenv("MOVIES_FOLDER", "/mnt/DATA_2TB/audiovisual/mkv")
 SERIES_FOLDER = os.getenv("SERIES_FOLDER", "/mnt/DATA_2TB/audiovisual/series")
 ADMIN_FOLDER = os.getenv("ADMIN_FOLDER", "/mnt/DATA_2TB/audiovisual/admin")
+DOWNLOADS_FOLDER = os.getenv("DOWNLOADS_FOLDER", "/downloads")
 
 # Categoría por defecto para descargas de torrents (evita string mágico duplicado).
 DOWNLOAD_CATEGORY_DEFAULT = "Películas"
