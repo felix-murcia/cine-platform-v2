@@ -9,11 +9,13 @@ vi.mock('@/lib/api', () => ({
   apiClient: {
     get: vi.fn(),
     post: vi.fn(),
+    delete: vi.fn(),
   },
 }))
 
 const mockGet = vi.mocked(apiClient.get)
 const mockPost = vi.mocked(apiClient.post)
+const mockDelete = vi.mocked(apiClient.delete)
 
 const renderWithQueryClient = (component: React.ReactElement) => {
   return render(
@@ -50,6 +52,7 @@ beforeEach(() => {
   queryClient.clear()
   mockGet.mockResolvedValue([])
   mockPost.mockResolvedValue({ ok: true })
+  mockDelete.mockResolvedValue({ ok: true })
 })
 
 describe('DownloadsPage - boton descargar', () => {
@@ -186,5 +189,81 @@ describe('DownloadsPage - boton descargar', () => {
     })
 
     expect(spyInvalidate).toHaveBeenCalledWith({ queryKey: ['downloads'] })
+  })
+})
+
+const torrentToPurge = {
+  id: 7,
+  name: 'The Matrix 1999',
+  hash: 'abc123',
+  status: 'seeding',
+  progress: 100,
+  size_total: 1_800_000_000,
+  size_downloaded: 1_800_000_000,
+  rate_download: 0,
+  eta: 0,
+  category: 'Películas',
+  download_dir: '/downloads/complete',
+}
+
+describe('DownloadsPage - eliminar descarga', () => {
+  beforeEach(() => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) {
+        return Promise.resolve([torrentToPurge])
+      }
+      return Promise.resolve([])
+    })
+  })
+
+  it('no pide confirmacion y purga la descarga', async () => {
+    mockDelete.mockResolvedValueOnce({
+      ok: true,
+      torrent_removed: true,
+      files_removed: 1,
+      jobs_cancelled: 0,
+      jobs_removed: 2,
+    })
+    const confirmSpy = vi.spyOn(window, 'confirm')
+    const spyInvalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /descargas/i }))
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
+    })
+
+    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(mockDelete).toHaveBeenCalledWith('/downloads/torrents/7')
+    await waitFor(() => {
+      expect(screen.getByText(/descarga eliminada/i)).toBeInTheDocument()
+    })
+    expect(spyInvalidate).toHaveBeenCalledWith({
+      queryKey: ['optimizer-history-latest'],
+    })
+  })
+
+  it('muestra el error del backend si la purga falla', async () => {
+    mockDelete.mockRejectedValueOnce(new Error('API error 502: {"detail":"Transmission no disponible"}'))
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /descargas/i }))
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText(/no se pudo eliminar la descarga/i)).toBeInTheDocument()
+    })
   })
 })

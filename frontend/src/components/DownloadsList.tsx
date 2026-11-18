@@ -88,6 +88,9 @@ export function useRemoveTorrent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['downloads'] });
+      queryClient.invalidateQueries({ queryKey: ['optimizer-history-latest'] });
+      queryClient.invalidateQueries({ queryKey: ['optimizer-active'] });
+      queryClient.invalidateQueries({ queryKey: ['optimization-jobs'] });
     },
   });
 }

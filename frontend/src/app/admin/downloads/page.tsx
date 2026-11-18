@@ -222,8 +222,24 @@ export default function DownloadsPage() {
     t.status === "seeding" || t.status === "completed" || t.progress >= 99.9;
 
   const handleRemove = async (id: number) => {
-    if (!window.confirm(`¿Eliminar la descarga \"${id}\"?`)) return;
-    await removeTorrent.mutateAsync(id);
+    setDownloadStatus({ type: "loading", text: "Eliminando descarga y sus restos..." });
+    try {
+      const summary = (await removeTorrent.mutateAsync(id)) as
+        | { files_removed?: number; jobs_removed?: number }
+        | undefined;
+      setDownloadStatus({
+        type: "success",
+        text: `Descarga eliminada: ${summary?.jobs_removed ?? 0} trabajos de optimización y ${summary?.files_removed ?? 0} archivos.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["optimizer-history-latest"] });
+      queryClient.invalidateQueries({ queryKey: ["optimizer-active"] });
+    } catch (e) {
+      const { message } = classifyApiError(e);
+      setDownloadStatus({
+        type: "error",
+        text: `No se pudo eliminar la descarga: ${message}`,
+      });
+    }
   };
 
   const handleToggle = async (t: TorrentItem) => {
@@ -361,7 +377,6 @@ export default function DownloadsPage() {
   };
 
   const handleCloseJob = async (jobId: string) => {
-    if (!window.confirm("¿Eliminar esta optimización del historial?")) return;
     try {
       await apiClient.delete(`/api/v1/optimization-history/${jobId}`);
       setOptimizeNotification({
