@@ -73,28 +73,54 @@ The project is ready for feature implementation in the next phase.
 
 ## 🔧 Troubleshooting — Development Frontend
 
-### Changes not reflecting in browser (Hot Reload not working)
+### Solo puede correr un frontend a la vez
 
-**Cause**: The default `docker-compose.yml` builds a **production image** (`npm run build` → `next start`), not a development server. Hot reload only works with `next dev`.
+El `docker-compose.yml` define dos servicios de frontend que comparten el puerto
+del host `3003` y son **mutuamente excluyentes**:
 
-**Solution**: Use the development override:
+- `frontend-dev` (perfil `dev`) — `next dev`, hot reload, monta `./frontend:/app`
+- `frontend` (perfil `prod`) — build de producción, `next start`
+
+El `.env` local fija `COMPOSE_PROFILES=dev`, así que el comando estándar arranca
+únicamente `frontend-dev`:
 
 ```bash
-# Start all services with dev frontend (hot reload enabled)
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+docker compose up -d --build
 ```
 
-The `docker-compose.dev.yml`:
-- Mounts `./frontend:/app` for live code changes
-- Uses `frontend/Dockerfile.dev` (Node 20 Debian, polling enabled)
-- Runs `npm run dev` instead of production build
-- Sets `CHOKIDAR_USEPOLLING=1` and `WATCHPACK_POLLING=1` for Docker/WSL file watching
+Para el frontend de producción, activa su perfil explícitamente (y para el de
+desarrollo antes):
+
+```bash
+docker compose --profile prod up -d --build frontend
+```
+
+### Error `port is already allocated` en 3003
+
+**Causa**: hay dos contenedores de frontend del proyecto intentando publicar el
+mismo puerto (por ejemplo, `cine-platform-v2-frontend-1` y
+`cine-platform-v2-frontend-dev-1`). `docker compose up` sin perfil deja los
+contenedores existentes intactos, de modo que un frontend antiguo puede quedar
+vivo ocupando el puerto.
+
+**Comprobación**:
+
+```bash
+docker ps --format '{{.Names}}\t{{.Ports}}' | grep frontend
+```
+
+**Solución**: elimina el contenedor duplicado y recrea solo el que toca:
+
+```bash
+docker compose --profile prod rm -sf frontend
+docker compose up -d --force-recreate frontend-dev
+```
 
 ### Frontend changes not visible after edit
 
 1. **Hard refresh**: `Ctrl+Shift+R` (bypasses browser cache)
 2. **Incognito window**: Rules out browser cache
-3. **Check dev server logs**: `docker logs cine-platform-v2-frontend-1 -f` — should show "Ready in Xs" and recompilation messages
+3. **Check dev server logs**: `docker logs cine-platform-v2-frontend-dev-1 -f` — should show "Ready in Xs" and recompilation messages
 4. **CSS cache busting**: Dev server adds `?v=<timestamp>` to CSS URLs — verify new timestamp appears after edit
 
 ### File watching not working in Docker/WSL
@@ -103,33 +129,24 @@ If edits don't trigger recompilation:
 
 ```bash
 # Verify polling env vars are set in container
-docker exec cine-platform-v2-frontend-1 env | grep -E 'CHOKIDAR|WATCHPACK'
+docker exec cine-platform-v2-frontend-dev-1 env | grep -E 'CHOKIDAR|WATCHPACK'
 # Should output: CHOKIDAR_USEPOLLING=1 and WATCHPACK_POLLING=1
 ```
 
-If missing, recreate container with dev compose:
+If missing, recreate the dev container:
+
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --force-recreate frontend
+docker compose up -d --force-recreate frontend-dev
 ```
 
-### Production build accidentally running
-
-If `docker compose up -d` (without dev override) was used:
-```bash
-# Stop production frontend
-docker compose stop frontend
-
-# Start with dev override
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d frontend
-```
-
-### .next cache corruption
+### `.next` cache corruption
 
 If build errors persist after config changes:
+
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml down
+docker compose rm -sf frontend-dev
 docker volume rm cine-platform-v2_frontend-node_modules 2>/dev/null; true
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build frontend
+docker compose up -d --build frontend-dev
 ```
 
 ---

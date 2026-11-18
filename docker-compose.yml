@@ -97,6 +97,11 @@ services:
       - torrent-manager-net
 
   # Frontend Next.js — PROD (build estático, next start)
+  # IMPORTANTE: `frontend` (prod) y `frontend-dev` (dev) comparten el puerto
+  # 3003 del host y son mutuamente excluyentes. Activar SIEMPRE uno solo:
+  #   dev  -> COMPOSE_PROFILES=dev  (perfil por defecto en el .env local)
+  #   prod -> COMPOSE_PROFILES=prod
+  # Levantar ambos a la vez provoca "port is already allocated".
   frontend:
     build:
       context: ./frontend
@@ -119,6 +124,7 @@ services:
       - prod
 
   # Frontend Next.js — DEV (hot reload, next dev)
+  # Excluyente con `frontend` (ver nota arriba).
   frontend-dev:
     build:
       context: ./frontend
