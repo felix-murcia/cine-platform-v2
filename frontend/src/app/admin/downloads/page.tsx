@@ -181,6 +181,10 @@ export default function DownloadsPage() {
   const [optimizeProfile, setOptimizeProfile] = useState<string>("balanced");
   const [optimizeOutputName, setOptimizeOutputName] = useState<string>("");
   const [optimizeNotification, setOptimizeNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [optimizeFileModalOpen, setOptimizeFileModalOpen] = useState(false);
+  const [optimizeFileInput, setOptimizeFileInput] = useState("");
+  const [optimizeFileOutput, setOptimizeFileOutput] = useState("");
+  const [optimizeFileProfile, setOptimizeFileProfile] = useState<string>("balanced");
   const [syncNotification, setSyncNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [syncQuery, setSyncQuery] = useState("");
   const [syncPage, setSyncPage] = useState(1);
@@ -446,11 +450,58 @@ export default function DownloadsPage() {
   const handleOptimizeFromOptimizationsTab = async () => {
     const candidates = (torrents ?? []).filter(isTorrentOptimizable);
     const target = candidates[candidates.length - 1];
-    if (!target) {
-      setOptimizeNotification({ type: "error", text: "No hay descargas completadas para optimizar." });
+    if (target) {
+      await handleOptimize(target);
       return;
     }
-    await handleOptimize(target);
+    // Sin descargas optimizables: abrir modal de optimización de archivo
+    // con el mismo patrón legacy (GPU + rutas entrada/salida).
+    setOptimizeNotification(null);
+    try {
+      await refetchGpu();
+    } catch {
+      // Si falla la consulta, se muestra el último estado conocido o "Sin GPU"
+    }
+    setOptimizeFileInput("");
+    setOptimizeFileOutput("");
+    setOptimizeFileProfile("balanced");
+    setOptimizeFileModalOpen(true);
+  };
+
+  const handleCloseFileOptimizeModal = () => {
+    setOptimizeFileModalOpen(false);
+  };
+
+  const handleStartFileOptimization = async () => {
+    if (!optimizeFileInput.trim()) {
+      setOptimizeNotification({ type: "error", text: "Ingresa la ruta del archivo de entrada." });
+      return;
+    }
+    if (!optimizeFileOutput.trim()) {
+      setOptimizeNotification({ type: "error", text: "Ingresa la ruta del archivo de salida." });
+      return;
+    }
+    setIsStartingOptimization(true);
+    try {
+      await apiClient.post("/optimizer/optimize-torrent/file", { file_path: optimizeFileInput.trim(), profile: optimizeFileProfile });
+      setOptimizeFileModalOpen(false);
+      setIsStartingOptimization(false);
+      setOptimizeNotification({
+        type: "success",
+        text: "⚡ Optimización iniciada. El progreso aparece en la pestaña Optimizaciones.",
+      });
+      setActiveTab("optimizations");
+      queryClient.invalidateQueries({ queryKey: ["optimizer-jobs"] });
+      // Limpiar notificación tras 5 segundos
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    } catch (err) {
+      setIsStartingOptimization(false);
+      setOptimizeNotification({
+        type: "error",
+        text: "Error al iniciar la optimización: " + (err as Error).message,
+      });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    }
   };
 
   const handleStartOptimization = async () => {
@@ -1508,6 +1559,90 @@ export default function DownloadsPage() {
                 {isStartingOptimization || optimizeTorrent.isPending
                   ? "⏳ Iniciando..."
                   : "🚀 Iniciar Optimización"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de optimización de archivo (patrón legacy: GPU + rutas entrada/salida) */}
+      {optimizeFileModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={handleCloseFileOptimizeModal}>
+          <div className={`${styles.card} ${styles.dlOptimizeModal}`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold text-cine-secondary">Optimizar Archivo</h2>
+              <button
+                onClick={handleCloseFileOptimizeModal}
+                className="text-cine-secondary-70 hover:text-cine-secondary"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="mb-4">
+              <p className="text-cine-secondary-70 text-sm">
+                <strong>GPU:</strong>
+                {gpuLoading ? "Verificando..."
+                : gpuStatus?.gpu_available && gpuStatus?.gpu_name
+                ? `✅ ${gpuStatus.gpu_name} detectada`
+                : gpuStatus?.success === false
+                ? "❌ Error verificando GPU"
+                : "⚠️ Sin GPU (usando CPU)"}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">
+                  Ruta de entrada:
+                </label>
+                <input
+                  type="text"
+                  value={optimizeFileInput}
+                  onChange={(e) => setOptimizeFileInput(e.target.value)}
+                  placeholder="/ruta/absoluta/al/archivo.mkv"
+                  className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">Ruta de salida:</label>
+                <input
+                  type="text"
+                  value={optimizeFileOutput}
+                  onChange={(e) => setOptimizeFileOutput(e.target.value)}
+                  placeholder="/ruta/absoluta/de/salida.mkv"
+                  className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-cine-secondary-70 mb-1">Perfil de optimización:</label>
+                <select
+                  value={optimizeFileProfile}
+                  onChange={(e) => setOptimizeFileProfile(e.target.value)}
+                  className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
+                >
+                  <option value="balanced">Equilibrado</option>
+                  <option value="fast">Rápido</option>
+                  <option value="high">Alta calidad</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="mt-6 flex gap-2">
+              <button
+                onClick={handleCloseFileOptimizeModal}
+                className="flex-1 px-4 py-2 bg-cine-secondary-10 hover:bg-cine-secondary-20 rounded text-cine-secondary-70 text-sm font-medium transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleStartFileOptimization}
+                disabled={isStartingOptimization}
+                className="flex-1 px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 rounded text-white text-sm font-medium transition-colors"
+              >
+                {isStartingOptimization ? "⏳ Iniciando..." : "🚀 Iniciar Optimización"}
               </button>
             </div>
           </div>
