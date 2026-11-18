@@ -217,6 +217,8 @@ export default function DownloadsPage() {
   const isTorrentActive = (t: TorrentItem): boolean =>
     t.status === "downloading" || t.status === "seeding";
 
+  const canRemoveTorrent = (t: TorrentItem): boolean => t.status === "stopped";
+
   // Solo se puede optimizar si la descarga está completada (patrón legacy)
   const isTorrentOptimizable = (t: TorrentItem): boolean =>
     t.status === "seeding" || t.status === "completed" || t.progress >= 99.9;
@@ -803,8 +805,8 @@ export default function DownloadsPage() {
                       <button
                         className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
                         onClick={() => handleRemove(t.id)}
-                        disabled={removeTorrent.isPending}
-                        title="Eliminar"
+                        disabled={removeTorrent.isPending || !canRemoveTorrent(t)}
+                        title={canRemoveTorrent(t) ? "Eliminar" : "Pausa la descarga para eliminarla"}
                         aria-label="Eliminar"
                       >
                         🗑️ Eliminar

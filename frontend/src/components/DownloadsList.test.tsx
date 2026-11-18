@@ -84,24 +84,33 @@ describe('DownloadsList', () => {
     })
   })
 
-  it('elimina una descarga al hacer clic en eliminar', async () => {
+  it('elimina una descarga pausada al hacer clic en eliminar', async () => {
     mockGet.mockResolvedValue([
-      { id: 1, name: 'The Matrix 1999', status: 'downloading', progress: 58 },
+      { id: 1, name: 'The Matrix 1999', status: 'stopped', progress: 58 },
     ] as any)
     mockDelete.mockResolvedValue({ ok: true })
 
     renderWithQueryClient(<DownloadsList />)
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /eliminar/i })).toBeInTheDocument()
-    })
-
+    const btn = await screen.findByRole('button', { name: /eliminar/i })
+    expect(btn).not.toBeDisabled()
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /eliminar/i }))
+      fireEvent.click(btn)
     })
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(mockDelete).toHaveBeenCalledWith('/downloads/torrents/1')
+  })
+
+  it('deshabilita eliminar mientras la descarga está en curso', async () => {
+    mockGet.mockResolvedValue([
+      { id: 1, name: 'The Matrix 1999', status: 'downloading', progress: 58 },
+    ] as any)
+
+    renderWithQueryClient(<DownloadsList />)
+
+    const btn = await screen.findByRole('button', { name: /eliminar/i })
+    expect(btn).toBeDisabled()
   })
 
   it('muestra estado de carga', () => {

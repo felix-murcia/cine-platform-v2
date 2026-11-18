@@ -196,7 +196,7 @@ const torrentToPurge = {
   id: 7,
   name: 'The Matrix 1999',
   hash: 'abc123',
-  status: 'seeding',
+  status: 'stopped',
   progress: 100,
   size_total: 1_800_000_000,
   size_downloaded: 1_800_000_000,
@@ -248,6 +248,24 @@ describe('DownloadsPage - eliminar descarga', () => {
     })
   })
 
+
+  it('deshabilita Eliminar mientras la descarga esta en curso', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) {
+        return Promise.resolve([{ ...torrentToPurge, status: 'downloading' }])
+      }
+      return Promise.resolve([])
+    })
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /descargas/i }))
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeDisabled()
+  })
   it('muestra el error del backend si la purga falla', async () => {
     mockDelete.mockRejectedValueOnce(new Error('API error 502: {"detail":"Transmission no disponible"}'))
 

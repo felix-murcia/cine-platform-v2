@@ -92,19 +92,27 @@ describe('DownloadsTab (pestaña Descargas)', () => {
     })
   })
 
-  it('el botón Eliminar llama a DELETE /downloads/torrents/{id}', async () => {
+  it('el botón Eliminar llama a DELETE /downloads/torrents/{id} cuando la descarga está pausada', async () => {
     mockGet.mockResolvedValue([
-      { id: 1, name: 'x', status: 'downloading', progress: 45, rate_download: 0, seeders: 0 },
+      { id: 1, name: 'x', status: 'stopped', progress: 45, rate_download: 0, seeders: 0 },
     ])
     renderDownloads()
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /eliminar/i })).toBeInTheDocument()
-    })
-    fireEvent.click(screen.getByRole('button', { name: /eliminar/i }))
+    const btn = await screen.findByRole('button', { name: /eliminar/i })
+    expect(btn).not.toBeDisabled()
+    fireEvent.click(btn)
     await waitFor(() => {
       expect(
         mockDelete.mock.calls.some(([p]) => String(p) === '/downloads/torrents/1')
       ).toBe(true)
     })
+  })
+
+  it('el botón Eliminar está deshabilitado mientras la descarga está en curso', async () => {
+    mockGet.mockResolvedValue([
+      { id: 1, name: 'x', status: 'downloading', progress: 45, rate_download: 0, seeders: 0 },
+    ])
+    renderDownloads()
+    const btn = await screen.findByRole('button', { name: /eliminar/i })
+    expect(btn).toBeDisabled()
   })
 })

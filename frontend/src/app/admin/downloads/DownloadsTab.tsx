@@ -36,6 +36,8 @@ const speedStr = (bps: number): string => {
   return (bps / 1024 / 1024).toFixed(1) + " MB/s";
 };
 
+const canRemoveTorrent = (status: string): boolean => status === "stopped";
+
 export function DownloadsTab() {
   const { data: torrents = [], isLoading, error } = useQuery({
     queryKey: ["downloads"],
@@ -123,6 +125,9 @@ export function DownloadsTab() {
                   <button
                     className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
                     onClick={() => handleRemove(t.id)}
+                    disabled={!canRemoveTorrent(t.status)}
+                    title={canRemoveTorrent(t.status) ? "Eliminar" : "Pausa la descarga para eliminarla"}
+                    aria-label="Eliminar"
                   >
                     Eliminar
                   </button>
