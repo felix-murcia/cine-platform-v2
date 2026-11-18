@@ -1,5 +1,6 @@
 "use client"
 
+export const dynamic = 'force-dynamic'
 import { MovieCreateForm } from '@/components/MovieCreateForm'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'

@@ -1,27 +1,26 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { AdminGuard } from '@/components/AdminGuard'
+import { useAuthStore } from '@/stores/authStore'
 
-const mockUseAuthStore = vi.hoisted(() => {
-  const m = vi.fn()
-  m.getState = vi.fn()
-  return m
-})
-
-vi.mock('@/stores/authStore', () => ({
-  useAuthStore: mockUseAuthStore,
+// Mock next/navigation
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+  }),
 }))
 
 describe('AdminGuard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    useAuthStore.setState({ user: null, isAuthenticated: false, isLoading: false })
   })
 
   it('renderiza hijos cuando el rol es admin', () => {
-    mockUseAuthStore.getState.mockReturnValue({
+    useAuthStore.setState({
       user: { id: 'u1', email: 'a@b.c', username: 'admin', role: 'admin' },
-      token: 'tok',
       isAuthenticated: true,
+      isLoading: false,
     })
 
     render(
@@ -34,10 +33,10 @@ describe('AdminGuard', () => {
   })
 
   it('no renderiza hijos cuando el rol es user', () => {
-    mockUseAuthStore.getState.mockReturnValue({
+    useAuthStore.setState({
       user: { id: 'u1', email: 'a@b.c', username: 'user', role: 'user' },
-      token: 'tok',
       isAuthenticated: true,
+      isLoading: false,
     })
 
     render(
@@ -50,10 +49,10 @@ describe('AdminGuard', () => {
   })
 
   it('no renderiza hijos cuando no hay usuario autenticado', () => {
-    mockUseAuthStore.getState.mockReturnValue({
+    useAuthStore.setState({
       user: null,
-      token: null,
       isAuthenticated: false,
+      isLoading: false,
     })
 
     render(
@@ -63,5 +62,23 @@ describe('AdminGuard', () => {
     )
 
     expect(screen.queryByTestId('admin-content')).not.toBeInTheDocument()
+  })
+
+  it('muestra loading mientras isLoading es true', () => {
+    useAuthStore.setState({
+      user: null,
+      isAuthenticated: false,
+      isLoading: true,
+    })
+
+    const { container } = render(
+      <AdminGuard>
+        <div data-testid="admin-content">Panel Admin</div>
+      </AdminGuard>
+    )
+
+    // Verificar que hay un spinner (div con animate-spin)
+    const spinner = container.querySelector('.animate-spin')
+    expect(spinner).toBeInTheDocument()
   })
 })

@@ -167,14 +167,14 @@ test('aniadir favorito desde detalle -> aparece en /favorites -> quitar -> desap
   })
 })
 
-test('sin sesion: no hay boton de favorito ni detalle de pelicula', async ({ page }) => {
+test('sin sesion: detalle visible pero boton de favorito no aparece', async ({ page }) => {
   // Sin login: no hay cookies de sesion
   await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
 
-  // Sin sesion el detalle no se carga: se redirige a login
-  await expect(page).toHaveURL(/.*\/login/, { timeout: 15000 })
+  // Sin sesion el detalle es publico (R-27a), no se redirige a login
+  await expect(page).not.toHaveURL(/.*\/login/, { timeout: 15000 })
 
-  // No debe haber boton de favorito
+  // No debe haber boton de favorito (accion privada)
   await expect(
     page.getByRole('button', { name: /agregar a favoritos/i })
   ).not.toBeVisible()

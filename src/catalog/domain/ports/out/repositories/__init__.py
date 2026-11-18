@@ -1,7 +1,7 @@
 """Puertos de salida - Repositorios para catálogo"""
 from typing import TYPE_CHECKING, List, Optional, Tuple
 
-from src.catalog.domain.models import Movie, Serie
+from src.catalog.domain.models import Movie, Serie, Episode
 
 if TYPE_CHECKING:
     from src.catalog.domain.filters import MovieFilter
@@ -10,7 +10,9 @@ if TYPE_CHECKING:
 class IMovieReader:
     """Puerto para lectura de películas"""
 
-    def list_paginated(self, limit: int, offset: int) -> Tuple[List[Movie], int]: ...
+    def list_paginated(
+        self, limit: int, offset: int, sort: str = "created_at", dir: str = "desc"
+    ) -> Tuple[List[Movie], int]: ...
 
     def list_filtered(
         self, filters: "MovieFilter", limit: int, offset: int
@@ -34,7 +36,11 @@ class IMovieReader:
 
     def get_by_id(self, movie_id: str) -> Optional[Movie]: ...
 
+    def get_by_imdb_id(self, imdb_id: str) -> Optional[Movie]: ...
+
     def filter_movies(self, genres: List[str]) -> List[Movie]: ...
+
+    def list_all(self) -> List[Movie]: ...
 
 
 class IMovieWriter:
@@ -61,6 +67,8 @@ class ISerieReader:
     def get_by_genre(self, genre: str) -> List[Serie]: ...
 
     def get_with_episodes(self, serie_id: str) -> Optional[Serie]: ...
+
+    def get_episode_by_id(self, episode_id: str) -> Optional["Episode"]: ...
 
     def search(self, query: str) -> List[Serie]: ...
 

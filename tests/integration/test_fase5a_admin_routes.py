@@ -158,7 +158,6 @@ def _build_client(usuario=None):
         return usuario
 
     app.dependency_overrides[auth_deps.get_current_user] = get_current_user_fake
-    app.dependency_overrides[auth_deps.user_repository] = lambda: user_repo
 
     client = TestClient(app)
     try:

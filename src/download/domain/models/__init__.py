@@ -3,6 +3,20 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 
+@dataclass(frozen=True)
+class OptimizationTrace:
+    """Rastro en BD de una optimización asociada a una descarga.
+
+    El rastro pertenece a la descarga, no a la película: la copia optimizada
+    vive en la biblioteca y es intocable.
+    """
+
+    id: str
+    status: str
+    torrent_id: Optional[str] = None
+    filename: Optional[str] = None
+
+
 @dataclass
 class Torrent:
     """Entidad que representa una descarga de torrent de Transmission."""
@@ -26,12 +40,20 @@ class Torrent:
     download_dir: Optional[str] = None
 
     def to_dict(self) -> dict:
+        # Transmission reporta progress=None en torrents parados/seeding.
+        # Calculamos desde downloaded_ever / size_when_done para reflejar el
+        # progreso real (coincide con el comportamiento de legacy).
+        progress = self.progress
+        if progress is None and self.size_when_done:
+            progress = self.downloaded_ever / self.size_when_done
+        progress = progress or 0.0
+
         return {
             "id": self.id,
             "name": self.name,
             "hash": self.hash_string,
             "status": self.status,
-            "progress": round(self.progress * 100, 1),
+            "progress": round(progress * 100, 1),
             "size_total": self.size_when_done,
             "size_downloaded": self.downloaded_ever,
             "upload_ratio": round(self.upload_ratio, 2),

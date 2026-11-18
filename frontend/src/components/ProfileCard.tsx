@@ -1,14 +1,5 @@
-import Link from 'next/link'
-
-interface User {
-  id: string
-  email: string
-  username: string
-  role: string
-  avatar_url?: string | null
-  last_login?: string | null
-  created_at?: string | null
-}
+import type { User } from '@/types/domain'
+import styles from './ProfileCard.module.css'
 
 interface ProfileCardProps {
   user: User
@@ -16,89 +7,77 @@ interface ProfileCardProps {
 
 export function ProfileCard({ user }: ProfileCardProps) {
   const isAdmin = user.role === 'admin'
+  const initial = user.username?.charAt(0).toUpperCase() || '?'
 
   return (
-    <div className="max-w-2xl mx-auto bg-cine-secondary-5 border border-cine-secondary-20 rounded-xl p-8">
-      <div className="flex items-center gap-6 mb-8">
-        <div className="w-24 h-24 rounded-full bg-cine-secondary-20 flex items-center justify-center overflow-hidden">
+    <article className={styles.card}>
+      <header className={styles.identity}>
+        <div className={styles.avatar}>
           {user.avatar_url ? (
-            <img src={user.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+            <img src={user.avatar_url} alt="Avatar" />
           ) : (
-            <span className="text-2xl font-bold text-cine-secondary">
-              {user.username.charAt(0).toUpperCase()}
-            </span>
+            <span aria-hidden="true">{initial}</span>
           )}
         </div>
-        <div>
-          <h2 className="text-2xl font-bold text-cine-secondary">{user.username}</h2>
-          <p className="text-cine-secondary-70">{user.email}</p>
-          <div className="flex items-center gap-2 mt-2">
-            <span
-              className={`text-xs font-medium px-2 py-1 rounded ${
-                isAdmin
-                  ? 'bg-cine-accent text-white'
-                  : 'bg-cine-secondary-10 text-cine-secondary-70'
-              }`}
-            >
+
+        <div className={styles.identityText}>
+          <h2 className={styles.username}>{user.username}</h2>
+          <p className={styles.email}>{user.email}</p>
+          <div className={styles.badges}>
+            <span className={`${styles.badge} ${isAdmin ? styles.badgeAdmin : ''}`}>
               Rol: {user.role}
             </span>
             {isAdmin && (
-              <span className="text-xs bg-cine-accent-10 text-cine-accent px-2 py-1 rounded">
+              <span className={`${styles.badge} ${styles.badgeAdmin}`}>
                 Administrador
               </span>
             )}
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-cine-secondary-5 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-cine-secondary-70 mb-3 uppercase tracking-wider">
-            ID de usuario
-          </h3>
-          <p className="text-cine-secondary">{user.id}</p>
-        </div>
-        <div className="bg-cine-secondary-5 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-cine-secondary-70 mb-3 uppercase tracking-wider">
-            Fecha de registro
-          </h3>
-          <p className="text-cine-secondary">{user.created_at ? new Date(user.created_at).toLocaleDateString('es-ES') : '—'}</p>
-        </div>
-      </div>
+      <section className={styles.section}>
+        <h3 className={styles.sectionTitle}>Información de la cuenta</h3>
+        <dl className={styles.infoGrid}>
+          <div className={styles.infoItem}>
+            <dt className={styles.infoLabel}>ID de usuario</dt>
+            <dd className={styles.infoValue}>{user.id}</dd>
+          </div>
+          <div className={styles.infoItem}>
+            <dt className={styles.infoLabel}>Fecha de registro</dt>
+            <dd className={styles.infoValue}>
+              {user.created_at
+                ? new Date(user.created_at).toLocaleDateString('es-ES')
+                : '—'}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
-      <div className="bg-cine-secondary-5 rounded-lg p-4 mt-4 md:mt-0 md:col-span-2">
-        <h3 className="text-sm font-semibold text-cine-secondary-70 mb-3 uppercase tracking-wider">
-          Sesión actual
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-          <div>
-            <p className="text-cine-secondary-70 text-xs uppercase tracking-wider mb-1">Estado</p>
-            <p className="text-cine-secondary flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-cine-accent"></span>
+      <section className={styles.section}>
+        <h3 className={styles.sectionTitle}>Estado de la sesión</h3>
+        <dl className={styles.infoGrid}>
+          <div className={styles.infoItem}>
+            <dt className={styles.infoLabel}>Estado</dt>
+            <dd className={`${styles.infoValue} ${styles.status}`}>
+              <span className={styles.statusDot} aria-hidden="true" />
               Activa
-            </p>
+            </dd>
           </div>
-          <div>
-            <p className="text-cine-secondary-70 text-xs uppercase tracking-wider mb-1">Último acceso</p>
-            <p className="text-cine-secondary">
-              {user.last_login ? new Date(user.last_login).toLocaleString('es-ES') : '—'}
-            </p>
+          <div className={styles.infoItem}>
+            <dt className={styles.infoLabel}>Último acceso</dt>
+            <dd className={styles.infoValue}>
+              {user.last_login
+                ? new Date(user.last_login).toLocaleString('es-ES')
+                : '—'}
+            </dd>
           </div>
-          <div>
-            <p className="text-cine-secondary-70 text-xs uppercase tracking-wider mb-1">Rol de sesión</p>
-            <p className="text-cine-secondary">{user.role}</p>
+          <div className={styles.infoItem}>
+            <dt className={styles.infoLabel}>Rol de sesión</dt>
+            <dd className={styles.infoValue}>{user.role}</dd>
           </div>
-        </div>
-      </div>
-
-      <div className="mt-8">
-        <Link
-          href="/"
-          className="bg-cine-accent text-white px-6 py-3 rounded-lg font-medium hover:opacity-90 transition inline-block"
-        >
-          Volver al inicio
-        </Link>
-      </div>
-    </div>
+        </dl>
+      </section>
+    </article>
   )
 }

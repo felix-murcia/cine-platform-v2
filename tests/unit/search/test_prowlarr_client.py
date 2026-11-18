@@ -80,10 +80,43 @@ class TestProwlarrIndexerAdapter:
         finally:
             prowlarr_mod.PROWLARR_API_KEY = original_key
 
-    def test_search_error_returns_empty(self):
+    def test_search_error_raises_indexer_unavailable(self):
+        """Un fallo del indexador debe propagarse, no disfrazarse de cero resultados."""
         from adapters.outgoing.services.prowlarr_client import ProwlarrIndexerAdapter
+        from src.search.domain.errors import IndexerUnavailableError
+
         with patch("adapters.outgoing.services.prowlarr_client.httpx.Client") as mock_client_cls:
             mock_client = mock_client_cls.return_value
             mock_client.get.side_effect = httpx.RequestError("caida")
             adapter = ProwlarrIndexerAdapter(api_key="test-key")
-            assert adapter.search("inception") == []
+            with pytest.raises(IndexerUnavailableError):
+                adapter.search("inception")
+
+    def test_constructor_usa_config_defaults(self):
+        """Si no se pasan args, usa valores de src.shared.config."""
+        with patch("adapters.outgoing.services.prowlarr_client.httpx.Client") as mock_httpx, \
+             patch("adapters.outgoing.services.prowlarr_client.PROWLARR_URL", "http://torrent-prowlarr:9696"), \
+             patch("adapters.outgoing.services.prowlarr_client.PROWLARR_API_KEY", "secret-from-config"):
+            mock_client = mock_httpx.return_value
+            from adapters.outgoing.services.prowlarr_client import ProwlarrIndexerAdapter
+
+            adapter = ProwlarrIndexerAdapter()
+
+            assert adapter._base_url == "http://torrent-prowlarr:9696"
+            assert adapter._api_key == "secret-from-config"
+
+    def test_constructor_prioriza_args_sobre_config(self):
+        """Args explícitos tienen prioridad sobre config."""
+        with patch("adapters.outgoing.services.prowlarr_client.httpx.Client") as mock_httpx, \
+             patch("adapters.outgoing.services.prowlarr_client.PROWLARR_URL", "http://config-url:9696"), \
+             patch("adapters.outgoing.services.prowlarr_client.PROWLARR_API_KEY", "config-key"):
+            mock_client = mock_httpx.return_value
+            from adapters.outgoing.services.prowlarr_client import ProwlarrIndexerAdapter
+
+            adapter = ProwlarrIndexerAdapter(
+                base_url="http://explicit:9696",
+                api_key="explicit-key",
+            )
+
+            assert adapter._base_url == "http://explicit:9696"
+            assert adapter._api_key == "explicit-key"

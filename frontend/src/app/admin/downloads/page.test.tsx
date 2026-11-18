@@ -1,0 +1,358 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from '@/lib/queryClient'
+import DownloadsPage from './page'
+import { apiClient } from '@/lib/api'
+
+vi.mock('@/lib/api', () => ({
+  apiClient: {
+    get: vi.fn(),
+    post: vi.fn(),
+    delete: vi.fn(),
+  },
+}))
+
+const mockGet = vi.mocked(apiClient.get)
+const mockPost = vi.mocked(apiClient.post)
+const mockDelete = vi.mocked(apiClient.delete)
+
+const renderWithQueryClient = (component: React.ReactElement) => {
+  return render(
+    <QueryClientProvider client={queryClient}>{component}</QueryClientProvider>
+  )
+}
+
+const searchResultWithMagnet = {
+  guid: 'guid-1',
+  title: 'The Matrix 1999',
+  indexer: 'prowlarr',
+  size: 1_800_000_000,
+  seeders: 42,
+  leechers: 5,
+  magnet_url: 'magnet:?xt=urn:btih:abc123',
+  torrent_url: null,
+  language: null,
+}
+
+const searchResultWithTorrentOnly = {
+  guid: 'guid-2',
+  title: 'Inception 2010',
+  indexer: 'jackett',
+  size: 2_200_000_000,
+  seeders: 10,
+  leechers: 2,
+  magnet_url: null,
+  torrent_url: 'http://example.com/inception.torrent',
+  language: null,
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  queryClient.clear()
+  mockGet.mockResolvedValue([])
+  mockPost.mockResolvedValue({ ok: true })
+  mockDelete.mockResolvedValue({ ok: true })
+})
+
+describe('DownloadsPage - boton descargar', () => {
+  it('llama a POST /downloads/torrents con magnet_url cuando existe', async () => {
+    mockPost.mockResolvedValueOnce([
+      searchResultWithMagnet as any,
+    ])
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    // Ejecutar búsqueda para poblar resultados
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^descargar$/i }))
+    })
+
+    expect(mockPost).toHaveBeenCalledWith('/downloads/torrents', {
+      source: 'magnet:?xt=urn:btih:abc123',
+      category: 'Películas',
+    })
+  })
+
+  it('llama a POST /downloads/torrents con torrent_url cuando magnet_url es null', async () => {
+    mockPost.mockResolvedValueOnce([
+      searchResultWithTorrentOnly as any,
+    ])
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'inception' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('Inception 2010')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^descargar$/i }))
+    })
+
+    expect(mockPost).toHaveBeenCalledWith('/downloads/torrents', {
+      source: 'http://example.com/inception.torrent',
+      category: 'Películas',
+    })
+  })
+
+  it('muestra exito en el area de status cuando la descarga inicia', async () => {
+    mockPost.mockResolvedValueOnce([
+      searchResultWithMagnet as any,
+    ])
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^descargar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText(/descarga iniciada/i)).toBeInTheDocument()
+    })
+  })
+
+  it('deshabilita el boton cuando no hay source disponible', async () => {
+    mockPost.mockResolvedValueOnce([
+      {
+        ...searchResultWithMagnet,
+        magnet_url: null,
+        torrent_url: null,
+      } as any,
+    ])
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    const btn = screen.getByRole('button', { name: /^descargar$/i })
+    expect(btn).toBeDisabled()
+  })
+
+  it('invalida la lista de descargas tras iniciar una descarga', async () => {
+    mockPost.mockResolvedValueOnce([
+      searchResultWithMagnet as any,
+    ])
+    const spyInvalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^descargar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText(/descarga iniciada/i)).toBeInTheDocument()
+    })
+
+    expect(spyInvalidate).toHaveBeenCalledWith({ queryKey: ['downloads'] })
+  })
+})
+
+const torrentToPurge = {
+  id: 7,
+  name: 'The Matrix 1999',
+  hash: 'abc123',
+  status: 'stopped',
+  progress: 100,
+  size_total: 1_800_000_000,
+  size_downloaded: 1_800_000_000,
+  rate_download: 0,
+  eta: 0,
+  category: 'Películas',
+  download_dir: '/downloads/complete',
+}
+
+describe('DownloadsPage - eliminar descarga', () => {
+  beforeEach(() => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) {
+        return Promise.resolve([torrentToPurge])
+      }
+      return Promise.resolve([])
+    })
+  })
+
+  it('no pide confirmacion y purga la descarga', async () => {
+    mockDelete.mockResolvedValueOnce({
+      ok: true,
+      torrent_removed: true,
+      files_removed: 1,
+      jobs_cancelled: 0,
+      jobs_removed: 2,
+    })
+    const confirmSpy = vi.spyOn(window, 'confirm')
+    const spyInvalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /descargas/i }))
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
+    })
+
+    expect(confirmSpy).not.toHaveBeenCalled()
+    expect(mockDelete).toHaveBeenCalledWith('/downloads/torrents/7')
+    await waitFor(() => {
+      expect(screen.getByText(/descarga eliminada/i)).toBeInTheDocument()
+    })
+    expect(spyInvalidate).toHaveBeenCalledWith({
+      queryKey: ['optimizer-history-latest'],
+    })
+  })
+
+describe('DownloadsPage - pestaña Historial', () => {
+    const historyEntry = {
+      id: 'h1',
+      job_id: '943061e4-5449-4b69-9649-837eeb8826a7',
+      torrent_id: '1',
+      torrent_name: 'Sinners (2025) [1080p] [WEBRip] [5.1] [YTS.MX]',
+      movie_name: 'Sinners (2025) [1080p] [WEBRip] [5.1] [YTS.MX]',
+      category: 'terror',
+      status: 'completed',
+      created_at: '2026-11-18T15:29:00',
+      optimization_duration_seconds: 1420,
+      compression_ratio: 62.5,
+      original_size_bytes: 9000000000,
+      file_size_bytes: 3420000000,
+    }
+
+    it('muestra todas las entradas del historial desde GET /optimization-history/', async () => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/downloads/torrents') return Promise.resolve([])
+        if (url === '/optimizer/jobs') return Promise.resolve([])
+        if (url.startsWith('/downloads/categories')) return Promise.resolve([])
+        if (url === '/optimization-history/') return Promise.resolve([historyEntry])
+        return Promise.resolve([])
+      })
+
+      renderWithQueryClient(<DownloadsPage />)
+
+      fireEvent.click(screen.getByRole('tab', { name: /historial/i }))
+      await waitFor(() => {
+        expect(screen.getByText('Sinners (2025) [1080p] [WEBRip] [5.1] [YTS.MX]')).toBeInTheDocument()
+      })
+
+      expect(mockGet).toHaveBeenCalledWith('/optimization-history/')
+    })
+
+    it('muestra varias entradas del historial', async () => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/downloads/torrents') return Promise.resolve([])
+        if (url === '/optimizer/jobs') return Promise.resolve([])
+        if (url.startsWith('/downloads/categories')) return Promise.resolve([])
+        if (url === '/optimization-history/') return Promise.resolve([historyEntry, { ...historyEntry, id: 'h2', status: 'error', error_message: 'ffmpeg fallo', torrent_name: 'The Matrix (1999) [1080p] [WEBRip]' }])
+        return Promise.resolve([])
+      })
+
+      renderWithQueryClient(<DownloadsPage />)
+
+      fireEvent.click(screen.getByRole('tab', { name: /historial/i }))
+      await waitFor(() => {
+        expect(screen.getByText('Sinners (2025) [1080p] [WEBRip] [5.1] [YTS.MX]')).toBeInTheDocument()
+      })
+      expect(screen.getByText('The Matrix (1999) [1080p] [WEBRip]')).toBeInTheDocument()
+      expect(screen.getByText('Sinners (2025) [1080p] [WEBRip] [5.1] [YTS.MX]')).toBeInTheDocument()
+    })
+
+    it('muestra estado vacío cuando el historial no tiene entradas', async () => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/downloads/torrents') return Promise.resolve([])
+        if (url === '/optimizer/jobs') return Promise.resolve([])
+        if (url.startsWith('/downloads/categories')) return Promise.resolve([])
+        if (url === '/optimization-history/') return Promise.resolve([])
+        return Promise.resolve([])
+      })
+
+      renderWithQueryClient(<DownloadsPage />)
+
+      fireEvent.click(screen.getByRole('tab', { name: /historial/i }))
+      await waitFor(() => {
+        expect(screen.getByText('Sin historial')).toBeInTheDocument()
+      })
+    })
+})
+
+  it('deshabilita Eliminar mientras la descarga esta en curso', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) {
+        return Promise.resolve([{ ...torrentToPurge, status: 'downloading' }])
+      }
+      return Promise.resolve([])
+    })
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /descargas/i }))
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeDisabled()
+  })
+  it('muestra el error del backend si la purga falla', async () => {
+    mockDelete.mockRejectedValueOnce(new Error('API error 502: {"detail":"Transmission no disponible"}'))
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /descargas/i }))
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText(/no se pudo eliminar la descarga/i)).toBeInTheDocument()
+    })
+  })
+})

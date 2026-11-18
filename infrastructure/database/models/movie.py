@@ -1,5 +1,16 @@
 """Modelo SQLAlchemy: Movie"""
-from sqlalchemy import Column, String, Integer, Boolean, Text, Float, DateTime
+from sqlalchemy import (
+    Column,
+    String,
+    Integer,
+    Boolean,
+    Text,
+    Float,
+    DateTime,
+    BigInteger,
+    LargeBinary,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 
 from datetime import datetime
 import uuid
@@ -17,13 +28,15 @@ class MovieModel(Base):
     filename = Column(String(255), nullable=False, default="")
     thumbnail = Column(Text, nullable=True)
     duration = Column(Integer, nullable=True)
-    size = Column(Integer, nullable=True)
+    size = Column(BigInteger, nullable=True)
     imdb_id = Column(String(50), nullable=True, index=True)
     plot = Column(Text, nullable=True)
     genre = Column(String(100), nullable=True, index=True)
     director = Column(String(255), nullable=True)
     actors = Column(Text, nullable=True)
     poster = Column(Text, nullable=True)
+    poster_image = Column(LargeBinary, nullable=True)  # AVIF binario (legacy: BYTEA)
+    poster_mime = Column(String(50), nullable=True)
     imdb_rating = Column(Float, nullable=True)
     runtime = Column(Integer, nullable=True)
     language = Column(String(50), nullable=True)
@@ -36,5 +49,28 @@ class MovieModel(Base):
     is_optimized = Column(Boolean, nullable=False, default=False)
     optimized_profile = Column(String(100), nullable=True)
     metadata_source = Column(String(50), nullable=False, default="local")
+    trailer_url = Column(Text, nullable=True)
+
+    # Metadatos del legacy (tabla catalog) alineados en V2
+    rated = Column(String(10), nullable=True)
+    released = Column(String(50), nullable=True)
+    writer = Column(String(1000), nullable=True)
+    plot_es = Column(Text, nullable=True)
+    metascore = Column(Integer, nullable=True)
+    imdb_votes = Column(String(20), nullable=True)
+    original_title = Column(String(500), nullable=True)
+    budget = Column(String(100), nullable=True)
+    tagline = Column(Text, nullable=True)
+    popularity_rank = Column(Integer, nullable=True)
+    opening_weekend = Column(String(100), nullable=True)
+    quality = Column(String(50), nullable=True)
+    notes = Column(Text, nullable=True)
+    omdb_enriched = Column(Boolean, nullable=False, default=False)
+    ratings = Column(JSONB, nullable=True)
+    keywords = Column(JSONB, nullable=True)
+    filming_locations = Column(JSONB, nullable=True)
+    full_response = Column(JSONB, nullable=True)
+    hero_image = Column(LargeBinary, nullable=True)
+
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)

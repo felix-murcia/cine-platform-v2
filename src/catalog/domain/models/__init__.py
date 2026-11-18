@@ -1,7 +1,7 @@
 """Modelos del dominio del catálogo"""
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 
@@ -34,6 +34,29 @@ class Movie:
     is_optimized: bool = False
     optimized_profile: Optional[str] = None
     metadata_source: str = "local"
+    created_at: Optional[datetime] = None
+    trailer_url: Optional[str] = None
+
+    # Metadatos alineados con el legacy (tabla catalog)
+    rated: Optional[str] = None
+    released: Optional[str] = None
+    writer: Optional[str] = None
+    plot_es: Optional[str] = None
+    metascore: Optional[int] = None
+    imdb_votes: Optional[str] = None
+    original_title: Optional[str] = None
+    budget: Optional[str] = None
+    tagline: Optional[str] = None
+    popularity_rank: Optional[int] = None
+    opening_weekend: Optional[str] = None
+    quality: Optional[str] = None
+    notes: Optional[str] = None
+    omdb_enriched: bool = False
+    ratings: Optional[Any] = None
+    keywords: Optional[Any] = None
+    filming_locations: Optional[Any] = None
+    full_response: Optional[Any] = None
+    hero_image: Optional[bytes] = None
 
     def title_clean(self) -> str:
         import re
@@ -128,6 +151,66 @@ class Movie:
     def update_metadata_source(self, value: str) -> None:
         self.metadata_source = value or "local"
 
+    def update_trailer_url(self, value) -> None:
+        self.trailer_url = value
+
+    def update_rated(self, value) -> None:
+        self.rated = value
+
+    def update_released(self, value) -> None:
+        self.released = value
+
+    def update_writer(self, value) -> None:
+        self.writer = value
+
+    def update_plot_es(self, value) -> None:
+        self.plot_es = value
+
+    def update_metascore(self, value) -> None:
+        self.metascore = int(value) if value is not None else None
+
+    def update_imdb_votes(self, value) -> None:
+        self.imdb_votes = value
+
+    def update_original_title(self, value) -> None:
+        self.original_title = value
+
+    def update_budget(self, value) -> None:
+        self.budget = value
+
+    def update_tagline(self, value) -> None:
+        self.tagline = value
+
+    def update_popularity_rank(self, value) -> None:
+        self.popularity_rank = int(value) if value is not None else None
+
+    def update_opening_weekend(self, value) -> None:
+        self.opening_weekend = value
+
+    def update_quality(self, value) -> None:
+        self.quality = value
+
+    def update_notes(self, value) -> None:
+        self.notes = value
+
+    def update_omdb_enriched(self, value: bool) -> None:
+        self.omdb_enriched = bool(value)
+
+    def update_ratings(self, value) -> None:
+        self.ratings = value
+
+    def update_keywords(self, value) -> None:
+        self.keywords = value
+
+    def update_filming_locations(self, value) -> None:
+        self.filming_locations = value
+
+    def update_full_response(self, value) -> None:
+        self.full_response = value
+
+    def update_hero_image(self, value) -> None:
+        self.hero_image = value
+
 
 @dataclass
 class Episode:
@@ -170,7 +253,37 @@ class Serie:
     poster: Optional[str] = None
     imdb_rating: Optional[float] = None
     total_seasons: Optional[int] = None
+    created_at: Optional[datetime] = None
     episodes: List[Episode] = field(default_factory=list)
+    trailer_url: Optional[str] = None
+    metadata_source: str = "local"
+
+    # Metadatos alineados con el legacy (tabla catalog)
+    director: Optional[str] = None
+    runtime: Optional[int] = None
+    country: Optional[str] = None
+    language: Optional[str] = None
+    awards: Optional[str] = None
+    box_office: Optional[str] = None
+    rated: Optional[str] = None
+    released: Optional[str] = None
+    writer: Optional[str] = None
+    plot_es: Optional[str] = None
+    metascore: Optional[int] = None
+    imdb_votes: Optional[str] = None
+    original_title: Optional[str] = None
+    budget: Optional[str] = None
+    tagline: Optional[str] = None
+    popularity_rank: Optional[int] = None
+    opening_weekend: Optional[str] = None
+    quality: Optional[str] = None
+    notes: Optional[str] = None
+    omdb_enriched: bool = False
+    ratings: Optional[Any] = None
+    keywords: Optional[Any] = None
+    filming_locations: Optional[Any] = None
+    full_response: Optional[Any] = None
+    hero_image: Optional[bytes] = None
 
     def display_title(self) -> str:
         if self.year_start:
@@ -225,3 +338,84 @@ class Serie:
 
     def update_total_seasons(self, value) -> None:
         self.total_seasons = int(value) if value is not None else None
+
+    def update_trailer_url(self, value) -> None:
+        self.trailer_url = value
+
+    def update_metadata_source(self, value: str) -> None:
+        self.metadata_source = value or "local"
+
+    def update_director(self, value) -> None:
+        self.director = value
+
+    def update_runtime(self, value) -> None:
+        self.runtime = int(value) if value is not None else None
+
+    def update_country(self, value) -> None:
+        self.country = value
+
+    def update_language(self, value) -> None:
+        self.language = value
+
+    def update_awards(self, value) -> None:
+        self.awards = value
+
+    def update_box_office(self, value) -> None:
+        self.box_office = value
+
+    def update_rated(self, value) -> None:
+        self.rated = value
+
+    def update_released(self, value) -> None:
+        self.released = value
+
+    def update_writer(self, value) -> None:
+        self.writer = value
+
+    def update_plot_es(self, value) -> None:
+        self.plot_es = value
+
+    def update_metascore(self, value) -> None:
+        self.metascore = int(value) if value is not None else None
+
+    def update_imdb_votes(self, value) -> None:
+        self.imdb_votes = value
+
+    def update_original_title(self, value) -> None:
+        self.original_title = value
+
+    def update_budget(self, value) -> None:
+        self.budget = value
+
+    def update_tagline(self, value) -> None:
+        self.tagline = value
+
+    def update_popularity_rank(self, value) -> None:
+        self.popularity_rank = int(value) if value is not None else None
+
+    def update_opening_weekend(self, value) -> None:
+        self.opening_weekend = value
+
+    def update_quality(self, value) -> None:
+        self.quality = value
+
+    def update_notes(self, value) -> None:
+        self.notes = value
+
+    def update_omdb_enriched(self, value: bool) -> None:
+        self.omdb_enriched = bool(value)
+
+    def update_ratings(self, value) -> None:
+        self.ratings = value
+
+    def update_keywords(self, value) -> None:
+        self.keywords = value
+
+    def update_filming_locations(self, value) -> None:
+        self.filming_locations = value
+
+    def update_full_response(self, value) -> None:
+        self.full_response = value
+
+    def update_hero_image(self, value) -> None:
+        self.hero_image = value

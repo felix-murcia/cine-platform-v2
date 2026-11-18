@@ -1,12 +1,7 @@
 import { create } from 'zustand'
+import type { User } from '@/types/domain'
 
-export interface User {
-  id: string
-  email: string
-  username: string
-  role: string
-  avatar_url?: string | null
-}
+export type { User }
 
 interface AuthState {
   user: User | null

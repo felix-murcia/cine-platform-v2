@@ -37,13 +37,30 @@ CACHE_TTL = int(os.getenv("CACHE_TTL", "300"))
 OAUTH2_URL = os.getenv("OAUTH2_URL", "http://localhost:8000/oauth2")
 OAUTH2_CLIENT_ID = os.getenv("OAUTH2_CLIENT_ID", "dev-client-id")
 OAUTH2_CLIENT_SECRET = os.getenv("OAUTH2_CLIENT_SECRET", "dev-client-secret")
-PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", "http://localhost:5000")
+# URL del servidor OAuth2 alcanzable desde el navegador. En Docker la URL
+# interna (nombre de servicio) no resuelve desde el host.
+PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", OAUTH2_URL)
+# A dónde vuelve el navegador tras autorizar (callback del frontend).
+OAUTH2_REDIRECT_URI = os.getenv("OAUTH2_REDIRECT_URI", "http://localhost:3001/auth/callback")
 
-# Session cookie configuration
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "True") == "True"
-COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "Lax")
+# OAuth2 endpoints (Keycloak/Spring compatible)
+# Si OAUTH2_URL ya incluye /oauth2 (ej. http://server:8000/oauth2), usar endpoints sin prefijo: /authorize
+OAUTH2_AUTHORIZE_ENDPOINT = os.getenv("OAUTH2_AUTHORIZE_ENDPOINT", "/authorize")
+OAUTH2_TOKEN_ENDPOINT = os.getenv("OAUTH2_TOKEN_ENDPOINT", "/token")
+OAUTH2_USERINFO_ENDPOINT = os.getenv("OAUTH2_USERINFO_ENDPOINT", "/userinfo")
+OAUTH2_REVOKE_ENDPOINT = os.getenv("OAUTH2_REVOKE_ENDPOINT", "/revoke")
+
+# Session cookie configuration (support SESSION_COOKIE_* aliases)
+COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", os.getenv("COOKIE_SECURE", "True")) == "True"
+COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", os.getenv("COOKIE_SAMESITE", "Lax"))
+COOKIE_DOMAIN = os.getenv("SESSION_COOKIE_DOMAIN", os.getenv("COOKIE_DOMAIN", None))
 COOKIE_NAME = "cine_access_token"
 ACCESS_TOKEN_TTL_MINUTES = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "15"))
+
+# Frontend URL for redirects (callback, logout, etc.)
+# En desarrollo local: http://localhost:3003
+# En remoto: http://100.91.167.17:3003
+PUBLIC_FRONTEND_URL = os.getenv("PUBLIC_FRONTEND_URL", "http://localhost:3003")
 
 # Refresh token configuration (opaco, Fase 8 de Sprint A)
 REFRESH_TOKEN_TTL_DAYS = int(os.getenv("REFRESH_TOKEN_TTL_DAYS", "7"))
@@ -59,6 +76,9 @@ DEFAULT_SECRET_KEY = "dev-secret-key-change-in-production"
 STREAM_SIGNING_KEY = os.getenv("STREAM_SIGNING_KEY", "dev-stream-key-change-in-production")
 DEFAULT_STREAM_SIGNING_KEY = "dev-stream-key-change-in-production"
 
+# Subtítulos (OpenSubtitles API + caché local de .vtt)
+OPENSUBTITLES_API_KEY = os.getenv("OPENSUBTITLES_API_KEY", "")
+SUBTITLE_CACHE_DIR = os.getenv("SUBTITLE_CACHE_DIR", "/tmp/cineplatform/subtitles")
 
 def validate_stream_signing_key() -> None:
     """Valida que STREAM_SIGNING_KEY no sea el valor por defecto en produccion.
@@ -101,26 +121,37 @@ def validate_cors_config() -> None:
             "Usa origenes explícitos."
         )
 
+
+# IMDB LANGUAGE (used by IMDBMetadataAdapter)
+IMDB_LANGUAGE = os.getenv("IMDB_LANGUAGE", "")
+
 # OMDB API configuration
 OMDB_API_KEY = os.getenv("OMDB_API_KEY", "dev-omdb-key")
 OMDB_LANGUAGE = os.getenv("OMDB_LANGUAGE", "")
 
 # FFmpeg API configuration
-FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:5001/optimize")
+FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:8080")
 FFMPEG_API_KEY = os.getenv("FFMPEG_API_KEY", "dev-ffmpeg-key")
 
-# External services
-PROWLARR_URL = os.getenv("PROWLARR_URL", "http://localhost:9090/api/prowlarr")
+# External services - Torrent stack (torrent-manager-net)
+PROWLARR_URL = os.getenv("PROWLARR_URL")
 PROWLARR_API_KEY = os.getenv("PROWLARR_API_KEY", "dev-prowlarr-key")
-JACKETT_URL = os.getenv("JACKETT_URL", "http://localhost:3000/api/jackett")
+PROWLARR_ENABLED = os.getenv("PROWLARR_ENABLED", "true") == "true"
+JACKETT_URL = os.getenv("JACKETT_URL")
 JACKETT_API_KEY = os.getenv("JACKETT_API_KEY", "dev-jackett-key")
-TRANSMISSION_URL = os.getenv("TRANSMISSION_URL", "http://localhost:9091/transmission")
+JACKETT_ENABLED = os.getenv("JACKETT_ENABLED", "true") == "true"
+TRANSMISSION_URL = os.getenv("TRANSMISSION_URL")
+TRANSMISSION_USER = os.getenv("TRANSMISSION_USER", "")
 TRANSMISSION_PASS = os.getenv("TRANSMISSION_PASS", "dev-transmission-pass")
 
 # Media folders
-MOVIES_FOLDER = os.getenv("MOVIES_FOLDER", "/mnt/DATA_2TB/audiovisual/movies")
+MOVIES_FOLDER = os.getenv("MOVIES_FOLDER", "/mnt/DATA_2TB/audiovisual/mkv")
 SERIES_FOLDER = os.getenv("SERIES_FOLDER", "/mnt/DATA_2TB/audiovisual/series")
 ADMIN_FOLDER = os.getenv("ADMIN_FOLDER", "/mnt/DATA_2TB/audiovisual/admin")
+DOWNLOADS_FOLDER = os.getenv("DOWNLOADS_FOLDER", "/downloads")
+
+# Categoría por defecto para descargas de torrents (evita string mágico duplicado).
+DOWNLOAD_CATEGORY_DEFAULT = "Películas"
 
 # Server configuration
 HOST = os.getenv("HOST", "0.0.0.0")

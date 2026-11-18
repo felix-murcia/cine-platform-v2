@@ -30,11 +30,24 @@ export function useFavorites(userId: string) {
   })
 }
 
-export function useMovieDetailLite(mediaId: string) {
+function mediaDetailEndpoint(mediaType: string, mediaId: string): string {
+  switch (mediaType) {
+    case 'movie':
+      return `/catalog/movies/${mediaId}`
+    case 'serie':
+      return `/catalog/series/${mediaId}`
+    case 'episode':
+      return `/catalog/series/${mediaId}`
+    default:
+      return `/catalog/movies/${mediaId}`
+  }
+}
+
+export function useMediaDetailLite(mediaType: string, mediaId: string) {
   return useQuery({
-    queryKey: ['movie-lite', mediaId],
+    queryKey: ['media-lite', mediaType, mediaId],
     queryFn: async () => {
-      return apiClient.get<FavoriteDetail>(`/catalog/movies/${mediaId}`)
+      return apiClient.get<FavoriteDetail>(mediaDetailEndpoint(mediaType, mediaId))
     },
     enabled: !!mediaId,
   })
@@ -92,7 +105,7 @@ export function FavoriteList({ userId }: FavoriteListProps) {
 }
 
 function FavoriteMovieItem({ fav, userId }: { fav: FavoriteItem; userId: string }) {
-  const { data: movie, isLoading, error } = useMovieDetailLite(fav.media_id)
+  const { data: movie, isLoading, error } = useMediaDetailLite(fav.media_type, fav.media_id)
 
   if (isLoading) {
     return (

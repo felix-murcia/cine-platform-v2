@@ -23,6 +23,7 @@ import adapters.config.container as container_module
 from adapters.config.container import Container
 from server import app
 from adapters.incoming.api.v1 import auth_deps
+from adapters.incoming.api.v1.deps import get_uow
 from src.shared.kernel import MediaType
 from src.user.domain.models import User, UserRole
 from src.player.domain.models import Progress
@@ -171,6 +172,72 @@ def _build_client(usuario=None, fake_repos=None):
         _os.unlink(db_path)
 
 
+# ==================== FakeUoW para rutas ya migradas a UoW (watchlist, player) ====================
+
+class FakeUoW:
+    """Unit of Work en memoria con repositorios falsos.
+
+    Sirve para rutas que ya leen de uow.favorites / uow.watch_history /
+    uow.progress / uow.movies / uow.comments (watchlist, player y comments
+    tras R-002a/b/c). Los tests crean datos directamente en los repos del
+    FakeUoW antes de hacer el request, y la ruta los lee del mismo FakeUoW.
+    """
+
+    def __init__(self, favorites=None, watch_history=None,
+                 progress=None, movies=None, comments=None):
+        self.favorites = favorites or FakeFavoriteRepo()
+        self.watch_history = watch_history or FakeWatchHistoryRepo()
+        self.progress = progress or FakeProgressRepo()
+        self.movies = movies or FakeMovieRepo()
+        self.comments = comments or FakeCommentRepo()
+
+
+class FakeMovieRepo:
+    """Repositorio de peliculas en memoria para uow.movies."""
+
+    def __init__(self):
+        self.items = {}
+
+    def get_by_id(self, media_id):
+        return self.items.get(media_id)
+
+    def save(self, movie):
+        self.items[str(movie.id)] = movie
+        return movie
+
+
+@contextlib.contextmanager
+def _build_client_uow(usuario=None, fake_uow=None):
+    """TestClient con get_current_user y get_uow sobreescritos.
+
+    get_uow retorna fake_uow (o uno nuevo con repos en memoria) para que
+    las rutas migradas a UoW (watchlist, player) lean/escriban en memoria.
+    """
+    importlib.reload(__import__("src.shared.config", fromlist=["*"]))
+
+    def get_current_user_fake():
+        if usuario is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="No autenticado",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return usuario
+
+    def get_uow_fake():
+        return fake_uow or FakeUoW()
+
+    app.dependency_overrides[auth_deps.get_current_user] = get_current_user_fake
+    app.dependency_overrides[get_uow] = get_uow_fake
+
+    client = TestClient(app)
+    try:
+        yield client, fake_uow or FakeUoW()
+    finally:
+        Container.clear()
+        app.dependency_overrides.clear()
+
+
 # ==================== Usuarios de prueba ====================
 
 USER_A = User(
@@ -193,12 +260,8 @@ class TestWatchlistFavorites:
     """POST /watchlist/favorites, GET /watchlist/favorites/me."""
 
     def test_post_favorito_sin_user_id_usa_sesion(self):
-        repo = FakeFavoriteRepo()
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.watchlist":
-                                   {"favorite_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/watchlist/favorites",
                                json={"media_type": "movie", "media_id": "m1"})
             assert resp.status_code == status.HTTP_201_CREATED, resp.text
@@ -207,19 +270,15 @@ class TestWatchlistFavorites:
             assert data["media_id"] == "m1"
 
     def test_post_favorito_con_user_id_query_es_400(self):
-        repo = FakeFavoriteRepo()
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.watchlist":
-                                   {"favorite_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/watchlist/favorites",
                                params={"user_id": "otro"},
                                json={"media_type": "movie", "media_id": "m1"})
             assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
 
     def test_get_favoritos_me_solo_del_usuario_sesion(self):
-        repo = FakeFavoriteRepo()
+        fake_uow = FakeUoW()
         # Favorito de A y uno de B (ids distintos para no colisionar)
         fav_a = Favorite(user_id=USER_A.id, media_type=MediaType.MOVIE,
                          media_id=uuid4())
@@ -227,13 +286,9 @@ class TestWatchlistFavorites:
         fav_b = Favorite(user_id=USER_B.id, media_type=MediaType.MOVIE,
                          media_id=uuid4())
         fav_b.id = uuid4()
-        repo.save(fav_a)
-        repo.save(fav_b)
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.watchlist":
-                                   {"favorite_repository": repo},
-                           }) as client:
+        fake_uow.favorites.save(fav_a)
+        fake_uow.favorites.save(fav_b)
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.get("/api/v1/watchlist/favorites/me")
             assert resp.status_code == status.HTTP_200_OK, resp.text
             data = resp.json()
@@ -241,12 +296,8 @@ class TestWatchlistFavorites:
             assert len(data) == 1
 
     def test_sin_sesion_es_401(self):
-        repo = FakeFavoriteRepo()
-        with _build_client(usuario=None,
-                           fake_repos={
-                               "adapters.incoming.api.v1.watchlist":
-                                   {"favorite_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        with _build_client_uow(usuario=None, fake_uow=fake_uow) as (client, _):
             resp = client.get("/api/v1/watchlist/favorites/me")
             assert resp.status_code == status.HTTP_401_UNAUTHORIZED, resp.text
 
@@ -255,25 +306,17 @@ class TestWatchlistHistory:
     """GET /watchlist/history/me, POST /watchlist/history."""
 
     def test_get_history_me(self):
-        repo = FakeWatchHistoryRepo()
+        fake_uow = FakeUoW()
         h = WatchHistory(user_id=USER_A.id, media_type=MediaType.MOVIE,
                          media_id=uuid4(), duration_watched=100)
-        repo.items[str(uuid4())] = h
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.watchlist":
-                                   {"watch_history_repository": repo},
-                           }) as client:
+        fake_uow.watch_history.save(h)
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.get("/api/v1/watchlist/history/me")
             assert resp.status_code == status.HTTP_200_OK, resp.text
 
     def test_post_history_sin_user_id_usa_sesion(self):
-        repo = FakeWatchHistoryRepo()
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.watchlist":
-                                   {"watch_history_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/watchlist/history",
                                params={"media_type": "movie",
                                        "media_id": "m1",
@@ -302,12 +345,8 @@ class TestPlayerProgress:
     """Rutas de progreso del reproductor."""
 
     def test_post_progreso_sin_user_id_usa_sesion(self):
-        repo = FakeProgressRepo()
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.player":
-                                   {"progress_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/player/progress",
                                json={"media_type": "movie", "media_id": "m1",
                                      "position": 120})
@@ -329,30 +368,22 @@ class TestPlayerProgress:
             assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
 
     def test_get_progreso_me(self):
-        repo = FakeProgressRepo()
+        fake_uow = FakeUoW()
         p = Progress(user_id=USER_A.id, media_type=MediaType.MOVIE,
                      media_id=uuid4(), position=50)
-        repo.save(p)
+        fake_uow.progress.save(p)
         p_b = Progress(user_id=USER_B.id, media_type=MediaType.MOVIE,
                        media_id=uuid4(), position=10)
-        repo.save(p_b)
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.player":
-                                   {"progress_repository": repo},
-                           }) as client:
+        fake_uow.progress.save(p_b)
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.get("/api/v1/player/progress/me")
             assert resp.status_code == status.HTTP_200_OK, resp.text
             data = resp.json()
             assert all(d["user_id"] == str(USER_A.id) for d in data)
 
     def test_continue_watching_me(self):
-        repo = FakeProgressRepo()
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.player":
-                                   {"progress_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.get("/api/v1/player/continue-watching/me")
             assert resp.status_code == status.HTTP_200_OK, resp.text
 
@@ -376,12 +407,8 @@ class TestComments:
         return c
 
     def test_post_comentario_autor_es_sesion(self):
-        repo = FakeCommentRepo()
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.comments":
-                                   {"comment_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/comments",
                                json={"movie_id": "m1",
                                      "movie_title": "Peli",
@@ -405,53 +432,82 @@ class TestComments:
             assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
 
     def test_put_comentario_ajeno_no_admin_es_403(self):
-        repo = FakeCommentRepo()
-        c = self._crear_comentario(repo, USER_A.id, texto="original")
-        with _build_client(usuario=USER_B,
-                           fake_repos={
-                               "adapters.incoming.api.v1.comments":
-                                   {"comment_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=USER_A.id, username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=USER_B, fake_uow=fake_uow) as (client, _):
             resp = client.put(f"/api/v1/comments/{c.id}",
                               json={"comment_text": "modificado",
                                     "movie_id": "m1", "movie_title": "Peli"})
             assert resp.status_code == status.HTTP_403_FORBIDDEN, resp.text
 
     def test_delete_comentario_ajeno_no_admin_es_403(self):
-        repo = FakeCommentRepo()
-        c = self._crear_comentario(repo, USER_A.id)
-        with _build_client(usuario=USER_B,
-                           fake_repos={
-                               "adapters.incoming.api.v1.comments":
-                                   {"comment_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=USER_A.id, username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=USER_B, fake_uow=fake_uow) as (client, _):
             resp = client.delete(f"/api/v1/comments/{c.id}")
             assert resp.status_code == status.HTTP_403_FORBIDDEN, resp.text
 
     def test_delete_comentario_ajeno_por_admin_es_204(self):
-        repo = FakeCommentRepo()
-        c = self._crear_comentario(repo, USER_A.id)
-        with _build_client(usuario=ADMIN,
-                           fake_repos={
-                               "adapters.incoming.api.v1.comments":
-                                   {"comment_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=USER_A.id, username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=ADMIN, fake_uow=fake_uow) as (client, _):
             resp = client.delete(f"/api/v1/comments/{c.id}")
             assert resp.status_code == status.HTTP_204_NO_CONTENT, resp.text
 
     def test_put_comentario_propio_es_200(self):
-        repo = FakeCommentRepo()
-        c = self._crear_comentario(repo, USER_A.id, texto="original")
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.comments":
-                                   {"comment_repository": repo},
-                           }) as client:
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=USER_A.id, username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.put(f"/api/v1/comments/{c.id}",
                               json={"comment_text": "modificado",
                                     "movie_id": "m1", "movie_title": "Peli"})
             assert resp.status_code == status.HTTP_200_OK, resp.text
             assert resp.json()["comment_text"] == "modificado"
+
+    def test_put_comentario_propio_con_user_id_string_de_bd_es_200(self):
+        """Regresion B6: el repositorio Postgres devuelve `user_id` como str,
+        mientras `current_user.id` es UUID. La autoria debe compararlos aunque
+        los tipos difieran (antes comparaba str == UUID y siempre daba False).
+        """
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=str(USER_A.id), username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
+            resp = client.put(f"/api/v1/comments/{c.id}",
+                              json={"comment_text": "modificado",
+                                    "movie_id": "m1", "movie_title": "Peli"})
+            assert resp.status_code == status.HTTP_200_OK, resp.text
+
+    def test_delete_comentario_propio_con_user_id_string_de_bd_es_204(self):
+        """Misma regresion que el PUT, en la ruta de borrado."""
+        fake_uow = FakeUoW()
+        c = Comment(
+            id=uuid4(), user_id=str(USER_A.id), username="u",
+            movie_id=uuid4(), movie_title="Película", comment_text="original",
+        )
+        fake_uow.comments.items[str(c.id)] = c
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
+            resp = client.delete(f"/api/v1/comments/{c.id}")
+            assert resp.status_code == status.HTTP_204_NO_CONTENT, resp.text
 
     def test_sin_sesion_es_401_en_todas_las_rutas_de_usuario(self):
         repo = FakeCommentRepo()
@@ -479,13 +535,9 @@ class TestBearerSinCookie:
     """Bearer sin cookie de sesión: auth sí, CSRF exento."""
 
     def test_bearer_puedes_crear_favorito_sin_csrf(self):
-        repo = FakeFavoriteRepo()
+        fake_uow = FakeUoW()
         # get_current_user devuelve USER_A aunque no haya cookie (simula Bearer).
-        with _build_client(usuario=USER_A,
-                           fake_repos={
-                               "adapters.incoming.api.v1.watchlist":
-                                   {"favorite_repository": repo},
-                           }) as client:
+        with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             # Sin cookies, sin cabecera X-CSRF-Token.
             resp = client.post("/api/v1/watchlist/favorites",
                                json={"media_type": "movie", "media_id": "m1"})

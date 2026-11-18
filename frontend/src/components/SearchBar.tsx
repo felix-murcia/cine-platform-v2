@@ -1,41 +1,29 @@
-"use client"
+"use client";
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Search, Filter } from "lucide-react";
 
 interface SearchBarProps {
-  onResults?: (query: string) => void
-  debounceMs?: number
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: (e: React.FormEvent) => void;
+  placeholder?: string;
 }
 
-export function SearchBar({ onResults, debounceMs = 400 }: SearchBarProps = {}) {
-  const [query, setQuery] = useState('')
-
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setQuery(e.target.value)
-    },
-    []
-  )
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (query.trim()) {
-        onResults?.(query)
-      }
-    }, debounceMs)
-
-    return () => clearTimeout(timer)
-  }, [query, debounceMs, onResults])
-
+export function SearchBar({ value, onChange, onSubmit, placeholder = "Buscar..." }: SearchBarProps) {
   return (
-    <div className="relative w-full max-w-xl">
-      <input
-        type="search"
-        placeholder="Buscar películas..."
-        value={query}
-        onChange={handleChange}
-        className="w-full bg-cine-secondary-5 border border-cine-secondary-20 text-cine-secondary rounded-lg px-4 py-3 focus:outline-none focus:border-cine-accent focus:ring-1 focus:ring-cine-accent transition placeholder-cine-secondary-50"
-      />
-    </div>
-  )
+    <form onSubmit={onSubmit} className="flex gap-3">
+      <div className="relative flex-1 max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
+        <input
+          type="search"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="w-full bg-slate-900 border border-white-7 rounded-lg pl-10 pr-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+        />
+      </div>
+      <Filter className="text-slate-500" size={20} />
+    </form>
+  );
 }

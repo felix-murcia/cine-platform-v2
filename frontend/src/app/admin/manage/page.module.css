@@ -1,0 +1,866 @@
+/* ===== ADMIN MANAGE PAGE — Legacy Admin Panel Visual Clone ===== */
+/* Las variables --a-* viven en globals.css (:root, líneas 108-138 y ancla .admin-vars-anchor 215-222).
+   Se usan aquí con var(--a-*) desde los módulos CSS. */
+
+.adminContainer {
+  max-width: var(--admin-max-width);
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+/* ===== HEADER ===== */
+.adminHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 40px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--a-border);
+}
+
+.adminHeaderTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.adminHeader h1 {
+  margin: 0 0 6px 0;
+  color: var(--a-text-1);
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adminHeader h1 svg {
+  color: var(--a-accent);
+  flex-shrink: 0;
+}
+
+.adminHeader p {
+  color: var(--a-text-2);
+  margin: 0;
+  font-size: 13px;
+}
+
+.refreshBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  background: transparent;
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  color: var(--a-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--a-dur) var(--a-ease),
+              border-color var(--a-dur) var(--a-ease),
+              background var(--a-dur) var(--a-ease);
+  white-space: nowrap;
+}
+
+.refreshBtn:hover {
+  color: var(--a-text-1);
+  border-color: var(--a-border-hover);
+  background: var(--a-surface-2);
+}
+
+.refreshBtn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.refreshBtn.spinning svg {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ===== SECTIONS ===== */
+.adminSection {
+  margin-bottom: 40px;
+  animation: adminFadeIn 0.35s var(--a-ease) both;
+}
+
+.adminSection:nth-child(2) { animation-delay: 0.05s; }
+.adminSection:nth-child(3) { animation-delay: 0.10s; }
+.adminSection:nth-child(4) { animation-delay: 0.15s; }
+.adminSection:nth-child(5) { animation-delay: 0.20s; }
+.adminSection:nth-child(6) { animation-delay: 0.25s; }
+.adminSection:nth-child(7) { animation-delay: 0.30s; }
+
+@keyframes adminFadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adminSection { animation: none; }
+}
+
+.adminSection h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--a-text-2);
+  margin: 0 0 20px 0;
+}
+
+.adminSection h2 svg {
+  color: var(--a-accent);
+  flex-shrink: 0;
+}
+
+/* ===== STATS GRID ===== */
+.adminStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1px;
+  background: var(--a-border);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  overflow: hidden;
+}
+
+.statCard {
+  background: var(--a-surface);
+  padding: 24px 20px;
+  transition: background var(--a-dur) var(--a-ease);
+  cursor: default;
+}
+
+.statCard:hover {
+  background: var(--a-surface-2);
+}
+
+.statIcon {
+  display: flex;
+  margin-bottom: 12px;
+  color: var(--a-text-3);
+}
+
+.statIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.statCard h3 {
+  margin: 0 0 4px 0;
+  color: var(--a-text-1);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.statCard p {
+  margin: 0;
+  color: var(--a-text-2);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* Storage bar */
+.storageBarWrap {
+  margin-top: 10px;
+  height: 2px;
+  background: var(--a-surface-3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.storageBar {
+  height: 100%;
+  background: var(--a-accent);
+  border-radius: 2px;
+  transition: width 0.6s var(--a-ease);
+  width: 0%;
+}
+
+.storageBar.warn {
+  background: var(--a-warn);
+}
+
+.storageBar.danger {
+  background: var(--a-error);
+}
+
+/* ===== SERVICES GRID ===== */
+.servicesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1px;
+  background: var(--a-border);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  overflow: hidden;
+}
+
+.serviceCard {
+  background: var(--a-surface);
+  padding: 20px;
+  transition: background var(--a-dur) var(--a-ease);
+}
+
+.serviceCard:hover {
+  background: var(--a-surface-2);
+}
+
+.serviceHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.serviceHeader strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--a-text-1);
+}
+
+.serviceDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--a-text-3);
+  flex-shrink: 0;
+  transition: background var(--a-dur) var(--a-ease);
+}
+
+.serviceCard.ok .serviceDot {
+  background: var(--a-ok);
+  box-shadow: 0 0 6px var(--a-ok);
+}
+
+.serviceCard.error .serviceDot {
+  background: var(--a-error);
+}
+
+.serviceDetails {
+  font-size: 12px;
+  color: var(--a-text-2);
+  line-height: 1.6;
+}
+
+/* ===== TABS ===== */
+.tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--a-border);
+}
+
+.tabBtn {
+  background: none;
+  border: none;
+  color: var(--a-text-2);
+  padding: 8px 18px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color var(--a-dur) var(--a-ease),
+              border-color var(--a-dur) var(--a-ease);
+}
+
+.tabBtn:hover {
+  color: var(--a-text-1);
+}
+
+.tabBtn.active {
+  color: var(--a-text-1);
+  border-bottom-color: var(--a-accent);
+}
+
+/* ===== JOBS LIST ===== */
+.jobsList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--a-border);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  overflow: hidden;
+}
+
+.jobCard {
+  background: var(--a-surface);
+  padding: 16px 20px;
+  transition: background var(--a-dur) var(--a-ease);
+}
+
+.jobCard:hover {
+  background: var(--a-surface-2);
+}
+
+.jobCardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jobName {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--a-text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
+}
+
+.jobBadge {
+  font-size: 10px;
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.jobBadge.running {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60a5fa;
+}
+
+.jobBadge.pending {
+  background: var(--a-surface-3);
+  color: var(--a-text-2);
+}
+
+.jobBadge.completed {
+  background: rgba(62, 207, 142, 0.12);
+  color: var(--a-ok);
+}
+
+.jobBadge.failed,
+.jobBadge.error {
+  background: rgba(224, 83, 83, 0.12);
+  color: var(--a-error);
+}
+
+.jobBadge.cancelled {
+  background: var(--a-surface-3);
+  color: var(--a-text-3);
+}
+
+.progressWrap {
+  height: 2px;
+  background: var(--a-surface-3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--a-accent);
+  border-radius: 2px;
+  transition: width 0.4s var(--a-ease);
+}
+
+.jobMeta {
+  font-size: 11px;
+  color: var(--a-text-3);
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+/* ===== DATA TABLE ===== */
+.tableWrap {
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  overflow-x: auto;
+}
+
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.dataTable th {
+  text-align: left;
+  padding: 10px 16px;
+  color: var(--a-text-3);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--a-border);
+  white-space: nowrap;
+  background: var(--a-surface);
+}
+
+.dataTable td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--a-border);
+  vertical-align: middle;
+  color: var(--a-text-1);
+  font-size: 13px;
+}
+
+.dataTable tr:last-child td {
+  border-bottom: none;
+}
+
+.dataTable tbody tr {
+  transition: background var(--a-dur) var(--a-ease);
+}
+
+.dataTable tbody tr:hover td {
+  background: var(--a-surface-2);
+}
+
+/* Status badges in tables */
+.badgeOk {
+  color: var(--a-ok);
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.badgeFail {
+  color: var(--a-error);
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.badgeCancelled {
+  color: var(--a-text-3);
+  font-size: 12px;
+}
+
+/* Role badge */
+.roleBadge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.roleBadge.admin {
+  background: var(--a-accent-dim);
+  color: var(--a-accent);
+  border: 1px solid rgba(201, 168, 76, 0.3);
+}
+
+.roleBadge.user {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--a-text-2);
+  border: 1px solid var(--a-border);
+}
+
+/* Active badge */
+.activeBadge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.activeBadge.active {
+  background: rgba(62, 207, 142, 0.12);
+  color: var(--a-ok);
+  border: 1px solid rgba(62, 207, 142, 0.2);
+}
+
+.activeBadge.inactive {
+  background: rgba(224, 83, 83, 0.12);
+  color: var(--a-error);
+  border: 1px solid rgba(224, 83, 83, 0.2);
+}
+
+/* Action buttons */
+.actionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  color: var(--a-text-2);
+  cursor: pointer;
+  transition: color var(--a-dur) var(--a-ease),
+              border-color var(--a-dur) var(--a-ease),
+              background var(--a-dur) var(--a-ease);
+}
+
+.actionBtn:hover {
+  color: var(--a-accent);
+  border-color: var(--a-accent);
+  background: var(--a-accent-dim);
+}
+
+.actionBtn.delete:hover {
+  color: var(--a-error);
+  border-color: var(--a-error);
+  background: rgba(224, 83, 83, 0.08);
+}
+
+/* Empty state */
+.emptyState {
+  color: var(--a-text-3);
+  text-align: center;
+  padding: 32px;
+  font-size: 13px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+}
+
+/* ===== DIALOGS ===== */
+.dialogOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s var(--a-ease);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.dialogContent {
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  padding: 24px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: var(--a-shadow);
+  animation: slideUp 0.25s var(--a-ease);
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dialogContent h3 {
+  margin: 0 0 20px 0;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--a-text-1);
+}
+
+.dialogForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.formGroup label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--a-text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.formGroup input,
+.formGroup select {
+  padding: 10px 12px;
+  background: var(--a-surface-2);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  color: var(--a-text-1);
+  font-size: 13px;
+  font-family: var(--font-sans);
+  transition: border-color var(--a-dur) var(--a-ease),
+              box-shadow var(--a-dur) var(--a-ease);
+}
+
+.formGroup input:focus,
+.formGroup select:focus {
+  outline: none;
+  border-color: var(--a-accent);
+  box-shadow: 0 0 0 3px var(--a-accent-dim);
+}
+
+.formGroup input::placeholder {
+  color: var(--a-text-3);
+}
+
+.checkboxGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.checkboxGroup input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--a-accent);
+  cursor: pointer;
+}
+
+.checkboxGroup label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--a-text-1);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--a-border);
+}
+
+.dialogBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--a-r);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity var(--a-dur) var(--a-ease),
+              background var(--a-dur) var(--a-ease),
+              border-color var(--a-dur) var(--a-ease);
+  white-space: nowrap;
+}
+
+.dialogBtn.secondary {
+  background: transparent;
+  border: 1px solid var(--a-border);
+  color: var(--a-text-2);
+}
+
+.dialogBtn.secondary:hover {
+  color: var(--a-text-1);
+  border-color: var(--a-border-hover);
+  background: var(--a-surface-2);
+}
+
+.dialogBtn.primary {
+  background: var(--a-accent);
+  border: 1px solid var(--a-accent);
+  color: #0A0A0F;
+}
+
+.dialogBtn.primary:hover {
+  opacity: 0.85;
+}
+
+.dialogBtn.primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ===== PROPUESTAS SPECIFIC ===== */
+.propEstadoSel {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.propNotasInput {
+  background: var(--a-surface-2);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-r);
+  color: var(--a-text-1);
+  padding: 4px 8px;
+  font-family: var(--font-sans);
+}
+
+.propNotasInput:focus {
+  outline: none;
+  border-color: var(--a-accent);
+  box-shadow: 0 0 0 3px var(--a-accent-dim);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 992px) {
+  .adminContainer {
+    padding: 24px 16px 48px;
+  }
+
+  .adminHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .refreshBtn {
+    align-self: flex-start;
+  }
+
+  .adminStats {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+
+  .servicesGrid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+
+  .dataTable th:nth-child(n+6),
+  .dataTable td:nth-child(n+6) {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .adminContainer {
+    padding: 20px 16px 48px;
+  }
+
+  .adminHeader {
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+  }
+
+  .adminHeader h1 {
+    font-size: 1.25rem;
+  }
+
+  .adminStats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .servicesGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .dataTable th:nth-child(n+5),
+  .dataTable td:nth-child(n+5) {
+    display: none;
+  }
+
+  .jobName {
+    max-width: 100%;
+  }
+
+  .dialogContent {
+    margin: 16px;
+    max-width: calc(100% - 32px);
+  }
+}
+
+@media (max-width: 480px) {
+  .adminContainer {
+    padding: 16px 12px 40px;
+  }
+
+  .adminHeader h1 {
+    font-size: 1.1rem;
+  }
+
+  .adminHeader p {
+    font-size: 12px;
+  }
+
+  .refreshBtn {
+    padding: 6px 14px;
+    font-size: 12px;
+  }
+
+  .adminStats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .statCard {
+    padding: 16px 12px;
+  }
+
+  .statCard h3 {
+    font-size: 1.5rem;
+  }
+
+  .statCard p {
+    font-size: 11px;
+  }
+
+  .serviceCard {
+    padding: 16px;
+  }
+
+  .dataTable th:nth-child(n+4),
+  .dataTable td:nth-child(n+4) {
+    display: none;
+  }
+
+  .dataTable th,
+  .dataTable td {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .tabBtn {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .dialogContent {
+    padding: 16px;
+  }
+
+  .dialogContent h3 {
+    font-size: 1.1rem;
+  }
+
+  .formGroup input,
+  .formGroup select {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .dialogBtn {
+    padding: 8px 16px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adminSection { animation: none; }
+  .statCard, .serviceCard, .jobCard, .tabBtn, .progressFill,
+  .dataTable tbody tr, .actionBtn, .dialogBtn, .formGroup input,
+  .formGroup select, .refreshBtn {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

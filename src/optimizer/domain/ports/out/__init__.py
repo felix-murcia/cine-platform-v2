@@ -1,6 +1,6 @@
 """Puertos de salida - Repositorio y servicios de optimización"""
 from typing import List, Optional
-from src.optimizer.domain.models import OptimizationJob
+from src.optimizer.domain.models import OptimizationHistoryEntry, OptimizationJob
 
 
 class IOptimizationJobRepository:
@@ -12,7 +12,9 @@ class IOptimizationJobRepository:
 
     def get_by_id(self, job_id: str) -> Optional[OptimizationJob]: ...
 
-    def list_jobs(self) -> List[OptimizationJob]: ...
+    def list_jobs(
+        self, limit: Optional[int] = None, offset: Optional[int] = None
+    ) -> List[OptimizationJob]: ...
 
     def delete(self, job_id: str) -> bool: ...
 
@@ -44,6 +46,10 @@ class IEncoderService:
         """Verifica que la API de FFmpeg está disponible."""
         ...
 
+    def gpu_available(self) -> dict:
+        """Devuelve {success, gpu_available, gpu_name} del servicio de FFmpeg."""
+        ...
+
 
 class IOptimizationQueue:
     """Puerto para cola de trabajos de optimización"""
@@ -52,4 +58,48 @@ class IOptimizationQueue:
 
     def get_status(self, job_id: str) -> Optional[OptimizationJob]: ...
 
-    def list_jobs(self) -> List[OptimizationJob]: ...
+    def list_jobs(
+        self, limit: Optional[int] = None, offset: Optional[int] = None
+    ) -> List[OptimizationJob]: ...
+
+    def cancel_job(self, job_id: str) -> bool: ...
+
+    def update_job(self, job: OptimizationJob) -> bool: ...
+
+    def delete(self, job_id: str) -> bool: ...
+
+
+class IOptimizerAPI:
+    """Puerto para comunicarse con la API de FFmpeg de forma asíncrona."""
+
+    def start_optimization(
+        self, input_path: str, output_path: str, params: list
+    ) -> str:
+        """Inicia una optimización en la API de FFmpeg. Devuelve el process_id."""
+        ...
+
+    def get_status(self, process_id: str) -> Optional[dict]:
+        """Obtiene el estado de una optimización en la API de FFmpeg."""
+        ...
+
+    def cancel_optimization(self, process_id: str) -> bool:
+        """Cancela una optimización en la API de FFmpeg."""
+        ...
+
+    def check_gpu_available(self) -> dict:
+        """Devuelve {success, gpu_available, gpu_name} del servicio de FFmpeg."""
+        ...
+
+
+class IOptimizationHistoryRepository:
+    """Puerto para persistencia del historial de optimizaciones."""
+
+    def add(self, entry: OptimizationHistoryEntry) -> OptimizationHistoryEntry: ...
+
+    def get_by_id(self, entry_id: str) -> Optional[OptimizationHistoryEntry]: ...
+
+    def list_entries(
+        self, limit: Optional[int] = None, offset: Optional[int] = None
+    ) -> List[OptimizationHistoryEntry]: ...
+
+    def delete(self, entry_id: str) -> bool: ...

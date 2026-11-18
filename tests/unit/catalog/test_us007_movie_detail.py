@@ -18,7 +18,7 @@ class TestUS007MovieDetail:
     """US-007 - Ver ficha de contenido"""
 
     def test_returns_movie_metadata(self):
-        """RED: La ficha debe incluir los metadatos de la película"""
+        """La ficha debe incluir los metadatos de la película"""
         movie = Movie(
             id=None,
             title="Inception",
@@ -37,7 +37,7 @@ class TestUS007MovieDetail:
         assert result.imdb_rating == 8.8
 
     def test_returns_associated_images(self):
-        """RED: La ficha debe conservar las imágenes asociadas"""
+        """La ficha debe conservar las imágenes asociadas"""
         movie = Movie(
             title="Dune",
             poster="https://img/dune-poster.jpg",
@@ -51,7 +51,7 @@ class TestUS007MovieDetail:
         assert result.thumbnail == "https://img/dune-thumb.jpg"
 
     def test_raises_not_found_for_unknown_movie(self):
-        """RED: Película inexistente debe producir NotFoundException"""
+        """Película inexistente debe producir NotFoundException"""
         use_case = GetMovieDetailUseCase(FakeMovieReader(None))
 
         try:
@@ -61,7 +61,7 @@ class TestUS007MovieDetail:
             pass
 
     def test_rejects_blank_id(self):
-        """RED: Un identificador vacío no es consultable"""
+        """Un identificador vacío no es consultable"""
         reader = FakeMovieReader(None)
         use_case = GetMovieDetailUseCase(reader)
 
@@ -74,7 +74,7 @@ class TestUS007MovieDetail:
         assert reader.calls == []
 
     def test_movie_reports_player_access(self):
-        """RED: La ficha debe indicar si hay acceso directo al reproductor"""
+        """La ficha debe indicar si hay acceso directo al reproductor"""
         playable = Movie(title="X", path="/media/x.mkv")
         not_playable = Movie(title="Y")
 

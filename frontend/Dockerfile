@@ -1,13 +1,30 @@
-# Frontend Dockerfile
-FROM node:18-alpine AS builder
+# Frontend Dockerfile — Multi-stage for both PROD and DEV
+# Usage:
+#   PROD: docker build --target prod -t cine-frontend .
+#   DEV:  docker build --target dev -t cine-frontend-dev .
+
+# ── Base ──
+FROM node:20-bullseye AS base
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
+
+# ── DEV target ──
+FROM base AS dev
+ENV CHOKIDAR_USEPOLLING=1
+ENV WATCHPACK_POLLING=1
+EXPOSE 3001
+CMD ["npm", "run", "dev"]
+
+# ── Builder (prod) ──
+FROM base AS builder
 COPY . .
-ENV NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+ARG NEXT_PUBLIC_API_URL=
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npm run build
 
-FROM node:18-alpine AS runner
+# ── PROD target ──
+FROM node:20-bullseye AS prod
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=builder /app/.next .next

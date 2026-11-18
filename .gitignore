@@ -1,6 +1,7 @@
 .env
 .env.dev
 .env.prod
+!env.example
 .git
 .vscode/
 .idea/
@@ -12,11 +13,11 @@ __pycache__/
 build/
 develop-eggs/
 dist/
-downloads/
+/downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -45,6 +46,7 @@ MANIFEST
 *.tar.gz
 node_modules/
 .next/
+.next.old/
 dist/
 build/
 coverage/
@@ -61,3 +63,16 @@ deploy/*.yml
 !deploy/docker-compose.yml
 .env.local
 tsconfig.tsbuildinfo
+# Artefactos E2E generados
+frontend/e2e/.auth/
+frontend/test-results/
+frontend/playwright-report/
+
+# Media para docker compose (montaje local). Solo se versiona el marcador.
+media/**
+!media/movies/.gitkeep
+!media/series/.gitkeep
+superpowers/
+*.bak
+CLAUDE.md
+.config

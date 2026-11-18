@@ -1,7 +1,7 @@
 """Modelos SQLAlchemy: Historial y favoritos"""
-from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, UniqueConstraint, func
 
-from datetime import datetime
+from datetime import datetime, timezone
 import uuid
 
 from infrastructure.database.models.base import Base
@@ -14,7 +14,12 @@ class WatchHistoryModel(Base):
     user_id = Column(String(36), nullable=False, index=True)
     media_type = Column(String(50), nullable=False, default="movie")
     media_id = Column(String(36), nullable=False, index=True)
-    watch_date = Column(DateTime, nullable=False, default=datetime.utcnow)
+    watch_date = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
     duration_watched = Column(Integer, nullable=False, default=0)
 
 
@@ -23,6 +28,22 @@ class FavoriteModel(Base):
     __table_args__ = (
         UniqueConstraint(
             "user_id", "media_type", "media_id", name="uq_favorites_user_media"
+        ),
+    )
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String(36), nullable=False, index=True)
+    media_type = Column(String(50), nullable=False, default="movie")
+    media_id = Column(String(36), nullable=False, index=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class WatchlistItemModel(Base):
+    """Contenido marcado para ver después (watchlist), separado de favoritos."""
+    __tablename__ = "watchlist_items"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "media_type", "media_id", name="uq_watchlist_items_user_media"
         ),
     )
 

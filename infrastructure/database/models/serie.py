@@ -1,5 +1,17 @@
 """Modelos SQLAlchemy: Serie y Episode"""
-from sqlalchemy import Column, String, Integer, Text, Boolean, Float, DateTime, ForeignKey
+from sqlalchemy import (
+    Column,
+    String,
+    Integer,
+    Text,
+    Boolean,
+    Float,
+    DateTime,
+    BigInteger,
+    ForeignKey,
+    LargeBinary,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 
 from sqlalchemy.orm import relationship
 import uuid
@@ -25,6 +37,35 @@ class SerieModel(Base):
     poster = Column(Text, nullable=True)
     imdb_rating = Column(Float, nullable=True)
     total_seasons = Column(Integer, nullable=True)
+    trailer_url = Column(Text, nullable=True)
+
+    # Metadatos del legacy (tabla catalog) alineados en V2
+    director = Column(String(255), nullable=True)
+    runtime = Column(Integer, nullable=True)
+    country = Column(String(100), nullable=True)
+    language = Column(String(50), nullable=True)
+    awards = Column(Text, nullable=True)
+    box_office = Column(String(100), nullable=True)
+    rated = Column(String(10), nullable=True)
+    released = Column(String(50), nullable=True)
+    writer = Column(String(1000), nullable=True)
+    plot_es = Column(Text, nullable=True)
+    metascore = Column(Integer, nullable=True)
+    imdb_votes = Column(String(20), nullable=True)
+    original_title = Column(String(500), nullable=True)
+    budget = Column(String(100), nullable=True)
+    tagline = Column(Text, nullable=True)
+    popularity_rank = Column(Integer, nullable=True)
+    opening_weekend = Column(String(100), nullable=True)
+    quality = Column(String(50), nullable=True)
+    notes = Column(Text, nullable=True)
+    omdb_enriched = Column(Boolean, nullable=False, default=False)
+    ratings = Column(JSONB, nullable=True)
+    keywords = Column(JSONB, nullable=True)
+    filming_locations = Column(JSONB, nullable=True)
+    full_response = Column(JSONB, nullable=True)
+    hero_image = Column(LargeBinary, nullable=True)
+
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -43,7 +84,7 @@ class EpisodeModel(Base):
     filename = Column(String(255), nullable=False, default="")
     thumbnail = Column(Text, nullable=True)
     duration = Column(Integer, nullable=True)
-    size = Column(Integer, nullable=True)
+    size = Column(BigInteger, nullable=True)
     imdb_id = Column(String(50), nullable=True)
     plot = Column(Text, nullable=True)
     aired_date = Column(String(50), nullable=True)

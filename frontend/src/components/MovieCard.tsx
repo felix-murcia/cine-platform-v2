@@ -5,17 +5,48 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { FavoriteToggle } from './FavoriteToggle'
+import { PosterImage } from './PosterImage'
+import { WatchedBadge } from './WatchedBadge'
+import { dateBadgeLabel, languageBadge } from '@/lib/mediaLabels'
+import { usePoster } from '@/hooks/usePoster'
+import { useEffect, useState, memo, useRef, ReactNode } from 'react'
+import styles from './MovieCard.module.css'
 
 export interface MovieCardProps {
   id: string
+  imdb_id?: string | null
   title: string
   poster?: string | null
   year?: number | null
   genre?: string | null
+  has_poster?: boolean
+  created_at?: string | null
+  language?: string | null
+  /** Estado de favorito resuelto por el contenedor (evita N+1). */
+  favorite?: boolean
+  /** Indica si el usuario ya vio (completó) esta película. */
+  is_watched?: boolean
+  /** Tipo de medio para generar el enlace correcto. */
+  mediaType?: 'movie' | 'serie'
 }
 
-export function MovieCard({ id, title, poster, year, genre }: MovieCardProps) {
+export const MovieCard = memo(function MovieCard({
+  id,
+  imdb_id,
+  title,
+  poster,
+  year,
+  genre,
+  has_poster,
+  created_at,
+  language,
+  favorite,
+  is_watched = false,
+  mediaType = 'movie',
+}: MovieCardProps) {
   const { user, isLoading: authLoading } = useAuthStore()
+  const cardRef = useRef<HTMLDivElement>(null)
+  const [shouldLoad, setShouldLoad] = useState(false)
 
   const favoriteQuery = useQuery({
     queryKey: ['favorite', user?.id, 'movie', id],
@@ -25,41 +56,125 @@ export function MovieCard({ id, title, poster, year, genre }: MovieCardProps) {
       )
       return data.favorite
     },
-    enabled: !!user && !authLoading,
+    enabled: favorite === undefined && !!user && !authLoading,
   })
 
-  const isFavorited = favoriteQuery.data ?? false
+  // Cargar póster con cache (hook dedicado)
+  const { blobUrl, isLoading: posterLoading } = usePoster({
+    id,
+    hasPoster: !!has_poster,
+    posterUrl: poster,
+    shouldLoad,
+  })
+
+  const isFavorited = favorite ?? favoriteQuery.data ?? false
+  const dateBadge = dateBadgeLabel(created_at)
+  const langBadge = languageBadge(language)
+
+  // IntersectionObserver para lazy loading
+  useEffect(() => {
+    if (poster || !has_poster) {
+      setShouldLoad(true)
+      return
+    }
+
+    const el = cardRef.current
+    if (!el) return
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldLoad(true)
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setShouldLoad(true)
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { rootMargin: '200px' }
+    )
+
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [poster, has_poster, id])
+
+  // Date badge class mapping
+  const dateBadgeClass = dateBadge
+    ? dateBadge.className === 'hoy'
+      ? styles.dateBadgeHoy
+      : dateBadge.className === 'ayer'
+      ? styles.dateBadgeAyer
+      : styles.dateBadgeSemana
+    : null
+
+  // Language badge class
+  const langBadgeClass = langBadge ? styles.langBadge : null
+
+  const badgeOverlay = (
+    <>
+      {dateBadge && (
+        <span
+          data-testid="date-badge"
+          className={`${styles.dateBadge} ${dateBadgeClass}`}
+        >
+          {dateBadge.text}
+        </span>
+      )}
+      {langBadge && langBadgeClass && (
+        <span
+          data-testid="lang-badge"
+          className={langBadgeClass}
+        >
+          {langBadge.text}
+        </span>
+      )}
+      <WatchedBadge isWatched={is_watched} variant="compact" />
+    </>
+  )
+
+  const href = mediaType === 'serie' ? `/series/${id}` : `/movies/${id}`
 
   return (
-    <Link href={`/movies/${id}`} className="block w-[200px] flex-shrink-0">
-      <div className="relative bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 hover:border-cine-accent-50 transition group flex flex-col h-full">
-        {poster ? (
-          <img
-            src={poster}
+    <Link href={href} className={styles.cardLink}>
+      <div
+        ref={cardRef}
+        data-testid="media-card"
+        className={styles.card}
+      >
+        <div className={styles.posterWrapper}>
+          <PosterImage
+            key={blobUrl || 'default'}
+            src={blobUrl || '/images/default.avif'}
             alt={title}
-            className="w-full h-64 object-cover group-hover:opacity-90 transition"
+            className={styles.poster}
+            overlay={badgeOverlay}
           />
-        ) : (
-          <div className="w-full h-64 bg-cine-secondary-20 flex items-center justify-center">
-            <span className="text-cine-secondary-50">{title}</span>
-          </div>
-        )}
-        <div className="p-3 flex-1 flex flex-col min-h-[104px]">
-          <h3 className="font-semibold text-cine-secondary line-clamp-2 mb-1">{title}</h3>
-          <p className="text-sm text-cine-secondary-70 truncate">
-            {year || ''} {genre ? '· ' + genre : ''}
-          </p>
         </div>
+
+        <div className={styles.titleRow}>
+          <h3
+            data-testid="media-title"
+            className={styles.title}
+            title={title}
+          >
+            {title}
+          </h3>
+          {year && <span className={styles.year} data-testid="media-year">({year})</span>}
+        </div>
+
         {user && !authLoading && (
           <FavoriteToggle
             userId={user.id}
             mediaType="movie"
             mediaId={id}
             isFavorited={isFavorited}
-            className="absolute top-3 right-3 z-10"
           />
         )}
       </div>
     </Link>
   )
-}
+})

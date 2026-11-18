@@ -1,21 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api'
 import { MovieCard } from '@/components/MovieCard'
-
-interface MovieItem {
-  id: string
-  title: string
-  poster?: string | null
-  year?: number | null
-  genre?: string | null
-}
-
-interface MoviePage {
-  items: MovieItem[]
-  total: number
-  limit: number
-  offset: number
-}
+import type { MoviePage } from '@/types/domain'
 
 interface MovieListProps {
   limit?: number
@@ -92,10 +78,13 @@ export function MovieList({
         <MovieCard
           key={movie.id}
           id={movie.id}
+          imdb_id={movie.imdb_id}
           title={movie.title}
           poster={movie.poster}
           year={movie.year}
           genre={movie.genre}
+          created_at={movie.created_at}
+          language={movie.language}
         />
       ))}
     </div>

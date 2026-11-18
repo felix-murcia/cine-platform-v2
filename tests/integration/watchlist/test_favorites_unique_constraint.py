@@ -60,10 +60,12 @@ def test_session_is_usable_after_duplicate(session):
     assert len(repo.find_by_user(str(UID))) == 2
 
 
-def test_two_sessions_racing_insert_only_one_row(session, engine):
+def test_two_sessions_racing_insert_only_one_row(session_with_commit, engine):
     """Dos peticiones que pasan `is_favorite` a la vez: una fila, un 409."""
-    # `session` ya garantiza que las tablas existen (create_all del fixture).
-    first_repo = PostgresFavoriteRepository(session)
+    # `session_with_commit` garantiza que las tablas existen (create_all del
+    # fixture engine, scope session) y permite commit() real para que la
+    # segunda sesion vea los datos persistidos.
+    first_repo = PostgresFavoriteRepository(session_with_commit)
 
     # Segunda sesion sobre el mismo engine, transaccion independiente.
     Session = sessionmaker(bind=engine)
@@ -76,7 +78,7 @@ def test_two_sessions_racing_insert_only_one_row(session, engine):
         assert second_repo.is_favorite(str(UID), MediaType.MOVIE, str(MID)) is False
 
         first_repo.save(_favorite())
-        session.commit()
+        session_with_commit.commit()
 
         with pytest.raises(FavoriteAlreadyExistsException):
             second_repo.save(_favorite())

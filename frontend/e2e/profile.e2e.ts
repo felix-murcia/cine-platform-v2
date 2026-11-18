@@ -16,7 +16,7 @@
  * - Frontend en localhost:3001
  */
 
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import * as crypto from 'crypto'
 import jwt from 'jsonwebtoken'
 
@@ -26,7 +26,7 @@ const OAUTH2_URL = 'http://localhost:9999/oauth2'
 const REDIRECT_URI = 'http://localhost:3001/auth/callback'
 const CLIENT_ID = 'dev-client-id'
 
-async function getCookie(page: Parameters<typeof test>[0]['page'], name: string): Promise<string | undefined> {
+async function getCookie(page: Page, name: string): Promise<string | undefined> {
   const cookies = await page.context().cookies()
   const found = cookies.find((c) => c.name === name)
   return found?.value
@@ -37,7 +37,7 @@ async function getCookie(page: Parameters<typeof test>[0]['page'], name: string)
  * cine_access_token. Evita acoplar el test al usuario concreto que devuelva
  * el mock OAuth2.
  */
-async function sessionEmail(page: Parameters<typeof test>[0]['page']): Promise<string> {
+async function sessionEmail(page: Page): Promise<string> {
   const token = await getCookie(page, 'cine_access_token')
   expect(token).toBeTruthy()
   const decoded = jwt.decode(token!) as { email?: string } | null
@@ -50,7 +50,7 @@ async function sessionEmail(page: Parameters<typeof test>[0]['page']): Promise<s
  * Login OAuth2 sin navegacion cross-origin del navegador.
  * Fija las 3 cookies de sesion en el contexto del navegador.
  */
-async function doLogin(page: Parameters<typeof test>[0]['page']): Promise<void> {
+async function doLogin(page: Page): Promise<void> {
   const codeVerifier = crypto
     .randomBytes(32)
     .toString('base64url')
@@ -79,7 +79,7 @@ async function doLogin(page: Parameters<typeof test>[0]['page']): Promise<void> 
   expect(code).toBeTruthy()
 
   const tokenRes = await page.request.post(`${API_URL}/users/auth/token`, {
-    params: { code, code_verifier: codeVerifier },
+    params: { code: code!, code_verifier: codeVerifier },
   })
   expect(tokenRes.status()).toBe(200)
 

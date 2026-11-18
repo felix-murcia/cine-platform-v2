@@ -1,0 +1,259 @@
+.container {
+  background-color: #0B0E14;
+  color: #ffffff;
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+/* CABECERA */
+.headerSection {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-bottom: 3rem;
+}
+
+@media (min-width: 1024px) {
+  .headerSection {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+}
+
+.posterContainer {
+  width: 50%;
+  flex-shrink: 0;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (min-width: 1024px) {
+  .posterContainer {
+    width: 300px;
+  }
+}
+
+.posterImage {
+  width: 100%;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  display: block;
+}
+
+.infoAndTrailer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: #00E5FF;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+}
+
+.metadata .genre {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .metadata {
+    gap: 4px 8px;
+    font-size: 0.875rem;
+  }
+
+  .metadata .genre {
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+.dot {
+  color: #4b5563;
+}
+
+/* TRÁILER */
+.trailerContainer {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: #151A24;
+  border: 1px solid #374151;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+  margin: 0 auto;
+}
+
+@media (min-width: 1024px) {
+  .trailerContainer {
+    width: 70%;
+  }
+}
+
+.trailerIframe {
+  width: 100%;
+  height: 100%;
+}
+
+.noTrailer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  font-weight: 700;
+  font-size: 1.5rem;
+}
+
+/* DETALLES (Sinopsis y Reparto) */
+.detailsSection {
+  max-width: 100%;
+  margin-bottom: 3%;
+  margin-top: 4%;
+}
+
+.plot {
+  color: #d1d5db;
+  font-size: 1.125rem;
+  line-height: 1.75;
+  margin-bottom: 1.5rem;
+}
+
+.castTitle {
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.75rem;
+}
+
+.castList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.castPill {
+  background-color: #151A24;
+  border: 1px solid #374151;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+/* TEMPORADAS */
+.seasonsSection {
+  border-top: 1px solid #1f2937;
+  padding-top: 2rem;
+}
+
+.sectionTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+}
+
+.tabsContainer {
+  display: flex;
+  flex-direction: row;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.seasonTab {
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #374151;
+  background-color: #151A24;
+  color: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.seasonTab:hover {
+  border-color: #00E5FF;
+}
+
+.activeTab {
+  background-color: #00E5FF;
+  color: #0B0E14;
+  border-color: #00E5FF;
+}
+
+.seasonNumber {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.seasonCount {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+/* LISTA DE EPISODIOS */
+.episodesList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 800px;
+}
+
+.episodeItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  background-color: #151A24;
+  border: 1px solid #1f2937;
+  border-radius: 8px;
+  transition: border-color 0.2s ease;
+  cursor: pointer;
+}
+
+.episodeItem:hover {
+  border-color: #4b5563;
+}
+
+.episodeInfo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.episodeNumber {
+  color: #00E5FF;
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.episodeTitle {
+  font-weight: 500;
+  color: #e5e7eb;
+}
+
+.episodeDuration {
+  color: #6b7280;
+  font-size: 0.875rem;
+}

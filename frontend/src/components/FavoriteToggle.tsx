@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { apiClient } from '@/lib/api'
+import styles from './FavoriteToggle.module.css'
 
 interface FavoriteToggleProps {
   userId: string
@@ -17,9 +18,9 @@ interface FavoriteToggleProps {
  * Botón toggle de favorito.
  *
  * Las peticiones van a /watchlist/favorites/me (el user_id se toma de la
- * sesion en el backend). No usa optimistic update: tras una mutacion exitosa
+ * sesión en el backend). No usa optimistic update: tras una mutación exitosa
  * invalida las queries de favoritos para que se refetcheen; si falla
- * (403 CSRF, 401 sesion caducada), no cambia el estado del botón y muestra
+ * (403 CSRF, 401 sesión caducada), no cambia el estado del botón y muestra
  * el error.
  */
 export function FavoriteToggle({
@@ -47,16 +48,11 @@ export function FavoriteToggle({
     },
     onSuccess: () => {
       setError(null)
-      // Refetch simple: invalido queries de favoritos para que se refresquen
-      // tras la mutacion. 'favorite' + mediaType + mediaId coincide con
-      // useIsFavorite; 'favorites' + userId coincide con useFavorites.
       queryClient.invalidateQueries({ queryKey: ['favorites', userId] })
       queryClient.invalidateQueries({ queryKey: ['favorite', mediaType, mediaId] })
     },
     onError: (err: Error) => {
       setError(err.message)
-      // No cambiamos isFavorited: el padre lo controla y no se re-renderiza
-      // con un estado inconsistente si la mutacion falló.
     },
   })
 
@@ -68,29 +64,26 @@ export function FavoriteToggle({
 
   const isMutating = mutate.isPending
 
-  if (error) {
-    return (
-      <button
-        onClick={toggleFavorite}
-        disabled={isMutating}
-        className={`flex items-center gap-2 px-4 py-2 rounded border font-medium transition text-sm ${className ?? ''} bg-red-900/30 text-red-400 border-red-500`}
-        title={error}
-      >
-        {isFavorited ? 'Error al quitar' : 'Error al agregar'}
-      </button>
-    )
-  }
+  const accessibleLabel = error
+    ? (isFavorited ? 'Error al quitar' : 'Error al agregar')
+    : (isFavorited ? 'Quitar de favoritos' : 'Agregar a favoritos')
 
   return (
     <button
+      type="button"
+      aria-label={accessibleLabel}
+      title={error ?? accessibleLabel}
       onClick={toggleFavorite}
       disabled={isMutating}
-      className={`flex items-center gap-2 px-4 py-2 rounded border font-medium transition text-sm ${className ?? ''} ${isFavorited
-        ? 'bg-cine-accent text-white border-cine-accent'
-        : 'bg-cine-secondary-5 text-cine-secondary border-cine-secondary-30 hover:bg-cine-secondary-10'
-      }`}
+      className={`${styles.button} ${className ?? ''}`}
     >
-      {isMutating ? '…' : isFavorited ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+      <span className={styles.icon} aria-hidden="true">
+        {isMutating
+          ? <span className={styles.loading}>…</span>
+          : isFavorited
+          ? <span className={styles.filled}>★</span>
+          : '☆'}
+      </span>
     </button>
   )
 }

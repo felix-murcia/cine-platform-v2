@@ -1,6 +1,6 @@
 import { useAuthStore } from '@/stores/authStore'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1'
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1'
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
@@ -13,10 +13,19 @@ export interface ApiClient {
 }
 
 /** Rutas de autenticacion que no deben pasar por el interceptor de refresh. */
-const AUTH_PATHS = ['/auth/token', '/auth/refresh', '/auth/logout']
+const AUTH_PATHS = [
+  '/auth/token',
+  '/auth/refresh',
+  '/auth/logout',
+  '/users/auth/token',
+  '/users/auth/refresh',
+  '/users/auth/logout',
+]
 
 function esRutaAuth(path: string): boolean {
-  return AUTH_PATHS.some((p) => path.startsWith(`/users${p}`) || path.startsWith(p))
+  // Las peticiones pueden ir con prefijo /api/v1 (proxy en dev) o sin él.
+  const normalized = path.replace(/^\/api\/v1/, '')
+  return AUTH_PATHS.some((p) => normalized.startsWith(p))
 }
 
 /** Lee el valor de una cookie por nombre (navegador). */
@@ -36,6 +45,34 @@ function getCookie(name: string): string | undefined {
 let refreshInFlight: Promise<void> | null = null
 let refreshFailed = false
 
+/**
+ * Borra la cookie-pista de sesion (CSRF) cuando el refresh falla.
+ *
+ * Sin esto, una cookie CSRF huerfana (p. ej. tras perder la sesion en el
+ * servidor) mantiene `hasSessionHint()` en true para siempre y cada montaje
+ * del layout vuelve a intentar refrescar y a redirigir a /login, produciendo
+ * un bucle de recarga.
+ */
+function clearSessionHint(): void {
+  if (typeof document === 'undefined') {
+    return
+  }
+  document.cookie =
+    'cine_csrf_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+}
+
+/**
+ * Indica si hay una sesion que intentar refrescar.
+ *
+ * Sin sesion, un 401 es la respuesta normal de una ruta privada y no debe
+ * redirigir a /login: las rutas de lectura son publicas (R-27). La cookie
+ * CSRF es legible desde JS y se fija junto con la sesion, asi que sirve de
+ * pista; el store cubre el caso de sesion ya rehidratada.
+ */
+function hasSessionHint(): boolean {
+  return !!useAuthStore.getState().user || !!getCookie('cine_csrf_token')
+}
+
 async function refreshSession(): Promise<void> {
   if (refreshInFlight) {
     return refreshInFlight
@@ -54,8 +91,12 @@ async function refreshSession(): Promise<void> {
       refreshFailed = true
       const authStore = useAuthStore.getState()
       authStore.logout()
-      if (typeof window !== 'undefined') {
-        window.location.replace('/login')
+      clearSessionHint()
+      // No navegar si ya estamos en /login: recargar la misma pagina con el
+      // refresh ya fallido provoca un bucle infinito de peticiones.
+      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+        const current = `${window.location.pathname}${window.location.search}`
+        window.location.replace(`/login?redirect=${encodeURIComponent(current)}`)
       }
     } finally {
       refreshInFlight = null
@@ -86,14 +127,17 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     method,
     headers,
-    // La sesion viaja en la cookie httpOnly fijada por el backend. Las
-    // credenciales (cookies) deben enviarse en peticiones cross-origin.
     credentials: 'include',
   })
 
   // Interceptor de refresh (Fase 8, Opcion A1): ante 401 en rutas no-auth,
   // llamar a /auth/refresh una vez y reintentar la peticion original.
-  if (res.status === 401 && !esRutaAuth(path) && !refreshFailed) {
+  if (
+    res.status === 401 &&
+    !esRutaAuth(path) &&
+    !refreshFailed &&
+    hasSessionHint()
+  ) {
     await refreshSession()
     if (!refreshFailed) {
       const retry = await fetch(`${API_URL}${path}`, {

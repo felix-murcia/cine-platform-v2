@@ -5,7 +5,13 @@ from src.shared.exceptions import NotFoundException
 
 
 class GetMovieDetailUseCase:
-    """Recupera la ficha completa de una película."""
+    """Recupera la ficha completa de una película.
+
+    Los metadatos (sinopsis, género, director, actores, calificación,
+    duración) viven en la base de datos, poblados por la sincronización
+    desde IMDb. Este caso de uso solo lee de la BD: no llama a servicios
+    externos, por lo que la respuesta es rápida y determinista.
+    """
 
     def __init__(self, movie_reader: IMovieReader):
         self._movie_reader = movie_reader
@@ -30,5 +36,6 @@ class GetMovieDetailUseCase:
 
         movie = self._movie_reader.get_by_id(identifier)
         if movie is None:
-            raise NotFoundException("Movie", identifier)
+            raise NotFoundException(f"Película no encontrada: {movie_id}")
+
         return movie

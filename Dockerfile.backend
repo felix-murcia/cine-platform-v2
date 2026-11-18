@@ -11,6 +11,14 @@ RUN addgroup --system appuser && adduser --system --ingroup appuser appuser
 # Set work directory
 WORKDIR /app
 
+# Install system dependencies for AVIF support (libheif para pillow-heif, libavif para AVIF)
+# y ffmpeg/ffprobe para extracción de subtítulos embebidos (patrón legacy).
+RUN apt-get update && apt-get install -y --no-install-recommends libheif-dev libavif-dev ffmpeg wget && rm -rf /var/lib/apt/lists/*
+
+# Descargar e instalar ALASS (Align Automatic Subtitles) - mismo binario que legacy
+RUN wget -qO /usr/local/bin/alass-cli https://github.com/kaegi/alass/releases/download/v2.0.0/alass-linux64 && \
+    chmod +x /usr/local/bin/alass-cli
+
 # Install dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
@@ -22,9 +30,11 @@ COPY infrastructure/ /app/infrastructure/
 COPY server.py /app/server.py
 COPY alembic.ini /app/alembic.ini
 COPY pyproject.toml /app/pyproject.toml
+COPY scripts/docker-entrypoint.sh /app/docker-entrypoint.sh
+RUN chmod +x /app/docker-entrypoint.sh
 
 # Expose port
 EXPOSE 5000
 
-# Run application
-CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "5000"]
+# Run application (migraciones + uvicorn)
+ENTRYPOINT ["/app/docker-entrypoint.sh"]

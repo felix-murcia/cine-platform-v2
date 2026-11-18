@@ -110,6 +110,14 @@ class FakeUserRepo:
         return self.user
 
 
+class FakeUoW:
+    """UoW falso con los repos de user/refresh en memoria (R-002d-2)."""
+
+    def __init__(self, users, refresh_tokens):
+        self.users = users
+        self.refresh_tokens = refresh_tokens
+
+
 class RealJWT:
     def __init__(self):
         from adapters.outgoing.services.jwt_service import JWTService
@@ -141,10 +149,14 @@ def _build_client(refresh_repo, user_repo, jwt_svc, usuario=None):
     app.dependency_overrides = {}
     app.dependency_overrides[__import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user] = get_current_user_fake
 
-    # Parchear factories usadas directamente en user.py
+    # user.py consume repos a traves del UoW (R-002d-2): se inyecta un UoW
+    # falso con los mismos repos en memoria que antes se parcheaban.
+    from adapters.incoming.api.v1.deps import get_uow
+
+    fake_uow = FakeUoW(users=user_repo, refresh_tokens=refresh_repo)
+    app.dependency_overrides[get_uow] = lambda: fake_uow
+
     patchers = [
-        patch("adapters.incoming.api.v1.user.refresh_token_repository", new=lambda: refresh_repo),
-        patch("adapters.incoming.api.v1.user.user_repository", new=lambda: user_repo),
         patch("adapters.incoming.api.v1.user.jwt_service", new=lambda: jwt_svc),
     ]
     for p in patchers:

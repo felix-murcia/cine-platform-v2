@@ -18,6 +18,7 @@ class SearchResult:
     publish_date: Optional[str] = None
     categories: List[str] = field(default_factory=list)
     source: str = "jackett"
+    language: Optional[str] = None
 
     def to_dict(self) -> dict:
         return {
@@ -32,4 +33,5 @@ class SearchResult:
             "publish_date": self.publish_date,
             "categories": self.categories,
             "source": self.source,
+            "language": self.language,
         }

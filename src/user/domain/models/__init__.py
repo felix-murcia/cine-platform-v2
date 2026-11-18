@@ -20,6 +20,42 @@ def determine_user_role(roles: List[str]) -> str:
     return 'user'
 
 
+def extract_roles_from_userinfo(user_info: Dict) -> List[str]:
+    """Extrae roles del userinfo de OAuth2/OIDC.
+
+    Soporta múltiples formatos:
+    - Keycloak/Spring: {"realm_access": {"roles": ["ROLE_ADMIN", "ROLE_USER"]}}
+    - Standard OIDC: {"roles": ["ROLE_ADMIN", "ROLE_USER"]}
+    - Spring Security authorities: {"authorities": ["ROLE_ADMIN", "ROLE_USER"]}
+    - Legacy: {"roles": ["admin", "user"]} (sin prefijo ROLE_)
+    - Scope-based: {"scope": "ROLE_ADMIN ROLE_USER"}
+    """
+    # 1. Keycloak/Spring: realm_access.roles
+    realm_access = user_info.get("realm_access")
+    if isinstance(realm_access, dict):
+        roles = realm_access.get("roles")
+        if isinstance(roles, list):
+            return [str(r) for r in roles]
+
+    # 2. Spring Security: authorities claim
+    authorities = user_info.get("authorities")
+    if isinstance(authorities, list):
+        return [str(r) for r in authorities]
+
+    # 3. Standard OIDC: roles claim
+    roles = user_info.get("roles")
+    if isinstance(roles, list):
+        return [str(r) for r in roles]
+
+    # 4. Scope-based: espacio-separado
+    scope = user_info.get("scope")
+    if isinstance(scope, str) and scope:
+        return [r for r in scope.split() if r]
+
+    # 5. Fallback
+    return ["ROLE_USER"]
+
+
 class UserPreferences:
     """Preferencias del usuario"""
     def __init__(

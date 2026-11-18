@@ -26,11 +26,7 @@ os.environ.setdefault("OAUTH2_CLIENT_ID", "dev-client-id")
 os.environ.setdefault("OAUTH2_CLIENT_SECRET", "dev-client-secret")
 
 from server import app  # noqa: E402
-from adapters.incoming.api.v1.deps import (
-    get_uow,
-    get_user_repository,
-    get_movie_reader,
-)
+from adapters.incoming.api.v1.deps import get_uow
 from adapters.outgoing.repositories.postgresql.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
@@ -68,9 +64,9 @@ def client():
         os.unlink(db_path)
 
 
-def test_uow_dependency_shares_session_across_repositories(client):
-    """get_user_repository y get_movie_reader comparten la misma sesion
-    cuando dependen de get_uow en la misma request."""
+def test_uow_dependency_is_cached_within_request(client):
+    """Dos Depends(get_uow) en la misma request resuelven el mismo UoW, de
+    modo que users y movies comparten la misma sesion SQLAlchemy."""
     test_client, _ = client
     from fastapi import APIRouter
 
@@ -78,17 +74,22 @@ def test_uow_dependency_shares_session_across_repositories(client):
 
     @test_router.get("/test/uow/shared-session")
     def _route(
-        user_repo=Depends(get_user_repository),
-        movie_repo=Depends(get_movie_reader),
+        uow_a=Depends(get_uow),
+        uow_b=Depends(get_uow),
     ):
-        same_session = user_repo._session is movie_repo._session
-        return {"same_session": same_session}
+        same_session = uow_a.users._session is uow_b.movies._session
+        return {
+            "same_uow": uow_a is uow_b,
+            "same_session": same_session,
+        }
 
     app.include_router(test_router)
     try:
         resp = test_client.get("/test/uow/shared-session")
         assert resp.status_code == 200, resp.text
-        assert resp.json()["same_session"] is True
+        data = resp.json()
+        assert data["same_uow"] is True
+        assert data["same_session"] is True
     finally:
         app.router.routes[:] = [
             r

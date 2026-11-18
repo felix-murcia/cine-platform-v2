@@ -6,6 +6,7 @@ from infrastructure.database.models.user import UserModel
 from infrastructure.database.models.progress import ProgressModel
 from infrastructure.database.models.watchlist import WatchHistoryModel, FavoriteModel
 from infrastructure.database.models.comments import CommentModel, OptimizationJobModel
+from infrastructure.database.models.optimization_history import OptimizationHistoryModel
 from infrastructure.database.models.refresh_token import RefreshTokenModel
 
 __all__ = [
@@ -19,5 +20,6 @@ __all__ = [
     "FavoriteModel",
     "CommentModel",
     "OptimizationJobModel",
+    "OptimizationHistoryModel",
     "RefreshTokenModel",
 ]

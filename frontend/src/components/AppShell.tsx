@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Film, Tv, RefreshCw, LayoutDashboard, Sparkles, Download } from "lucide-react";
+import { useAuthStore } from '@/stores/authStore';
 
 const PRINCIPAL = [
   { label: "Películas", href: "/catalog", icon: Film, tab: "movies" },
@@ -22,6 +23,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const pathname = usePathname();
+  const { user } = useAuthStore();
 
   useEffect(() => {
     const onResize = () => setMobileOpen(false);
@@ -35,6 +37,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   const activeTab = (tab: string) => pathname === `/${tab}`;
+
+  const displayName = user?.username || user?.email || 'Usuario';
+  const userEmail = user?.email || '';
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-[#F2EFE9] font-inter">
@@ -80,14 +85,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Logo */}
         <div className="menu-header flex items-center gap-3 px-4 pb-8 border-b border-white-7">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center shrink-0 shadow-md shadow-amber-500-30">
+          <div className="w-9 h-9 rounded-lg from-amber-500 to-amber-300 flex items-center justify-center shrink-0">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="10" stroke="#C9A84C" strokeWidth="1.5" />
               <polygon points="10,8 16,12 10,16" fill="#C9A84C" />
             </svg>
           </div>
           {!collapsed && (
-            <h2 className="font-playfair font-black text-xl tracking-tighter text-white">
+            <h2 className="font-playfair font-black text-xl text-white">
               Cine<span className="text-amber-400">Platform</span>
             </h2>
           )}
@@ -96,8 +101,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* User info */}
         {!collapsed && (
           <div className="menu-user px-4 py-4 border-b border-white-7">
-            <div className="menu-user-email text-sm font-medium text-amber-200">admin@cine.local</div>
-            <div className="menu-user-role text-xs text-slate-400 uppercase tracking-wide">Administrador</div>
+            {user ? (
+              <>
+                <div className="menu-user-email text-sm font-medium text-amber-200">{userEmail}</div>
+                <div className="menu-user-role text-xs text-slate-400 uppercase tracking-wide">
+                  {user.role === 'admin' ? 'Administrador' : 'Usuario'}
+                </div>
+              </>
+            ) : (
+              <div className="text-sm text-slate-500">Invitado</div>
+            )}
           </div>
         )}
 

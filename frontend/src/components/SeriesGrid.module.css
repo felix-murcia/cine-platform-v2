@@ -1,0 +1,138 @@
+/* SeriesGrid.module.css */
+.grid {
+  display: grid;
+  /* Por defecto (escritorio): columnas de mínimo 200px */
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1.5rem;
+  width: 100%;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+/* Móvil: 3 columnas exactas, con hueco pequeño */
+@media (max-width: 768px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+}
+
+/* Prevent grid items from overflowing */
+.grid > * {
+  min-width: 0;
+}
+
+/* Controls wrapper for sorting / pagination */
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+/* Mobile controls */
+@media (max-width: 768px) {
+  .controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .sortLabel {
+    display: none;
+  }
+
+  .sortSelect {
+    width: 100%;
+  }
+}
+
+/* Loading indicator for infinite scroll */
+.loadingSentinel {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem;
+  color: #888;
+  font-size: 0.875rem;
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #333;
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* End of list message */
+.endMessage {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+/* Loading state */
+.loading {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 3rem;
+  color: #888;
+}
+
+/* Error state */
+.error {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 3rem;
+  color: #f55;
+}
+
+/* Skeleton / placeholder style */
+.skeleton {
+  background: var(--color-bg-light);
+  border-radius: 0.5rem;
+  height: 300px;
+}
+
+/* Empty state */
+.emptyState {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 3rem;
+  color: #888;
+}
+
+/* Sort toolbar styles */
+.sortLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #aaa;
+}
+
+.sortSelect {
+  background: #1a1a1a;
+  border: 1px solid #333;
+  color: #fff;
+  font-size: 0.875rem;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.sortSelect:focus {
+  outline: none;
+  border-color: #f59e0b;
+}

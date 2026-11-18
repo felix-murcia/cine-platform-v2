@@ -46,6 +46,8 @@ python3 "$REPO_ROOT/scripts/seed_e2e.py" 2>&1 | tail -3
 
 echo "==> Levantando oauth2-mock (puerto $E2E_OAUTH2_PORT)..."
 export OAUTH2_URL="http://localhost:${E2E_OAUTH2_PORT}/oauth2"
+export PUBLIC_OAUTH2_URL="http://localhost:${E2E_OAUTH2_PORT}/oauth2"
+export OAUTH2_REDIRECT_URI="http://localhost:${E2E_FRONTEND_PORT}/api/v1/users/auth/callback"
 export OAUTH2_CLIENT_ID=dev-client-id
 export OAUTH2_CLIENT_SECRET=dev-client-secret
 nohup python3 tests/e2e/oauth2_mock.py --port "$E2E_OAUTH2_PORT" > /tmp/oauth2-mock.log 2>&1 &
@@ -77,7 +79,8 @@ done
 
 echo "==> Levantando frontend (puerto $E2E_FRONTEND_PORT)..."
 cd "$REPO_ROOT/frontend"
-export NEXT_PUBLIC_API_URL="http://localhost:${E2E_BACKEND_PORT}/api/v1"
+# NEXT_PUBLIC_API_URL no se define: api.ts usa /api/v1 (relativo) y el
+# middleware de Next.js lo proxyea al backend (:5000) reenviando cookies.
 export PORT="$E2E_FRONTEND_PORT"
 nohup npm run dev > /tmp/frontend.log 2>&1 &
 FRONTEND_PID=$!
