@@ -122,8 +122,13 @@ export function useStartTorrent() {
 export function useAddTorrent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { source: string; category: string }) => {
-      return apiClient.post(`/downloads/torrents`, body);
+    mutationFn: async (body: { source?: string; torrent_content?: string; category: string }) => {
+      const payload: { source?: string; torrent_content?: string; category: string } = {
+        category: body.category,
+      };
+      if (body.source) payload.source = body.source;
+      if (body.torrent_content) payload.torrent_content = body.torrent_content;
+      return apiClient.post(`/downloads/torrents`, payload);
     },
     // Estado optimista inmediato (patrón legacy): el POST ya devuelve
     // status: "downloading", así que se muestra al instante sin esperar el GET.

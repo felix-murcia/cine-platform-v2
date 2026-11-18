@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
@@ -186,6 +186,8 @@ export default function DownloadsPage() {
   const [syncPage, setSyncPage] = useState(1);
   const [syncingMovieId, setSyncingMovieId] = useState<string | null>(null);
   const [syncedMovieIds, setSyncedMovieIds] = useState<Set<string>>(new Set());
+  const [torrentFile, setTorrentFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isStartingOptimization, setIsStartingOptimization] = useState(false);
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -307,6 +309,37 @@ export default function DownloadsPage() {
         category: DOWNLOAD_CATEGORY_DEFAULT,
       });
       setDownloadStatus({ type: "success", text: "Descarga iniciada correctamente" });
+    } catch (e) {
+      const { status: s, message } = classifyApiError(e);
+      const isClientError = s !== undefined && s >= 400 && s < 500;
+      setDownloadStatus({
+        type: "error",
+        text: isClientError
+          ? `Error de solicitud: ${message}`
+          : `Error del servidor o red: ${message}`,
+      });
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!torrentFile) {
+      setDownloadStatus({ type: "error", text: "Por favor selecciona un archivo .torrent" });
+      return;
+    }
+    setDownloadStatus({ type: "loading", text: `Enviando .torrent: ${torrentFile.name}...` });
+    try {
+      const buf = await torrentFile.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.byteLength; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      const torrentContent = btoa(bin);
+      await addTorrent.mutateAsync({
+        torrent_content: torrentContent,
+        category: DOWNLOAD_CATEGORY_DEFAULT,
+      });
+      setDownloadStatus({ type: "success", text: `Descarga iniciada: ${torrentFile.name}` });
     } catch (e) {
       const { status: s, message } = classifyApiError(e);
       const isClientError = s !== undefined && s >= 400 && s < 500;
@@ -775,19 +808,25 @@ export default function DownloadsPage() {
             <div className={styles.searchInputGroup}>
               <label className={styles.torrentFileLabel}>
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept=".torrent"
                   style={{ display: "none" }}
-                  onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setTorrentFile(f);
+                    setFileName(f?.name ?? "");
+                  }}
                 />
                 <span
                   className={styles.torrentFilePlaceholder}
-                  style={fileName ? { color: "var(--a-text-1)", fontStyle: "normal" } : undefined}
+                  style={torrentFile ? { color: "var(--a-text-1)", fontStyle: "normal" } : undefined}
                 >
-                  {fileName || "Ningún archivo seleccionado"}
+                  {torrentFile?.name || "Ningún archivo seleccionado"}
                 </span>
-                <button className={styles.searchButton} type="button">Elegir archivo</button>
+                <button className={styles.searchButton} type="button" onClick={() => fileInputRef.current?.click()}>Elegir archivo</button>
               </label>
+              <button className={styles.searchButton} type="button" onClick={handleUpload}>Enviar</button>
             </div>
           )}
 

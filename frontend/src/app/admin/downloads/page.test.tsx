@@ -534,6 +534,60 @@ describe('DownloadsPage - pestaña Sincronizador', () => {
   })
 })
 
+describe('DownloadsPage - pestaña Subir .torrent', () => {
+  it('muestra error cuando no hay archivo seleccionado', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url.startsWith('/catalog/movies/filter')) {
+        return Promise.resolve({ items: [], total: 0, limit: 100, offset: 0 })
+      }
+      return Promise.resolve([])
+    })
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /subir .torrent/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Por favor selecciona un archivo .torrent')).toBeInTheDocument()
+    })
+    expect(mockPost).not.toHaveBeenCalled()
+  })
+
+  it('sube un archivo .torrent via POST /downloads/torrents con torrent_content', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url.startsWith('/catalog/movies/filter')) {
+        return Promise.resolve({ items: [], total: 0, limit: 100, offset: 0 })
+      }
+      return Promise.resolve([])
+    })
+    mockPost.mockResolvedValue({ id: 99, name: 'test.torrent', hash: '', status: 'downloading', category: 'Películas', download_dir: null })
+    const file = new File(['dHJhbnNfdGVzdA=='], 'test.torrent', { type: 'application/x-bittorrent' })
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => new Uint8Array([100, 57, 55]).buffer })
+
+    const { container } = renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /subir .torrent/i }))
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(fileInput, { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
+
+    await waitFor(() => {
+      expect(mockPost).toHaveBeenCalledWith('/downloads/torrents', {
+        torrent_content: expect.any(String),
+        category: 'Películas',
+      })
+    })
+    await waitFor(() => {
+      expect(screen.getByText(/descarga iniciada/i)).toBeInTheDocument()
+    })
+  })
+})
+
 describe('DownloadsPage - pestaña URL directa', () => {
   it('muestra error cuando la URL esta vacia y no llama al backend', async () => {
     mockGet.mockImplementation((url: string) => {
