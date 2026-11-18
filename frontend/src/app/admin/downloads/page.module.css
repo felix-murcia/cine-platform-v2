@@ -717,6 +717,16 @@
   color: white;
 }
 
+.dlBtnClose {
+  color: var(--a-success);
+}
+
+.dlBtnClose:hover {
+  background: var(--a-success);
+  border-color: var(--a-success);
+  color: white;
+}
+
 .dlBtnOptimize {
   color: #a855f7;
 }

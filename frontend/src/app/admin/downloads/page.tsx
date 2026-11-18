@@ -361,6 +361,26 @@ export default function DownloadsPage() {
     }
   };
 
+  const handleCloseJob = async (jobId: string) => {
+    if (!window.confirm("¿Eliminar esta optimización del historial?")) return;
+    try {
+      await apiClient.delete(`/api/v1/optimization-history/${jobId}`);
+      setOptimizeNotification({
+        type: "success",
+        text: "Optimización eliminada del historial.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["optimizer-history-latest"] });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    } catch (err) {
+      setOptimizeNotification({
+        type: "error",
+        text: "Error al eliminar del historial: " + (err as Error).message,
+      });
+      setTimeout(() => setOptimizeNotification(null), 5000);
+    }
+  };
+
   const handleRetryJob = async (jobId: string) => {
     try {
       await apiClient.post(`/optimizer/retry/${jobId}`);
@@ -849,10 +869,20 @@ export default function DownloadsPage() {
                         >
                           🔄 Reintentar
                         </button>
+                      ) : isCompleted ? (
+                        <button
+                          onClick={() => handleCloseJob(String(j.id))}
+                          disabled={false}
+                          className={`${styles.dlBtnAction} ${styles.dlBtnClose}`}
+                          title="Cerrar y eliminar del historial"
+                          aria-label="Cerrar y eliminar del historial"
+                        >
+                          ✅ Cerrar
+                        </button>
                       ) : (
                         <button
                           onClick={() => handleCancelJob(String(j.id))}
-                          disabled={isCompleted || isError}
+                          disabled={false}
                           className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
                           title="Cancelar optimización"
                           aria-label="Cancelar optimización"
