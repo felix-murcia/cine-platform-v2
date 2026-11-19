@@ -1631,7 +1631,7 @@
   }
 
   .page-heading {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   .dlTopbarMeta {
@@ -2061,9 +2061,10 @@
   }
 
   .page-heading {
-    font-size: 18px;
+    font-size: 16px;
     word-break: break-word;
     overflow-wrap: anywhere;
+    line-height: 1.3;
   }
 }
 
