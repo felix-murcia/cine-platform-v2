@@ -47,6 +47,8 @@ MANIFEST
 node_modules/
 .next/
 .next.old/
+.next.bak*/
+.next.root/
 dist/
 build/
 coverage/
