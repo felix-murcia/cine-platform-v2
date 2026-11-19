@@ -1906,6 +1906,11 @@
     justify-content: center;
   }
 
+  .syncInput {
+    width: 100%;
+    max-width: none;
+  }
+
   .dlSyncInput {
     width: 100%;
     min-width: 0;
