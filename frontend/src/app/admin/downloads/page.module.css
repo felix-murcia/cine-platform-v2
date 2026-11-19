@@ -176,6 +176,13 @@
   flex-shrink: 0;
 }
 
+.dlSectionActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 /* ── CARDS / PROCESS CARDS ── */
 .card {
   background: var(--a-surface);
@@ -1659,6 +1666,16 @@
   }
 
   .dlSectionHeader .dlBtnAction {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dlSectionActions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .dlSectionActions .dlBtnAction {
     width: 100%;
     justify-content: center;
   }

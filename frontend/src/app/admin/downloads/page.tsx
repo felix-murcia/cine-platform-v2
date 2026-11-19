@@ -1112,7 +1112,7 @@ export default function DownloadsPage() {
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
           <div className={styles.dlSectionHeader}>
             <h2 className={styles.cardHeaderTitle}>Optimizaciones Activas</h2>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <div className={styles.dlSectionActions}>
               <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
               <button
                 className={`${styles.dlBtnAction} ${styles.dlBtnPrimary}`}
