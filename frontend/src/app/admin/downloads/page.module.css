@@ -1724,6 +1724,12 @@
     margin-left: 0;
     justify-content: flex-end;
     width: 100%;
+    flex-direction: column;
+  }
+
+  .dlActions .dlBtnAction {
+    width: 100%;
+    justify-content: center;
   }
 
   .dlBtnAction {
@@ -1824,11 +1830,13 @@
   .dlOptActions {
     justify-content: stretch;
     width: 100%;
+    flex-direction: column;
   }
 
   .dlOptActions .dlBtnAction {
     flex: 1;
     min-height: 44px;
+    width: 100%;
   }
 
   .dlEmptyState {
