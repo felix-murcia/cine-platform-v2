@@ -2045,6 +2045,12 @@
     font-size: 10px;
     gap: 4px;
   }
+
+  .page-heading {
+    font-size: 18px;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* ── PAGINATION ── */
