@@ -1273,6 +1273,18 @@
   flex-wrap: wrap;
 }
 
+@media (max-width: 640px) {
+  .searchTabs {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .searchTab {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 .searchTab {
   background: var(--a-surface-3);
   border: 1px solid var(--a-border);
