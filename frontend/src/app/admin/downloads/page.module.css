@@ -1448,6 +1448,10 @@
 }
 
 .syncInputGroup {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
   margin-top: 10px;
 }
 
@@ -1895,6 +1899,11 @@
   .syncInputGroup {
     flex-direction: column;
     gap: 10px;
+  }
+
+  .syncInputGroup .dlBtnAction {
+    width: 100%;
+    justify-content: center;
   }
 
   .dlSyncInput {

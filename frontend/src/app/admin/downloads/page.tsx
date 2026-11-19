@@ -1288,7 +1288,7 @@ export default function DownloadsPage() {
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
           <div className={styles.dlSectionHeader}>
             <h2 className={styles.cardHeaderTitle}>Sincronizador Automático de Subtítulos</h2>
-            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+            <div className={styles.syncInputGroup}>
               <input
                 type="text"
                 placeholder="Buscar película..."
