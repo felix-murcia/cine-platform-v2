@@ -52,6 +52,63 @@
   flex: 1;
 }
 
+/* ── Video controls responsive (mobile) ── */
+@media (max-width: 768px) {
+  .video-controls {
+    padding: var(--sp-2) var(--sp-3);
+    gap: var(--sp-2);
+  }
+  .play-ctrl-btn,
+  .cast-btn,
+  .like-btn,
+  .watchlist-btn {
+    padding: var(--sp-2) var(--sp-3);
+    font-size: 0;
+  }
+  .play-ctrl-btn svg,
+  .cast-btn svg,
+  .like-btn svg,
+  .watchlist-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .cast-text,
+  .like-text,
+  .watchlist-text {
+    display: none;
+  }
+  .subtitle-sync-control {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+    border-top: 1px solid var(--play-border);
+    padding-top: var(--sp-2);
+    width: 100%;
+    justify-content: center;
+    order: 2;
+  }
+  .video-controls-spacer {
+    flex: 0 0 100%;
+    order: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .play-ctrl-btn,
+  .cast-btn,
+  .like-btn,
+  .watchlist-btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .subtitle-sync-btn {
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 12px;
+  }
+}
+
 /* ── Movie info (metadatos) ── */
 .movie-info {
   margin-top: var(--sp-10);
@@ -484,6 +541,13 @@
 }
 .comment-actions button.liked { color: var(--play-accent); }
 
+.like-count {
+  font-size: 12px;
+  color: var(--play-text-3);
+  margin-left: auto;
+  padding: 3px 6px;
+}
+
 /* Formularios de respuesta / editar / reportar */
 .reply-form-container,
 .edit-form-container,
@@ -496,6 +560,7 @@
 }
 .reply-form-container textarea,
 .edit-form-container textarea,
+.edit-form,
 .report-form-container textarea {
   width: 100%;
   padding: var(--sp-3);
@@ -510,6 +575,7 @@
 }
 .reply-form-container textarea:focus,
 .edit-form-container textarea:focus,
+.edit-form:focus,
 .report-form-container textarea:focus {
   outline: none;
   border-color: var(--play-accent);

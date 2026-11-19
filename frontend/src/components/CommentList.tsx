@@ -214,7 +214,7 @@ function CommentItem({
             <button
               onClick={handleDelete}
               disabled={deleting}
-              className="delete-btn disabled:opacity-50"
+              className="delete-btn"
             >
               Borrar
             </button>
@@ -232,8 +232,8 @@ export function CommentList({ movieId, currentUser }: CommentListProps) {
 
   if (isLoading) {
     return (
-      <div className="bg-cine-secondary-5 border border-cine-secondary-20 rounded-lg p-6">
-        <h3 className="font-semibold text-cine-secondary mb-4">Comentarios</h3>
+      <div className="comments-section">
+        <h3>Comentarios</h3>
         <p className="text-cine-secondary-70">Cargando comentarios…</p>
       </div>
     )
@@ -241,8 +241,8 @@ export function CommentList({ movieId, currentUser }: CommentListProps) {
 
   if (error) {
     return (
-      <div className="bg-cine-secondary-5 border border-cine-secondary-20 rounded-lg p-6">
-        <h3 className="font-semibold text-cine-secondary mb-4">Comentarios</h3>
+      <div className="comments-section">
+        <h3>Comentarios</h3>
         <p className="text-red-500">Error cargando comentarios</p>
       </div>
     )
@@ -277,31 +277,34 @@ export function CommentList({ movieId, currentUser }: CommentListProps) {
 
   return (
     <>
-      <div className="comments-list">
-      {items.map((comment) => {
-        const esAutorOAdmin = currentUser
-          ? _esAutorOAdmin(comment, currentUser)
-          : false
-        return (
-          <CommentItem
-            key={comment.id}
-            comment={comment}
-            isAuthorOrAdmin={esAutorOAdmin}
-            movieId={movieId}
-            editingId={editingId}
-            setEditingId={setEditingId}
-          />
-        )
-      })}
-    </div>
-    {!currentUser && (
-      <p className="mt-4 text-cine-secondary-70 text-sm">
-        Inicia sesión para comentar.{' '}
-        <Link href="/login" className="text-cine-accent hover:underline">
-          Iniciar sesión
-        </Link>
-      </p>
-    )}
+      <div className="comments-section">
+        <h3>Comentarios</h3>
+        <div className="comments-list">
+        {items.map((comment) => {
+          const esAutorOAdmin = currentUser
+            ? _esAutorOAdmin(comment, currentUser)
+            : false
+          return (
+            <CommentItem
+              key={comment.id}
+              comment={comment}
+              isAuthorOrAdmin={esAutorOAdmin}
+              movieId={movieId}
+              editingId={editingId}
+              setEditingId={setEditingId}
+            />
+          )
+        })}
+      </div>
+      {!currentUser && (
+        <p className="mt-4 text-cine-secondary-70 text-sm">
+          Inicia sesión para comentar.{' '}
+          <Link href="/login" className="text-cine-accent hover:underline">
+            Iniciar sesión
+          </Link>
+        </p>
+      )}
+      </div>
     </>
   )
 }

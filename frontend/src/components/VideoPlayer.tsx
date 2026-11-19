@@ -132,16 +132,10 @@ export function VideoPlayer({
     void flushProgress()
   }, [flushProgress])
 
-  /** Doble toque en el vídeo: izquierda retroce 5s, derecha avanza 15s. */
+  /** Doble toque en el vídeo: izquierda retrocede 5s, derecha avanza 15s.
+   *  Solo previene default en doble toque real para no bloquear controles nativos. */
   const handleTouchEnd = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
-      e.preventDefault()
-      e.stopPropagation()
-      touchIgnoreRef.current = true
-      setTimeout(() => {
-        touchIgnoreRef.current = false
-      }, 700)
-
       const video = videoRef.current
       if (!video) return
 
@@ -154,6 +148,14 @@ export function VideoPlayer({
       lastTapRef.current = now
 
       if (!isDouble) return
+
+      // Solo en doble toque confirmado: prevenir default y buscar
+      e.preventDefault()
+      e.stopPropagation()
+      touchIgnoreRef.current = true
+      setTimeout(() => {
+        touchIgnoreRef.current = false
+      }, 700)
 
       if (isLeft) {
         video.currentTime = Math.max(0, video.currentTime - 5)

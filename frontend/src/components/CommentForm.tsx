@@ -40,37 +40,35 @@ export function CommentForm({ movieId }: CommentFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="comment-form-container">
-      <h3 className="font-semibold text-cine-secondary mb-4">Agregar comentario</h3>
-      <div className="flex flex-col gap-3">
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Escribe un comentario…"
-          rows={3}
-          disabled={submitting}
-        />
-        {error && (
-          <p className="text-red-500 text-sm" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="comment-options">
-          <label>
-            <input
-              type="checkbox"
-              checked={isSpoiler}
-              onChange={(e) => setIsSpoiler(e.target.checked)}
-            />
-            Contiene spoiler
-          </label>
-          <button
-            type="submit"
-            disabled={!text.trim() || !user || submitting}
-            className="btn-primary"
-          >
-            {submitting ? 'Publicando…' : 'Publicar'}
-          </button>
-        </div>
+      <h3>Agregar comentario</h3>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Escribe un comentario…"
+        rows={3}
+        disabled={submitting}
+      />
+      {error && (
+        <p className="text-red-500 text-sm" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="comment-options">
+        <label>
+          <input
+            type="checkbox"
+            checked={isSpoiler}
+            onChange={(e) => setIsSpoiler(e.target.checked)}
+          />
+          Contiene spoiler
+        </label>
+        <button
+          type="submit"
+          disabled={!text.trim() || !user || submitting}
+          className="btn-primary"
+        >
+          {submitting ? 'Publicando…' : 'Publicar'}
+        </button>
       </div>
     </form>
   )
