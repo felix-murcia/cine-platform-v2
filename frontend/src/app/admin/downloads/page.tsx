@@ -1621,7 +1621,7 @@ export default function DownloadsPage() {
                 <select
                   value={optimizeFileProfile}
                   onChange={(e) => setOptimizeFileProfile(e.target.value)}
-                  className="w-full px-3 py-2 bg-cine-secondary-10 border border-cine-secondary-20 rounded text-sm text-cine-secondary focus:outline-none focus:ring-2 focus:ring-cine-secondary"
+                  className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                 >
                   <option value="balanced">Equilibrado</option>
                   <option value="fast">Rápido</option>
