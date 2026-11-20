@@ -438,6 +438,36 @@ describe('DownloadsPage - pestaña Sincronizador', () => {
     })
   })
 
+  it('renderiza el boton sincronizar debajo del titulo de la pelicula', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
+      if (url === '/optimizer/jobs') return Promise.resolve([])
+      if (url.startsWith('/catalog/movies/filter')) {
+        return Promise.resolve({
+          items: [
+            { id: '943061e4-5449-4b69-9649-837eeb8826a7', title: 'Sinners', year: 2025, path: '/media/movies/terror/Sinners.mp4' },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        })
+      }
+      return Promise.resolve([])
+    })
+
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /sincronizador/i }))
+    await waitFor(() => {
+      expect(screen.getByText(/sincronizar/i)).toBeInTheDocument()
+    })
+
+    const title = screen.getByText('Sinners (2025)')
+    const button = screen.getByRole('button', { name: /sincronizar/i })
+    const titleScope = title.closest('div')!
+    expect(titleScope).not.toContainElement(button)
+  })
+
   it('filtra peliculas por nombre', async () => {
     mockGet.mockImplementation((url: string) => {
       if (url.startsWith('/downloads/torrents')) return Promise.resolve([])

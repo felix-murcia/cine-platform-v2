@@ -1341,22 +1341,22 @@ export default function DownloadsPage() {
                     <span className={styles.historyRowTitle} title={m.title}>
                       {m.title} {m.year ? `(${m.year})` : ""}
                     </span>
-                    <div className={styles.historyRowRight}>
-                      <button
-                        className={`${styles.dlBtnAction} ${styles.dlBtnSync}`}
-                        onClick={() => handleSyncSubtitles(m.id)}
-                        disabled={syncLoading || syncingMovieId !== null}
-                      >
-                        {syncingMovieId === m.id ? (
-                          <Loader2 size={14} className={styles.dlBtnSpin} aria-label="Sincronizando" />
-                        ) : syncedMovieIds.has(m.id) ? (
-                          "✅"
-                        ) : (
-                          "🎵"
-                        )}
-                        Sincronizar Subtítulos
-                      </button>
-                    </div>
+                  </div>
+                  <div className={styles.syncRowAction}>
+                    <button
+                      className={`${styles.dlBtnAction} ${styles.dlBtnSync}`}
+                      onClick={() => handleSyncSubtitles(m.id)}
+                      disabled={syncLoading || syncingMovieId !== null}
+                    >
+                      {syncingMovieId === m.id ? (
+                        <Loader2 size={14} className={styles.dlBtnSpin} aria-label="Sincronizando" />
+                      ) : syncedMovieIds.has(m.id) ? (
+                        "✅"
+                      ) : (
+                        "🎵"
+                      )}
+                      Sincronizar Subtítulos
+                    </button>
                   </div>
                   {m.path && (
                     <div className={styles.historyRowMeta}>
