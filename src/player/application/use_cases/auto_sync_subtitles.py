@@ -12,7 +12,6 @@ Devuelve None si no hay subtítulos disponibles o si la sincronización falla.
 
 import os
 
-from src.player.application.dtos import StreamSource  # noqa: F401
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import IMediaStorage
 from src.player.domain.ports.out.services.subtitle_service import ISubtitleService

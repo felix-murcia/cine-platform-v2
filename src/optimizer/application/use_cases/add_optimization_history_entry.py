@@ -1,7 +1,7 @@
 """Caso de uso: añadir una entrada al historial de optimizaciones."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from src.optimizer.domain.models import OptimizationHistoryEntry
 from src.optimizer.domain.ports.out import IOptimizationHistoryRepository
@@ -22,7 +22,7 @@ class AddOptimizationHistoryEntryUseCase:
         error_message: str | None = None,
         progress: float = 0.0,
     ) -> dict:
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         entry = OptimizationHistoryEntry(
             id=str(uuid.uuid4()),
             job_id=str(uuid.uuid4()),

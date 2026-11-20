@@ -93,7 +93,7 @@ class ObservabilityMiddleware(BaseHTTPMiddleware):
 
             return response
 
-        except Exception as exc:  # noqa: BLE001 - se registra y se devuelve 500
+        except Exception as exc:
             duration = time.perf_counter() - start_time
 
             # --- Metricas de error ---

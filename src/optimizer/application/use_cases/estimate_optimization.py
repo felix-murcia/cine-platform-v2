@@ -13,5 +13,5 @@ class EstimateOptimizationUseCase:
         """Devuelve el tamaño estimado en bytes. Retorna 0 si el encoder falla."""
         try:
             return int(self._encoder.estimate_size(file_path, profile) or 0)
-        except Exception:  # noqa: BLE001 - infra falla, se reporta como cero
+        except Exception:
             return 0

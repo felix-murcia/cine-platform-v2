@@ -11,7 +11,7 @@ Nunca se toca la película optimizada en la biblioteca (MOVIES_FOLDER).
 import logging
 import os
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
 from src.download.domain.ports.out import IDownloadedFilesRemover, ITorrentClient
 from src.optimizer.domain.models import OptimizationHistoryEntry, OptimizationJob
@@ -59,7 +59,7 @@ class CloseOptimizationJobUseCase:
 
     def _build_entry(self, job: OptimizationJob) -> OptimizationHistoryEntry:
         started = job.started_at or job.created_at
-        ended = job.completed_at or datetime.utcnow()
+        ended = job.completed_at or datetime.now(UTC)
         duration = None
         if started and ended:
             try:
@@ -81,7 +81,7 @@ class CloseOptimizationJobUseCase:
             id=str(uuid.uuid4()),
             job_id=str(job.id),
             status=job.status or "completed",
-            created_at=job.created_at or datetime.utcnow(),
+            created_at=job.created_at or datetime.now(UTC),
             torrent_id=str(job.torrent_id) if job.torrent_id else None,
             torrent_name=movie_name,
             movie_name=movie_name,
