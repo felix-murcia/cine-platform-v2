@@ -1,72 +1,75 @@
 """Servicio de aplicación: streaming de ficheros multimedia con soporte Range (RFC 7233).
 
-Resuelve la ruta del fichero, valida el identificador (protección contra path traversal),
-valida el tipo de medio, calcula el rango solicitado y construye una respuesta
-Starlette ``StreamingResponse`` que lee el fichero por chunks (sin cargarlo entero
-en memoria).
-
-Este servicio no gestiona autenticación: el token de stream se valida en el endpoint
-público (bloque B1, paso 3). Se expone como función interna para poder probar el
-servicio de Range sin exponer un endpoint sin auth.
+Calcula rangos RFC 7233 y prepara la lectura por chunks del fichero sin cargarlo
+completo en memoria. No depende de frameworks HTTP: el adaptador de entrada
+traduce el resultado a una respuesta HTTP concreta.
 """
 
 import os
+from collections.abc import Iterator
+from dataclasses import dataclass
 
-from fastapi import HTTPException, status
 from src.player.domain.ports.out.services import MediaFile
-from starlette.responses import Response, StreamingResponse
+from src.shared.exceptions import NotFoundException
 
 CHUNK_SIZE = 64 * 1024  # 64 KB por lectura
 
 
+@dataclass(frozen=True)
+class PreparedStream:
+    """Resultado preparado para servir un stream con soporte Range."""
+
+    status_code: int
+    headers: dict[str, str]
+    file_path: str | None = None
+    start: int = 0
+    end: int = -1
+    body: bytes | None = None
+
+    @property
+    def is_stream(self) -> bool:
+        return self.body is None and self.file_path is not None
+
+
 class MediaStreamService:
-    """Coordina la resolución de fichero, el calculo de rango y la respuesta streaming."""
+    """Coordina la resolución de fichero, el cálculo de rango y el stream."""
 
-    def __init__(self):
-        pass
-
-    def stream_with_file(
+    def prepare_stream(
         self,
         media_file: MediaFile,
         range_header: str | None = None,
-    ) -> Response:
-        """Devuelve una respuesta con soporte Range para el fichero dado.
+    ) -> PreparedStream:
+        """Prepara la respuesta de streaming con soporte Range.
 
         Args:
             media_file: Archivo multimedia ya resuelto (path, size, mime_type).
             range_header: Cabecera Range opcional.
 
         Returns:
-            StreamingResponse con soporte Range (200, 206 o 416).
+            PreparedStream con estado, cabeceras y datos para leer por chunks.
 
         Raises:
-            HTTPException 404: si el fichero no existe.
+            NotFoundException: si el fichero no existe.
         """
         file_path = media_file.path
         file_size = media_file.size
         content_type = media_file.mime_type or "video/mp4"
 
         if not os.path.isfile(file_path):
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Archivo no encontrado",
-            )
+            raise NotFoundException("Archivo", file_path)
 
-        # Calcular el rango (start, end) y el status HTTP.
         start, end, status_code = self._parse_range(range_header, file_size)
 
-        # Construir la respuesta streaming (lectura por chunks, nunca en memoria completa).
-        # Para 416 no se lee el fichero: body vacio, Content-Length: 0.
         if status_code == 416:
-            return Response(
-                content=b"",
-                status_code=status_code,
+            return PreparedStream(
+                status_code=416,
                 headers={
                     "Accept-Ranges": "bytes",
                     "Content-Range": f"bytes */{file_size}",
                     "Content-Length": "0",
                     "Content-Type": content_type,
                 },
+                body=b"",
             )
 
         headers = {
@@ -77,11 +80,19 @@ class MediaStreamService:
         if status_code == 206:
             headers["Content-Range"] = f"bytes {start}-{end}/{file_size}"
 
-        return StreamingResponse(
-            self._iter_file_chunks(file_path, start, end),
+        return PreparedStream(
             status_code=status_code,
             headers=headers,
+            file_path=file_path,
+            start=start,
+            end=end,
         )
+
+    # Backward-compatible alias kept for call sites not yet migrated.
+    def stream_with_file(
+        self, media_file: MediaFile, range_header: str | None = None
+    ) -> PreparedStream:
+        return self.prepare_stream(media_file, range_header)
 
     # ------------------------------------------------------------------
     # Calculo de rango (RFC 7233)
@@ -100,6 +111,9 @@ class MediaStreamService:
         - start > tamanio-1 -> 416 (Rango no satisfacible).
         - Multi-range (coma) -> 200 completo (B1 no soporta multipart).
         """
+        if file_size <= 0:
+            return 0, 0, 416
+
         if not range_header or not range_header.lower().startswith("bytes="):
             return 0, file_size - 1, 200
 
@@ -150,7 +164,7 @@ class MediaStreamService:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _iter_file_chunks(file_path: str, start: int, end: int):
+    def iter_file_chunks(file_path: str, start: int, end: int) -> Iterator[bytes]:
         """Generador que lee el fichero por chunks entre start e end (inclusive)."""
         remaining = end - start + 1
         with open(file_path, "rb") as f:
