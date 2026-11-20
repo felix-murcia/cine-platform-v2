@@ -38,7 +38,9 @@ async def test_sync_single_movie_passes_clean_title_to_fetch_metadata():
     # Mock provider que captura el título recibido
     received_title = None
 
-    async def capture_fetch_metadata(title: str, media_type: str | None = None):
+    async def capture_fetch_metadata(
+        title: str, year=None, media_type: str | None = None, imdb_id=None
+    ):
         nonlocal received_title
         received_title = title
         return None
