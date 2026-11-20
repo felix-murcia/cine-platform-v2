@@ -40,6 +40,9 @@ line-length = 88
 target-version = "py312"
 src = ["src", "adapters"]
 
+[tool.ruff.lint.per-file-ignores]
+"adapters/incoming/api/**/*.py" = ["B008"]
+
 [tool.mypy]
 python_version = "3.12"
 
