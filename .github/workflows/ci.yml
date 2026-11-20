@@ -2,9 +2,9 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, master]
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, master]
 
 jobs:
   # Backend tests
@@ -42,11 +42,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
       - name: Lint
-        run: ruff check src/
+        run: ruff check src adapters
       - name: Format check
-        run: ruff format --check src/
+        run: ruff format --check src adapters
       - name: Type check
-        run: mypy src/
+        run: mypy src
       - name: OpenAPI schema is up to date
         run: |
           python3 scripts/export_openapi.py
