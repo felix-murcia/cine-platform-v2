@@ -7,6 +7,7 @@ Los pósters se descargan server-to-server durante la sincronización, se
 convierten a AVIF y se guardan en Base64 (data URL) en la BD. El frontend
 lee el Base64 directamente: 0 peticiones a IMDb al cargar el catálogo.
 """
+
 import asyncio
 import base64
 import logging
@@ -37,12 +38,12 @@ class SyncResult:
     """Resultado de la sincronización del catálogo."""
 
     def __init__(self):
-        self.processed = 0      # total de archivos vistos
-        self.created = 0        # nuevos insertados
-        self.updated = 0        # existentes actualizados
-        self.skipped = 0        # ya estaban, no se tocaron
-        self.deleted = 0        # huérfanos eliminados (archivo desaparecido de FS)
-        self.errors = []        # lista de errores encontrados
+        self.processed = 0  # total de archivos vistos
+        self.created = 0  # nuevos insertados
+        self.updated = 0  # existentes actualizados
+        self.skipped = 0  # ya estaban, no se tocaron
+        self.deleted = 0  # huérfanos eliminados (archivo desaparecido de FS)
+        self.errors = []  # lista de errores encontrados
         self.imdb_success = 0
         self.imdb_failures = 0
 
@@ -61,17 +62,17 @@ class SyncResult:
 
 class SyncCatalogUseCase:
     """ADVERTENCIA: Este caso de uso viola el SRP (R-41) y la arquitectura hexagonal (R-42).
-No añadir nueva lógica aquí. Cualquier nueva funcionalidad debe ir en un caso de uso separado.
-Refactor pendiente: Tarea 12.
+    No añadir nueva lógica aquí. Cualquier nueva funcionalidad debe ir en un caso de uso separado.
+    Refactor pendiente: Tarea 12.
 
-    Orquesta el pipeline: barrido FS → comparación BD → IMDB → persistencia.
+        Orquesta el pipeline: barrido FS → comparación BD → IMDB → persistencia.
 
-    Idempotencia:
-    - Clave de identidad: filename + path (no el título).
-    - Si ya existe en BD → se omite (no se toca).
-    - Si no existe → se inserta.
-    - Si hay doble clic o reintento (IntegrityError) → se trata como "ya existía".
-    - Limpieza de huérfanos: registros en BD cuyo archivo desapareció del FS se eliminan.
+        Idempotencia:
+        - Clave de identidad: filename + path (no el título).
+        - Si ya existe en BD → se omite (no se toca).
+        - Si no existe → se inserta.
+        - Si hay doble clic o reintento (IntegrityError) → se trata como "ya existía".
+        - Limpieza de huérfanos: registros en BD cuyo archivo desapareció del FS se eliminan.
     """
 
     def __init__(
@@ -145,6 +146,7 @@ Refactor pendiente: Tarea 12.
 
         try:
             from adapters.config.container import catalog_cache
+
             catalog_cache().invalidate_all()
         except Exception as e:
             logger.warning("No se pudo invalidar la caché de catálogo: %s", e)
@@ -210,9 +212,7 @@ Refactor pendiente: Tarea 12.
                     media_type="serie",
                 )
             except Exception as e:
-                logger.warning(
-                    "IMDb error para serie local '%s': %s", serie.name, e
-                )
+                logger.warning("IMDb error para serie local '%s': %s", serie.name, e)
                 result.imdb_failures += 1
                 continue
             if metadata is None:
@@ -355,9 +355,7 @@ Refactor pendiente: Tarea 12.
                     )
                 else:
                     result.skipped += 1
-                    logger.info(
-                        "Película '%s' ya existe en BD, omitiendo", filename
-                    )
+                    logger.info("Película '%s' ya existe en BD, omitiendo", filename)
             else:
                 logger.info("Película '%s' ya existe en BD, omitiendo", filename)
                 result.skipped += 1
@@ -366,7 +364,9 @@ Refactor pendiente: Tarea 12.
         # 2. Buscar por título limpio en BD (por si cambió el nombre del archivo)
         search_results = self._movie_reader.search(movie_name.title)
         if search_results:
-            logger.info("Película '%s' encontrada en BD por título, omitiendo", filename)
+            logger.info(
+                "Película '%s' encontrada en BD por título, omitiendo", filename
+            )
             result.skipped += 1
             return
 
@@ -385,21 +385,33 @@ Refactor pendiente: Tarea 12.
             result.imdb_success += 1
         else:
             result.imdb_failures += 1
-            logger.warning("encontrado IMDB no encontró '%s', se insertará como local", filename)
+            logger.warning(
+                "encontrado IMDB no encontró '%s', se insertará como local", filename
+            )
 
         # 4. Descargar y convertir poster de IMDB a AVIF (data URL)
         poster_data_url = None
         if metadata and metadata.get("Poster") and metadata["Poster"] != "N/A":
             try:
-                avif_bytes = await self._poster.download_and_convert_to_avif(metadata["Poster"])
+                avif_bytes = await self._poster.download_and_convert_to_avif(
+                    metadata["Poster"]
+                )
                 if avif_bytes:
                     b64 = base64.b64encode(avif_bytes).decode("ascii")
                     poster_data_url = f"data:image/avif;base64,{b64}"
-                    logger.info("Poster AVIF creado para '%s' (%d bytes)", filename, len(avif_bytes))
+                    logger.info(
+                        "Poster AVIF creado para '%s' (%d bytes)",
+                        filename,
+                        len(avif_bytes),
+                    )
                 else:
-                    logger.warning("No se pudo convertir poster a AVIF para '%s'", filename)
+                    logger.warning(
+                        "No se pudo convertir poster a AVIF para '%s'", filename
+                    )
             except Exception as e:
-                logger.error("Error convirtiendo poster a AVIF para '%s': %s", filename, e)
+                logger.error(
+                    "Error convirtiendo poster a AVIF para '%s': %s", filename, e
+                )
 
         # Rate limiting: 1s entre descargas de póster para evitar baneo de IMDb
         await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
@@ -419,7 +431,9 @@ Refactor pendiente: Tarea 12.
             path=file_path,
             filename=filename,
             thumbnail=metadata["Poster"] if metadata else None,
-            duration=int(metadata["Runtime"].split()[0]) if metadata and metadata.get("Runtime") not in (None, "N/A") else None,
+            duration=int(metadata["Runtime"].split()[0])
+            if metadata and metadata.get("Runtime") not in (None, "N/A")
+            else None,
             size=os.path.getsize(file_path) if os.path.exists(file_path) else None,
             imdb_id=metadata["imdbID"] if metadata else None,
             plot=metadata["Plot"] if metadata else None,
@@ -427,8 +441,12 @@ Refactor pendiente: Tarea 12.
             director=metadata["Director"] if metadata else None,
             actors=metadata["Actors"] if metadata else None,
             poster=poster_data_url,
-            imdb_rating=float(metadata["imdbRating"]) if metadata and metadata.get("imdbRating") not in (None, "N/A") else None,
-            runtime=int(metadata["Runtime"].split()[0]) if metadata and metadata.get("Runtime") not in (None, "N/A") else None,
+            imdb_rating=float(metadata["imdbRating"])
+            if metadata and metadata.get("imdbRating") not in (None, "N/A")
+            else None,
+            runtime=int(metadata["Runtime"].split()[0])
+            if metadata and metadata.get("Runtime") not in (None, "N/A")
+            else None,
             language=metadata["Language"] if metadata else None,
             country=metadata["Country"] if metadata else None,
             awards=metadata["Awards"] if metadata else None,
@@ -453,7 +471,8 @@ Refactor pendiente: Tarea 12.
                 result.updated += 1
                 logger.info(
                     "Película '%s' actualizada (imdb_id ya existía): %s",
-                    filename, new_movie.imdb_id,
+                    filename,
+                    new_movie.imdb_id,
                 )
                 return
 
@@ -465,15 +484,15 @@ Refactor pendiente: Tarea 12.
             # No rollback: la sesión ya está en estado inválido tras el flush,
             # el siguiente loop crea nueva sesión vía writer.rollback() arriba.
             error_msg = str(e.orig) if e.orig else str(e)
-            logger.warning(
-                "IntegrityError sincronizando '%s': %s", filename, error_msg
-            )
+            logger.warning("IntegrityError sincronizando '%s': %s", filename, error_msg)
             result.skipped += 1
             result.errors.append({"file": file_path, "error": error_msg})
             return
 
         result.created += 1
-        logger.info("Película '%s' creada con metadata_source=%s", filename, metadata_source)
+        logger.info(
+            "Película '%s' creada con metadata_source=%s", filename, metadata_source
+        )
 
     @staticmethod
     def _copy_movie_fields(dest: Movie, src: Movie) -> None:
@@ -509,7 +528,10 @@ Refactor pendiente: Tarea 12.
         dest.optimized_profile = src.optimized_profile
         dest.codec = src.codec
         dest.resolution = src.resolution
-    async def _try_enrich_existing_movie(self, movie: Movie, result: SyncResult) -> bool:
+
+    async def _try_enrich_existing_movie(
+        self, movie: Movie, result: SyncResult
+    ) -> bool:
         """Intenta enriquecer una película existente desde IMDb por imdb_id.
 
         Se activa cuando falta al menos un campo clave (plot, género, director,
@@ -553,7 +575,9 @@ Refactor pendiente: Tarea 12.
         result.imdb_failures += 1
         return False
 
-    async def _try_enrich_existing_serie(self, serie: Serie, result: SyncResult) -> bool:
+    async def _try_enrich_existing_serie(
+        self, serie: Serie, result: SyncResult
+    ) -> bool:
         """Intenta enriquecer una serie existente desde IMDb por imdb_id.
 
         Se activa cuando falta al menos un campo clave (plot, género, creador,
@@ -584,9 +608,7 @@ Refactor pendiente: Tarea 12.
         if changed:
             self._serie_writer.update(serie)
             result.imdb_success += 1
-            logger.info(
-                "Serie '%s' re-enriquecida desde IMDb (backfill)", serie.name
-            )
+            logger.info("Serie '%s' re-enriquecida desde IMDb (backfill)", serie.name)
             return True
 
         result.imdb_failures += 1
@@ -597,7 +619,14 @@ Refactor pendiente: Tarea 12.
         """True si la película le falta al menos un campo clave de IMDb."""
         return any(
             getattr(movie, field) in (None, "")
-            for field in ("plot", "genre", "director", "actors", "imdb_rating", "runtime")
+            for field in (
+                "plot",
+                "genre",
+                "director",
+                "actors",
+                "imdb_rating",
+                "runtime",
+            )
         )
 
     @staticmethod
@@ -741,11 +770,11 @@ Refactor pendiente: Tarea 12.
         if search_results:
             # Sólo omitimos si el nombre de serie coincide realmente con una serie en BD.
             # Si el título es similar pero la serie es diferente, es una serie nueva.
-            name_matches = any(
-                s.name == serie_name for s in search_results
-            )
+            name_matches = any(s.name == serie_name for s in search_results)
             if name_matches:
-                logger.info("Serie '%s' encontrada en BD por título, omitiendo", serie_name)
+                logger.info(
+                    "Serie '%s' encontrada en BD por título, omitiendo", serie_name
+                )
                 result.skipped += 1
                 return
 
@@ -755,16 +784,16 @@ Refactor pendiente: Tarea 12.
                 title=serie_name, media_type="serie"
             )
         except Exception as e:
-            logger.error("Error obteniendo metadatos IMDB para serie '%s': %s", serie_name, e)
+            logger.error(
+                "Error obteniendo metadatos IMDB para serie '%s': %s", serie_name, e
+            )
             metadata = None
 
         if metadata:
             result.imdb_success += 1
         else:
             result.imdb_failures += 1
-            logger.warning(
-                "IMDb no encontró '%s', se insertará como local", serie_name
-            )
+            logger.warning("IMDb no encontró '%s', se insertará como local", serie_name)
 
         # 5. Crear serie con episodios y metadata_source apropiado
         metadata_source = "imdb" if metadata else "local"
@@ -774,7 +803,9 @@ Refactor pendiente: Tarea 12.
 
         new_serie = Serie(
             name=serie_name,
-            year_start=int(metadata["Year"]) if metadata and metadata.get("Year") else None,
+            year_start=int(metadata["Year"])
+            if metadata and metadata.get("Year")
+            else None,
             year_end=None,
             path=serie_path,
             thumbnail=metadata["Poster"] if metadata else None,
@@ -783,7 +814,9 @@ Refactor pendiente: Tarea 12.
             creator=None,
             actors=metadata["Actors"] if metadata else None,
             poster=metadata["Poster"] if metadata else None,
-            imdb_rating=float(metadata["imdbRating"]) if metadata and metadata.get("imdbRating") not in (None, "N/A") else None,
+            imdb_rating=float(metadata["imdbRating"])
+            if metadata and metadata.get("imdbRating") not in (None, "N/A")
+            else None,
             total_seasons=total_seasons,
             trailer_url=metadata.get("Trailer") if metadata else None,
             episodes=episodes,
