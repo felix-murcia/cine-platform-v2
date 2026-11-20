@@ -9,8 +9,10 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-
-from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase, SyncResult
+from src.catalog.application.use_cases.sync_catalog import (
+    SyncCatalogUseCase,
+    SyncResult,
+)
 from src.catalog.domain.models import Episode, Movie, Serie
 
 TEST_MOVIES_FOLDER = "/test/movies"
@@ -94,6 +96,8 @@ def _make_use_case():
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
         filename_parser=mock_parser,
+        movies_folder=TEST_MOVIES_FOLDER,
+        series_folder=TEST_SERIES_FOLDER,
     )
     return use_case, {
         "movie_reader": mock_movie_reader,
@@ -108,26 +112,25 @@ def _make_use_case():
 
 @contextmanager
 def _executing_context():
-    """Parcheos comunes para execute(): config, sleep, fs y caché Redis."""
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.MOVIES_FOLDER",
-        TEST_MOVIES_FOLDER,
-    ), patch(
-        "src.catalog.application.use_cases.sync_catalog.SERIES_FOLDER",
-        TEST_SERIES_FOLDER,
-    ), patch(
-        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
-        new=AsyncMock(),
-    ), patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
-        return_value=True,
-    ), patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.getsize",
-        return_value=12345,
-    ), patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.basename",
-        side_effect=lambda p: p.split("/")[-1],
-    ), patch("adapters.config.container.catalog_cache"):
+    """Parcheos comunes para execute(): sleep, fs y helpers."""
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=True,
+        ),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.getsize",
+            return_value=12345,
+        ),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.basename",
+            side_effect=lambda p: p.split("/")[-1],
+        ),
+    ):
         yield
 
 
@@ -148,6 +151,8 @@ def test_use_case_initializa_con_puertos():
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
         filename_parser=mock_parser,
+        movies_folder=TEST_MOVIES_FOLDER,
+        series_folder=TEST_SERIES_FOLDER,
     )
 
     assert use_case._movie_reader == mock_movie_reader
@@ -307,7 +312,9 @@ async def test_execute_integrity_error_skipped_error_registrado():
     movie_files = ["/test/movies/movie3.mp4"]
     mocks["movie_reader"].search.return_value = []
     mocks["metadata"].fetch_metadata.return_value = METADATA_IMDB
-    mocks["movie_writer"].save.side_effect = IntegrityError("stmt", {}, Exception("dup"))
+    mocks["movie_writer"].save.side_effect = IntegrityError(
+        "stmt", {}, Exception("dup")
+    )
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: movie_files if base == TEST_MOVIES_FOLDER else []
     )
@@ -319,7 +326,8 @@ async def test_execute_integrity_error_skipped_error_registrado():
     assert result.created == 0
     assert len(result.errors) == 1
     assert result.errors[0]["file"] == "/test/movies/movie3.mp4"
-    mocks["movie_writer"].rollback.assert_not_called()
+    # Se limpia la sesión/repositorio tras conflicto para permitir continuar.
+    mocks["movie_writer"].rollback.assert_called_once()
 
 
 @pytest.mark.asyncio
@@ -406,12 +414,15 @@ def test_find_all_video_files_solo_subcarpetas_y_extensiones_video():
         ("/test/movies/action", [], ["movie1.mp4", "movie2.mkv", "notes.txt"]),
         ("/test/movies/comedia", [], ["movie3.avi"]),
     ]
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
-        return_value=True,
-    ), patch(
-        "src.catalog.application.use_cases.sync_catalog.os.walk",
-        return_value=iter(walk_return),
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=True,
+        ),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.walk",
+            return_value=iter(walk_return),
+        ),
     ):
         files = use_case._find_all_video_files("/test/movies")
 
@@ -447,15 +458,11 @@ def test_is_video_file_por_extension(filename, expected):
 def test_extract_category_from_path_retorna_carpeta_padre_o_none():
     """12. _extract_category_from_path retorna carpeta padre o None."""
     use_case, _ = _make_use_case()
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.MOVIES_FOLDER",
-        TEST_MOVIES_FOLDER,
-    ):
-        cat = use_case._extract_category_from_path("/test/movies/action/movie.mp4")
-        assert cat == "action"
+    cat = use_case._extract_category_from_path("/test/movies/action/movie.mp4")
+    assert cat == "action"
 
-        cat = use_case._extract_category_from_path("/test/movies/movie.mp4")
-        assert cat is None
+    cat = use_case._extract_category_from_path("/test/movies/movie.mp4")
+    assert cat is None
 
 
 @pytest.mark.asyncio
@@ -506,7 +513,9 @@ async def test_sync_single_serie_existente_no_guarda_duplicado():
     existente = Serie(
         name="Existing",
         episodes=[
-            Episode(season=1, episode_number=1, title="Existing", path="x", filename="x.mkv")
+            Episode(
+                season=1, episode_number=1, title="Existing", path="x", filename="x.mkv"
+            )
         ],
     )
     mocks["serie_reader"].search.return_value = [existente]
@@ -544,7 +553,9 @@ async def test_execute_procesa_series_procesado_suma_archivos():
     ]
     mocks["parser"].parse_movie.return_value.title = "x"
     use_case._find_all_video_files = Mock(
-        side_effect=lambda base: movie_files if base == TEST_MOVIES_FOLDER else serie_files
+        side_effect=lambda base: (
+            movie_files if base == TEST_MOVIES_FOLDER else serie_files
+        )
     )
 
     with _executing_context():
@@ -563,9 +574,12 @@ async def test_execute_no_elimina_peliculas_si_el_barrido_no_encuentra_archivos(
     mocks["movie_reader"].list_all.return_value = [pelicula]
     use_case._find_all_video_files = Mock(return_value=[])
 
-    with _executing_context(), patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
-        return_value=False,
+    with (
+        _executing_context(),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=False,
+        ),
     ):
         result = await use_case.execute()
 
@@ -581,9 +595,12 @@ async def test_execute_no_elimina_series_si_el_barrido_no_encuentra_archivos():
     mocks["serie_reader"].list_all.return_value = [serie]
     use_case._find_all_video_files = Mock(return_value=[])
 
-    with _executing_context(), patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
-        return_value=False,
+    with (
+        _executing_context(),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=False,
+        ),
     ):
         result = await use_case.execute()
 

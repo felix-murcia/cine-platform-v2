@@ -1,6 +1,6 @@
 """Caso de uso: Sincronización del catálogo (pipeline de filesystem → metadatos → BD).
 
-NO crea tablas nuevas. Usa MovieModel/SerieModel existentes con metadata_source.
+NO crea tablas nuevas. Usa entidades de catálogo existentes con metadata_source.
 IDEMPOTENTE: no duplica entradas en dobles clics ni reintentos.
 
 Los pósters se descargan server-to-server durante la sincronización, se
@@ -8,12 +8,14 @@ convierten a AVIF y se guardan en Base64 (data URL) en la BD. El frontend
 lee el Base64 directamente: 0 peticiones a IMDb al cargar el catálogo.
 """
 
+from __future__ import annotations
+
 import asyncio
 import base64
 import logging
 import os
+from typing import Any
 
-from sqlalchemy.exc import IntegrityError
 from src.catalog.domain.models import Episode, Movie, Serie
 from src.catalog.domain.ports.out.repositories import (
     IMovieReader,
@@ -23,7 +25,6 @@ from src.catalog.domain.ports.out.repositories import (
 )
 from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterService
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
-from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
 # Rate limiting: 1 segundo entre descargas de póster para evitar baneo de IMDb
 _POSTER_DOWNLOAD_DELAY_SECONDS = 1.0
@@ -61,18 +62,18 @@ class SyncResult:
 
 
 class SyncCatalogUseCase:
-    """ADVERTENCIA: Este caso de uso viola el SRP (R-41) y la arquitectura hexagonal (R-42).
-    No añadir nueva lógica aquí. Cualquier nueva funcionalidad debe ir en un caso de uso separado.
-    Refactor pendiente: Tarea 12.
+    """Orquesta el pipeline: barrido FS → comparación BD → metadatos → persistencia.
 
-        Orquesta el pipeline: barrido FS → comparación BD → IMDB → persistencia.
+    Idempotencia:
+    - Clave de identidad: filename + path (no el título).
+    - Si ya existe en BD → se omite (no se toca).
+    - Si no existe → se inserta.
+    - Si hay conflicto de integridad en inserción concurrente/reintento → se trata como "ya existía".
+    - Limpieza de huérfanos: registros en BD cuyo archivo desapareció del FS se eliminan.
 
-        Idempotencia:
-        - Clave de identidad: filename + path (no el título).
-        - Si ya existe en BD → se omite (no se toca).
-        - Si no existe → se inserta.
-        - Si hay doble clic o reintento (IntegrityError) → se trata como "ya existía".
-        - Limpieza de huérfanos: registros en BD cuyo archivo desapareció del FS se eliminan.
+    Dependencias externas (rutas, caché, metadatos, pósters, filesystem) se reciben
+    explícitamente por puertos/contratos para mantener la capa de aplicación
+    desacoplada de infraestructura y frameworks.
     """
 
     def __init__(
@@ -84,6 +85,9 @@ class SyncCatalogUseCase:
         metadata_provider: IMetadataProvider,
         poster_service: IPosterService,
         filename_parser: MediaFilenameParser,
+        movies_folder: str | None = None,
+        series_folder: str | None = None,
+        catalog_cache: Any | None = None,
     ):
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
@@ -92,6 +96,20 @@ class SyncCatalogUseCase:
         self._metadata = metadata_provider
         self._poster = poster_service
         self._parser = filename_parser
+        self._movies_folder = movies_folder
+        self._series_folder = series_folder
+        self._catalog_cache = catalog_cache
+
+    @staticmethod
+    def _is_integrity_conflict(exc: BaseException) -> bool:
+        """Detecta conflictos de integridad sin acoplarse a SQLAlchemy."""
+        name = exc.__class__.__name__
+        if name in {"IntegrityError", "UniqueViolation", "PersistenceConflictError"}:
+            return True
+        for cls in exc.__class__.__mro__:
+            if cls.__name__ == "IntegrityError":
+                return True
+        return False
 
     async def execute(self) -> SyncResult:
         result = SyncResult()
@@ -101,7 +119,7 @@ class SyncCatalogUseCase:
         await self._backfill_local_metadata(result)
 
         # 1. Barrido de archivos de películas (recorre subcarpetas)
-        movie_files = self._find_all_video_files(MOVIES_FOLDER)
+        movie_files = self._find_all_video_files(self._movies_folder)
         result.processed += len(movie_files)
 
         for file_path in movie_files:
@@ -110,10 +128,13 @@ class SyncCatalogUseCase:
             except Exception as e:
                 logger.error("Error sincronizando %s: %s", file_path, e)
                 result.errors.append({"file": file_path, "error": str(e)})
-                self._movie_writer.rollback()
+                if self._is_integrity_conflict(e):
+                    self._safe_rollback(self._movie_writer)
+                else:
+                    self._safe_rollback(self._movie_writer)
 
         # 2. Barrido de archivos de series (agrupados por serie, con episodios)
-        serie_files = self._find_all_video_files(SERIES_FOLDER)
+        serie_files = self._find_all_video_files(self._series_folder)
         result.processed += len(serie_files)
         serie_groups = self._group_episode_files_by_serie(serie_files)
         for serie_name, files in serie_groups.items():
@@ -122,7 +143,7 @@ class SyncCatalogUseCase:
             except Exception as e:
                 logger.error("Error sincronizando serie %s: %s", serie_name, e)
                 result.errors.append({"file": serie_name, "error": str(e)})
-                self._serie_writer.rollback()
+                self._safe_rollback(self._serie_writer)
 
         # 3. Limpieza de huérfanos: eliminar de BD registros cuyo archivo
         #    ya no existe en el filesystem (películas y series).
@@ -134,24 +155,41 @@ class SyncCatalogUseCase:
         else:
             logger.warning(
                 "Barrido de películas sin archivos en %s: se omite la limpieza de huérfanos",
-                MOVIES_FOLDER,
+                self._movies_folder,
             )
         if serie_files:
             await self._remove_orphan_series(result)
         else:
             logger.warning(
                 "Barrido de series sin archivos en %s: se omite la limpieza de huérfanos",
-                SERIES_FOLDER,
+                self._series_folder,
             )
 
-        try:
-            from adapters.config.container import catalog_cache
-
-            catalog_cache().invalidate_all()
-        except Exception as e:
-            logger.warning("No se pudo invalidar la caché de catálogo: %s", e)
-
+        self._invalidate_catalog_cache()
         return result
+
+    def _invalidate_catalog_cache(self) -> None:
+        if self._catalog_cache is None:
+            return
+        try:
+            self._catalog_cache.invalidate_all()
+        except Exception:
+            logger.warning(
+                "No se pudo invalidar la caché de catálogo",
+                exc_info=True,
+            )
+
+    @staticmethod
+    def _safe_rollback(writer: Any) -> None:
+        rollback = getattr(writer, "rollback", None)
+        if callable(rollback):
+            try:
+                rollback()
+            except Exception:
+                logger.warning(
+                    "No se pudo ejecutar rollback del repositorio de sincronización",
+                    exc_info=True,
+                )
 
     async def _backfill_local_metadata(self, result: SyncResult) -> None:
         """Backfill de metadatos desde IMDb para registros locales existentes.
@@ -235,15 +273,18 @@ class SyncCatalogUseCase:
             # Rate limiting: 1s entre consultas a IMDb para evitar baneo.
             await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
 
-    def _find_all_video_files(self, base_path: str) -> list[str]:
+    def _find_all_video_files(self, base_path: str | None) -> list[str]:
         """Encuentra todos los archivos de video en una carpeta (recorre subcarpetas).
 
         Sólo incluye archivos que estén dentro de subcarpetas (no en el nivel
         raíz), para evitar que la propia carpeta raíz (ej. "/series") sea
         tomada como nombre de serie.
         """
-        files = []
-        base_path_obj = os.path.expanduser(base_path) if base_path else base_path
+        files: list[str] = []
+        if not base_path:
+            logger.warning("Carpeta de sincronización no configurada: %s", base_path)
+            return files
+        base_path_obj = os.path.expanduser(base_path)
         if not os.path.exists(base_path_obj):
             logger.warning("Carpeta %s no existe: %s", base_path, base_path_obj)
             return files
@@ -319,20 +360,21 @@ class SyncCatalogUseCase:
         video_extensions = {".mp4", ".mkv", ".avi", ".m4v", ".wmv", ".flv", ".webm"}
         return os.path.splitext(filename.lower())[1] in video_extensions
 
-    @staticmethod
-    def _extract_category_from_path(file_path: str) -> str | None:
+    def _extract_category_from_path(self, file_path: str) -> str | None:
         """Extrae la categoría (carpeta padre inmediata) de la ruta del archivo.
 
         El legacy organiza las películas por carpeta (action, comedia, terror...).
         Esta carpeta se reutiliza como género cuando encontrado IMDB no provee metadatos.
         """
+        if not self._movies_folder:
+            return None
         try:
-            rel = os.path.relpath(file_path, MOVIES_FOLDER)
+            rel = os.path.relpath(file_path, self._movies_folder)
             parts = rel.split(os.sep)
             if len(parts) > 1:
                 return parts[0]
         except ValueError:
-            pass
+            return None
         return None
 
     async def _sync_single_movie(self, file_path: str, result: SyncResult):
@@ -478,13 +520,18 @@ class SyncCatalogUseCase:
 
         try:
             self._movie_writer.save(new_movie)
-        except IntegrityError as e:
+        except Exception as e:
+            if not self._is_integrity_conflict(e):
+                raise
             # Cualquier violación de constraint (UNIQUE path/filename/imdb_id,
             # NOT NULL path/filename/title) → log WARNING, continuar.
-            # No rollback: la sesión ya está en estado inválido tras el flush,
-            # el siguiente loop crea nueva sesión vía writer.rollback() arriba.
-            error_msg = str(e.orig) if e.orig else str(e)
-            logger.warning("IntegrityError sincronizando '%s': %s", filename, error_msg)
+            # El rollback/limpieza de sesión se delega al límite transaccional
+            # correspondiente (repositorio/UoW o manejador de error superior).
+            error_msg = str(getattr(e, "orig", e))
+            logger.warning(
+                "Conflicto de integridad sincronizando '%s': %s", filename, error_msg
+            )
+            self._safe_rollback(self._movie_writer)
             result.skipped += 1
             result.errors.append({"file": file_path, "error": error_msg})
             return
@@ -832,12 +879,17 @@ class SyncCatalogUseCase:
                 total_seasons or 0,
                 metadata_source,
             )
-        except IntegrityError as e:
+        except Exception as e:
+            if not self._is_integrity_conflict(e):
+                raise
             # Cualquier violación de constraint (UNIQUE path/name, NOT NULL) → log WARNING.
-            error_msg = str(e.orig) if e.orig else str(e)
+            error_msg = str(getattr(e, "orig", e))
             logger.warning(
-                "IntegrityError sincronizando serie '%s': %s", serie_name, error_msg
+                "Conflicto de integridad sincronizando serie '%s': %s",
+                serie_name,
+                error_msg,
             )
+            self._safe_rollback(self._serie_writer)
             existing = self._find_existing_serie_by_name(serie_name)
             if existing:
                 # Actualizar episodios si faltan

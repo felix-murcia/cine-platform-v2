@@ -3,9 +3,10 @@
 import base64
 from unittest.mock import AsyncMock, Mock, patch
 
-import pytest
-
-from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase, SyncResult
+from src.catalog.application.use_cases.sync_catalog import (
+    SyncCatalogUseCase,
+    SyncResult,
+)
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
@@ -130,6 +131,9 @@ def test_sync_idempotent_double_run():
     mock_serie_reader = Mock()
     mock_serie_reader.list_all.return_value = []
 
+    # Aislar del filesystem real: un solo archivo de película.
+    from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
+
     use_case = SyncCatalogUseCase(
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
@@ -138,10 +142,9 @@ def test_sync_idempotent_double_run():
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
         filename_parser=mock_parser,
+        movies_folder=MOVIES_FOLDER,
+        series_folder=SERIES_FOLDER,
     )
-
-    # Aislar del filesystem real: un solo archivo de película.
-    from src.shared.config import MOVIES_FOLDER
 
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: ["/movies/test.mp4"] if base == MOVIES_FOLDER else []
@@ -200,17 +203,19 @@ def test_sync_elimina_pelicula_huerfana_de_bbdd():
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
         filename_parser=mock_parser,
+        movies_folder=MOVIES_FOLDER,
+        series_folder=SERIES_FOLDER,
     )
 
     # Barrido con al menos un archivo: la salvaguarda de raíz vacía no aplica
     use_case._find_all_video_files = Mock(
-        side_effect=lambda base: ["/movies/vigente.mp4"] if base == MOVIES_FOLDER else []
+        side_effect=lambda base: (
+            ["/movies/vigente.mp4"] if base == MOVIES_FOLDER else []
+        )
     )
 
     # FS: solo vigente.mp4 existe; borrada.mp4 ya no existe
-    with patch(
-        "os.path.exists", side_effect=lambda p: p != "/movies/borrada.mp4"
-    ):
+    with patch("os.path.exists", side_effect=lambda p: p != "/movies/borrada.mp4"):
         result = asyncio.run(use_case.execute())
 
     # La película huérfana debe eliminarse de BD; la vigente no
@@ -222,7 +227,7 @@ def test_sync_serie_puebla_episodios_y_total_seasons():
     """Al sincronizar una serie nueva se poblan episodios y total_seasons desde FS."""
     import asyncio
 
-    from src.catalog.domain.models import Serie, Episode
+    from src.catalog.domain.models import Episode, Serie
 
     episode_files = [
         "/series/The Strain/S01/The-Strain-S01E01-serie.mkv",
@@ -257,6 +262,9 @@ def test_sync_serie_puebla_episodios_y_total_seasons():
     mock_parser.parse_movie.return_value.year = None
     mock_parser.parse_movie.return_value.is_optimized = False
 
+    # Aislar del FS real: sin películas, solo los episodios de la serie.
+    from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
+
     use_case = SyncCatalogUseCase(
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
@@ -265,9 +273,9 @@ def test_sync_serie_puebla_episodios_y_total_seasons():
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
         filename_parser=mock_parser,
+        movies_folder=MOVIES_FOLDER,
+        series_folder=SERIES_FOLDER,
     )
-    # Aislar del FS real: sin películas, solo los episodios de la serie.
-    from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: [] if base == MOVIES_FOLDER else episode_files
@@ -289,7 +297,7 @@ def test_sync_serie_existente_puebla_episodios_si_faltan():
     """Una serie ya existente sin episodios se puebla desde FS al re-sincronizar."""
     import asyncio
 
-    from src.catalog.domain.models import Serie, Episode
+    from src.catalog.domain.models import Serie
 
     episode_files = [
         "/series/Doom Patrol/S01/Doom-Patrol-S01E01-serie.mkv",
@@ -324,6 +332,8 @@ def test_sync_serie_existente_puebla_episodios_si_faltan():
     mock_parser.parse_movie.return_value.year = None
     mock_parser.parse_movie.return_value.is_optimized = False
 
+    from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
+
     use_case = SyncCatalogUseCase(
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
@@ -332,8 +342,9 @@ def test_sync_serie_existente_puebla_episodios_si_faltan():
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
         filename_parser=mock_parser,
+        movies_folder=MOVIES_FOLDER,
+        series_folder=SERIES_FOLDER,
     )
-    from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: [] if base == MOVIES_FOLDER else episode_files
@@ -377,6 +388,8 @@ def test_sync_elimina_serie_huerfana_de_bbdd():
     mock_parser.parse_movie.return_value.year = None
     mock_parser.parse_movie.return_value.is_optimized = False
 
+    from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
+
     use_case = SyncCatalogUseCase(
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
@@ -385,11 +398,15 @@ def test_sync_elimina_serie_huerfana_de_bbdd():
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
         filename_parser=mock_parser,
+        movies_folder=MOVIES_FOLDER,
+        series_folder=SERIES_FOLDER,
     )
 
     # Barrido con al menos un archivo: la salvaguarda de raíz vacía no aplica
     use_case._find_all_video_files = Mock(
-        side_effect=lambda base: ["/series/vigente/episodio.mp4"] if base == SERIES_FOLDER else []
+        side_effect=lambda base: (
+            ["/series/vigente/episodio.mp4"] if base == SERIES_FOLDER else []
+        )
     )
 
     # FS: solo vigente existe
@@ -512,10 +529,13 @@ def test_backfill_local_metadata_sin_imdb_id_busca_por_titulo_y_anio():
     # Aislar del FS real: ningún archivo nuevo que procesar
     use_case._find_all_video_files = Mock(return_value=[])
 
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()
-    ), patch("os.path.exists", return_value=True), patch(
-        "adapters.config.container.catalog_cache"
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
+        patch("os.path.exists", return_value=True),
+        patch("adapters.config.container.catalog_cache"),
     ):
         result = asyncio.run(use_case.execute())
 
@@ -594,10 +614,13 @@ def test_backfill_local_metadata_con_imdb_id_tambien_funciona():
 
     use_case._find_all_video_files = Mock(return_value=[])
 
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()
-    ), patch("os.path.exists", return_value=True), patch(
-        "adapters.config.container.catalog_cache"
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
+        patch("os.path.exists", return_value=True),
+        patch("adapters.config.container.catalog_cache"),
     ):
         result = asyncio.run(use_case.execute())
 
@@ -655,10 +678,13 @@ def test_backfill_local_metadata_sin_resultados_mantiene_local():
 
     use_case._find_all_video_files = Mock(return_value=[])
 
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()
-    ), patch("os.path.exists", return_value=True), patch(
-        "adapters.config.container.catalog_cache"
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
+        patch("os.path.exists", return_value=True),
+        patch("adapters.config.container.catalog_cache"),
     ):
         result = asyncio.run(use_case.execute())
 
@@ -722,28 +748,24 @@ def test_sync_nueva_pelicula_pasa_anio_a_imdb_y_guarda_el_del_anio_correcto():
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
         filename_parser=mock_parser,
+        movies_folder=MOVIES_FOLDER,
+        series_folder=SERIES_FOLDER,
     )
 
     use_case._find_all_video_files = Mock(
-        side_effect=lambda base: ["/movies/action/Kick-Ass-(2024).mp4"]
-        if base == MOVIES_FOLDER
-        else []
+        side_effect=lambda base: (
+            ["/movies/action/Kick-Ass-(2024).mp4"] if base == MOVIES_FOLDER else []
+        )
     )
 
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.MOVIES_FOLDER",
-        MOVIES_FOLDER,
-    ), patch(
-        "src.catalog.application.use_cases.sync_catalog.SERIES_FOLDER",
-        SERIES_FOLDER,
-    ), patch(
-        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()
-    ), patch("os.path.exists", return_value=True), patch(
-        "os.path.getsize", return_value=12345
-    ), patch(
-        "os.path.basename", side_effect=lambda p: p.split("/")[-1]
-    ), patch(
-        "adapters.config.container.catalog_cache"
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
+        patch("os.path.exists", return_value=True),
+        patch("os.path.getsize", return_value=12345),
+        patch("os.path.basename", side_effect=lambda p: p.split("/")[-1]),
     ):
         result = asyncio.run(use_case.execute())
 
@@ -775,5 +797,7 @@ def test_sync_nueva_pelicula_pasa_anio_a_imdb_y_guarda_el_del_anio_correcto():
     assert saved.imdb_id == "tt9999001"
     assert saved.plot == "Trama de Kick-Ass 2024."
     assert saved.genre == "Action"
-    assert saved.poster == "data:image/avif;base64," + base64.b64encode(b"avif-bytes").decode("ascii")
+    assert saved.poster == "data:image/avif;base64," + base64.b64encode(
+        b"avif-bytes"
+    ).decode("ascii")
     assert result.imdb_success == 1

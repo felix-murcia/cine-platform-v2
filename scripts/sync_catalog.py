@@ -28,6 +28,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from adapters.config.container import (
+    catalog_cache,
     metadata_provider,
     new_session,
     poster_service,
@@ -52,7 +53,9 @@ logging.basicConfig(
 
 async def main(limit: int | None = None, dry_run: bool = False) -> None:
     """Ejecuta la sincronización completa del catálogo."""
-    logger.info("Iniciando sincronización del catálogo (limit=%s, dry_run=%s)", limit, dry_run)
+    logger.info(
+        "Iniciando sincronización del catálogo (limit=%s, dry_run=%s)", limit, dry_run
+    )
 
     # Configurar dependencias
     movie_reader = PostgresMovieRepository(new_session())
@@ -71,6 +74,9 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
         metadata_provider=metadata,
         poster_service=poster,
         filename_parser=parser,
+        movies_folder=MOVIES_FOLDER,
+        series_folder=SERIES_FOLDER,
+        catalog_cache=catalog_cache(),
     )
 
     # Si hay límite, monkey-patch _find_all_video_files
@@ -108,14 +114,25 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
 
     # Verificación de constraints
     from sqlalchemy import text
+
     session = new_session()
     try:
         # Verificar NOT NULL path/filename en movies
-        empty_path = session.execute(text("SELECT COUNT(*) FROM movies WHERE path = ''")).scalar()
-        empty_filename = session.execute(text("SELECT COUNT(*) FROM movies WHERE filename = ''")).scalar()
-        null_path = session.execute(text("SELECT COUNT(*) FROM movies WHERE path IS NULL")).scalar()
-        null_filename = session.execute(text("SELECT COUNT(*) FROM movies WHERE filename IS NULL")).scalar()
-        null_title = session.execute(text("SELECT COUNT(*) FROM movies WHERE title IS NULL")).scalar()
+        empty_path = session.execute(
+            text("SELECT COUNT(*) FROM movies WHERE path = ''")
+        ).scalar()
+        empty_filename = session.execute(
+            text("SELECT COUNT(*) FROM movies WHERE filename = ''")
+        ).scalar()
+        null_path = session.execute(
+            text("SELECT COUNT(*) FROM movies WHERE path IS NULL")
+        ).scalar()
+        null_filename = session.execute(
+            text("SELECT COUNT(*) FROM movies WHERE filename IS NULL")
+        ).scalar()
+        null_title = session.execute(
+            text("SELECT COUNT(*) FROM movies WHERE title IS NULL")
+        ).scalar()
 
         logger.info("=" * 60)
         logger.info("VERIFICACIÓN DE CONSTRAINTS")
@@ -128,10 +145,13 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
 
         # Verificar constraints UNIQUE
         from sqlalchemy import inspect
+
         inspector = inspect(session.bind)
         for table in ["movies", "series", "episodes"]:
             uniques = inspector.get_unique_constraints(table)
-            logger.info("UNIQUE constraints en %s: %s", table, [u["name"] for u in uniques])
+            logger.info(
+                "UNIQUE constraints en %s: %s", table, [u["name"] for u in uniques]
+            )
 
     finally:
         session.close()
@@ -140,8 +160,12 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Sincronizar catálogo Cine Platform V2")
-    parser.add_argument("--limit", type=int, help="Máximo número de archivos a procesar")
+    parser = argparse.ArgumentParser(
+        description="Sincronizar catálogo Cine Platform V2"
+    )
+    parser.add_argument(
+        "--limit", type=int, help="Máximo número de archivos a procesar"
+    )
     parser.add_argument("--dry-run", action="store_true", help="No persistir cambios")
     args = parser.parse_args()
 
