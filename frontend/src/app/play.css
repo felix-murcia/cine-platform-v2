@@ -111,10 +111,11 @@
 
 /* ── Movie info (metadatos) ── */
 .movie-info {
-  margin-top: var(--sp-10);
+  margin-top: 0;
   border-top: 1px solid var(--play-border);
-  padding-top: var(--sp-10);
+  padding-top: 0;
 }
+
 .info-divider {
   height: 1px;
   background: var(--play-border);
@@ -182,9 +183,11 @@
   margin: 0 0 var(--sp-3) 0;
 }
 .movie-year {
-  font-weight: 300;
+  display: inline-block;
+  font-size: inherit;
+  font-weight: 400;
   color: var(--play-text-2);
-  font-size: 0.85em;
+  margin-left: var(--sp-3);
 }
 
 /* Meta row: runtime · released · rating */
@@ -355,6 +358,7 @@
 /* Formulario de comentario */
 .comment-form-container {
   margin-bottom: var(--sp-8);
+  margin-top: 10%;
 }
 .comment-form-container textarea {
   width: 100%;

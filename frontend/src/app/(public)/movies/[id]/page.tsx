@@ -168,8 +168,10 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
             )}
           </div>
           <div className="movie-header">
-            <h2>{movie.title}</h2>
-            {movie.year && <span className="movie-year">({movie.year})</span>}
+            <h2>
+              {movie.title}
+              {movie.year ? <span className="movie-year">({movie.year})</span> : null}
+            </h2>
 
             {/* Meta row: runtime · rating */}
             <div className="movie-meta">
