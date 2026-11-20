@@ -1,9 +1,11 @@
 """FastAPI application entrypoint - Cine Platform V2"""
+
+from adapters.incoming.api.exception_handlers import register_domain_exception_handlers
+from adapters.incoming.api.v1 import router as api_v1_router
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import Response
-
 from src.shared.config import (
     APP_ENV,
     CORS_ALLOWED_HEADERS,
@@ -14,13 +16,11 @@ from src.shared.config import (
     validate_secret_key,
     validate_stream_signing_key,
 )
-from src.shared.observability.middleware import ObservabilityMiddleware
 from src.shared.observability.metrics import (
-    generate_latest,
     CONTENT_TYPE_LATEST,
+    generate_latest,
 )
-
-from adapters.incoming.api.v1 import router as api_v1_router
+from src.shared.observability.middleware import ObservabilityMiddleware
 
 # Initialize FastAPI
 app = FastAPI(
@@ -32,6 +32,7 @@ app = FastAPI(
 
 # OpenAPI / Swagger documentation is available at /docs, /redoc and /openapi.json
 # (enabled by default in FastAPI)
+
 
 # Swagger conoce la autenticación HTTPBearer (Fase 2 de Sprint A).
 # Declara el esquema BearerAuth para que el botón "Authorize" aparezca en /docs.
@@ -84,6 +85,9 @@ app.add_middleware(
 
 # Observability middleware: request/correlation ID, structured logs, Prometheus metrics.
 app.add_middleware(ObservabilityMiddleware)
+
+# Domain exception handlers (HTTP boundary mapping)
+register_domain_exception_handlers(app)
 
 # REST API routes (hexagonal incoming adapter layer)
 app.include_router(api_v1_router)
