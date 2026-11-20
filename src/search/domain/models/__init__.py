@@ -1,7 +1,6 @@
 """Modelos del dominio de búsqueda e indexadores de torrents."""
 
 from dataclasses import dataclass, field
-from typing import List, Optional
 
 
 @dataclass

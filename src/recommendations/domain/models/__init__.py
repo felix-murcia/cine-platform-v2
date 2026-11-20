@@ -1,8 +1,6 @@
 """Modelos del dominio de recomendaciones"""
 
 from dataclasses import dataclass
-from typing import List, Optional
-from uuid import UUID
 
 from src.catalog.domain.models import Movie
 

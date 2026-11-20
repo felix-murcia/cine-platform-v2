@@ -1,7 +1,5 @@
 """Puerto de salida - Servicio de indexación de torrents (Prowlarr / Jackett)."""
 
-from typing import List
-
 from src.search.domain.models import SearchResult
 
 

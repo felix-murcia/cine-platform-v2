@@ -1,7 +1,5 @@
 """Puertos de salida - Repositorio de comentarios"""
 
-from typing import List, Optional
-
 from src.comments.domain.models import Comment
 
 

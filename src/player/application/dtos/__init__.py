@@ -1,7 +1,6 @@
 """DTOs del reproductor"""
 
 from dataclasses import dataclass
-from typing import Optional
 
 from src.catalog.domain.models import Movie
 from src.player.domain.models import Progress

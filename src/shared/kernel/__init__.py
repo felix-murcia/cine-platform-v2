@@ -1,7 +1,7 @@
 """Shared kernel components"""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, Generic, Optional, TypeVar
+from typing import Any, TypeVar
 
 from src.shared.kernel.media_type import MediaType
 

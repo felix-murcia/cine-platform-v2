@@ -1,7 +1,5 @@
 """Excepciones compartidas del dominio"""
 
-from typing import Optional
-
 
 class DomainException(Exception):
     """Excepción base del dominio"""

@@ -1,7 +1,5 @@
 """Puerto para servicio de metadatos externos"""
 
-from typing import Dict, Optional
-
 
 class IMetadataProvider:
     """Puerto para proveedor de metadatos (IMDB, TMDB)"""

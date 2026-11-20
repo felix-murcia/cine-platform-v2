@@ -1,7 +1,5 @@
 """Puertos de salida - Repositorios de usuario"""
 
-from typing import List, Optional, Tuple
-
 from src.user.domain.models import User
 
 

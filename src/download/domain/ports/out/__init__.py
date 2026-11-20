@@ -1,7 +1,6 @@
 """Puerto de salida - Cliente de torrents (Transmission)."""
 
 from collections.abc import Sequence
-from typing import List, Optional
 
 from src.download.domain.models import OptimizationTrace, Torrent
 

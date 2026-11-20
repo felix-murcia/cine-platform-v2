@@ -1,7 +1,5 @@
 """Puertos de salida - Servicios del reproductor"""
 
-from typing import Optional
-
 from src.player.domain.ports.out.services.media_storage import (
     IMediaStorage,
     MediaFile,

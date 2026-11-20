@@ -1,7 +1,6 @@
 """Modelos del dominio de descargas."""
 
 from dataclasses import dataclass, field
-from typing import List, Optional
 
 
 @dataclass(frozen=True)

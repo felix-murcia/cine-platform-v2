@@ -1,6 +1,6 @@
 """Puertos de salida - Repositorios para catálogo"""
 
-from typing import TYPE_CHECKING, List, Optional, Tuple
+from typing import TYPE_CHECKING, Optional
 
 from src.catalog.domain.models import Episode, Movie, Serie
 

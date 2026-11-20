@@ -1,7 +1,5 @@
 """Puertos de salida - Repositorio de optimización"""
 
-from typing import List, Optional
-
 from src.optimizer.domain.models import OptimizationJob
 
 

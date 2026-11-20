@@ -1,7 +1,5 @@
 """Puertos - Servicios de autenticación y OAuth2"""
 
-from typing import Dict, Optional, Tuple
-
 
 class IOAuth2Client:
     """Puerto para cliente OAuth2 externo"""
