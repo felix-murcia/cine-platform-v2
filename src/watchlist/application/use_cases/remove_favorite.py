@@ -1,4 +1,5 @@
 """Caso de uso US-016: Eliminar favorito"""
+
 from src.watchlist.domain.models import MediaType
 from src.watchlist.domain.ports.out.repositories import IFavoriteRepository
 
@@ -9,9 +10,7 @@ class RemoveFavoriteUseCase:
     def __init__(self, favorite_repository: IFavoriteRepository):
         self._favorite_repository = favorite_repository
 
-    def execute(
-        self, user_id: str, media_type: MediaType, media_id: str
-    ) -> bool:
+    def execute(self, user_id: str, media_type: MediaType, media_id: str) -> bool:
         """
         Elimina un favorito.
 

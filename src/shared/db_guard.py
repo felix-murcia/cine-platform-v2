@@ -3,8 +3,10 @@
 Se invoca al inicio de la app (server.py) y en los tests. Cualquier intento de
 create_all/drop_all/execute(DDL) sobre la BD real lanza RuntimeError.
 """
-import os
+
 import logging
+import os
+
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
@@ -17,6 +19,7 @@ _ALLOWED_NAMES = {"cine_platform_test", "cine_test", "cine_tests"}
 
 def _db_name_from_url(url: str) -> str:
     from sqlalchemy.engine import make_url
+
     return make_url(url).database or ""
 
 
@@ -47,16 +50,18 @@ def install_ddl_guard(engine: Engine, db_url: str) -> None:
     """
     db = _db_name_from_url(db_url)
     if db in _FORBIDDEN_DATABASES:
+
         @event.listens_for(engine, "before_cursor_execute")
         def _block_ddl(conn, cursor, statement, params, context, executemany):
             stmt = statement.strip().upper()
             # Bloquear DDL destructivo, pero permitir tablas temporales
             if stmt.startswith(("CREATE ", "DROP ", "ALTER ", "TRUNCATE ")):
-                if stmt.startswith("CREATE TEMP") or stmt.startswith("CREATE TEMPORARY"):
+                if stmt.startswith(("CREATE TEMP", "CREATE TEMPORARY")):
                     return  # Permitido
                 raise RuntimeError(
                     f"DDL BLOQUEADO en BD real '{db}': {statement[:120]}"
                 )
+
         logger.info("Guarda DDL instalada para BD real '%s'", db)
     else:
         logger.info("BD '%s' es de test: guarda DDL no instalada", db)

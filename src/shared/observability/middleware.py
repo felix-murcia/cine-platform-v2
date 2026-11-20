@@ -4,27 +4,27 @@ Inyecta/conserva X-Request-ID y X-Correlation-ID, mide la duracion de cada
 peticion, emite un log JSON estructurado y registra metricas Prometheus.
 Todo fuera del dominio y de la aplicacion.
 """
+
 import time
-import uuid
 import traceback
-from typing import Callable, Awaitable
+import uuid
+from collections.abc import Awaitable, Callable
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
 from src.shared.observability.logger import (
-    set_request_id,
-    set_correlation_id,
-    get_request_id,
-    info,
     error,
+    info,
+    set_correlation_id,
+    set_request_id,
 )
 from src.shared.observability.metrics import (
-    HTTP_REQUESTS_TOTAL,
     HTTP_REQUEST_DURATION_SECONDS,
     HTTP_REQUESTS_ERRORS_TOTAL,
     HTTP_REQUESTS_IN_PROGRESS,
+    HTTP_REQUESTS_TOTAL,
 )
 
 REQUEST_ID_HEADER = "x-request-id"
@@ -126,6 +126,4 @@ class ObservabilityMiddleware(BaseHTTPMiddleware):
             return response
 
         finally:
-            HTTP_REQUESTS_IN_PROGRESS.labels(
-                method=method, endpoint=endpoint
-            ).dec()
+            HTTP_REQUESTS_IN_PROGRESS.labels(method=method, endpoint=endpoint).dec()

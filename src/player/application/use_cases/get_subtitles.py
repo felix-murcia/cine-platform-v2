@@ -1,8 +1,5 @@
 """Caso de uso US-0XX: Obtener subtítulos reales (FFmpeg embebido o OpenSubtitles)."""
 
-import os
-from typing import Optional
-
 from src.player.application.dtos import StreamSource  # noqa: F401  (reutilizado por consistencia)
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import IMediaStorage
@@ -37,8 +34,8 @@ class GetSubtitlesUseCase:
         self,
         media_type: str,
         media_id: str,
-        language: Optional[str] = "es",
-    ) -> Optional[str]:
+        language: str | None = "es",
+    ) -> str | None:
         """
         Obtiene la ruta del .vtt para el medio indicado.
 

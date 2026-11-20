@@ -1,4 +1,5 @@
 """Caso de uso: optimizar un archivo arbitrario (sin pasar por Transmission)."""
+
 from uuid import uuid4
 
 from src.optimizer.domain.models import OptimizationJob

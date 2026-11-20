@@ -1,6 +1,6 @@
 """Caso de uso US-053: Búsqueda paralela en Prowlarr y Jackett."""
+
 import asyncio
-from typing import List
 
 from src.search.domain.errors import IndexerUnavailableError
 from src.search.domain.models import SearchResult
@@ -26,7 +26,7 @@ class ParallelSearchUseCase:
         self._prowlarr_enabled = prowlarr_enabled
         self._jackett_enabled = jackett_enabled
 
-    def execute(self, query: str, limit: int = 20) -> List[SearchResult]:
+    def execute(self, query: str, limit: int = 20) -> list[SearchResult]:
         """Busca en los indexadores habilitados en paralelo y devuelve resultados unificados.
 
         Los resultados se ordenan por seeders (descendente) y se limita a `limit`.
@@ -52,8 +52,8 @@ class ParallelSearchUseCase:
 
         resultados = asyncio.run(_gather())
 
-        merged: List[SearchResult] = []
-        fallos: List[BaseException] = []
+        merged: list[SearchResult] = []
+        fallos: list[BaseException] = []
         for resultado in resultados:
             if isinstance(resultado, BaseException):
                 fallos.append(resultado)

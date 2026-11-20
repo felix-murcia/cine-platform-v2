@@ -1,4 +1,5 @@
 """Caso de uso US-009: Guardar progreso automáticamente"""
+
 from src.player.domain.models import MediaType, Progress
 from src.player.domain.ports.out.repositories import IProgressRepository
 
@@ -56,9 +57,7 @@ class TrackProgressUseCase:
         return self._progress_repository.save(progress)
 
     @staticmethod
-    def _validate(
-        user_id: str, media_id: str, position: int, duration: int
-    ) -> None:
+    def _validate(user_id: str, media_id: str, position: int, duration: int) -> None:
         if not (user_id or "").strip():
             raise ValueError("user_id no puede estar vacío")
         if not (media_id or "").strip():

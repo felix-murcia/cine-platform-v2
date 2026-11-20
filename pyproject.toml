@@ -37,7 +37,8 @@ format = "ruff format src/"
 
 [tool.ruff]
 line-length = 88
-target = "src/"
+target-version = "py312"
+src = ["src", "adapters"]
 
 [tool.mypy]
 python_version = "3.12"

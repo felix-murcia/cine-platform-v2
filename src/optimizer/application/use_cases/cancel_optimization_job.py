@@ -1,4 +1,5 @@
 """Caso de uso: cancelar el trabajo de optimización activo."""
+
 from src.optimizer.domain.ports.out import IOptimizationQueue
 
 

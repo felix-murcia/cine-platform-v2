@@ -1,4 +1,5 @@
 """Caso de uso US-005: Buscar contenido"""
+
 from src.catalog.application.dtos import SearchResult
 from src.catalog.domain.ports.out.repositories import IMovieReader, ISerieReader
 from src.shared.kernel.page import Page

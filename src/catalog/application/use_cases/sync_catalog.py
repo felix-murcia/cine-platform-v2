@@ -11,12 +11,15 @@ import asyncio
 import base64
 import logging
 import os
-from typing import List, Optional
 
 from sqlalchemy.exc import IntegrityError
-
-from src.catalog.domain.models import Movie, Serie, Episode
-from src.catalog.domain.ports.out.repositories import IMovieReader, IMovieWriter, ISerieReader, ISerieWriter
+from src.catalog.domain.models import Episode, Movie, Serie
+from src.catalog.domain.ports.out.repositories import (
+    IMovieReader,
+    IMovieWriter,
+    ISerieReader,
+    ISerieWriter,
+)
 from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterService
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
@@ -232,7 +235,7 @@ Refactor pendiente: Tarea 12.
             # Rate limiting: 1s entre consultas a IMDb para evitar baneo.
             await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
 
-    def _find_all_video_files(self, base_path: str) -> List[str]:
+    def _find_all_video_files(self, base_path: str) -> list[str]:
         """Encuentra todos los archivos de video en una carpeta (recorre subcarpetas).
 
         Sólo incluye archivos que estén dentro de subcarpetas (no en el nivel
@@ -284,7 +287,7 @@ Refactor pendiente: Tarea 12.
                 )
 
     @staticmethod
-    def _group_episode_files_by_serie(serie_files: List[str]) -> dict:
+    def _group_episode_files_by_serie(serie_files: list[str]) -> dict:
         """Agrupa archivos de episodio por nombre de serie (carpeta raíz de la serie)."""
         groups: dict = {}
         for file_path in serie_files:
@@ -292,9 +295,9 @@ Refactor pendiente: Tarea 12.
             groups.setdefault(serie_name, []).append(file_path)
         return groups
 
-    def _discover_episodes(self, episode_files: List[str]) -> List[Episode]:
+    def _discover_episodes(self, episode_files: list[str]) -> list[Episode]:
         """Parse archivos de episodio y devuelve entidades Episode ordenadas."""
-        episodes: List[Episode] = []
+        episodes: list[Episode] = []
         for file_path in episode_files:
             ep_meta = self._parser.parse_episode(os.path.basename(file_path))
             if ep_meta is None:
@@ -317,7 +320,7 @@ Refactor pendiente: Tarea 12.
         return os.path.splitext(filename.lower())[1] in video_extensions
 
     @staticmethod
-    def _extract_category_from_path(file_path: str) -> Optional[str]:
+    def _extract_category_from_path(file_path: str) -> str | None:
         """Extrae la categoría (carpeta padre inmediata) de la ruta del archivo.
 
         El legacy organiza las películas por carpeta (action, comedia, terror...).
@@ -697,7 +700,7 @@ Refactor pendiente: Tarea 12.
         return changed
 
     async def _sync_single_serie(
-        self, serie_name: str, episode_files: List[str], result: SyncResult
+        self, serie_name: str, episode_files: list[str], result: SyncResult
     ):
         """Sincroniza una serie y sus episodios desde el filesystem."""
         # 1. Descubrir episodios del filesystem
@@ -816,7 +819,7 @@ Refactor pendiente: Tarea 12.
             result.skipped += 1
             result.errors.append({"file": serie_name, "error": error_msg})
 
-    def _find_existing_movie_by_filename(self, filename: str) -> Optional[Movie]:
+    def _find_existing_movie_by_filename(self, filename: str) -> Movie | None:
         """Busca película existente por nombre de archivo (clave de identidad)."""
         name = self._parser.parse_movie(filename).title
         results = self._movie_reader.search(name)
@@ -825,7 +828,7 @@ Refactor pendiente: Tarea 12.
                 return m
         return None
 
-    def _find_existing_serie_by_name(self, name: str) -> Optional[Serie]:
+    def _find_existing_serie_by_name(self, name: str) -> Serie | None:
         """Busca serie existente por nombre (clave de identidad)."""
         results = self._serie_reader.search(name)
         for s in results:

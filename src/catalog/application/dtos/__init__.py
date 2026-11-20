@@ -1,4 +1,5 @@
 """DTO de resultados de búsqueda"""
+
 from dataclasses import dataclass
 
 from src.catalog.domain.models import Movie, Serie

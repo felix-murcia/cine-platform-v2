@@ -1,4 +1,5 @@
 """Caso de uso: crear película"""
+
 from dataclasses import asdict
 
 from src.catalog.domain.models import Movie

@@ -4,12 +4,13 @@ Usa contextvars para propagar request_id y correlation_id a traves de
 la pila de llamadas sin pasarlos como argumento en cada funcion.
 Fuera del dominio y de la aplicacion.
 """
+
 import json
 import logging
 import sys
 from contextvars import ContextVar
-from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 
 class _StdoutHandler(logging.StreamHandler):
@@ -19,27 +20,26 @@ class _StdoutHandler(logging.StreamHandler):
         self.stream = sys.stdout
         super().emit(record)
 
-_request_id_var: ContextVar[Optional[str]] = ContextVar("request_id", default=None)
-_correlation_id_var: ContextVar[Optional[str]] = ContextVar(
-    "correlation_id", default=None
-)
+
+_request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
+_correlation_id_var: ContextVar[str | None] = ContextVar("correlation_id", default=None)
 
 
-def set_request_id(value: Optional[str]) -> None:
+def set_request_id(value: str | None) -> None:
     """Establece el request_id para la ejecucion actual (task/asyncio)."""
     _request_id_var.set(value)
 
 
-def set_correlation_id(value: Optional[str]) -> None:
+def set_correlation_id(value: str | None) -> None:
     """Establece el correlation_id para la ejecucion actual."""
     _correlation_id_var.set(value)
 
 
-def get_request_id() -> Optional[str]:
+def get_request_id() -> str | None:
     return _request_id_var.get()
 
 
-def get_correlation_id() -> Optional[str]:
+def get_correlation_id() -> str | None:
     return _correlation_id_var.get()
 
 
@@ -57,8 +57,8 @@ class StructuredLogger:
         self._logger.propagate = False
 
     def _build(self, level: str, message: str, **kwargs: Any) -> str:
-        log_data: Dict[str, Any] = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+        log_data: dict[str, Any] = {
+            "timestamp": datetime.now(UTC).isoformat(),
             "level": level,
             "message": message,
             "service": "cine-platform-v2",

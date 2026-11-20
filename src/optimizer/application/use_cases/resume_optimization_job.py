@@ -1,4 +1,5 @@
 """Caso de uso: reanudar un trabajo de optimización cancelado o fallido."""
+
 from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationQueue
 

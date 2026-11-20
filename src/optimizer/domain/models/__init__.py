@@ -1,4 +1,5 @@
 """Modelos del dominio de optimización"""
+
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
@@ -8,23 +9,24 @@ from uuid import UUID
 @dataclass
 class OptimizationJob:
     """Trabajo de optimización"""
+
     id: UUID = UUID(int=0)
     movie_id: UUID = UUID(int=0)
     status: str = "queued"
     profile: str = ""
-    input_path: Optional[str] = None
-    output_path: Optional[str] = None
-    torrent_id: Optional[str] = None
-    api_process_id: Optional[str] = None
-    filename: Optional[str] = None
-    category: Optional[str] = None
+    input_path: str | None = None
+    output_path: str | None = None
+    torrent_id: str | None = None
+    api_process_id: str | None = None
+    filename: str | None = None
+    category: str | None = None
     created_at: datetime = field(default_factory=datetime.now)
-    started_at: Optional[datetime] = None
-    completed_at: Optional[datetime] = None
-    result_file_path: Optional[str] = None
-    error_message: Optional[str] = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    result_file_path: str | None = None
+    error_message: str | None = None
     progress: float = 0.0
-    eta: Optional[int] = None
+    eta: int | None = None
 
     # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
 
@@ -41,17 +43,20 @@ class OptimizationJob:
 
     def start(self) -> None:
         from datetime import datetime
+
         self.started_at = datetime.now()
         self.status = "started"
 
     def complete(self, result_file_path: str) -> None:
         from datetime import datetime
+
         self.completed_at = datetime.now()
         self.result_file_path = result_file_path
         self.status = "completed"
 
     def set_error(self, error_message: str) -> None:
         from datetime import datetime
+
         self.completed_at = datetime.now()
         self.error_message = error_message
         self.status = "failed"
@@ -80,21 +85,21 @@ class OptimizationHistoryEntry:
     job_id: str
     status: str
     created_at: datetime
-    torrent_id: Optional[str] = None
-    torrent_name: Optional[str] = None
-    movie_name: Optional[str] = None
-    category: Optional[str] = None
-    input_file: Optional[str] = None
-    output_file: Optional[str] = None
-    output_filename: Optional[str] = None
-    profile: Optional[str] = None
-    optimization_start: Optional[datetime] = None
-    optimization_end: Optional[datetime] = None
-    optimization_duration_seconds: Optional[int] = None
-    error_message: Optional[str] = None
-    file_size_bytes: Optional[int] = None
-    original_size_bytes: Optional[int] = None
-    compression_ratio: Optional[float] = None
+    torrent_id: str | None = None
+    torrent_name: str | None = None
+    movie_name: str | None = None
+    category: str | None = None
+    input_file: str | None = None
+    output_file: str | None = None
+    output_filename: str | None = None
+    profile: str | None = None
+    optimization_start: datetime | None = None
+    optimization_end: datetime | None = None
+    optimization_duration_seconds: int | None = None
+    error_message: str | None = None
+    file_size_bytes: int | None = None
+    original_size_bytes: int | None = None
+    compression_ratio: float | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -108,8 +113,12 @@ class OptimizationHistoryEntry:
             "output_file": self.output_file,
             "output_filename": self.output_filename,
             "profile": self.profile,
-            "optimization_start": self.optimization_start.isoformat() if self.optimization_start else None,
-            "optimization_end": self.optimization_end.isoformat() if self.optimization_end else None,
+            "optimization_start": self.optimization_start.isoformat()
+            if self.optimization_start
+            else None,
+            "optimization_end": self.optimization_end.isoformat()
+            if self.optimization_end
+            else None,
             "optimization_duration_seconds": self.optimization_duration_seconds,
             "status": self.status,
             "error_message": self.error_message,
@@ -121,6 +130,10 @@ class OptimizationHistoryEntry:
             "movie_id": self.movie_name or self.job_id,
             "progress": 100.0 if self.status == "completed" else 0.0,
             "result_file_path": self.output_file,
-            "started_at": self.optimization_start.isoformat() if self.optimization_start else None,
-            "completed_at": self.optimization_end.isoformat() if self.optimization_end else None,
+            "started_at": self.optimization_start.isoformat()
+            if self.optimization_start
+            else None,
+            "completed_at": self.optimization_end.isoformat()
+            if self.optimization_end
+            else None,
         }

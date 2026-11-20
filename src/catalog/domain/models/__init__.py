@@ -1,4 +1,5 @@
 """Modelos del dominio del catálogo"""
+
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -8,61 +9,63 @@ from uuid import UUID
 @dataclass
 class Movie:
     """Entidad que representa una película en el catálogo"""
-    id: Optional[UUID] = None
+
+    id: UUID | None = None
     title: str = ""
-    year: Optional[int] = None
+    year: int | None = None
     path: str = ""
     filename: str = ""
-    thumbnail: Optional[str] = None
-    duration: Optional[int] = None
-    size: Optional[int] = None
-    imdb_id: Optional[str] = None
-    plot: Optional[str] = None
-    genre: Optional[str] = None
-    director: Optional[str] = None
-    actors: Optional[str] = None
-    poster: Optional[str] = None
-    imdb_rating: Optional[float] = None
-    runtime: Optional[int] = None
-    language: Optional[str] = None
-    country: Optional[str] = None
-    awards: Optional[str] = None
-    box_office: Optional[str] = None
-    production: Optional[str] = None
-    codec: Optional[str] = None
-    resolution: Optional[str] = None
+    thumbnail: str | None = None
+    duration: int | None = None
+    size: int | None = None
+    imdb_id: str | None = None
+    plot: str | None = None
+    genre: str | None = None
+    director: str | None = None
+    actors: str | None = None
+    poster: str | None = None
+    imdb_rating: float | None = None
+    runtime: int | None = None
+    language: str | None = None
+    country: str | None = None
+    awards: str | None = None
+    box_office: str | None = None
+    production: str | None = None
+    codec: str | None = None
+    resolution: str | None = None
     is_optimized: bool = False
-    optimized_profile: Optional[str] = None
+    optimized_profile: str | None = None
     metadata_source: str = "local"
-    created_at: Optional[datetime] = None
-    trailer_url: Optional[str] = None
+    created_at: datetime | None = None
+    trailer_url: str | None = None
 
     # Metadatos alineados con el legacy (tabla catalog)
-    rated: Optional[str] = None
-    released: Optional[str] = None
-    writer: Optional[str] = None
-    plot_es: Optional[str] = None
-    metascore: Optional[int] = None
-    imdb_votes: Optional[str] = None
-    original_title: Optional[str] = None
-    budget: Optional[str] = None
-    tagline: Optional[str] = None
-    popularity_rank: Optional[int] = None
-    opening_weekend: Optional[str] = None
-    quality: Optional[str] = None
-    notes: Optional[str] = None
+    rated: str | None = None
+    released: str | None = None
+    writer: str | None = None
+    plot_es: str | None = None
+    metascore: int | None = None
+    imdb_votes: str | None = None
+    original_title: str | None = None
+    budget: str | None = None
+    tagline: str | None = None
+    popularity_rank: int | None = None
+    opening_weekend: str | None = None
+    quality: str | None = None
+    notes: str | None = None
     omdb_enriched: bool = False
-    ratings: Optional[Any] = None
-    keywords: Optional[Any] = None
-    filming_locations: Optional[Any] = None
-    full_response: Optional[Any] = None
-    hero_image: Optional[bytes] = None
+    ratings: Any | None = None
+    keywords: Any | None = None
+    filming_locations: Any | None = None
+    full_response: Any | None = None
+    hero_image: bytes | None = None
 
     def title_clean(self) -> str:
         import re
+
         title = self.title
-        title = re.sub(r'\s*\(\d{4}\)\s*', '', title)
-        title = title.replace('-optimized', '').strip()
+        title = re.sub(r"\s*\(\d{4}\)\s*", "", title)
+        title = title.replace("-optimized", "").strip()
         return title
 
     def display_title(self) -> str:
@@ -215,21 +218,22 @@ class Movie:
 @dataclass
 class Episode:
     """Entidad que representa un episodio de una serie"""
-    id: Optional[UUID] = None
-    serie_id: Optional[UUID] = None
+
+    id: UUID | None = None
+    serie_id: UUID | None = None
     season: int = 1
     episode_number: int = 1
     title: str = ""
     path: str = ""
     filename: str = ""
-    thumbnail: Optional[str] = None
-    duration: Optional[int] = None
-    size: Optional[int] = None
-    imdb_id: Optional[str] = None
-    plot: Optional[str] = None
-    aired_date: Optional[str] = None
-    codec: Optional[str] = None
-    resolution: Optional[str] = None
+    thumbnail: str | None = None
+    duration: int | None = None
+    size: int | None = None
+    imdb_id: str | None = None
+    plot: str | None = None
+    aired_date: str | None = None
+    codec: str | None = None
+    resolution: str | None = None
     is_optimized: bool = False
 
     def display_title(self) -> str:
@@ -239,51 +243,52 @@ class Episode:
 @dataclass
 class Serie:
     """Entidad que representa una serie de TV"""
-    id: Optional[UUID] = None
+
+    id: UUID | None = None
     name: str = ""
-    year_start: Optional[int] = None
-    year_end: Optional[int] = None
+    year_start: int | None = None
+    year_end: int | None = None
     path: str = ""
-    thumbnail: Optional[str] = None
-    imdb_id: Optional[str] = None
-    plot: Optional[str] = None
-    genre: Optional[str] = None
-    creator: Optional[str] = None
-    actors: Optional[str] = None
-    poster: Optional[str] = None
-    imdb_rating: Optional[float] = None
-    total_seasons: Optional[int] = None
-    created_at: Optional[datetime] = None
-    episodes: List[Episode] = field(default_factory=list)
-    trailer_url: Optional[str] = None
+    thumbnail: str | None = None
+    imdb_id: str | None = None
+    plot: str | None = None
+    genre: str | None = None
+    creator: str | None = None
+    actors: str | None = None
+    poster: str | None = None
+    imdb_rating: float | None = None
+    total_seasons: int | None = None
+    created_at: datetime | None = None
+    episodes: list[Episode] = field(default_factory=list)
+    trailer_url: str | None = None
     metadata_source: str = "local"
 
     # Metadatos alineados con el legacy (tabla catalog)
-    director: Optional[str] = None
-    runtime: Optional[int] = None
-    country: Optional[str] = None
-    language: Optional[str] = None
-    awards: Optional[str] = None
-    box_office: Optional[str] = None
-    rated: Optional[str] = None
-    released: Optional[str] = None
-    writer: Optional[str] = None
-    plot_es: Optional[str] = None
-    metascore: Optional[int] = None
-    imdb_votes: Optional[str] = None
-    original_title: Optional[str] = None
-    budget: Optional[str] = None
-    tagline: Optional[str] = None
-    popularity_rank: Optional[int] = None
-    opening_weekend: Optional[str] = None
-    quality: Optional[str] = None
-    notes: Optional[str] = None
+    director: str | None = None
+    runtime: int | None = None
+    country: str | None = None
+    language: str | None = None
+    awards: str | None = None
+    box_office: str | None = None
+    rated: str | None = None
+    released: str | None = None
+    writer: str | None = None
+    plot_es: str | None = None
+    metascore: int | None = None
+    imdb_votes: str | None = None
+    original_title: str | None = None
+    budget: str | None = None
+    tagline: str | None = None
+    popularity_rank: int | None = None
+    opening_weekend: str | None = None
+    quality: str | None = None
+    notes: str | None = None
     omdb_enriched: bool = False
-    ratings: Optional[Any] = None
-    keywords: Optional[Any] = None
-    filming_locations: Optional[Any] = None
-    full_response: Optional[Any] = None
-    hero_image: Optional[bytes] = None
+    ratings: Any | None = None
+    keywords: Any | None = None
+    filming_locations: Any | None = None
+    full_response: Any | None = None
+    hero_image: bytes | None = None
 
     def display_title(self) -> str:
         if self.year_start:
@@ -292,10 +297,10 @@ class Serie:
             return f"{self.name} ({self.year_start})"
         return self.name
 
-    def get_episodes_by_season(self, season: int) -> List[Episode]:
+    def get_episodes_by_season(self, season: int) -> list[Episode]:
         return sorted(
             [ep for ep in self.episodes if ep.season == season],
-            key=lambda e: e.episode_number
+            key=lambda e: e.episode_number,
         )
 
     # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----

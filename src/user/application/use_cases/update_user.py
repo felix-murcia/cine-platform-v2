@@ -1,9 +1,9 @@
 """Caso de uso: actualizar usuario"""
-from pydantic import BaseModel
 
-from src.user.domain.models import User, UserRole
-from src.user.domain.ports.out.repositories import IUserRepository, IUserWriter
+from pydantic import BaseModel
 from src.shared.exceptions import NotFoundException
+from src.user.domain.models import User
+from src.user.domain.ports.out.repositories import IUserRepository, IUserWriter
 
 
 class UpdateUserPayload(BaseModel):

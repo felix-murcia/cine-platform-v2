@@ -1,4 +1,5 @@
 """Caso de uso: actualizar serie"""
+
 from dataclasses import asdict
 
 from src.catalog.domain.models import Serie

@@ -13,6 +13,7 @@ Reglas:
 
 El módulo es dominio puro: no depende de frameworks ni de infraestructura.
 """
+
 import os
 import re
 import unicodedata
@@ -26,9 +27,7 @@ _MULTIPLE_SPACES_PATTERN = re.compile(r"\s+")
 _NON_WORD_PATTERN = re.compile(r"[^\w\s-]")
 _WORD_SEPARATOR_PATTERN = re.compile(r"[\s-]+")
 _MULTIPLE_DASHES_PATTERN = re.compile(r"-+")
-_TRAILING_SUFFIX_PATTERN = re.compile(
-    r"[-_ ]?optimized$", flags=re.IGNORECASE
-)
+_TRAILING_SUFFIX_PATTERN = re.compile(r"[-_ ]?optimized$", flags=re.IGNORECASE)
 
 _QUALITY_WORDS = [
     r"\bBluray\b",
@@ -56,7 +55,9 @@ _QUALITY_WORDS = [
     r"\bH\.?264\b",
     r"\bH\.?265\b",
 ]
-_QUALITY_PATTERNS = [re.compile(pattern, flags=re.IGNORECASE) for pattern in _QUALITY_WORDS]
+_QUALITY_PATTERNS = [
+    re.compile(pattern, flags=re.IGNORECASE) for pattern in _QUALITY_WORDS
+]
 
 
 def sanitize_optimized_filename(raw_name: str) -> str:

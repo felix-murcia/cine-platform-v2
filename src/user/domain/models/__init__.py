@@ -1,4 +1,5 @@
 """Modelos del dominio del usuario"""
+
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
@@ -8,19 +9,20 @@ from uuid import UUID
 
 class UserRole(str, Enum):
     """Roles de usuario en el sistema"""
+
     ADMIN = "admin"
     USER = "user"
     GUEST = "guest"
 
 
-def determine_user_role(roles: List[str]) -> str:
+def determine_user_role(roles: list[str]) -> str:
     """Determina el rol basado en JWT"""
-    if 'ROLE_ADMIN' in roles:
-        return 'admin'
-    return 'user'
+    if "ROLE_ADMIN" in roles:
+        return "admin"
+    return "user"
 
 
-def extract_roles_from_userinfo(user_info: Dict) -> List[str]:
+def extract_roles_from_userinfo(user_info: dict) -> list[str]:
     """Extrae roles del userinfo de OAuth2/OIDC.
 
     Soporta múltiples formatos:
@@ -58,6 +60,7 @@ def extract_roles_from_userinfo(user_info: Dict) -> List[str]:
 
 class UserPreferences:
     """Preferencias del usuario"""
+
     def __init__(
         self,
         default_quality: str = "balanced",
@@ -66,9 +69,9 @@ class UserPreferences:
         subtitles: bool = True,
         subtitle_language: str = "es",
         language: str = "es",
-        preferred_genres: List[str] = None,
+        preferred_genres: list[str] | None = None,
         hide_watched: bool = False,
-        notification_email: bool = True
+        notification_email: bool = True,
     ):
         self.default_quality = default_quality
         self.autoplay = autoplay
@@ -84,24 +87,25 @@ class UserPreferences:
 @dataclass
 class User:
     """Entidad que representa un usuario del sistema"""
-    id: Optional[UUID] = None
+
+    id: UUID | None = None
     email: str = ""
     username: str = ""
     role: UserRole = UserRole.USER
-    roles: List[str] = field(default_factory=list)
+    roles: list[str] = field(default_factory=list)
     is_active: bool = True
     preferences: UserPreferences = field(default_factory=UserPreferences)
-    oauth_provider: Optional[str] = None
-    oauth_id: Optional[str] = None
-    avatar_url: Optional[str] = None
-    created_at: Optional[datetime] = None
-    last_login: Optional[datetime] = None
+    oauth_provider: str | None = None
+    oauth_id: str | None = None
+    avatar_url: str | None = None
+    created_at: datetime | None = None
+    last_login: datetime | None = None
 
     def is_admin(self) -> bool:
         return self.role == UserRole.ADMIN
 
     def display_name(self) -> str:
-        return self.username or self.email.split('@')[0]
+        return self.username or self.email.split("@")[0]
 
     # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
 

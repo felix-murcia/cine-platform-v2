@@ -1,4 +1,5 @@
 """Caso de uso US-054: Detener un torrent de Transmission."""
+
 from src.download.domain.ports.out import ITorrentClient
 
 

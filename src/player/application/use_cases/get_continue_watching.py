@@ -1,5 +1,4 @@
 """Caso de uso US-011: Consultar reproducciones en curso"""
-from typing import List
 
 from src.player.domain.models import Progress
 from src.player.domain.ports.out.repositories import IProgressRepository
@@ -11,7 +10,7 @@ class GetContinueWatchingUseCase:
     def __init__(self, progress_repository: IProgressRepository):
         self._progress_repository = progress_repository
 
-    def execute(self, user_id: str) -> List[Progress]:
+    def execute(self, user_id: str) -> list[Progress]:
         """
         Recupera los contenidos en curso, ordenados por actividad reciente.
 

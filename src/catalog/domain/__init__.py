@@ -1,5 +1,6 @@
 """Dominio del catálogo"""
-from src.catalog.domain.models import Movie, Serie, Episode
+
+from src.catalog.domain.models import Episode, Movie, Serie
 from src.catalog.domain.ports.out.repositories import (
     IMovieReader,
     IMovieWriter,
@@ -9,12 +10,12 @@ from src.catalog.domain.ports.out.repositories import (
 from src.catalog.domain.ports.out.services import IMetadataProvider
 
 __all__ = [
-    "Movie",
-    "Serie",
     "Episode",
+    "IMetadataProvider",
     "IMovieReader",
     "IMovieWriter",
     "ISerieReader",
     "ISerieWriter",
-    "IMetadataProvider",
+    "Movie",
+    "Serie",
 ]

@@ -1,15 +1,16 @@
 """Excepciones compartidas del dominio"""
+
 from typing import Optional
 
 
 class DomainException(Exception):
     """Excepción base del dominio"""
-    pass
 
 
 class NotFoundException(DomainException):
     """Recurso no encontrado"""
-    def __init__(self, entity: str, entity_id: Optional[str] = None):
+
+    def __init__(self, entity: str, entity_id: str | None = None):
         self.entity = entity
         self.entity_id = entity_id
         message = f"{entity} not found"
@@ -20,18 +21,16 @@ class NotFoundException(DomainException):
 
 class ValidationException(DomainException):
     """Validación fallida"""
-    pass
 
 
 class UnauthorizedException(DomainException):
     """No autorizado"""
-    pass
 
 
 class ContentNotPlayableException(DomainException):
     """El contenido no puede reproducirse (archivo ausente o inaccesible)."""
 
-    def __init__(self, entity: str, entity_id: Optional[str] = None):
+    def __init__(self, entity: str, entity_id: str | None = None):
         self.entity = entity
         self.entity_id = entity_id
         message = f"{entity} is not playable"
@@ -42,7 +41,6 @@ class ContentNotPlayableException(DomainException):
 
 class StreamTokenError(DomainException):
     """Token de stream invalido o caducado (firma, exp, iss, aud o claims faltantes)."""
-    pass
 
 
 from dataclasses import dataclass

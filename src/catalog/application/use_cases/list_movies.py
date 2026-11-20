@@ -1,4 +1,5 @@
 """Caso de uso US-004: Consultar catálogo"""
+
 from src.catalog.domain.models import Movie
 from src.catalog.domain.ports.out.repositories import IMovieReader
 from src.shared.kernel.page import Page

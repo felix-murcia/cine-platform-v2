@@ -1,4 +1,5 @@
 """Caso de uso: crear serie"""
+
 from dataclasses import asdict
 
 from src.catalog.domain.models import Episode, Serie

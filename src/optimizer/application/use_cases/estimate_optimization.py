@@ -1,4 +1,5 @@
 """Caso de uso: estimar tamaño de optimización de un archivo."""
+
 from src.optimizer.domain.ports.out import IEncoderService
 
 

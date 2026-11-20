@@ -4,24 +4,24 @@ Este dominio es agnóstico a cualquier infraestructura (ffmpeg, OpenSubtitles,
 sistema de archivos). Define el contrato que los adaptadores de salida deben
 implementar para ofrecer subtítulos reales (no inventados) al reproductor.
 """
+
 from dataclasses import dataclass
-from typing import List, Optional
 
 
 @dataclass(frozen=True)
 class SubtitleTrack:
     """Representa una pista de subtítulos detectada en un archivo de vídeo."""
 
-    index: int      # índice de pista dentro del archivo
-    language: str   # código ISO 639 (e.g. 'spa', 'eng', 'und')
-    title: str      # etiqueta legible (e.g. 'Español', '')
-    codec: str      # 'subrip', 'ass', 'webvtt', 'mov_text', etc.
+    index: int  # índice de pista dentro del archivo
+    language: str  # código ISO 639 (e.g. 'spa', 'eng', 'und')
+    title: str  # etiqueta legible (e.g. 'Español', '')
+    codec: str  # 'subrip', 'ass', 'webvtt', 'mov_text', etc.
 
 
 class ISubtitleService:
     """Puerto de salida para detección y extracción de subtítulos embebidos."""
 
-    def list_tracks(self, file_path: str) -> List[SubtitleTrack]:
+    def list_tracks(self, file_path: str) -> list[SubtitleTrack]:
         """Devuelve las pistas de subtítulos de texto que contiene el archivo."""
         raise NotImplementedError
 
@@ -40,12 +40,12 @@ class ISubtitleService:
     def get_or_extract(
         self,
         file_path: str,
-        language: Optional[str],
+        language: str | None,
         cache_dir: str,
-        imdb_id: Optional[str] = None,
-        title: Optional[str] = None,
-        year: Optional[int] = None,
-    ) -> Optional[str]:
+        imdb_id: str | None = None,
+        title: str | None = None,
+        year: int | None = None,
+    ) -> str | None:
         """Devuelve la ruta de un .vtt listo para servir.
 
         Busca en caché primero; si no existe, extrae (o descarga).
@@ -64,7 +64,7 @@ class ISubtitleService:
         file_path: str,
         lang_code: str,
         output_path: str,
-        imdb_id: Optional[str] = None,
+        imdb_id: str | None = None,
     ) -> bool:
         """Descarga el subtítulo raw (usualmente SRT) desde OpenSubtitles y lo
         guarda en output_path sin convertir.
@@ -81,7 +81,7 @@ class ISubtitleService:
         self,
         subtitle_path: str,
         output_path: str,
-        video_path: Optional[str] = None,
+        video_path: str | None = None,
     ) -> str:
         """Sincroniza un fichero de subtítulos (SRT o VTT) con el audio del
         video usando alass-cli (fallback ffsubsync).

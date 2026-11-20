@@ -1,6 +1,6 @@
 """Caso de uso: crear comentario"""
+
 from dataclasses import dataclass
-from typing import Optional
 from uuid import UUID
 
 from src.comments.domain.models import Comment
@@ -10,14 +10,15 @@ from src.comments.domain.ports.out.repositories import ICommentRepository
 @dataclass
 class CreateCommentPayload:
     """Datos de entrada para crear un comentario."""
+
     user_id: UUID = UUID(int=0)
     username: str = ""
-    avatar_url: Optional[str] = None
-    movie_id: Optional[UUID] = None
+    avatar_url: str | None = None
+    movie_id: UUID | None = None
     movie_title: str = ""
-    tmdb_id: Optional[int] = None
+    tmdb_id: int | None = None
     comment_text: str = ""
-    parent_comment_id: Optional[UUID] = None
+    parent_comment_id: UUID | None = None
     is_spoiler: bool = False
 
 

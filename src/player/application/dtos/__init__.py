@@ -1,4 +1,5 @@
 """DTOs del reproductor"""
+
 from dataclasses import dataclass
 from typing import Optional
 
@@ -13,4 +14,4 @@ class StreamSource:
     movie: Movie
     stream_path: str
     file_size: int
-    progress: Optional[Progress] = None
+    progress: Progress | None = None

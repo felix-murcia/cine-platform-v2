@@ -1,4 +1,5 @@
 """Caso de uso: consultar disponibilidad de GPU del servicio de codificación."""
+
 from src.optimizer.domain.ports.out import IEncoderService
 
 

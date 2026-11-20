@@ -1,4 +1,5 @@
 """Caso de uso: listar los trabajos de optimización activos (queued/started)."""
+
 from src.optimizer.domain.ports.out import IOptimizationQueue
 
 _ACTIVE_STATUS = {"queued", "started"}

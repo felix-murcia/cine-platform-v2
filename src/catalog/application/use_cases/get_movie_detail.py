@@ -1,4 +1,5 @@
 """Caso de uso US-007: Ver ficha de contenido"""
+
 from src.catalog.domain.models import Movie
 from src.catalog.domain.ports.out.repositories import IMovieReader
 from src.shared.exceptions import NotFoundException

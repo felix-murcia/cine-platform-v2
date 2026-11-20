@@ -1,5 +1,4 @@
 """Caso de uso US-017: Consultar favoritos"""
-from typing import List
 
 from src.watchlist.domain.models import Favorite
 from src.watchlist.domain.ports.out.repositories import IFavoriteRepository
@@ -11,7 +10,7 @@ class GetFavoritesUseCase:
     def __init__(self, favorite_repository: IFavoriteRepository):
         self._favorite_repository = favorite_repository
 
-    def execute(self, user_id: str) -> List[Favorite]:
+    def execute(self, user_id: str) -> list[Favorite]:
         """
         Recupera los favoritos de un usuario.
 

@@ -1,4 +1,5 @@
 """Caso de uso US-003: Cerrar sesión"""
+
 from src.user.domain.ports.out.services import IOAuth2Client
 
 

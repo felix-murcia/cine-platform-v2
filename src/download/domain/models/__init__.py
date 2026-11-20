@@ -1,4 +1,5 @@
 """Modelos del dominio de descargas."""
+
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -13,15 +14,15 @@ class OptimizationTrace:
 
     id: str
     status: str
-    torrent_id: Optional[str] = None
-    filename: Optional[str] = None
+    torrent_id: str | None = None
+    filename: str | None = None
 
 
 @dataclass
 class Torrent:
     """Entidad que representa una descarga de torrent de Transmission."""
 
-    id: Optional[int] = None
+    id: int | None = None
     name: str = ""
     hash_string: str = ""
     status: str = ""
@@ -33,11 +34,11 @@ class Torrent:
     rate_download: int = 0
     eta: int = -1
     added_date: int = 0
-    done_date: Optional[int] = None
-    magnet_link: Optional[str] = None
-    files: List[dict] = field(default_factory=list)
-    category: Optional[str] = None
-    download_dir: Optional[str] = None
+    done_date: int | None = None
+    magnet_link: str | None = None
+    files: list[dict] = field(default_factory=list)
+    category: str | None = None
+    download_dir: str | None = None
 
     def to_dict(self) -> dict:
         # Transmission reporta progress=None en torrents parados/seeding.

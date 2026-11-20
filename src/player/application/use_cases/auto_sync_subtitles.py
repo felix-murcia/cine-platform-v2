@@ -11,7 +11,6 @@ Devuelve None si no hay subtítulos disponibles o si la sincronización falla.
 """
 
 import os
-from typing import Optional
 
 from src.player.application.dtos import StreamSource  # noqa: F401
 from src.player.domain.models import MediaType
@@ -40,7 +39,7 @@ class AutoSyncSubtitlesUseCase:
         self,
         media_type: str,
         media_id: str,
-        language: Optional[str] = "es",
+        language: str | None = "es",
     ) -> str:
         """
         Descarga y sincroniza los subtítulos del medio indicado.
@@ -76,7 +75,9 @@ class AutoSyncSubtitlesUseCase:
             self._cache_dir, f"sub_{cache_key}_{language}.raw.srt"
         )
         downloaded = self._subtitle_service.download_raw_subtitle(
-            media_file.path, language, raw_srt_path,
+            media_file.path,
+            language,
+            raw_srt_path,
             imdb_id=imdb_id,
         )
         if not downloaded:
@@ -84,9 +85,7 @@ class AutoSyncSubtitlesUseCase:
             return None
 
         # 2. Sincronizar con alass-cli (fallback ffsubsync) y guardar como VTT
-        synced_path = os.path.join(
-            self._cache_dir, f"sub_{cache_key}_{language}.vtt"
-        )
+        synced_path = os.path.join(self._cache_dir, f"sub_{cache_key}_{language}.vtt")
         result = self._sync_service.sync_subtitle(
             raw_srt_path,
             synced_path,
@@ -115,4 +114,5 @@ class AutoSyncSubtitlesUseCase:
         que ya va en el sufijo del nombre de fichero). Coincide con la
         convención de ChainedSubtitleService paso 0."""
         import hashlib
+
         return hashlib.md5(file_path.encode()).hexdigest()[:12]

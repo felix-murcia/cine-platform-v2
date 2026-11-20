@@ -1,6 +1,6 @@
 """Perfiles de optimización de video (datos de negocio del dominio)."""
+
 from dataclasses import dataclass
-from typing import Any
 
 
 @dataclass(frozen=True)

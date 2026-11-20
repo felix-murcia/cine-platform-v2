@@ -1,7 +1,5 @@
 """Caso de uso US-054: Verificar disponibilidad de torrents por hash."""
-from typing import List
 
-from src.download.domain.models import Torrent
 from src.download.domain.ports.out import ITorrentClient
 
 
@@ -15,7 +13,7 @@ class CheckAvailabilityUseCase:
     def __init__(self, client: ITorrentClient):
         self._client = client
 
-    def execute(self, hashes: List[str]) -> dict:
+    def execute(self, hashes: list[str]) -> dict:
         """Devuelve {"available": [...], "unavailable": [...]} para los hashes dados."""
         if not hashes:
             return {"available": [], "unavailable": []}
@@ -26,8 +24,8 @@ class CheckAvailabilityUseCase:
             if t.hash_string:
                 by_hash[t.hash_string] = t
 
-        available: List[str] = []
-        unavailable: List[str] = []
+        available: list[str] = []
+        unavailable: list[str] = []
         for h in hashes:
             t = by_hash.get(h)
             if t is not None and t.rate_upload > 0:

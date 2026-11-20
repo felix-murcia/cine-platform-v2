@@ -1,4 +1,5 @@
 """Caso de uso: obtener el estado actual del optimizador."""
+
 from src.optimizer.domain.ports.out import IEncoderService, IOptimizationQueue
 
 

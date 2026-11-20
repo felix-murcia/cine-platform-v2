@@ -1,4 +1,5 @@
 """Caso de uso: actualizar comentario"""
+
 from dataclasses import dataclass
 
 from src.comments.domain.models import Comment
@@ -9,6 +10,7 @@ from src.shared.exceptions import NotFoundException
 @dataclass
 class UpdateCommentPayload:
     """Datos de entrada para actualizar un comentario."""
+
     comment_text: str = ""
     is_spoiler: bool = False
 
@@ -19,9 +21,7 @@ class UpdateCommentUseCase:
     def __init__(self, comment_repository: ICommentRepository):
         self._comment_repository = comment_repository
 
-    def execute(
-        self, comment_id: str, payload_dto: UpdateCommentPayload
-    ) -> Comment:
+    def execute(self, comment_id: str, payload_dto: UpdateCommentPayload) -> Comment:
         """
         Actualiza comment_text e is_spoiler de un comentario existente.
 

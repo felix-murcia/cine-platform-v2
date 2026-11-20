@@ -1,5 +1,4 @@
 """Caso de uso US-051: Añadir un torrent a Transmission."""
-from typing import Optional
 
 from src.download.domain.ports.out import ITorrentClient
 
@@ -13,8 +12,8 @@ class AddTorrentUseCase:
     def execute(
         self,
         source: str,
-        category: Optional[str] = None,
-        download_dir: Optional[str] = None,
+        category: str | None = None,
+        download_dir: str | None = None,
         paused: bool = False,
     ) -> dict:
         """

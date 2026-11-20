@@ -1,5 +1,4 @@
 """Caso de uso US-013: Consultar historial"""
-from typing import List
 
 from src.watchlist.domain.models import WatchHistory
 from src.watchlist.domain.ports.out.repositories import IWatchHistoryRepository
@@ -11,7 +10,7 @@ class GetWatchHistoryUseCase:
     def __init__(self, watch_history_repository: IWatchHistoryRepository):
         self._watch_history_repository = watch_history_repository
 
-    def execute(self, user_id: str) -> List[WatchHistory]:
+    def execute(self, user_id: str) -> list[WatchHistory]:
         """
         Recupera el historial de reproducciones reales de un usuario.
 

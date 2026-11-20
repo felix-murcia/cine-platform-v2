@@ -1,4 +1,5 @@
 """Utilidades compartidas de paginación"""
+
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
 

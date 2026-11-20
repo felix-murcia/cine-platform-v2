@@ -1,5 +1,4 @@
 """Puerto para servicio de posters (descarga y conversión a AVIF)."""
-from typing import Optional
 
 
 class IPosterService:
@@ -10,7 +9,7 @@ class IPosterService:
     del póster ya convertido a AVIF, listos para almacenarse en la BD.
     """
 
-    def download_and_convert_to_avif(self, url: str) -> Optional[bytes]:
+    def download_and_convert_to_avif(self, url: str) -> bytes | None:
         """Descarga la imagen de ``url`` y la convierte a AVIF.
 
         Args:
@@ -20,4 +19,3 @@ class IPosterService:
             Bytes de la imagen en formato AVIF, o None si no se pudo
             descargar o convertir.
         """
-        ...

@@ -1,4 +1,5 @@
 """Caso de uso: crear trabajo de optimización"""
+
 from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out.repositories import IOptimizationJobWriter
 

@@ -1,5 +1,4 @@
 """Caso de uso: listar perfiles de optimización disponibles."""
-from typing import List
 
 from src.optimizer.domain.models.optimization_profile import list_profiles
 
@@ -7,7 +6,7 @@ from src.optimizer.domain.models.optimization_profile import list_profiles
 class ListOptimizationProfilesUseCase:
     """Devuelve los perfiles de optimización de video configurados en el sistema."""
 
-    def execute(self) -> List[dict]:
+    def execute(self) -> list[dict]:
         """Retorna una lista de perfiles con id, nombre, descripción y parámetros."""
         return [
             {

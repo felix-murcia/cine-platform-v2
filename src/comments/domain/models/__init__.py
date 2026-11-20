@@ -1,34 +1,36 @@
 """Modelos del dominio de comentarios"""
+
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional, List
+from typing import List, Optional
 from uuid import UUID
 
 
 @dataclass
 class Comment:
     """Comentario en contenido multimedia"""
+
     id: UUID = UUID(int=0)
     user_id: UUID = UUID(int=0)
     username: str = ""
-    avatar_url: Optional[str] = None
+    avatar_url: str | None = None
     movie_id: UUID = UUID(int=0)
     movie_title: str = ""
-    tmdb_id: Optional[int] = None
+    tmdb_id: int | None = None
     comment_text: str = ""
-    parent_comment_id: Optional[UUID] = None
+    parent_comment_id: UUID | None = None
     is_spoiler: bool = False
     is_edited: bool = False
     likes_count: int = 0
     replies_count: int = 0
     is_reported: bool = False
     is_hidden: bool = False
-    hidden_reason: Optional[str] = None
+    hidden_reason: str | None = None
     created_at: datetime = datetime.now()
     updated_at: datetime = datetime.now()
     can_edit: bool = False
     can_delete: bool = False
-    replies: Optional[List['Comment']] = None
+    replies: list["Comment"] | None = None
 
     # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
 

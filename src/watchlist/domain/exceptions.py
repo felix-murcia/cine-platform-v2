@@ -1,5 +1,4 @@
 """Excepciones del dominio de watchlist"""
-from typing import Optional
 
 from src.shared.exceptions import DomainException
 from src.shared.kernel import MediaType
@@ -18,7 +17,7 @@ class FavoriteAlreadyExistsException(DomainException):
         user_id: str,
         media_type: MediaType,
         media_id: str,
-        entity_id: Optional[str] = None,
+        entity_id: str | None = None,
     ) -> None:
         self.user_id = user_id
         self.media_type = media_type
@@ -42,7 +41,7 @@ class WatchlistItemAlreadyExistsException(DomainException):
         user_id: str,
         media_type: MediaType,
         media_id: str,
-        entity_id: Optional[str] = None,
+        entity_id: str | None = None,
     ) -> None:
         self.user_id = user_id
         self.media_type = media_type

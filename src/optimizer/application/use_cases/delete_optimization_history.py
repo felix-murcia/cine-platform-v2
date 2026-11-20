@@ -1,4 +1,5 @@
 """Caso de uso: eliminar una entrada del historial de optimizaciones."""
+
 from src.optimizer.domain.ports.out import IOptimizationHistoryRepository
 
 

@@ -1,4 +1,5 @@
 """Caso de uso: Eliminar contenido del watchlist."""
+
 from src.watchlist.domain.models import MediaType
 from src.watchlist.domain.ports.out.repositories import IWatchlistRepository
 
@@ -9,9 +10,7 @@ class RemoveFromWatchlistUseCase:
     def __init__(self, watchlist_repository: IWatchlistRepository):
         self._watchlist_repository = watchlist_repository
 
-    def execute(
-        self, user_id: str, media_type: MediaType, media_id: str
-    ) -> bool:
+    def execute(self, user_id: str, media_type: MediaType, media_id: str) -> bool:
         """
         Elimina un elemento del watchlist.
 
@@ -33,6 +32,4 @@ class RemoveFromWatchlistUseCase:
         if not media_id:
             raise ValueError("media_id no puede estar vacío")
 
-        return self._watchlist_repository.delete(
-            user_id, media_type, media_id
-        )
+        return self._watchlist_repository.delete(user_id, media_type, media_id)

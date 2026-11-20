@@ -7,10 +7,10 @@ Al cerrar:
 
 Nunca se toca la película optimizada en la biblioteca (MOVIES_FOLDER).
 """
+
 import os
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from src.download.domain.ports.out import IDownloadedFilesRemover, ITorrentClient
 from src.optimizer.domain.models import OptimizationHistoryEntry, OptimizationJob
@@ -41,9 +41,7 @@ class CloseOptimizationJobUseCase:
             raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
 
         if job.status in ACTIVE_JOB_STATUSES:
-            raise ValueError(
-                f"No se puede cerrar un trabajo en estado '{job.status}'"
-            )
+            raise ValueError(f"No se puede cerrar un trabajo en estado '{job.status}'")
 
         entry = self._build_entry(job)
         self._history_repo.add(entry)
@@ -125,7 +123,7 @@ class CloseOptimizationJobUseCase:
         return removed
 
     @staticmethod
-    def _file_size(path: Optional[str]) -> Optional[int]:
+    def _file_size(path: str | None) -> int | None:
         if not path:
             return None
         try:

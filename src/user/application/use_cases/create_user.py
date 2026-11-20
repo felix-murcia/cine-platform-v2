@@ -1,6 +1,6 @@
 """Caso de uso: crear usuario"""
-from pydantic import BaseModel
 
+from pydantic import BaseModel
 from src.user.domain.models import User, UserRole
 from src.user.domain.ports.out.repositories import IUserWriter
 

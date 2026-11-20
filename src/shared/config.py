@@ -2,8 +2,10 @@
 Cine Platform V2 - Configuration
 Environment variables configuration
 """
+
 import os
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 # Load environment variables
@@ -22,7 +24,7 @@ SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
 # Database configuration
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    f"postgresql://cine_user:{os.getenv('POSTGRES_PASSWORD', 'dev_pass')}@localhost:5432/cine_platform"
+    f"postgresql://cine_user:{os.getenv('POSTGRES_PASSWORD', 'dev_pass')}@localhost:5432/cine_platform",
 )
 
 # PostgreSQL connection pool settings
@@ -41,7 +43,9 @@ OAUTH2_CLIENT_SECRET = os.getenv("OAUTH2_CLIENT_SECRET", "dev-client-secret")
 # interna (nombre de servicio) no resuelve desde el host.
 PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", OAUTH2_URL)
 # A dónde vuelve el navegador tras autorizar (callback del frontend).
-OAUTH2_REDIRECT_URI = os.getenv("OAUTH2_REDIRECT_URI", "http://localhost:3001/auth/callback")
+OAUTH2_REDIRECT_URI = os.getenv(
+    "OAUTH2_REDIRECT_URI", "http://localhost:3001/auth/callback"
+)
 
 # OAuth2 endpoints (Keycloak/Spring compatible)
 # Si OAUTH2_URL ya incluye /oauth2 (ej. http://server:8000/oauth2), usar endpoints sin prefijo: /authorize
@@ -51,8 +55,12 @@ OAUTH2_USERINFO_ENDPOINT = os.getenv("OAUTH2_USERINFO_ENDPOINT", "/userinfo")
 OAUTH2_REVOKE_ENDPOINT = os.getenv("OAUTH2_REVOKE_ENDPOINT", "/revoke")
 
 # Session cookie configuration (support SESSION_COOKIE_* aliases)
-COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", os.getenv("COOKIE_SECURE", "True")) == "True"
-COOKIE_SAMESITE = os.getenv("SESSION_COOKIE_SAMESITE", os.getenv("COOKIE_SAMESITE", "Lax"))
+COOKIE_SECURE = (
+    os.getenv("SESSION_COOKIE_SECURE", os.getenv("COOKIE_SECURE", "True")) == "True"
+)
+COOKIE_SAMESITE = os.getenv(
+    "SESSION_COOKIE_SAMESITE", os.getenv("COOKIE_SAMESITE", "Lax")
+)
 COOKIE_DOMAIN = os.getenv("SESSION_COOKIE_DOMAIN", os.getenv("COOKIE_DOMAIN", None))
 COOKIE_NAME = "cine_access_token"
 ACCESS_TOKEN_TTL_MINUTES = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "15"))
@@ -73,12 +81,15 @@ DEFAULT_SECRET_KEY = "dev-secret-key-change-in-production"
 # Clave separada para firmar tokens de stream (ADR-018).
 # NO se reutiliza SECRET_KEY (firma JWT de sesión). Si falta, falla explícito:
 # no cae a SECRET_KEY.
-STREAM_SIGNING_KEY = os.getenv("STREAM_SIGNING_KEY", "dev-stream-key-change-in-production")
+STREAM_SIGNING_KEY = os.getenv(
+    "STREAM_SIGNING_KEY", "dev-stream-key-change-in-production"
+)
 DEFAULT_STREAM_SIGNING_KEY = "dev-stream-key-change-in-production"
 
 # Subtítulos (OpenSubtitles API + caché local de .vtt)
 OPENSUBTITLES_API_KEY = os.getenv("OPENSUBTITLES_API_KEY", "")
 SUBTITLE_CACHE_DIR = os.getenv("SUBTITLE_CACHE_DIR", "/tmp/cineplatform/subtitles")
+
 
 def validate_stream_signing_key() -> None:
     """Valida que STREAM_SIGNING_KEY no sea el valor por defecto en produccion.
@@ -92,13 +103,16 @@ def validate_stream_signing_key() -> None:
             "Define STREAM_SIGNING_KEY en el entorno antes de arrancar."
         )
 
+
 # CSRF configuration (double-submit cookie, Fase 6 de Sprint A)
 CSRF_COOKIE_NAME = "cine_csrf_token"
 CSRF_HEADER_NAME = "X-CSRF-Token"
 
 # CORS configuration (credenciales => origenes explicitos, nunca '*')
 _CORS_ALLOWED_ORIGINS_RAW = os.getenv("CORS_ALLOWED_ORIGINS", "")
-CORS_ALLOWED_ORIGINS = [o.strip() for o in _CORS_ALLOWED_ORIGINS_RAW.split(",") if o.strip()]
+CORS_ALLOWED_ORIGINS = [
+    o.strip() for o in _CORS_ALLOWED_ORIGINS_RAW.split(",") if o.strip()
+]
 CORS_ALLOWED_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 CORS_ALLOWED_HEADERS = ["Authorization", "Content-Type", "X-CSRF-Token", "X-Request-ID"]
 
@@ -159,7 +173,9 @@ PORT = int(os.getenv("PORT", "5000"))
 WORKERS = int(os.getenv("WORKERS", "1" if APP_ENV == "development" else "4"))
 
 # Feature flags
-FEATURE_ENABLE_RECOMMENDATIONS = os.getenv("FEATURE_ENABLE_RECOMMENDATIONS", "true") == "true"
+FEATURE_ENABLE_RECOMMENDATIONS = (
+    os.getenv("FEATURE_ENABLE_RECOMMENDATIONS", "true") == "true"
+)
 FEATURE_ENABLE_COMMENTS = os.getenv("FEATURE_ENABLE_COMMENTS", "true") == "true"
 FEATURE_ENABLE_OPTIMIZER = os.getenv("FEATURE_ENABLE_OPTIMIZER", "true") == "true"
 

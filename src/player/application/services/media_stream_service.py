@@ -9,15 +9,12 @@ Este servicio no gestiona autenticación: el token de stream se valida en el end
 público (bloque B1, paso 3). Se expone como función interna para poder probar el
 servicio de Range sin exponer un endpoint sin auth.
 """
+
 import os
-import uuid
-from typing import Optional
 
 from fastapi import HTTPException, status
+from src.player.domain.ports.out.services import MediaFile
 from starlette.responses import Response, StreamingResponse
-
-from src.player.domain.models import MediaType
-from src.player.domain.ports.out.services import IMediaStorage, MediaFile
 
 CHUNK_SIZE = 64 * 1024  # 64 KB por lectura
 
@@ -31,7 +28,7 @@ class MediaStreamService:
     def stream_with_file(
         self,
         media_file: MediaFile,
-        range_header: Optional[str] = None,
+        range_header: str | None = None,
     ) -> Response:
         """Devuelve una respuesta con soporte Range para el fichero dado.
 
@@ -91,7 +88,7 @@ class MediaStreamService:
     # ------------------------------------------------------------------
 
     def _parse_range(
-        self, range_header: Optional[str], file_size: int
+        self, range_header: str | None, file_size: int
     ) -> tuple[int, int, int]:
         """Devuelve (start, end, status_code) segun el encabezado Range.
 
@@ -106,7 +103,7 @@ class MediaStreamService:
         if not range_header or not range_header.lower().startswith("bytes="):
             return 0, file_size - 1, 200
 
-        rng = range_header[len("bytes="):].strip()
+        rng = range_header[len("bytes=") :].strip()
 
         # Multi-range: B1 no lo soporta, se devuelve 200 completo.
         if "," in rng:

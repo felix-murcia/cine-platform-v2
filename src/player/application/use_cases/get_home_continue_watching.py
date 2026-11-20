@@ -1,6 +1,6 @@
 """Caso de uso US-012: Sección Continuar viendo en la página principal"""
+
 from dataclasses import dataclass
-from typing import List
 
 from src.catalog.domain.ports.out.repositories import IMovieReader
 from src.player.domain.models import MediaType, Progress
@@ -35,7 +35,7 @@ class GetHomeContinueWatchingUseCase:
         self._movie_reader = movie_reader
         self._limit = limit
 
-    def execute(self, user_id: str) -> List[ContinueWatchingCard]:
+    def execute(self, user_id: str) -> list[ContinueWatchingCard]:
         """
         Construye las tarjetas de contenido en curso con metadatos.
 

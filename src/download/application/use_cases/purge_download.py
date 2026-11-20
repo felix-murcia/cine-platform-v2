@@ -10,7 +10,6 @@ Una descarga deja tres tipos de restos:
 El caso de uso cancela primero los jobs activos para que ffmpeg deje de
 escribir y después borra el torrent con sus archivos.
 """
-from typing import List, Optional
 
 from src.download.domain.models import Torrent
 from src.download.domain.ports.out import (
@@ -36,7 +35,7 @@ class PurgeDownloadUseCase:
         self._files_remover = files_remover
 
     def execute(self, torrent_id: int, delete_files: bool = True) -> dict:
-        torrent: Optional[Torrent] = self._client.get_torrent(torrent_id)
+        torrent: Torrent | None = self._client.get_torrent(torrent_id)
 
         traces = self._traces.list_by_torrent(
             str(torrent_id), torrent.name if torrent else None
@@ -53,7 +52,7 @@ class PurgeDownloadUseCase:
             torrent_id, delete_files=delete_files
         )
 
-        removed_files: List[str] = []
+        removed_files: list[str] = []
         if delete_files and torrent and torrent.files:
             removed_files = self._files_remover.remove(
                 torrent.download_dir or "", torrent.files

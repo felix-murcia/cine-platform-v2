@@ -1,7 +1,6 @@
 """Caso de uso US-014: Registrar actividad de visualización"""
-from typing import Optional
 
-from src.watchlist.domain.models import WatchHistory, MediaType
+from src.watchlist.domain.models import MediaType, WatchHistory
 from src.watchlist.domain.ports.out.repositories import IWatchHistoryRepository
 
 

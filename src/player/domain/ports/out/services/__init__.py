@@ -1,4 +1,5 @@
 """Puertos de salida - Servicios del reproductor"""
+
 from typing import Optional
 
 from src.player.domain.ports.out.services.media_storage import (
@@ -14,7 +15,7 @@ class IFileFinder:
 
     def get_file_size(self, path: str) -> int: ...
 
-    def find_file(self, path: str) -> Optional[str]: ...
+    def find_file(self, path: str) -> str | None: ...
 
 
 __all__ = ["IFileFinder", "IMediaStorage", "MediaFile"]

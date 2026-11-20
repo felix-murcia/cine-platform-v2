@@ -1,5 +1,4 @@
 """Errores del dominio de búsqueda."""
-from typing import Optional
 
 from src.shared.exceptions import DomainException
 
@@ -12,6 +11,6 @@ class IndexerUnavailableError(DomainException):
     "sin resultados" para quien consume la búsqueda.
     """
 
-    def __init__(self, message: str, indexer: Optional[str] = None):
+    def __init__(self, message: str, indexer: str | None = None):
         self.indexer = indexer
         super().__init__(message)

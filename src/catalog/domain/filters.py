@@ -1,6 +1,6 @@
 """Value objects del dominio de catálogo"""
+
 from dataclasses import dataclass, replace
-from typing import Optional
 
 MIN_YEAR = 1888
 MAX_YEAR = 2100
@@ -10,8 +10,8 @@ MAX_YEAR = 2100
 class MovieFilter:
     """Criterios de filtrado combinables para el catálogo de películas."""
 
-    genre: Optional[str] = None
-    year: Optional[int] = None
+    genre: str | None = None
+    year: int | None = None
     optimized_only: bool = False
 
     def normalized(self) -> "MovieFilter":

@@ -1,5 +1,4 @@
 """Caso de uso US-050: Buscar contenido en indexadores de torrents."""
-from typing import List
 
 from src.search.domain.models import SearchResult
 from src.search.domain.ports.out import IIndexerService
@@ -11,7 +10,7 @@ class SearchContentUseCase:
     def __init__(self, indexer: IIndexerService):
         self._indexer = indexer
 
-    def execute(self, query: str, limit: int = 20) -> List[SearchResult]:
+    def execute(self, query: str, limit: int = 20) -> list[SearchResult]:
         """
         Busca contenido por término.
 

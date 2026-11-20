@@ -8,9 +8,6 @@ Flujo:
   3. Retorna inmediatamente el job_id.
 """
 
-from src.optimizer.application.use_cases.get_optimization_job_status import (
-    GetOptimizationJobStatusUseCase,
-)
 from src.optimizer.domain.ports.out import IOptimizationQueue
 
 

@@ -1,8 +1,7 @@
 """Caso de uso: Añadir contenido al watchlist (guardar para ver después)."""
-from typing import Optional
 
 from src.watchlist.domain.exceptions import WatchlistItemAlreadyExistsException
-from src.watchlist.domain.models import WatchlistItem, MediaType
+from src.watchlist.domain.models import MediaType, WatchlistItem
 from src.watchlist.domain.ports.out.repositories import IWatchlistRepository
 
 
@@ -14,7 +13,7 @@ class AddToWatchlistUseCase:
 
     def execute(
         self, user_id: str, media_type: MediaType, media_id: str
-    ) -> Optional[WatchlistItem]:
+    ) -> WatchlistItem | None:
         """
         Añade contenido al watchlist.
 
@@ -38,9 +37,7 @@ class AddToWatchlistUseCase:
         if not media_id:
             raise ValueError("media_id no puede estar vacío")
 
-        if self._watchlist_repository.is_in_watchlist(
-            user_id, media_type, media_id
-        ):
+        if self._watchlist_repository.is_in_watchlist(user_id, media_type, media_id):
             return None
 
         item = WatchlistItem(

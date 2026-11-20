@@ -1,4 +1,5 @@
 """Caso de uso: actualizar película"""
+
 from dataclasses import asdict
 
 from src.catalog.domain.models import Movie
@@ -63,5 +64,8 @@ class UpdateMovieUseCase:
         dump = getattr(payload_dto, "model_dump", None)
         if callable(dump):
             return dump(exclude_unset=True)
-        return {name: value for name, value in asdict(payload_dto).items()
-                if value is not None}
+        return {
+            name: value
+            for name, value in asdict(payload_dto).items()
+            if value is not None
+        }

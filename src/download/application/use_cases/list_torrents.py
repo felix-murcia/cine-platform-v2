@@ -1,5 +1,4 @@
 """Caso de uso US-052: Listar torrents de Transmission."""
-from typing import List, Optional
 
 from src.download.domain.models import Torrent
 from src.download.domain.ports.out import ITorrentClient
@@ -11,7 +10,7 @@ class ListTorrentsUseCase:
     def __init__(self, client: ITorrentClient):
         self._client = client
 
-    def execute(self, ids: Optional[List[int]] = None) -> List[Torrent]:
+    def execute(self, ids: list[int] | None = None) -> list[Torrent]:
         """
         Obtiene la lista de torrents (todos o por IDs).
 

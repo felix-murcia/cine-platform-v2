@@ -5,6 +5,7 @@ commit/rollback de la transacción. Los casos de uso no llaman a
 commit/rollback: solo invocan repositorios. El UoW es el único
 responsable de persistir o deshacer.
 """
+
 from abc import ABC, abstractmethod
 
 

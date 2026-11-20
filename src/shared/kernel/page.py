@@ -1,15 +1,16 @@
 """Value object compartido: página de resultados"""
+
 from dataclasses import dataclass, field
-from typing import Generic, List, TypeVar
+from typing import TypeVar
 
 T = TypeVar("T")
 
 
 @dataclass(frozen=True)
-class Page(Generic[T]):
+class Page[T]:
     """Página de resultados con metadatos de paginación."""
 
-    items: List[T] = field(default_factory=list)
+    items: list[T] = field(default_factory=list)
     total: int = 0
     limit: int = 20
     offset: int = 0

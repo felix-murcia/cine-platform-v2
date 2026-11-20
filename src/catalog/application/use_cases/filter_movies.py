@@ -1,4 +1,5 @@
 """Caso de uso US-006: Filtrar catálogo"""
+
 from src.catalog.domain.filters import MovieFilter
 from src.catalog.domain.models import Movie
 from src.catalog.domain.ports.out.repositories import IMovieReader

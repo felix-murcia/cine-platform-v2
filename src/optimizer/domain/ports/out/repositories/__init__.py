@@ -1,5 +1,7 @@
 """Puertos de salida - Repositorio de optimización"""
+
 from typing import List, Optional
+
 from src.optimizer.domain.models import OptimizationJob
 
 
@@ -10,9 +12,9 @@ class IOptimizationJobRepository:
 
     def update(self, job: OptimizationJob) -> OptimizationJob: ...
 
-    def get_by_id(self, job_id: str) -> Optional[OptimizationJob]: ...
+    def get_by_id(self, job_id: str) -> OptimizationJob | None: ...
 
-    def list_jobs(self) -> List[OptimizationJob]: ...
+    def list_jobs(self) -> list[OptimizationJob]: ...
 
     def delete(self, job_id: str) -> bool: ...
 

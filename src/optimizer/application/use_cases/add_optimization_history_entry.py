@@ -1,4 +1,5 @@
 """Caso de uso: añadir una entrada al historial de optimizaciones."""
+
 import uuid
 from datetime import datetime
 
@@ -31,7 +32,9 @@ class AddOptimizationHistoryEntryUseCase:
             movie_name=movie_id,
             output_file=result_file_path,
             profile=profile or "balanced",
-            optimization_end=now if status in {"completed", "failed", "error"} else None,
+            optimization_end=now
+            if status in {"completed", "failed", "error"}
+            else None,
             error_message=error_message,
         )
         saved = self._repo.add(entry)

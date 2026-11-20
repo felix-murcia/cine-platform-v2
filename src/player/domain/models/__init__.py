@@ -1,4 +1,5 @@
 """Modelos del dominio del reproductor"""
+
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
@@ -6,12 +7,11 @@ from uuid import UUID
 
 from src.shared.kernel import MediaType
 
-
 __all__ = [
+    "Favorite",
     "MediaType",
     "Progress",
     "WatchHistory",
-    "Favorite",
 ]
 
 
@@ -19,7 +19,7 @@ __all__ = [
 class Progress:
     """Entidad que representa el progreso de reproducción"""
 
-    id: Optional[UUID] = None
+    id: UUID | None = None
     user_id: UUID = UUID(int=0)
     media_type: MediaType = MediaType.MOVIE
     media_id: UUID = UUID(int=0)
@@ -27,9 +27,9 @@ class Progress:
     duration: int = 0
     is_completed: bool = False
     watch_count: int = 0
-    last_watched: Optional[datetime] = None
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    last_watched: datetime | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
     def percentage(self) -> float:
         if self.duration > 0:
@@ -56,7 +56,7 @@ class Progress:
 class WatchHistory:
     """Registro de contenido visto"""
 
-    id: Optional[UUID] = None
+    id: UUID | None = None
     user_id: UUID = UUID(int=0)
     media_type: MediaType = MediaType.MOVIE
     media_id: UUID = UUID(int=0)
@@ -68,7 +68,7 @@ class WatchHistory:
 class Favorite:
     """Contenido marcado como favorito"""
 
-    id: Optional[UUID] = None
+    id: UUID | None = None
     user_id: UUID = UUID(int=0)
     media_type: MediaType = MediaType.MOVIE
     media_id: UUID = UUID(int=0)

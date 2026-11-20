@@ -1,5 +1,4 @@
 """Caso de uso US-015: Añadir favorito"""
-from typing import Optional
 
 from src.watchlist.domain.exceptions import FavoriteAlreadyExistsException
 from src.watchlist.domain.models import Favorite, MediaType
@@ -14,7 +13,7 @@ class AddFavoriteUseCase:
 
     def execute(
         self, user_id: str, media_type: MediaType, media_id: str
-    ) -> Optional[Favorite]:
+    ) -> Favorite | None:
         """
         Añade contenido a favoritos.
 

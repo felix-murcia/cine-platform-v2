@@ -1,5 +1,4 @@
 """Caso de uso US-002: Mantener sesión válida"""
-from typing import Dict, Optional
 
 from src.user.domain.ports.out.services import IAuthService
 
@@ -10,7 +9,7 @@ class VerifyTokenUseCase:
     def __init__(self, auth_service: IAuthService):
         self._auth_service = auth_service
 
-    def execute(self, token: str) -> Optional[Dict]:
+    def execute(self, token: str) -> dict | None:
         """
         Verifica el token de autenticación.
 

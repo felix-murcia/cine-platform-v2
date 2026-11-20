@@ -17,22 +17,24 @@ Nombres de archivo soportados:
 La lógica está diseñada para ser inmune a guiones dentro del título usando el patrón
 `-(Año)` como delimitador claro para películas.
 """
+
 import re
-from dataclasses import dataclass, field
-from typing import Optional, Tuple
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class MovieMetadata:
     """Metadatos extraídos de un nombre de archivo de película."""
+
     title: str
-    year: Optional[int] = None
+    year: int | None = None
     is_optimized: bool = False
 
 
 @dataclass(frozen=True)
 class EpisodeMetadata:
     """Metadatos extraídos de un nombre de archivo de episodio."""
+
     serie_title: str
     season: int
     episode: int
@@ -50,11 +52,11 @@ class MediaFilenameParser:
     # Patrón para películas: "Titulo-(Año)-optimized.ext" o "Titulo-(Año).ext"
     # El año debe estar entre paréntesis simples con 4 dígitos, precedido por "-"
     MOVIE_PATTERN = re.compile(
-        r"^(?P<title>[\w\s]+?)"          # Título (palabras y espacios)
-        r"\(\d{4}\)"                        # Año entre paréntesis
-        r"(?:-optimized)?"                  # Sufijo opcional optimized
-        r"(?P<ext>\.\w+)$",                 # Extensión
-        re.IGNORECASE
+        r"^(?P<title>[\w\s]+?)"  # Título (palabras y espacios)
+        r"\(\d{4}\)"  # Año entre paréntesis
+        r"(?:-optimized)?"  # Sufijo opcional optimized
+        r"(?P<ext>\.\w+)$",  # Extensión
+        re.IGNORECASE,
     )
 
     @staticmethod
@@ -72,16 +74,22 @@ class MediaFilenameParser:
         # Caso simple: extraer año entre paréntesis
         year_match = re.search(r"\((\d{4})\)", filename)
         year = int(year_match.group(1)) if year_match else None
-        
+
         # Caso con -optimized
         is_optimized = "-optimized" in filename
-        
+
         # Extraer título: todo antes del paréntesis o antes de -optimized
         title_start = 0
-        title_end = filename.find("(") if "(" in filename else filename.find("-optimized")
+        title_end = (
+            filename.find("(") if "(" in filename else filename.find("-optimized")
+        )
         if title_end == -1:
-            title_end = filename.rfind("-optimized") if "-optimized" in filename else len(filename)
-        
+            title_end = (
+                filename.rfind("-optimized")
+                if "-optimized" in filename
+                else len(filename)
+            )
+
         # Quitar extensión primero
         title_raw = filename[title_start:title_end].strip()
         title_raw = re.sub(r"\.\w+$", "", title_raw).strip()
@@ -91,7 +99,7 @@ class MediaFilenameParser:
         return MovieMetadata(title=title, year=year, is_optimized=is_optimized)
 
     @staticmethod
-    def parse_episode(filename: str) -> Optional[EpisodeMetadata]:
+    def parse_episode(filename: str) -> EpisodeMetadata | None:
         """Extrae metadatos de un nombre de archivo de episodio.
 
         Ejemplos:
@@ -112,21 +120,22 @@ class MediaFilenameParser:
         # Quitar extensión si queda
         serie_title = re.sub(r"\.\w+$", "", serie_title).strip()
         # Quitar sufijo "serie" opcional
-        serie_title = re.sub(r"[-_]\s*serie\s*$", "", serie_title, flags=re.I).strip()
+        serie_title = re.sub(
+            r"[-_]\s*serie\s*$", "", serie_title, flags=re.IGNORECASE
+        ).strip()
         # Reemplazar guiones y guiones bajos por espacios
         serie_title = re.sub(r"[-_]", " ", serie_title).strip()
-        
+
         return EpisodeMetadata(
-            serie_title=serie_title,
-            season=season,
-            episode=episode,
-            is_serie=True
+            serie_title=serie_title, season=season, episode=episode, is_serie=True
         )
 
     @staticmethod
     def is_movie_file(filename: str) -> bool:
         """Verifica si el nombre coincide con patrón de película."""
-        return bool(re.search(r"\(\d{4}\)", filename))  # Cualquier nombre con año entre paréntesis
+        return bool(
+            re.search(r"\(\d{4}\)", filename)
+        )  # Cualquier nombre con año entre paréntesis
 
     @staticmethod
     def is_episode_file(filename: str) -> bool:

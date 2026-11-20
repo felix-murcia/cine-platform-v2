@@ -1,4 +1,5 @@
 """Caso de uso: obtener estado y progreso de un trabajo de optimización."""
+
 from src.optimizer.domain.ports.out import IOptimizationQueue
 
 

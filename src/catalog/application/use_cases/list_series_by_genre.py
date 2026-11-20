@@ -1,5 +1,4 @@
 """Caso de uso: listar series agrupadas por género para carruseles por categoría."""
-from typing import List, Dict
 
 from src.catalog.domain.models import Serie
 from src.catalog.domain.ports.out.repositories import ISerieReader
@@ -15,10 +14,10 @@ class ListSeriesByGenreUseCase:
     def __init__(self, serie_reader: ISerieReader):
         self._serie_reader = serie_reader
 
-    def execute(self) -> Dict[str, List[Serie]]:
+    def execute(self) -> dict[str, list[Serie]]:
         """Devuelve {género: [series]} incluyendo series sin género."""
         items = self._serie_reader.list_all()
-        grouped: Dict[str, List[Serie]] = {}
+        grouped: dict[str, list[Serie]] = {}
         for serie in items:
             key = serie.genre or "Sin categoría"
             grouped.setdefault(key, []).append(serie)

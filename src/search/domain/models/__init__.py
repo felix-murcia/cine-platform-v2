@@ -1,4 +1,5 @@
 """Modelos del dominio de búsqueda e indexadores de torrents."""
+
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -13,12 +14,12 @@ class SearchResult:
     size: int = 0
     seeders: int = 0
     leechers: int = 0
-    magnet_url: Optional[str] = None
-    torrent_url: Optional[str] = None
-    publish_date: Optional[str] = None
-    categories: List[str] = field(default_factory=list)
+    magnet_url: str | None = None
+    torrent_url: str | None = None
+    publish_date: str | None = None
+    categories: list[str] = field(default_factory=list)
     source: str = "jackett"
-    language: Optional[str] = None
+    language: str | None = None
 
     def to_dict(self) -> dict:
         return {

@@ -2,7 +2,14 @@
 
 Todas las metricas viven fuera del dominio y de la aplicacion.
 """
-from prometheus_client import Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST
+
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Gauge,
+    Histogram,
+    generate_latest,
+)
 
 # Total de peticiones HTTP por metodo, endpoint y codigo de estado.
 HTTP_REQUESTS_TOTAL = Counter(
@@ -34,10 +41,10 @@ HTTP_REQUESTS_IN_PROGRESS = Gauge(
 )
 
 __all__ = [
-    "HTTP_REQUESTS_TOTAL",
-    "HTTP_REQUEST_DURATION_SECONDS",
+    "CONTENT_TYPE_LATEST",
     "HTTP_REQUESTS_ERRORS_TOTAL",
     "HTTP_REQUESTS_IN_PROGRESS",
+    "HTTP_REQUESTS_TOTAL",
+    "HTTP_REQUEST_DURATION_SECONDS",
     "generate_latest",
-    "CONTENT_TYPE_LATEST",
 ]
