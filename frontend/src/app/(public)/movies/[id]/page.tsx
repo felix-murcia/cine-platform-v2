@@ -126,15 +126,12 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
 
   return (
     <div className="play-container">
-      <Link href="/catalog" className="text-cine-accent hover:underline mb-6 inline-block">
+      <Link href="/catalog" className="text-cine-accent hover:underline inline-block">
         ← Volver al catálogo
       </Link>
 
       {/* Video section: title row + video wrapper with controls overlay */}
       <section className="video-section">
-        <div className="movie-title-row">
-          <h1 className="movie-title">{movie.title}</h1>
-        </div>
         {stream ? (
           <VideoPlayer
             streamUrl={stream.stream_url}
@@ -170,7 +167,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
           <div className="movie-header">
             <h2>
               {movie.title}
-              {movie.year ? <span className="movie-year">({movie.year})</span> : null}
+              {movie.year ? <span>  ({movie.year})</span> : null}
             </h2>
 
             {/* Meta row: runtime · rating */}

@@ -83,6 +83,26 @@
     overflow: visible;
     text-overflow: clip;
   }
+
+  .headerSection {
+    gap: 0;
+  }
+
+  .castPill {
+    background-color: #151A24;
+    border: 1px solid #374151;
+    padding: 0.5rem 1rem;
+    border-radius: 0px;
+    font-size: 0.7rem;
+    font-weight: lighter;
+  }
+
+  .plot {
+    color: #d1d5db;
+    font-size: 0.9rem;
+    line-height: 0;
+    margin-bottom: 1.5rem;
+  }
 }
 
 .dot {

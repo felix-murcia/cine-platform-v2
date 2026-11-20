@@ -11,7 +11,7 @@
   padding: var(--sp-8) var(--sp-5);
 }
 @media (max-width: 768px) {
-  .play-container { padding: var(--sp-4); }
+  .play-container { padding: 0; }
 }
 
 /* ── Video section ── */
@@ -112,7 +112,7 @@
 /* ── Movie info (metadatos) ── */
 .movie-info {
   margin-top: 0;
-  border-top: 1px solid var(--play-border);
+  border-top: none;
   padding-top: 0;
 }
 
@@ -199,6 +199,9 @@
   margin-bottom: var(--sp-5);
   color: var(--play-text-2);
   font-size: 14px;
+  flex-direction: row;
+  align-content: center;
+  justify-content: center;  
 }
 .meta-item + .meta-item::before {
   content: '·';
@@ -233,6 +236,9 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
   margin-bottom: var(--sp-5);
+  align-items: center;
+  flex-direction: row;
+  justify-content: center;
 }
 .genre-tag {
   padding: 4px 12px;
@@ -359,6 +365,8 @@
 .comment-form-container {
   margin-bottom: var(--sp-8);
   margin-top: 10%;
+  border-top: 1px solid var(--play-border);
+  padding-top: 5%;
 }
 .comment-form-container textarea {
   width: 100%;
