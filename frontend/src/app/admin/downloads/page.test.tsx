@@ -248,6 +248,30 @@ describe('DownloadsPage - eliminar descarga', () => {
     })
   })
 
+describe('DownloadsPage - tabla resultados busqueda', () => {
+  it('envuelve la tabla de resultados en un contenedor scrollable para móvil', async () => {
+    mockPost.mockResolvedValueOnce([
+      searchResultWithMagnet as any,
+    ])
+
+    const { container } = renderWithQueryClient(<DownloadsPage />)
+
+    const input = screen.getByPlaceholderText(/buscar película/i)
+    fireEvent.change(input, { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+
+    // El contenedor de resultados debe existir y ser scrollable (wrapper móvil)
+    const resultsWrapper = container.querySelector('div[class*="tableWrapper"]')
+    expect(resultsWrapper).toBeInTheDocument()
+  })
+})
+
 describe('DownloadsPage - pestaña Historial', () => {
     const historyEntry = {
       id: 'h1',

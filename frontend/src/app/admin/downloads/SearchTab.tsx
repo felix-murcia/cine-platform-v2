@@ -289,7 +289,7 @@ export function SearchTab() {
 
       {/* Tabla de resultados */}
       {results.length > 0 && (
-        <div className={styles.resultsSection}>
+        <div className={styles.tableWrapper}>
           <table className={styles.resultsTable}>
             <thead>
               <tr>

@@ -71,6 +71,31 @@ describe('SearchTab (pestaña Buscar)', () => {
     })
   })
 
+  it('envuelve la tabla de resultados en un contenedor scrollable para móvil', async () => {
+    mockPost.mockResolvedValue([
+      {
+        guid: 'g1',
+        title: 'The Matrix 1999',
+        indexer: 'Prowlarr',
+        size: 1_500_000_000,
+        seeders: 12,
+        leechers: 3,
+        magnet_url: 'magnet:?xt=urn:btih:abc',
+        torrent_url: null,
+      },
+    ])
+    const { container } = renderSearch()
+    fireEvent.change(screen.getByPlaceholderText(/buscar/i), {
+      target: { value: 'Matrix' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /buscar/i }))
+    await waitFor(() => {
+      expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
+    })
+    const resultsWrapper = container.querySelector('div[class*="tableWrapper"]')
+    expect(resultsWrapper).toBeInTheDocument()
+  })
+
   it('al hacer clic en Descargar llama a POST /downloads/torrents con source', async () => {
     mockPost.mockResolvedValue([
       {

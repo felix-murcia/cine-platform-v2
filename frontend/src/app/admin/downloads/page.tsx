@@ -938,7 +938,7 @@ export default function DownloadsPage() {
 
           {/* Tabla de resultados con paginación */}
           {results.length > 0 && (
-            <div className={styles.searchResults}>
+            <div className={styles.tableWrapper}>
               <table className={styles.resultsTable}>
                 <thead>
                   <tr>
