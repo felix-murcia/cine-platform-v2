@@ -774,7 +774,6 @@ export default function DownloadsPage() {
       {/* Page topbar */}
       <div className={styles.pageTopbar}>
         <div className={styles.pageTopbarLeft}>
-          <span className={styles.pageLabel}>Contenido</span>
           <h1 className={styles.pageHeading}>Descargas y Optimización</h1>
         </div>
         <div className={styles.dlTopbarMeta} style={{ textAlign: "right" }}>

@@ -683,7 +683,6 @@ img { display: block; max-width: 100%; }
 
 .menu-logo-wrapper {     
     padding: initial;
-    margin-left: 12px;
   }
 
 .menu-title-full {
@@ -3357,6 +3356,20 @@ img { display: block; max-width: 100%; }
 }
 
 @media (max-width: 768px) {
+
+  h1 {
+    display: block;
+    font-size: 1.5em;
+    margin-block-start: 0.67em;
+    margin-block-end: 0.67em;
+    margin-inline-start: 0px;
+    margin-inline-end: 0px;
+    font-weight: bold;
+    unicode-bidi: isolate;    
+    padding-bottom: 5%;
+    font-family: var(--font-sans);
+  }
+
   .profile-name {
     display: none;
   }

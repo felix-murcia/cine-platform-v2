@@ -101,7 +101,6 @@ export default function AdminOptimizePage() {
       <div className={styles.container}>
         <header className={styles.pageTopbar}>
           <div className={styles.pageTopbarLeft}>
-            <span className={styles.pageLabel}>Herramientas</span>
             <h1 className={styles.pageHeading}>Optimizador de Vídeo</h1>
           </div>
         </header>

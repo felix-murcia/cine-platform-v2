@@ -46,7 +46,7 @@
 
 .pageHeading {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.75rem;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -456,6 +456,16 @@
 
 /* ── Responsive ── */
 @media (max-width: 768px) {
+
+  .pageHeading {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    font-weight: bold;
+    letter-spacing: -0.02em;
+    color: var(--a-text-1);
+}
+
   .page {
     padding: 1rem;
   }
