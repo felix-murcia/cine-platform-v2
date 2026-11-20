@@ -8,6 +8,7 @@ Al cerrar:
 Nunca se toca la película optimizada en la biblioteca (MOVIES_FOLDER).
 """
 
+import logging
 import os
 import uuid
 from datetime import datetime
@@ -34,6 +35,7 @@ class CloseOptimizationJobUseCase:
         self._history_repo = history_repo
         self._torrent_client = torrent_client
         self._files_remover = files_remover
+        self._logger = logging.getLogger(__name__)
 
     def execute(self, job_id: str) -> dict:
         job = self._job_repo.get_by_id(job_id)
@@ -110,10 +112,21 @@ class CloseOptimizationJobUseCase:
                     torrent = self._torrent_client.get_torrent(tid)
                 except Exception:
                     torrent = None
+                    self._logger.warning(
+                        "No se pudo obtener torrent %s al cerrar job %s",
+                        tid,
+                        job.id,
+                        exc_info=True,
+                    )
                 try:
                     self._torrent_client.remove_torrent(tid, delete_files=True)
                 except Exception:
-                    pass
+                    self._logger.warning(
+                        "No se pudo eliminar torrent %s al cerrar job %s",
+                        tid,
+                        job.id,
+                        exc_info=True,
+                    )
                 if torrent and torrent.files:
                     removed = len(
                         self._files_remover.remove(

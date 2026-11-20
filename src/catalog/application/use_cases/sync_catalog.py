@@ -848,7 +848,11 @@ class SyncCatalogUseCase:
                         self._serie_writer.update(existing)
                         result.updated += 1
                 except Exception:
-                    pass
+                    logger.warning(
+                        "No se pudo actualizar serie existente '%s' tras conflicto de sincronización",
+                        serie_name,
+                        exc_info=True,
+                    )
             result.skipped += 1
             result.errors.append({"file": serie_name, "error": error_msg})
 
