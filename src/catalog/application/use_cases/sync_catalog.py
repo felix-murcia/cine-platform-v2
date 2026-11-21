@@ -16,6 +16,9 @@ import logging
 import os
 from typing import Any
 
+from src.catalog.application.services.imdb_metadata_mapper import (
+    ImdbMetadataMapper,
+)
 from src.catalog.domain.models import Episode, Movie, Serie
 from src.catalog.domain.ports.out.cache.i_catalog_cache import ICatalogCache
 from src.catalog.domain.ports.out.repositories import (
@@ -544,38 +547,8 @@ class SyncCatalogUseCase:
 
     @staticmethod
     def _copy_movie_fields(dest: Movie, src: Movie) -> None:
-        """Copia todos los campos de `src` a `dest`, conservando el id de `dest`.
-
-        Se usa cuando el imdb_id ya existe en otra fila: actualizamos la
-        existente con los metadatos del nuevo archivo en lugar de insertar un
-        duplicado que violaría UNIQUE(imdb_id).
-        """
-        dest.title = src.title
-        dest.year = src.year
-        dest.path = src.path
-        dest.filename = src.filename
-        dest.thumbnail = src.thumbnail
-        dest.duration = src.duration
-        dest.size = src.size
-        dest.imdb_id = src.imdb_id
-        dest.plot = src.plot
-        dest.genre = src.genre
-        dest.director = src.director
-        dest.actors = src.actors
-        dest.poster = src.poster
-        dest.imdb_rating = src.imdb_rating
-        dest.runtime = src.runtime
-        dest.language = src.language
-        dest.country = src.country
-        dest.awards = src.awards
-        dest.box_office = src.box_office
-        dest.production = src.production
-        dest.trailer_url = src.trailer_url
-        dest.metadata_source = src.metadata_source
-        dest.is_optimized = src.is_optimized
-        dest.optimized_profile = src.optimized_profile
-        dest.codec = src.codec
-        dest.resolution = src.resolution
+        """Copia todos los campos de `src` a `dest`, conservando el id de `dest`."""
+        ImdbMetadataMapper.copy_movie_fields(dest, src)
 
     async def _try_enrich_existing_movie(
         self, movie: Movie, result: SyncResult
@@ -665,116 +638,27 @@ class SyncCatalogUseCase:
     @staticmethod
     def _needs_backfill_movie(movie: Movie) -> bool:
         """True si la película le falta al menos un campo clave de IMDb."""
-        return any(
-            getattr(movie, field) in (None, "")
-            for field in (
-                "plot",
-                "genre",
-                "director",
-                "actors",
-                "imdb_rating",
-                "runtime",
-            )
-        )
+        return ImdbMetadataMapper.needs_backfill_movie(movie)
 
     @staticmethod
     def _needs_backfill_serie(serie: Serie) -> bool:
         """True si la serie le falta al menos un campo clave de IMDb."""
-        return any(
-            getattr(serie, field) in (None, "")
-            for field in ("plot", "genre", "creator", "actors", "imdb_rating")
-        )
+        return ImdbMetadataMapper.needs_backfill_serie(serie)
 
     @staticmethod
     def _apply_fields(obj, mapping: dict) -> bool:
-        """Aplica pares campo->valor a un objeto sin sobrescribir lo ya lleno.
-
-        Retorna True si se modificó al menos un campo.
-        """
-        changed = False
-        for field, value in mapping.items():
-            if not hasattr(obj, field):
-                continue
-            current = getattr(obj, field)
-            if value not in (None, "", "N/A") and current in (None, ""):
-                setattr(obj, field, value)
-                changed = True
-        return changed
+        """Aplica pares campo->valor a un objeto sin sobrescribir lo ya lleno."""
+        return ImdbMetadataMapper.apply_fields(obj, mapping)
 
     @staticmethod
     def _apply_imdb_movie(movie: Movie, metadata: dict) -> bool:
         """Aplica los campos de texto de IMDb a una película existente."""
-        mapping = {
-            "plot": metadata.get("Plot"),
-            "genre": metadata.get("Genre"),
-            "director": metadata.get("Director"),
-            "actors": metadata.get("Actors"),
-            "language": metadata.get("Language"),
-            "country": metadata.get("Country"),
-            "awards": metadata.get("Awards"),
-            "box_office": metadata.get("BoxOffice"),
-            "production": metadata.get("Production"),
-            "poster": metadata.get("Poster"),
-            "trailer": metadata.get("Trailer"),
-        }
-        changed = SyncCatalogUseCase._apply_fields(movie, mapping)
-
-        year = metadata.get("Year")
-        if year not in (None, "", "N/A") and movie.year is None:
-            try:
-                movie.year = int(str(year).split("–")[0].strip())
-                changed = True
-            except (TypeError, ValueError):
-                pass
-
-        rating = metadata.get("imdbRating")
-        if rating not in (None, "", "N/A") and movie.imdb_rating is None:
-            try:
-                movie.imdb_rating = float(rating)
-                changed = True
-            except (TypeError, ValueError):
-                pass
-
-        runtime = metadata.get("Runtime")
-        if runtime not in (None, "", "N/A") and movie.runtime is None:
-            try:
-                movie.runtime = int(str(runtime).split()[0])
-                changed = True
-            except (TypeError, ValueError):
-                pass
-
-        return changed
+        return ImdbMetadataMapper.apply_imdb_movie(movie, metadata)
 
     @staticmethod
     def _apply_imdb_serie(serie: Serie, metadata: dict) -> bool:
         """Aplica los campos de texto de IMDb a una serie existente."""
-        mapping = {
-            "plot": metadata.get("Plot"),
-            "genre": metadata.get("Genre"),
-            "creator": metadata.get("Director"),
-            "actors": metadata.get("Actors"),
-            "poster": metadata.get("Poster"),
-            "trailer": metadata.get("Trailer"),
-        }
-        changed = SyncCatalogUseCase._apply_fields(serie, mapping)
-
-        year = metadata.get("Year")
-        if year not in (None, "", "N/A") and serie.year_start is None:
-            try:
-                serie.year_start = int(str(year).split("–")[0].strip())
-                changed = True
-            except (TypeError, ValueError):
-                pass
-
-        rating = metadata.get("imdbRating")
-        if rating not in (None, "", "N/A") and serie.imdb_rating is None:
-            try:
-                serie.imdb_rating = float(rating)
-                changed = True
-            except (TypeError, ValueError):
-                pass
-
-        return changed
+        return ImdbMetadataMapper.apply_imdb_serie(serie, metadata)
 
     async def _sync_single_serie(
         self, serie_name: str, episode_files: list[str], result: SyncResult
