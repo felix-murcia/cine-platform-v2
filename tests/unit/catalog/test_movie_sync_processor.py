@@ -35,7 +35,6 @@ def _make_processor(**overrides):
         metadata_provider=metadata,
         poster_service=poster,
         filename_parser=MediaFilenameParser(),
-        movies_folder="/movies",
         extract_category_from_path=overrides.get(
             "extract_category_from_path", lambda p: "action"
         ),

@@ -119,7 +119,6 @@ class SyncCatalogUseCase:
             metadata_provider=metadata_provider,
             poster_service=poster_service,
             filename_parser=filename_parser,
-            movies_folder=movies_folder,
             extract_category_from_path=lambda path: self._extract_category_from_path(
                 path
             ),

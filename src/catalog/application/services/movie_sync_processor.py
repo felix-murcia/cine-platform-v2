@@ -34,7 +34,6 @@ class MovieSyncProcessor:
         metadata_provider: IMetadataProvider,
         poster_service: IPosterService,
         filename_parser: MediaFilenameParser,
-        movies_folder: str | None,
         extract_category_from_path: Callable[[str], str | None],
         is_integrity_conflict: Callable[[BaseException], bool],
         safe_rollback: Callable[[Any], None],
@@ -45,7 +44,6 @@ class MovieSyncProcessor:
         self._metadata = metadata_provider
         self._poster = poster_service
         self._parser = filename_parser
-        self._movies_folder = movies_folder
         self._extract_category_from_path = extract_category_from_path
         self._is_integrity_conflict = is_integrity_conflict
         self._safe_rollback = safe_rollback
