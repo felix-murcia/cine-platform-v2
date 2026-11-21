@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +19,11 @@ class CatalogFileScanner:
     def __init__(self, movies_folder: str | None = None) -> None:
         self._movies_folder = movies_folder
 
-    def find_all_video_files(self, base_path: str | None) -> list[str]:
+    def find_all_video_files(
+        self,
+        base_path: str | None,
+        is_video_file: Callable[[str], bool] | None = None,
+    ) -> list[str]:
         """Encuentra todos los archivos de video en una carpeta (recorre subcarpetas).
 
         Sólo incluye archivos que estén dentro de subcarpetas (no en el nivel
@@ -34,6 +39,7 @@ class CatalogFileScanner:
             logger.warning("Carpeta %s no existe: %s", base_path, base_path_obj)
             return files
 
+        video_filter = is_video_file or self.is_video_file
         for root, _, filenames in os.walk(base_path_obj):
             # Saltar el nivel raíz: sus archivos no se procesan, pero os.walk
             # sigue recursando en subdirectorios.
@@ -42,7 +48,7 @@ class CatalogFileScanner:
 
             # Archivos en subdirectorios (serie/S01/archivo.mp4): sí incluyen
             for filename in filenames:
-                if self.is_video_file(filename):
+                if video_filter(filename):
                     files.append(os.path.join(root, filename))
         return files
 

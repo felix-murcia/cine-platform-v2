@@ -286,7 +286,9 @@ class SyncCatalogUseCase:
 
     def _find_all_video_files(self, base_path: str | None) -> list[str]:
         """Encuentra todos los archivos de video en una carpeta (recorre subcarpetas)."""
-        return self._file_scanner.find_all_video_files(base_path)
+        return self._file_scanner.find_all_video_files(
+            base_path, is_video_file=self._is_video_file
+        )
 
     async def _remove_orphan_movies(self, result: SyncResult) -> None:
         """Elimina de BD las películas cuyo archivo ya no existe en el filesystem."""
