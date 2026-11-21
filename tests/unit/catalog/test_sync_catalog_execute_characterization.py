@@ -9,9 +9,10 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-
-from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase, SyncResult
-from src.catalog.domain.models import Episode, Movie, Serie
+from src.catalog.application.use_cases.sync_catalog import (
+    SyncCatalogUseCase,
+    SyncResult,
+)
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 
 
@@ -22,18 +23,24 @@ def _make_use_case(**overrides):
         movie_reader.list_all.return_value = []
         movie_reader.search.return_value = []
 
-    movie_writer = overrides.get("movie_writer") or Mock(spec=["save", "update", "delete", "rollback"])
+    movie_writer = overrides.get("movie_writer") or Mock(
+        spec=["save", "update", "delete", "rollback"]
+    )
 
     serie_reader = overrides.get("serie_reader") or Mock(spec=["list_all", "search"])
     if "serie_reader" not in overrides:
         serie_reader.list_all.return_value = []
         serie_reader.search.return_value = []
 
-    serie_writer = overrides.get("serie_writer") or Mock(spec=["save", "update", "delete", "rollback"])
+    serie_writer = overrides.get("serie_writer") or Mock(
+        spec=["save", "update", "delete", "rollback"]
+    )
 
     metadata = overrides.get("metadata_provider") or AsyncMock()
 
-    poster = overrides.get("poster_service") or Mock(spec=["download_and_convert_to_avif"])
+    poster = overrides.get("poster_service") or Mock(
+        spec=["download_and_convert_to_avif"]
+    )
     poster.download_and_convert_to_avif = AsyncMock(return_value=None)
 
     parser = overrides.get("parser") or Mock(spec=MediaFilenameParser)
@@ -83,22 +90,36 @@ async def test_execute_orden_operaciones_completo():
     """execute() ejecuta en orden: backfill, movies, series, orphan cleanup, cache."""
     call_order = []
 
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     # Mock processors para capturar orden
-    uc._backfill_local_metadata = AsyncMock(side_effect=lambda r: call_order.append("backfill"))
-    uc._sync_single_movie = AsyncMock(side_effect=lambda f, r: call_order.append(f"movie:{f}"))
-    uc._sync_single_serie = AsyncMock(side_effect=lambda n, f, r: call_order.append(f"serie:{n}"))
-    uc._remove_orphan_movies = AsyncMock(side_effect=lambda r: call_order.append("orphan_movies"))
-    uc._remove_orphan_series = AsyncMock(side_effect=lambda r: call_order.append("orphan_series"))
+    uc._backfill_local_metadata = AsyncMock(
+        side_effect=lambda r: call_order.append("backfill")
+    )
+    uc._sync_single_movie = AsyncMock(
+        side_effect=lambda f, r: call_order.append(f"movie:{f}")
+    )
+    uc._sync_single_serie = AsyncMock(
+        side_effect=lambda n, f, r: call_order.append(f"serie:{n}")
+    )
+    uc._remove_orphan_movies = AsyncMock(
+        side_effect=lambda r: call_order.append("orphan_movies")
+    )
+    uc._remove_orphan_series = AsyncMock(
+        side_effect=lambda r: call_order.append("orphan_series")
+    )
     uc._invalidate_catalog_cache = Mock(side_effect=lambda: call_order.append("cache"))
-    uc._find_all_video_files = Mock(side_effect=[
-        ["/movies/m1.mp4", "/movies/m2.mp4"],
-        ["/series/s1/S01E01.mp4", "/series/s1/S01E02.mp4"],
-    ])
-    uc._group_episode_files_by_serie = Mock(return_value={
-        "s1": ["/series/s1/S01E01.mp4", "/series/s1/S01E02.mp4"],
-    })
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            ["/movies/m1.mp4", "/movies/m2.mp4"],
+            ["/series/s1/S01E01.mp4", "/series/s1/S01E02.mp4"],
+        ]
+    )
+    uc._group_episode_files_by_serie = Mock(
+        return_value={
+            "s1": ["/series/s1/S01E01.mp4", "/series/s1/S01E02.mp4"],
+        }
+    )
 
     result = await uc.execute()
 
@@ -118,7 +139,7 @@ async def test_execute_orden_operaciones_completo():
 @pytest.mark.asyncio
 async def test_execute_sin_archivos_no_ejecuta_sync_ni_orphan():
     """Si no hay archivos, no llama a sync_single_* ni a orphan cleanup."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -140,7 +161,7 @@ async def test_execute_sin_archivos_no_ejecuta_sync_ni_orphan():
 @pytest.mark.asyncio
 async def test_execute_solo_peliculas_sin_series():
     """Solo películas: sync_single_movie llamado, sync_single_serie no, orphan movies sí, series no."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -148,10 +169,12 @@ async def test_execute_solo_peliculas_sin_series():
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        ["/movies/m1.mp4"],
-        [],  # series vacía
-    ])
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            ["/movies/m1.mp4"],
+            [],  # series vacía
+        ]
+    )
 
     result = await uc.execute()
 
@@ -165,7 +188,7 @@ async def test_execute_solo_peliculas_sin_series():
 @pytest.mark.asyncio
 async def test_execute_solo_series_sin_peliculas():
     """Solo series: sync_single_serie llamado, sync_single_movie no, orphan series sí, movies no."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -173,13 +196,17 @@ async def test_execute_solo_series_sin_peliculas():
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        [],  # movies vacía
-        ["/series/s1/S01E01.mp4"],
-    ])
-    uc._group_episode_files_by_serie = Mock(return_value={
-        "s1": ["/series/s1/S01E01.mp4"],
-    })
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            [],  # movies vacía
+            ["/series/s1/S01E01.mp4"],
+        ]
+    )
+    uc._group_episode_files_by_serie = Mock(
+        return_value={
+            "s1": ["/series/s1/S01E01.mp4"],
+        }
+    )
 
     result = await uc.execute()
 
@@ -198,7 +225,7 @@ async def test_execute_solo_series_sin_peliculas():
 @pytest.mark.asyncio
 async def test_execute_barrido_peliculas_procesa_cada_archivo():
     """Cada archivo de película se procesa individualmente."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -206,10 +233,12 @@ async def test_execute_barrido_peliculas_procesa_cada_archivo():
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        ["/movies/a.mp4", "/movies/b.mp4", "/movies/c.mp4"],
-        [],
-    ])
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            ["/movies/a.mp4", "/movies/b.mp4", "/movies/c.mp4"],
+            [],
+        ]
+    )
 
     await uc.execute()
 
@@ -222,7 +251,7 @@ async def test_execute_barrido_peliculas_procesa_cada_archivo():
 @pytest.mark.asyncio
 async def test_execute_barrido_series_agrupa_por_serie():
     """Archivos de series se agrupan por nombre de serie antes de sincronizar."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -230,23 +259,27 @@ async def test_execute_barrido_series_agrupa_por_serie():
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        [],
-        [
-            "/series/SerieA/S01/E01.mp4",
-            "/series/SerieA/S01/E02.mp4",
-            "/series/SerieB/S01/E01.mp4",
-        ],
-    ])
-    uc._group_episode_files_by_serie = Mock(return_value={
-        "SerieA": [
-            "/series/SerieA/S01/E01.mp4",
-            "/series/SerieA/S01/E02.mp4",
-        ],
-        "SerieB": [
-            "/series/SerieB/S01/E01.mp4",
-        ],
-    })
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            [],
+            [
+                "/series/SerieA/S01/E01.mp4",
+                "/series/SerieA/S01/E02.mp4",
+                "/series/SerieB/S01/E01.mp4",
+            ],
+        ]
+    )
+    uc._group_episode_files_by_serie = Mock(
+        return_value={
+            "SerieA": [
+                "/series/SerieA/S01/E01.mp4",
+                "/series/SerieA/S01/E02.mp4",
+            ],
+            "SerieB": [
+                "/series/SerieB/S01/E01.mp4",
+            ],
+        }
+    )
 
     await uc.execute()
 
@@ -265,7 +298,7 @@ async def test_execute_barrido_series_agrupa_por_serie():
 @pytest.mark.asyncio
 async def test_execute_contador_processed_suma_todos_los_archivos():
     """result.processed suma archivos de películas + episodios de series."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -273,17 +306,21 @@ async def test_execute_contador_processed_suma_todos_los_archivos():
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        ["/movies/m1.mp4", "/movies/m2.mp4"],
-        ["/series/s1/E01.mp4", "/series/s1/E02.mp4", "/series/s1/E03.mp4"],
-    ])
-    uc._group_episode_files_by_serie = Mock(return_value={
-        "s1": [
-            "/series/s1/E01.mp4",
-            "/series/s1/E02.mp4",
-            "/series/s1/E03.mp4",
-        ],
-    })
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            ["/movies/m1.mp4", "/movies/m2.mp4"],
+            ["/series/s1/E01.mp4", "/series/s1/E02.mp4", "/series/s1/E03.mp4"],
+        ]
+    )
+    uc._group_episode_files_by_serie = Mock(
+        return_value={
+            "s1": [
+                "/series/s1/E01.mp4",
+                "/series/s1/E02.mp4",
+                "/series/s1/E03.mp4",
+            ],
+        }
+    )
 
     result = await uc.execute()
 
@@ -301,18 +338,22 @@ async def test_execute_error_en_pelicula_no_rompe_bucle():
     uc, mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
-    uc._sync_single_movie = AsyncMock(side_effect=[
-        Exception("Error movie 1"),
-        None,  # segunda película OK
-    ])
+    uc._sync_single_movie = AsyncMock(
+        side_effect=[
+            Exception("Error movie 1"),
+            None,  # segunda película OK
+        ]
+    )
     uc._sync_single_serie = AsyncMock()
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        ["/movies/m1.mp4", "/movies/m2.mp4"],
-        [],
-    ])
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            ["/movies/m1.mp4", "/movies/m2.mp4"],
+            [],
+        ]
+    )
 
     result = await uc.execute()
 
@@ -331,18 +372,22 @@ async def test_execute_error_integridad_pelicula_rollback():
     from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
 
     uc._backfill_local_metadata = AsyncMock()
-    uc._sync_single_movie = AsyncMock(side_effect=[
-        Exception("IntegrityError: duplicate key"),
-        None,
-    ])
+    uc._sync_single_movie = AsyncMock(
+        side_effect=[
+            Exception("IntegrityError: duplicate key"),
+            None,
+        ]
+    )
     uc._sync_single_serie = AsyncMock()
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        ["/movies/m1.mp4", "/movies/m2.mp4"],
-        [],
-    ])
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            ["/movies/m1.mp4", "/movies/m2.mp4"],
+            [],
+        ]
+    )
 
     # Patch _is_integrity_conflict para detectar este error
     with patch.object(SyncCatalogUseCase, "_is_integrity_conflict", return_value=True):
@@ -364,12 +409,14 @@ async def test_execute_error_no_integridad_tambien_rollback():
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
     call_count = [0]
+
     def find_files_side_effect(base):
         call_count[0] += 1
         if call_count[0] % 2 == 1:  # first call
             return ["/movies/m1.mp4"]
         else:  # second call
             return []
+
     uc._find_all_video_files = Mock(side_effect=find_files_side_effect)
 
     result = await uc.execute()
@@ -390,24 +437,30 @@ async def test_execute_error_en_serie_no_rompe_bucle():
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
-    uc._sync_single_serie = AsyncMock(side_effect=[
-        Exception("Error serie 1"),
-        None,  # segunda serie OK
-    ])
+    uc._sync_single_serie = AsyncMock(
+        side_effect=[
+            Exception("Error serie 1"),
+            None,  # segunda serie OK
+        ]
+    )
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        [],
-        [
-            "/series/s1/E01.mp4",
-            "/series/s2/E01.mp4",
-        ],
-    ])
-    uc._group_episode_files_by_serie = Mock(return_value={
-        "s1": ["/series/s1/E01.mp4"],
-        "s2": ["/series/s2/E01.mp4"],
-    })
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            [],
+            [
+                "/series/s1/E01.mp4",
+                "/series/s2/E01.mp4",
+            ],
+        ]
+    )
+    uc._group_episode_files_by_serie = Mock(
+        return_value={
+            "s1": ["/series/s1/E01.mp4"],
+            "s2": ["/series/s2/E01.mp4"],
+        }
+    )
 
     result = await uc.execute()
 
@@ -431,13 +484,17 @@ async def test_execute_error_integridad_serie_rollback():
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        [],
-        ["/series/s1/E01.mp4"],
-    ])
-    uc._group_episode_files_by_serie = Mock(return_value={
-        "s1": ["/series/s1/E01.mp4"],
-    })
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            [],
+            ["/series/s1/E01.mp4"],
+        ]
+    )
+    uc._group_episode_files_by_serie = Mock(
+        return_value={
+            "s1": ["/series/s1/E01.mp4"],
+        }
+    )
 
     with patch.object(SyncCatalogUseCase, "_is_integrity_conflict", return_value=True):
         result = await uc.execute()
@@ -454,7 +511,7 @@ async def test_execute_error_integridad_serie_rollback():
 @pytest.mark.asyncio
 async def test_execute_orphan_movies_solo_si_hay_archivos_peliculas():
     """_remove_orphan_movies solo se llama si movie_files no está vacío (safety guard)."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -462,10 +519,12 @@ async def test_execute_orphan_movies_solo_si_hay_archivos_peliculas():
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        [],  # movies vacío -> NO se llama orphan movies
-        ["/series/s1/E01.mp4"],
-    ])
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            [],  # movies vacío -> NO se llama orphan movies
+            ["/series/s1/E01.mp4"],
+        ]
+    )
     uc._group_episode_files_by_serie = Mock(return_value={"s1": ["/series/s1/E01.mp4"]})
 
     with patch("src.catalog.application.use_cases.sync_catalog.logger") as mock_logger:
@@ -480,7 +539,7 @@ async def test_execute_orphan_movies_solo_si_hay_archivos_peliculas():
 @pytest.mark.asyncio
 async def test_execute_orphan_series_solo_si_hay_archivos_series():
     """_remove_orphan_series solo se llama si serie_files no está vacío (safety guard)."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -488,10 +547,12 @@ async def test_execute_orphan_series_solo_si_hay_archivos_series():
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        ["/movies/m1.mp4"],
-        [],  # series vacío -> NO se llama orphan series
-    ])
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            ["/movies/m1.mp4"],
+            [],  # series vacío -> NO se llama orphan series
+        ]
+    )
 
     with patch("src.catalog.application.use_cases.sync_catalog.logger") as mock_logger:
         await uc.execute()
@@ -504,7 +565,7 @@ async def test_execute_orphan_series_solo_si_hay_archivos_series():
 @pytest.mark.asyncio
 async def test_execute_orphan_movies_y_series_independientes():
     """Orphan cleanup de movies y series son independientes: cada uno con su guard."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -514,12 +575,14 @@ async def test_execute_orphan_movies_y_series_independientes():
     uc._invalidate_catalog_cache = Mock()
     # movies tiene archivos, series no
     call_count = [0]
+
     def find_files_side_effect(base):
         call_count[0] += 1
         if call_count[0] % 2 == 1:  # first call
             return ["/movies/m1.mp4"]
         else:  # second call
             return []
+
     uc._find_all_video_files = Mock(side_effect=find_files_side_effect)
 
     with patch("src.catalog.application.use_cases.sync_catalog.logger") as mock_logger:
@@ -540,7 +603,7 @@ async def test_execute_orphan_movies_y_series_independientes():
 async def test_execute_invalida_cache_si_existe():
     """_invalidate_catalog_cache se llama si hay cache configurado."""
     cache = Mock()
-    uc, mocks = _make_use_case(catalog_cache=cache)
+    uc, _mocks = _make_use_case(catalog_cache=cache)
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -558,7 +621,7 @@ async def test_execute_invalida_cache_si_existe():
 @pytest.mark.asyncio
 async def test_execute_no_invalida_cache_si_none():
     """_invalidate_catalog_cache no falla si cache es None."""
-    uc, mocks = _make_use_case(catalog_cache=None)
+    uc, _mocks = _make_use_case(catalog_cache=None)
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -577,7 +640,7 @@ async def test_execute_error_en_cache_no_rompe():
     """Excepción en cache.invalidate_all se logea y no rompe el flujo."""
     cache = Mock()
     cache.invalidate_all.side_effect = Exception("Cache error")
-    uc, mocks = _make_use_case(catalog_cache=cache)
+    uc, _mocks = _make_use_case(catalog_cache=cache)
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -587,8 +650,10 @@ async def test_execute_error_en_cache_no_rompe():
     # Don't mock _invalidate_catalog_cache - let real method run
     uc._find_all_video_files = Mock(return_value=[])
 
-    with patch("src.catalog.application.use_cases.sync_catalog.logger") as mock_logger:
-        result = await uc.execute()
+    with patch(
+        "src.catalog.application.services.cache_invalidator.logger"
+    ) as mock_logger:
+        await uc.execute()
 
     warning_calls = [call[0][0] for call in mock_logger.warning.call_args_list]
     assert any("No se pudo invalidar la caché" in call for call in warning_calls)
@@ -611,10 +676,12 @@ async def test_execute_resultado_agrega_contadores():
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        ["/movies/m1.mp4"],
-        ["/series/s1/E01.mp4"],
-    ])
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            ["/movies/m1.mp4"],
+            ["/series/s1/E01.mp4"],
+        ]
+    )
     uc._group_episode_files_by_serie = Mock(return_value={"s1": ["/series/s1/E01.mp4"]})
 
     result = await uc.execute()
@@ -638,12 +705,20 @@ async def test_execute_resultado_agrega_contadores():
 async def test_execute_backfill_se_ejecuta_primero():
     """_backfill_local_metadata se ejecuta antes que cualquier otra cosa."""
     call_order = []
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
-    uc._backfill_local_metadata = AsyncMock(side_effect=lambda r: call_order.append("backfill"))
-    uc._sync_single_movie = AsyncMock(side_effect=lambda f, r: call_order.append("movie"))
-    uc._sync_single_serie = AsyncMock(side_effect=lambda n, f, r: call_order.append("serie"))
-    uc._remove_orphan_movies = AsyncMock(side_effect=lambda r: call_order.append("orphan"))
+    uc._backfill_local_metadata = AsyncMock(
+        side_effect=lambda r: call_order.append("backfill")
+    )
+    uc._sync_single_movie = AsyncMock(
+        side_effect=lambda f, r: call_order.append("movie")
+    )
+    uc._sync_single_serie = AsyncMock(
+        side_effect=lambda n, f, r: call_order.append("serie")
+    )
+    uc._remove_orphan_movies = AsyncMock(
+        side_effect=lambda r: call_order.append("orphan")
+    )
     uc._invalidate_catalog_cache = Mock(side_effect=lambda: call_order.append("cache"))
     uc._find_all_video_files = Mock(side_effect=[["/movies/m1.mp4"], []])
 
@@ -655,7 +730,7 @@ async def test_execute_backfill_se_ejecuta_primero():
 @pytest.mark.asyncio
 async def test_execute_error_en_backfill_no_rompe():
     """Excepción en backfill se propaga (comportamiento actual: no se captura en execute)."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock(side_effect=Exception("Backfill error"))
     uc._sync_single_movie = AsyncMock()
@@ -682,7 +757,9 @@ async def test_execute_monkeypatch_backfill_instance_method():
     uc, _ = _make_use_case()
 
     called = []
-    uc._backfill_local_metadata = AsyncMock(side_effect=lambda r: called.append("backfill"))
+    uc._backfill_local_metadata = AsyncMock(
+        side_effect=lambda r: called.append("backfill")
+    )
     uc._sync_single_movie = AsyncMock()
     uc._sync_single_serie = AsyncMock()
     uc._remove_orphan_movies = AsyncMock()
@@ -779,31 +856,39 @@ async def test_execute_monkeypatch_invalidate_cache_instance_method():
 @pytest.mark.asyncio
 async def test_execute_flujo_mixto_peliculas_series_con_errores():
     """Flujo completo con películas y series, algunos errores, limpieza al final."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     # Primera película falla, segunda OK
-    uc._sync_single_movie = AsyncMock(side_effect=[
-        Exception("Movie error"),
-        None,
-    ])
+    uc._sync_single_movie = AsyncMock(
+        side_effect=[
+            Exception("Movie error"),
+            None,
+        ]
+    )
     # Primera serie falla, segunda OK
-    uc._sync_single_serie = AsyncMock(side_effect=[
-        Exception("Serie error"),
-        None,
-    ])
+    uc._sync_single_serie = AsyncMock(
+        side_effect=[
+            Exception("Serie error"),
+            None,
+        ]
+    )
 
     uc._backfill_local_metadata = AsyncMock()
     uc._remove_orphan_movies = AsyncMock()
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
-    uc._find_all_video_files = Mock(side_effect=[
-        ["/movies/m1.mp4", "/movies/m2.mp4"],
-        ["/series/s1/E01.mp4", "/series/s2/E01.mp4"],
-    ])
-    uc._group_episode_files_by_serie = Mock(return_value={
-        "s1": ["/series/s1/E01.mp4"],
-        "s2": ["/series/s2/E01.mp4"],
-    })
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            ["/movies/m1.mp4", "/movies/m2.mp4"],
+            ["/series/s1/E01.mp4", "/series/s2/E01.mp4"],
+        ]
+    )
+    uc._group_episode_files_by_serie = Mock(
+        return_value={
+            "s1": ["/series/s1/E01.mp4"],
+            "s2": ["/series/s2/E01.mp4"],
+        }
+    )
 
     result = await uc.execute()
 
@@ -820,7 +905,7 @@ async def test_execute_flujo_mixto_peliculas_series_con_errores():
 @pytest.mark.asyncio
 async def test_execute_series_sin_episodios_no_llama_sync():
     """Si grupo de serie está vacío o no hay archivos, no llama a sync_single_serie."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -839,7 +924,7 @@ async def test_execute_series_sin_episodios_no_llama_sync():
 @pytest.mark.asyncio
 async def test_execute_dos_ejecuciones_consecutivas_idempotente():
     """Dos execute() consecutivas: segunda no debe fallar ni duplicar comportamiento inesperado."""
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     uc._backfill_local_metadata = AsyncMock()
     uc._sync_single_movie = AsyncMock()
@@ -848,12 +933,14 @@ async def test_execute_dos_ejecuciones_consecutivas_idempotente():
     uc._remove_orphan_series = AsyncMock()
     uc._invalidate_catalog_cache = Mock()
     call_count = [0]
+
     def find_files_side_effect(base):
         call_count[0] += 1
         if call_count[0] % 2 == 1:  # first call
             return ["/movies/m1.mp4"]
         else:  # second call
             return []
+
     uc._find_all_video_files = Mock(side_effect=find_files_side_effect)
 
     result1 = await uc.execute()
@@ -862,5 +949,3 @@ async def test_execute_dos_ejecuciones_consecutivas_idempotente():
     # Ambas deben completarse sin error
     assert isinstance(result1, SyncResult)
     assert isinstance(result2, SyncResult)
-
-

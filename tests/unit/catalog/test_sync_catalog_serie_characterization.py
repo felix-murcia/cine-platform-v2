@@ -933,9 +933,25 @@ async def test_find_existing_serie_by_name_direct_call_seam():
 
 
 @pytest.mark.asyncio
-async def test_grupo_episode_files_by_serie_static_method():
-    """_group_episode_files_by_serie (staticmethod) agrupa correctamente."""
+async def test_grupo_episode_files_by_serie_instance_method():
+    """_group_episode_files_by_serie (instance method) agrupa correctamente delegando a EpisodeFileGrouper."""
+    from unittest.mock import AsyncMock, Mock
+
     from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
+    from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+
+    # Create a minimal use case instance
+    uc = SyncCatalogUseCase(
+        movie_reader=Mock(list_all=Mock(return_value=[]), search=Mock(return_value=[])),
+        movie_writer=Mock(),
+        serie_reader=Mock(list_all=Mock(return_value=[]), search=Mock(return_value=[])),
+        serie_writer=Mock(),
+        metadata_provider=AsyncMock(),
+        poster_service=Mock(spec=["download_and_convert_to_avif"]),
+        filename_parser=MediaFilenameParser(),
+        movies_folder="/movies",
+        series_folder="/series",
+    )
 
     files = [
         "/series/SerieA/S01/SerieA-S01E01.mp4",
@@ -943,7 +959,7 @@ async def test_grupo_episode_files_by_serie_static_method():
         "/series/SerieB/S01/SerieB-S01E01.mp4",
     ]
 
-    groups = SyncCatalogUseCase._group_episode_files_by_serie(files)
+    groups = uc._group_episode_files_by_serie(files)
 
     assert set(groups.keys()) == {"SerieA", "SerieB"}
     assert len(groups["SerieA"]) == 2

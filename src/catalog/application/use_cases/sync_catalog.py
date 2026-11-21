@@ -12,14 +12,20 @@ from __future__ import annotations
 
 import asyncio  # noqa: F401 - required for monkeypatch seam in tests
 import logging
-import os
+import os  # noqa: F401 - required for monkeypatch seam (os.path.exists)
 from typing import Any
 
+from src.catalog.application.services.cache_invalidator import (
+    CacheInvalidator,
+)
 from src.catalog.application.services.catalog_file_scanner import (
     CatalogFileScanner,
 )
 from src.catalog.application.services.catalog_orphan_cleaner import (
     CatalogOrphanCleaner,
+)
+from src.catalog.application.services.episode_file_grouper import (
+    EpisodeFileGrouper,
 )
 from src.catalog.application.services.imdb_metadata_mapper import (
     ImdbMetadataMapper,
@@ -111,6 +117,8 @@ class SyncCatalogUseCase:
         serie_sync_processor: SerieSyncProcessor | None = None,
         local_metadata_backfill_processor: LocalMetadataBackfillProcessor | None = None,
         catalog_orphan_cleaner: CatalogOrphanCleaner | None = None,
+        episode_file_grouper: EpisodeFileGrouper | None = None,
+        cache_invalidator: CacheInvalidator | None = None,
     ):
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
@@ -164,6 +172,12 @@ class SyncCatalogUseCase:
             movie_writer=movie_writer,
             serie_reader=serie_reader,
             serie_writer=serie_writer,
+        )
+        self._episode_file_grouper = episode_file_grouper or EpisodeFileGrouper(
+            filename_parser=filename_parser
+        )
+        self._cache_invalidator = cache_invalidator or CacheInvalidator(
+            catalog_cache=catalog_cache
         )
 
     @staticmethod
@@ -235,15 +249,11 @@ class SyncCatalogUseCase:
         return result
 
     def _invalidate_catalog_cache(self) -> None:
-        if self._catalog_cache is None:
-            return
-        try:
-            self._catalog_cache.invalidate_all()
-        except Exception:
-            logger.warning(
-                "No se pudo invalidar la caché de catálogo",
-                exc_info=True,
-            )
+        """Invalida la caché de catálogo delegando a CacheInvalidator.
+
+        Wrapper para compatibilidad con monkeypatch.
+        """
+        self._cache_invalidator.invalidate_all()
 
     @staticmethod
     def _safe_rollback(writer: Any) -> None:
@@ -285,21 +295,19 @@ class SyncCatalogUseCase:
         """Elimina de BD las series cuyo directorio ya no existe en el filesystem."""
         await self._catalog_orphan_cleaner.remove_orphan_series(result)
 
-    @staticmethod
-    def _group_episode_files_by_serie(serie_files: list[str]) -> dict:
-        """Agrupa archivos de episodio por nombre de serie (carpeta raíz de la serie)."""
-        # NOTE: This staticmethod is called from execute() before self is fully available.
-        # For compatibility, we keep the original implementation here.
-        # The processor has an equivalent staticmethod but execute() calls this directly.
-        groups: dict = {}
-        for file_path in serie_files:
-            serie_name = os.path.basename(os.path.dirname(os.path.dirname(file_path)))
-            groups.setdefault(serie_name, []).append(file_path)
-        return groups
+    def _group_episode_files_by_serie(self, serie_files: list[str]) -> dict:
+        """Agrupa archivos de episodio por nombre de serie (carpeta raíz de la serie).
+
+        Wrapper que delega a EpisodeFileGrouper para compatibilidad con monkeypatch.
+        """
+        return self._episode_file_grouper.group_episode_files_by_serie(serie_files)
 
     def _discover_episodes(self, episode_files: list[str]) -> list[Episode]:
-        """Parse archivos de episodio y devuelve entidades Episode ordenadas."""
-        return self._serie_sync_processor.discover_episodes(episode_files)
+        """Parse archivos de episodio y devuelve entidades Episode ordenadas.
+
+        Wrapper que delega a EpisodeFileGrouper.
+        """
+        return self._episode_file_grouper.discover_episodes(episode_files)
 
     @staticmethod
     def _is_video_file(filename: str) -> bool:
