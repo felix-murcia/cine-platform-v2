@@ -6,12 +6,13 @@ Deben seguir pasando idénticos tras la extracción.
 
 from __future__ import annotations
 
-import asyncio
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-
-from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase, SyncResult
+from src.catalog.application.use_cases.sync_catalog import (
+    SyncCatalogUseCase,
+    SyncResult,
+)
 from src.catalog.domain.models import Episode, Serie
 
 
@@ -23,9 +24,7 @@ def _make_use_case(**overrides):
 
     movie_writer = Mock()
 
-    serie_reader = overrides.get("serie_reader") or Mock(
-        spec=["search", "list_all"]
-    )
+    serie_reader = overrides.get("serie_reader") or Mock(spec=["search", "list_all"])
     if "serie_reader" not in overrides:
         serie_reader.list_all.return_value = []
         serie_reader.search.return_value = []
@@ -65,7 +64,9 @@ def _make_use_case(**overrides):
 
     # Aislar del FS real: solo series, no películas
     use_case._find_all_video_files = Mock(
-        side_effect=lambda base: [] if base == "/movies" else overrides.get("serie_files", [])
+        side_effect=lambda base: (
+            [] if base == "/movies" else overrides.get("serie_files", [])
+        )
     )
 
     mocks = {
@@ -267,7 +268,15 @@ async def test_serie_existente_por_nombre_se_omite_sin_fetch_metadata():
         id="sid-1",
         name="SerieOmite",
         total_seasons=1,
-        episodes=[Episode(season=1, episode_number=1, title="SerieOmite", path="/x", filename="x.mp4")],
+        episodes=[
+            Episode(
+                season=1,
+                episode_number=1,
+                title="SerieOmite",
+                path="/x",
+                filename="x.mp4",
+            )
+        ],
     )
 
     serie_reader = Mock()
@@ -324,7 +333,15 @@ async def test_serie_enriquecimiento_backfill_actualiza_campos_faltantes():
         actors=None,
         imdb_rating=None,
         total_seasons=1,
-        episodes=[Episode(season=1, episode_number=1, title="SerieBackfill", path="/x", filename="x.mp4")],
+        episodes=[
+            Episode(
+                season=1,
+                episode_number=1,
+                title="SerieBackfill",
+                path="/x",
+                filename="x.mp4",
+            )
+        ],
     )
 
     serie_reader = Mock()
@@ -516,10 +533,12 @@ async def test_agrupacion_episodios_por_serie_correcta():
     ]
 
     parser = Mock()
+
     def parse_ep(fn):
         if "SerieA" in fn:
             return Mock(season=1, episode=1 if "E01" in fn else 2, serie_title="SerieA")
         return Mock(season=1 if "S01" in fn else 2, episode=1, serie_title="SerieB")
+
     parser.parse_episode.side_effect = parse_ep
     parser.parse_movie.return_value.title = "x"
     parser.parse_movie.return_value.year = None
@@ -538,10 +557,12 @@ async def test_agrupacion_episodios_por_serie_correcta():
         "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
         new=AsyncMock(),
     ):
-        result = await uc.execute()
+        await uc.execute()
 
     assert mocks["serie_writer"].save.call_count == 2
-    saved_names = [call[0][0].name for call in mocks["serie_writer"].save.call_args_list]
+    saved_names = [
+        call[0][0].name for call in mocks["serie_writer"].save.call_args_list
+    ]
     assert set(saved_names) == {"SerieA", "SerieB"}
 
 
@@ -555,12 +576,14 @@ async def test_episodios_ordenados_por_temporada_y_episodio():
     ]
 
     parser = Mock()
+
     def parse_ep(fn):
         if "S02" in fn:
             return Mock(season=2, episode=1, serie_title="SerieOrd")
         if "E03" in fn:
             return Mock(season=1, episode=3, serie_title="SerieOrd")
         return Mock(season=1, episode=1, serie_title="SerieOrd")
+
     parser.parse_episode.side_effect = parse_ep
     parser.parse_movie.return_value.title = "x"
     parser.parse_movie.return_value.year = None
@@ -579,7 +602,7 @@ async def test_episodios_ordenados_por_temporada_y_episodio():
         "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
         new=AsyncMock(),
     ):
-        result = await uc.execute()
+        await uc.execute()
 
     saved = mocks["serie_writer"].save.call_args[0][0]
     eps = saved.episodes
@@ -598,10 +621,12 @@ async def test_archivos_episodio_no_parseables_se_ignoran():
     ]
 
     parser = Mock()
+
     def parse_ep(fn):
         if "invalid" in fn:
             return None
         return Mock(season=1, episode=1 if "E01" in fn else 2, serie_title="SerieParse")
+
     parser.parse_episode.side_effect = parse_ep
     parser.parse_movie.return_value.title = "x"
     parser.parse_movie.return_value.year = None
@@ -634,7 +659,15 @@ async def test_serie_con_titulo_similar_pero_distinta_no_se_omite():
         id="sid-1",
         name="The Strain",
         total_seasons=1,
-        episodes=[Episode(season=1, episode_number=1, title="The Strain", path="/x", filename="x.mp4")],
+        episodes=[
+            Episode(
+                season=1,
+                episode_number=1,
+                title="The Strain",
+                path="/x",
+                filename="x.mp4",
+            )
+        ],
     )
 
     serie_reader = Mock()
@@ -697,12 +730,14 @@ async def test_contadores_procesados_creados_actualizados_omitidos_errores():
     ]
 
     parser = Mock()
+
     def parse_ep(fn):
         if "Existente" in fn:
             return Mock(season=1, episode=1, serie_title="Existente")
         if "NuevaSerie" in fn:
             return Mock(season=1, episode=1, serie_title="NuevaSerie")
         return Mock(season=1, episode=1, serie_title="ErrorSerie")
+
     parser.parse_episode.side_effect = parse_ep
     parser.parse_movie.return_value.title = "x"
     parser.parse_movie.return_value.year = None
@@ -717,7 +752,7 @@ async def test_contadores_procesados_creados_actualizados_omitidos_errores():
     metadata = AsyncMock()
     metadata.fetch_metadata.return_value = None
 
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         serie_files=episode_files,
         serie_reader=serie_reader,
         serie_writer=serie_writer,
@@ -757,7 +792,10 @@ async def test_execute_llama_sync_single_serie_via_monkeypatch_seam():
     uc._serie_reader.list_all.return_value = []
     uc._movie_reader.list_all.return_value = []
 
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=True):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=True,
+    ):
         result = await uc.execute()
 
     # _group_episode_files_by_serie uses grandparent dir name -> "series" for /series/S1/E1.mp4
@@ -771,7 +809,7 @@ async def test_extract_category_from_path_monkeypatch_afecta_serie_sync():
     """Monkeypatching use_case._extract_category_from_path seam existe (no se usa en series)."""
     # _extract_category_from_path no se invoca en el flujo de series actual.
     # El test verifica que el método existe y puede monkeypatchearse (compatibilidad).
-    uc, mocks = _make_use_case()
+    uc, _mocks = _make_use_case()
 
     # Verificar que el método existe y es reemplazable
     original = uc._extract_category_from_path
@@ -788,9 +826,12 @@ async def test_asyncio_sleep_monkeypatch_funciona_en_serie():
     # En series no hay descarga de póster, por tanto no se llama.
     # El test verifica que el módulo importa asyncio y el seam existe.
     import src.catalog.application.use_cases.sync_catalog as sync_module
+
     assert hasattr(sync_module, "asyncio")
     # Verificar que se puede parchear
-    with patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()) as mock_sleep:
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()
+    ) as mock_sleep:
         assert mock_sleep is not None
 
 
@@ -808,16 +849,25 @@ async def test_os_path_monkeypatch_funciona_en_serie():
     metadata = AsyncMock()
     metadata.fetch_metadata.return_value = None
 
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         serie_files=episode_files,
         metadata_provider=metadata,
         parser=parser,
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
-        patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=True),
-        patch("src.catalog.application.use_cases.sync_catalog.os.path.dirname", side_effect=lambda p: "/series/Test" if "Test" in p else "/series"),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=True,
+        ),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.dirname",
+            side_effect=lambda p: "/series/Test" if "Test" in p else "/series",
+        ),
     ):
         result = await uc.execute()
 
@@ -827,7 +877,6 @@ async def test_os_path_monkeypatch_funciona_en_serie():
 @pytest.mark.asyncio
 async def test_try_enrich_existing_serie_direct_call_seam():
     """_try_enrich_existing_serie llamado directamente sigue funcionando (seam test)."""
-    from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
 
     existente = Serie(
         id="sid-1",
@@ -844,7 +893,7 @@ async def test_try_enrich_existing_serie_direct_call_seam():
         "Actors": "Direct actors",
     }
 
-    uc, mocks = _make_use_case(metadata_provider=metadata)
+    uc, _mocks = _make_use_case(metadata_provider=metadata)
 
     result = SyncResult()
     enriched = await uc._try_enrich_existing_serie(existente, result)
@@ -899,5 +948,3 @@ async def test_grupo_episode_files_by_serie_static_method():
     assert set(groups.keys()) == {"SerieA", "SerieB"}
     assert len(groups["SerieA"]) == 2
     assert len(groups["SerieB"]) == 1
-
-
