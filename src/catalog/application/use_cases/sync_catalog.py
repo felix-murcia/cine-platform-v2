@@ -16,6 +16,9 @@ import logging
 import os
 from typing import Any
 
+from src.catalog.application.services.catalog_file_scanner import (
+    CatalogFileScanner,
+)
 from src.catalog.application.services.imdb_metadata_mapper import (
     ImdbMetadataMapper,
 )
@@ -92,6 +95,7 @@ class SyncCatalogUseCase:
         movies_folder: str | None = None,
         series_folder: str | None = None,
         catalog_cache: ICatalogCache | None = None,
+        file_scanner: CatalogFileScanner | None = None,
     ):
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
@@ -103,6 +107,9 @@ class SyncCatalogUseCase:
         self._movies_folder = movies_folder
         self._series_folder = series_folder
         self._catalog_cache = catalog_cache
+        self._file_scanner = file_scanner or CatalogFileScanner(
+            movies_folder=movies_folder
+        )
 
     @staticmethod
     def _is_integrity_conflict(exc: BaseException) -> bool:
@@ -278,32 +285,8 @@ class SyncCatalogUseCase:
             await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
 
     def _find_all_video_files(self, base_path: str | None) -> list[str]:
-        """Encuentra todos los archivos de video en una carpeta (recorre subcarpetas).
-
-        Sólo incluye archivos que estén dentro de subcarpetas (no en el nivel
-        raíz), para evitar que la propia carpeta raíz (ej. "/series") sea
-        tomada como nombre de serie.
-        """
-        files: list[str] = []
-        if not base_path:
-            logger.warning("Carpeta de sincronización no configurada: %s", base_path)
-            return files
-        base_path_obj = os.path.expanduser(base_path)
-        if not os.path.exists(base_path_obj):
-            logger.warning("Carpeta %s no existe: %s", base_path, base_path_obj)
-            return files
-
-        for root, _, filenames in os.walk(base_path_obj):
-            # Saltar el nivel raíz: sus archivos no se procesan, pero os.walk
-            # sigue recursando en subdirectorios.
-            if os.path.normpath(root) == os.path.normpath(base_path_obj):
-                continue
-
-            # Archivos en subdirectorios (serie/S01/archivo.mp4): sí incluyen
-            for filename in filenames:
-                if self._is_video_file(filename):
-                    files.append(os.path.join(root, filename))
-        return files
+        """Encuentra todos los archivos de video en una carpeta (recorre subcarpetas)."""
+        return self._file_scanner.find_all_video_files(base_path)
 
     async def _remove_orphan_movies(self, result: SyncResult) -> None:
         """Elimina de BD las películas cuyo archivo ya no existe en el filesystem."""
@@ -361,25 +344,11 @@ class SyncCatalogUseCase:
 
     @staticmethod
     def _is_video_file(filename: str) -> bool:
-        video_extensions = {".mp4", ".mkv", ".avi", ".m4v", ".wmv", ".flv", ".webm"}
-        return os.path.splitext(filename.lower())[1] in video_extensions
+        return CatalogFileScanner.is_video_file(filename)
 
     def _extract_category_from_path(self, file_path: str) -> str | None:
-        """Extrae la categoría (carpeta padre inmediata) de la ruta del archivo.
-
-        El legacy organiza las películas por carpeta (action, comedia, terror...).
-        Esta carpeta se reutiliza como género cuando encontrado IMDB no provee metadatos.
-        """
-        if not self._movies_folder:
-            return None
-        try:
-            rel = os.path.relpath(file_path, self._movies_folder)
-            parts = rel.split(os.sep)
-            if len(parts) > 1:
-                return parts[0]
-        except ValueError:
-            return None
-        return None
+        """Extrae la categoría (carpeta padre inmediata) de la ruta del archivo."""
+        return self._file_scanner.extract_category_from_path(file_path)
 
     async def _sync_single_movie(self, file_path: str, result: SyncResult):
         """Sincroniza una sola película desde el filesystem."""

@@ -27,7 +27,7 @@ def test_find_all_video_files_returns_empty_and_warns_when_base_path_missing():
     use_case = _make_use_case()
 
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.logger"
+        "src.catalog.application.services.catalog_file_scanner.logger"
     ) as mock_logger:
         assert use_case._find_all_video_files("") == []
         assert use_case._find_all_video_files(None) == []
@@ -44,7 +44,7 @@ def test_find_all_video_files_returns_empty_and_warns_when_path_not_exists():
             return_value=False,
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.logger"
+            "src.catalog.application.services.catalog_file_scanner.logger"
         ) as mock_logger,
     ):
         files = use_case._find_all_video_files("/test/movies")
@@ -98,3 +98,32 @@ def test_extract_category_from_path_preserves_outside_root_relpath_behavior():
     # Current behavior: relpath yields ../.. form; first component is preserved.
     assert use_case._extract_category_from_path("/other/place/movie.mp4") == ".."
 
+
+def test_catalog_file_scanner_direct_api():
+    from src.catalog.application.services.catalog_file_scanner import CatalogFileScanner
+
+    scanner = CatalogFileScanner(movies_folder="/test/movies")
+    assert scanner.is_video_file("movie.MKV") is True
+    assert scanner.is_video_file("movie.txt") is False
+    assert (
+        scanner.extract_category_from_path("/test/movies/action/movie.mp4") == "action"
+    )
+
+    with (
+        patch(
+            "src.catalog.application.services.catalog_file_scanner.os.path.exists",
+            return_value=True,
+        ),
+        patch(
+            "src.catalog.application.services.catalog_file_scanner.os.walk",
+            return_value=iter(
+                [
+                    ("/test/movies", ["action"], ["root.mp4"]),
+                    ("/test/movies/action", [], ["ok.mp4", "skip.txt"]),
+                ]
+            ),
+        ),
+    ):
+        assert scanner.find_all_video_files("/test/movies") == [
+            "/test/movies/action/ok.mp4"
+        ]
