@@ -8,13 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING
 
 from src.catalog.application.services.imdb_metadata_mapper import (
     ImdbMetadataMapper,
 )
-from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.ports.out.repositories import (
     IMovieReader,
     IMovieWriter,
@@ -22,6 +20,9 @@ from src.catalog.domain.ports.out.repositories import (
     ISerieWriter,
 )
 from src.catalog.domain.ports.out.services import IMetadataProvider
+
+if TYPE_CHECKING:
+    from src.catalog.application.use_cases.sync_catalog import SyncResult
 
 # Rate limiting: 1 segundo entre consultas a IMDb para evitar baneo
 # (mismo valor que _POSTER_DOWNLOAD_DELAY_SECONDS en sync_catalog.py)
@@ -40,18 +41,14 @@ class LocalMetadataBackfillProcessor:
         serie_reader: ISerieReader,
         serie_writer: ISerieWriter,
         metadata_provider: IMetadataProvider,
-        is_integrity_conflict: Callable[[BaseException], bool],
-        safe_rollback: Callable[[Any], None],
     ) -> None:
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
         self._serie_reader = serie_reader
         self._serie_writer = serie_writer
         self._metadata = metadata_provider
-        self._is_integrity_conflict = is_integrity_conflict
-        self._safe_rollback = safe_rollback
 
-    async def backfill_local_metadata(self, result: Any) -> None:
+    async def backfill_local_metadata(self, result: SyncResult) -> None:
         """Backfill de metadatos desde IMDb para registros locales existentes.
 
         Recorre todas las películas y series con metadata_source='local',
@@ -88,7 +85,7 @@ class LocalMetadataBackfillProcessor:
                 # solo metadata ausente. El backfill solo enriquece cuando hay
                 # resultados reales; si IMDb no tiene la película, se deja como local.
                 continue
-            self._apply_imdb_movie(movie, metadata)
+            ImdbMetadataMapper.apply_imdb_movie(movie, metadata)
             movie.update_metadata_source("imdb")
             self._movie_writer.update(movie)
             result.imdb_success += 1
@@ -122,7 +119,7 @@ class LocalMetadataBackfillProcessor:
                 # solo metadata ausente. El backfill solo enriquece cuando hay
                 # resultados reales; si IMDb no tiene la serie, se deja como local.
                 continue
-            self._apply_imdb_serie(serie, metadata)
+            ImdbMetadataMapper.apply_imdb_serie(serie, metadata)
             serie.update_metadata_source("imdb")
             self._serie_writer.update(serie)
             result.imdb_success += 1
@@ -132,13 +129,3 @@ class LocalMetadataBackfillProcessor:
             )
             # Rate limiting: 1s entre consultas a IMDb para evitar baneo.
             await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
-
-    @staticmethod
-    def _apply_imdb_movie(movie: Movie, metadata: dict[str, Any]) -> bool:
-        """Aplica los campos de texto de IMDb a una película existente."""
-        return ImdbMetadataMapper.apply_imdb_movie(movie, metadata)
-
-    @staticmethod
-    def _apply_imdb_serie(serie: Serie, metadata: dict[str, Any]) -> bool:
-        """Aplica los campos de texto de IMDb a una serie existente."""
-        return ImdbMetadataMapper.apply_imdb_serie(serie, metadata)

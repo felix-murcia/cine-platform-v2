@@ -153,8 +153,6 @@ class SyncCatalogUseCase:
                 serie_reader=serie_reader,
                 serie_writer=serie_writer,
                 metadata_provider=metadata_provider,
-                is_integrity_conflict=lambda exc: self._is_integrity_conflict(exc),
-                safe_rollback=lambda writer: self._safe_rollback(writer),
             )
         )
 

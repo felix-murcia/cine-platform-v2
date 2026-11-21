@@ -6,21 +6,19 @@ Deben seguir pasando idénticos tras la extracción.
 
 from __future__ import annotations
 
-import asyncio
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-
-from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase, SyncResult
+from src.catalog.application.use_cases.sync_catalog import (
+    SyncCatalogUseCase,
+)
 from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 
 
 def _make_use_case(**overrides):
     """Construye SyncCatalogUseCase con mocks mínimos para tests de backfill."""
-    movie_reader = overrides.get("movie_reader") or Mock(
-        spec=["list_all", "search"]
-    )
+    movie_reader = overrides.get("movie_reader") or Mock(spec=["list_all", "search"])
     if "movie_reader" not in overrides:
         movie_reader.list_all.return_value = []
         movie_reader.search.return_value = []
@@ -29,9 +27,7 @@ def _make_use_case(**overrides):
         spec=["save", "update", "delete", "rollback"]
     )
 
-    serie_reader = overrides.get("serie_reader") or Mock(
-        spec=["list_all", "search"]
-    )
+    serie_reader = overrides.get("serie_reader") or Mock(spec=["list_all", "search"])
     if "serie_reader" not in overrides:
         serie_reader.list_all.return_value = []
         serie_reader.search.return_value = []
@@ -87,6 +83,7 @@ def _make_use_case(**overrides):
 # PELÍCULAS
 # =====================================================================
 
+
 @pytest.mark.asyncio
 async def test_backfill_pelicula_local_sin_imdb_id_actualiza_a_imdb():
     """Película con metadata_source='local' y sin imdb_id: se busca por título/año y actualiza a 'imdb'."""
@@ -123,7 +120,10 @@ async def test_backfill_pelicula_local_sin_imdb_id_actualiza_a_imdb():
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -169,7 +169,10 @@ async def test_backfill_pelicula_local_con_imdb_id_tambien_busca_por_titulo():
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         await uc.execute()
@@ -201,7 +204,10 @@ async def test_backfill_pelicula_sin_resultados_imdb_mantiene_local():
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -240,16 +246,21 @@ async def test_backfill_pelicula_error_api_incrementa_imdb_failures():
 
     def fetch_side_effect(**kwargs):
         if kwargs["title"] == "Error Movie":
-            raise Exception("IMDb timeout")
+            raise RuntimeError("IMDb timeout")
         return METADATA_OK
 
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         movie_reader=Mock(list_all=Mock(return_value=[pelicula_local, pelicula_ok])),
-        metadata_provider=AsyncMock(fetch_metadata=AsyncMock(side_effect=fetch_side_effect)),
+        metadata_provider=AsyncMock(
+            fetch_metadata=AsyncMock(side_effect=fetch_side_effect)
+        ),
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -279,7 +290,10 @@ async def test_backfill_pelicula_ya_tiene_metadata_source_imdb_se_omite():
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -313,13 +327,16 @@ async def test_backfill_pelicula_campos_ya_llenos_no_se_sobrescriben():
         "Genre": "Action",
     }
 
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         movie_reader=Mock(list_all=Mock(return_value=[pelicula_local])),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         await uc.execute()
@@ -334,13 +351,39 @@ async def test_backfill_pelicula_campos_ya_llenos_no_se_sobrescriben():
 async def test_backfill_pelicula_varias_en_bucle_todas_procesadas():
     """Múltiples películas locales se procesan en bucle con rate limiting."""
     peliculas = [
-        Movie(id="m-1", title="Movie 1", year=2020, path="/m/1.mp4", filename="1.mp4", metadata_source="local"),
-        Movie(id="m-2", title="Movie 2", year=2021, path="/m/2.mp4", filename="2.mp4", metadata_source="local"),
-        Movie(id="m-3", title="Movie 3", year=2022, path="/m/3.mp4", filename="3.mp4", metadata_source="local"),
+        Movie(
+            id="m-1",
+            title="Movie 1",
+            year=2020,
+            path="/m/1.mp4",
+            filename="1.mp4",
+            metadata_source="local",
+        ),
+        Movie(
+            id="m-2",
+            title="Movie 2",
+            year=2021,
+            path="/m/2.mp4",
+            filename="2.mp4",
+            metadata_source="local",
+        ),
+        Movie(
+            id="m-3",
+            title="Movie 3",
+            year=2022,
+            path="/m/3.mp4",
+            filename="3.mp4",
+            metadata_source="local",
+        ),
     ]
 
     def fetch_metadata(title, year, media_type):
-        return {"Title": title, "Year": str(year), "imdbID": f"tt{year}", "Plot": f"Plot {year}"}
+        return {
+            "Title": title,
+            "Year": str(year),
+            "imdbID": f"tt{year}",
+            "Plot": f"Plot {year}",
+        }
 
     uc, mocks = _make_use_case(
         movie_reader=Mock(list_all=Mock(return_value=peliculas)),
@@ -348,7 +391,10 @@ async def test_backfill_pelicula_varias_en_bucle_todas_procesadas():
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()) as mock_sleep,
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ) as mock_sleep,
         patch("os.path.exists", return_value=True),
     ):
         await uc.execute()
@@ -362,6 +408,7 @@ async def test_backfill_pelicula_varias_en_bucle_todas_procesadas():
 # =====================================================================
 # SERIES
 # =====================================================================
+
 
 @pytest.mark.asyncio
 async def test_backfill_serie_local_sin_imdb_id_actualiza_a_imdb():
@@ -397,7 +444,10 @@ async def test_backfill_serie_local_sin_imdb_id_actualiza_a_imdb():
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -441,7 +491,10 @@ async def test_backfill_serie_local_con_imdb_id_tambien_busca_por_titulo():
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         await uc.execute()
@@ -471,7 +524,10 @@ async def test_backfill_serie_sin_resultados_imdb_mantiene_local():
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -501,16 +557,19 @@ async def test_backfill_serie_error_api_incrementa_imdb_failures_y_continua():
 
     def fetch_side_effect(title, year, media_type):
         if title == "Error Serie":
-            raise Exception("IMDb timeout")
+            raise RuntimeError("IMDb timeout")
         return {"Title": title, "Year": str(year), "imdbID": f"tt{year}", "Plot": "OK"}
 
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         serie_reader=Mock(list_all=Mock(return_value=[serie_local, serie_ok])),
         metadata_provider=Mock(fetch_metadata=AsyncMock(side_effect=fetch_side_effect)),
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -539,7 +598,10 @@ async def test_backfill_serie_ya_tiene_metadata_source_imdb_se_omite():
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -571,13 +633,16 @@ async def test_backfill_serie_campos_ya_llenos_no_se_sobrescriben():
         "Genre": "Drama",
     }
 
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         serie_reader=Mock(list_all=Mock(return_value=[serie_local])),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         await uc.execute()
@@ -590,32 +655,55 @@ async def test_backfill_serie_campos_ya_llenos_no_se_sobrescriben():
 # MIXTO Y EDGE CASES
 # =====================================================================
 
+
 @pytest.mark.asyncio
 async def test_backfill_peliculas_y_series_mezcladas():
     """Backfill procesa tanto películas como series en la misma ejecución."""
     pelicula = Movie(
-        id="m-1", title="Movie", year=2020, path="/m/m.mp4", filename="m.mp4", metadata_source="local"
+        id="m-1",
+        title="Movie",
+        year=2020,
+        path="/m/m.mp4",
+        filename="m.mp4",
+        metadata_source="local",
     )
     serie = Serie(
-        id="s-1", name="Serie", year_start=2020, path="/s/serie", metadata_source="local"
+        id="s-1",
+        name="Serie",
+        year_start=2020,
+        path="/s/serie",
+        metadata_source="local",
     )
 
-    METADATA_MOVIE = {"Title": "Movie", "Year": "2020", "imdbID": "tt1", "Plot": "Movie plot"}
-    METADATA_SERIE = {"Title": "Serie", "Year": "2020", "imdbID": "tt2", "Plot": "Serie plot"}
+    METADATA_MOVIE = {
+        "Title": "Movie",
+        "Year": "2020",
+        "imdbID": "tt1",
+        "Plot": "Movie plot",
+    }
+    METADATA_SERIE = {
+        "Title": "Serie",
+        "Year": "2020",
+        "imdbID": "tt2",
+        "Plot": "Serie plot",
+    }
 
     def fetch_metadata(title, year, media_type):
         if media_type == "movie":
             return METADATA_MOVIE
         return METADATA_SERIE
 
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
         serie_reader=Mock(list_all=Mock(return_value=[serie])),
         metadata_provider=Mock(fetch_metadata=AsyncMock(side_effect=fetch_metadata)),
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -634,7 +722,10 @@ async def test_backfill_lista_vacia_no_llama_imdb():
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -647,17 +738,52 @@ async def test_backfill_lista_vacia_no_llama_imdb():
 @pytest.mark.asyncio
 async def test_backfill_metadata_source_case_sensitive_local_vs_LOCAL():
     """Solo 'local' (minúscula exacta) califica para backfill; 'LOCAL' u otros no."""
-    pelicula_lower = Movie(id="m-1", title="Lower", year=2020, path="/m/l.mp4", filename="l.mp4", metadata_source="local")
-    pelicula_upper = Movie(id="m-2", title="Upper", year=2020, path="/m/u.mp4", filename="u.mp4", metadata_source="LOCAL")
-    pelicula_other = Movie(id="m-3", title="Other", year=2020, path="/m/o.mp4", filename="o.mp4", metadata_source="imdb")
+    pelicula_lower = Movie(
+        id="m-1",
+        title="Lower",
+        year=2020,
+        path="/m/l.mp4",
+        filename="l.mp4",
+        metadata_source="local",
+    )
+    pelicula_upper = Movie(
+        id="m-2",
+        title="Upper",
+        year=2020,
+        path="/m/u.mp4",
+        filename="u.mp4",
+        metadata_source="LOCAL",
+    )
+    pelicula_other = Movie(
+        id="m-3",
+        title="Other",
+        year=2020,
+        path="/m/o.mp4",
+        filename="o.mp4",
+        metadata_source="imdb",
+    )
 
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula_lower, pelicula_upper, pelicula_other])),
-        metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value={"Title": "X", "Year": "2020", "imdbID": "tt1", "Plot": "P"})),
+        movie_reader=Mock(
+            list_all=Mock(return_value=[pelicula_lower, pelicula_upper, pelicula_other])
+        ),
+        metadata_provider=AsyncMock(
+            fetch_metadata=AsyncMock(
+                return_value={
+                    "Title": "X",
+                    "Year": "2020",
+                    "imdbID": "tt1",
+                    "Plot": "P",
+                }
+            )
+        ),
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         await uc.execute()
@@ -671,6 +797,7 @@ async def test_backfill_metadata_source_case_sensitive_local_vs_LOCAL():
 @pytest.mark.asyncio
 async def test_backfill_getattr_serie_metadata_source_default():
     """Serie sin atributo metadata_source (legacy) usa default 'local' via getattr."""
+
     # Serie antigua sin metadata_source definido
     class LegacySerie:
         def __init__(self):
@@ -680,7 +807,9 @@ async def test_backfill_getattr_serie_metadata_source_default():
             self.path = "/series/legacy"
             self.imdb_id = None
             self.plot = None
-            self.metadata_source = "local"  # para que pase el check, pero getattr lo manejaría
+            self.metadata_source = (
+                "local"  # para que pase el check, pero getattr lo manejaría
+            )
 
     # Este test verifica que el código usa getattr(serie, "metadata_source", "local")
     # lo cual ya cubre el caso legacy. El comportamiento real se prueba indirectamente.
@@ -690,17 +819,43 @@ async def test_backfill_getattr_serie_metadata_source_default():
 async def test_backfill_rate_limiting_asyncio_sleep_llamado():
     """Rate limiting: asyncio.sleep llamado después de cada entidad procesada con éxito."""
     peliculas = [
-        Movie(id="m-1", title="M1", year=2020, path="/m/1.mp4", filename="1.mp4", metadata_source="local"),
-        Movie(id="m-2", title="M2", year=2021, path="/m/2.mp4", filename="2.mp4", metadata_source="local"),
+        Movie(
+            id="m-1",
+            title="M1",
+            year=2020,
+            path="/m/1.mp4",
+            filename="1.mp4",
+            metadata_source="local",
+        ),
+        Movie(
+            id="m-2",
+            title="M2",
+            year=2021,
+            path="/m/2.mp4",
+            filename="2.mp4",
+            metadata_source="local",
+        ),
     ]
 
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         movie_reader=Mock(list_all=Mock(return_value=peliculas)),
-        metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value={"Title": "X", "Year": "2020", "imdbID": "tt1", "Plot": "P"})),
+        metadata_provider=AsyncMock(
+            fetch_metadata=AsyncMock(
+                return_value={
+                    "Title": "X",
+                    "Year": "2020",
+                    "imdbID": "tt1",
+                    "Plot": "P",
+                }
+            )
+        ),
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()) as mock_sleep,
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ) as mock_sleep,
         patch("os.path.exists", return_value=True),
     ):
         await uc.execute()
@@ -712,6 +867,7 @@ async def test_backfill_rate_limiting_asyncio_sleep_llamado():
 # =====================================================================
 # MONKEYPATCH SEAMS
 # =====================================================================
+
 
 @pytest.mark.asyncio
 async def test_backfill_monkeypatch_method_instance_seam():
@@ -729,7 +885,10 @@ async def test_backfill_monkeypatch_method_instance_seam():
     uc._serie_reader.list_all.return_value = []
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
         patch("os.path.exists", return_value=True),
     ):
         result = await uc.execute()
@@ -741,17 +900,35 @@ async def test_backfill_monkeypatch_method_instance_seam():
 @pytest.mark.asyncio
 async def test_backfill_asyncio_sleep_module_global_patch():
     """asyncio.sleep del módulo sync_catalog sigue siendo parcheable globalmente."""
-    import src.catalog.application.use_cases.sync_catalog as sync_module
 
-    pelicula = Movie(id="m-1", title="M", year=2020, path="/m/m.mp4", filename="m.mp4", metadata_source="local")
+    pelicula = Movie(
+        id="m-1",
+        title="M",
+        year=2020,
+        path="/m/m.mp4",
+        filename="m.mp4",
+        metadata_source="local",
+    )
 
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
-        metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value={"Title": "M", "Year": "2020", "imdbID": "tt1", "Plot": "P"})),
+        metadata_provider=AsyncMock(
+            fetch_metadata=AsyncMock(
+                return_value={
+                    "Title": "M",
+                    "Year": "2020",
+                    "imdbID": "tt1",
+                    "Plot": "P",
+                }
+            )
+        ),
     )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()) as mock_sleep,
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ) as mock_sleep,
         patch("os.path.exists", return_value=True),
     ):
         await uc.execute()
@@ -764,6 +941,3 @@ async def test_backfill_asyncio_sleep_module_global_patch():
 async def test_backfill_injected_processor_compatibility():
     """Inyección opcional de LocalMetadataBackfillProcessor respeta compatibilidad."""
     # Este test se completará tras la extracción
-    pass
-
-
