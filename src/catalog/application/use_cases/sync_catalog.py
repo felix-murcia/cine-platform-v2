@@ -18,6 +18,9 @@ from typing import Any
 from src.catalog.application.services.catalog_file_scanner import (
     CatalogFileScanner,
 )
+from src.catalog.application.services.catalog_orphan_cleaner import (
+    CatalogOrphanCleaner,
+)
 from src.catalog.application.services.imdb_metadata_mapper import (
     ImdbMetadataMapper,
 )
@@ -107,6 +110,7 @@ class SyncCatalogUseCase:
         movie_sync_processor: MovieSyncProcessor | None = None,
         serie_sync_processor: SerieSyncProcessor | None = None,
         local_metadata_backfill_processor: LocalMetadataBackfillProcessor | None = None,
+        catalog_orphan_cleaner: CatalogOrphanCleaner | None = None,
     ):
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
@@ -154,6 +158,12 @@ class SyncCatalogUseCase:
                 serie_writer=serie_writer,
                 metadata_provider=metadata_provider,
             )
+        )
+        self._catalog_orphan_cleaner = catalog_orphan_cleaner or CatalogOrphanCleaner(
+            movie_reader=movie_reader,
+            movie_writer=movie_writer,
+            serie_reader=serie_reader,
+            serie_writer=serie_writer,
         )
 
     @staticmethod
@@ -269,29 +279,11 @@ class SyncCatalogUseCase:
 
     async def _remove_orphan_movies(self, result: SyncResult) -> None:
         """Elimina de BD las películas cuyo archivo ya no existe en el filesystem."""
-        all_movies = self._movie_reader.list_all()
-        for movie in all_movies:
-            if not os.path.exists(movie.path):
-                self._movie_writer.delete(movie.id)
-                result.deleted += 1
-                logger.info(
-                    "Película huérfana eliminada de BD: '%s' (archivo desaparecido: %s)",
-                    movie.title,
-                    movie.path,
-                )
+        self._catalog_orphan_cleaner.remove_orphan_movies(result)
 
     async def _remove_orphan_series(self, result: SyncResult) -> None:
-        """Elimina de BD las series cuyo archivo ya no existe en el filesystem."""
-        all_series = self._serie_reader.list_all()
-        for serie in all_series:
-            if not os.path.exists(serie.path):
-                self._serie_writer.delete(serie.id)
-                result.deleted += 1
-                logger.info(
-                    "Serie huérfana eliminada de BD: '%s' (archivo desaparecido: %s)",
-                    serie.name,
-                    serie.path,
-                )
+        """Elimina de BD las series cuyo directorio ya no existe en el filesystem."""
+        self._catalog_orphan_cleaner.remove_orphan_series(result)
 
     @staticmethod
     def _group_episode_files_by_serie(serie_files: list[str]) -> dict:
