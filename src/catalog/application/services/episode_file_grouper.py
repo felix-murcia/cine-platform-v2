@@ -6,12 +6,16 @@ de episodios por serie y el parseo de metadatos de episodios.
 
 from __future__ import annotations
 
+import logging
+import os
 from typing import TYPE_CHECKING
 
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 
 if TYPE_CHECKING:
     from src.catalog.domain.models import Episode
+
+logger = logging.getLogger(__name__)
 
 
 class EpisodeFileGrouper:
@@ -24,8 +28,6 @@ class EpisodeFileGrouper:
         self, serie_files: list[str]
     ) -> dict[str, list[str]]:
         """Agrupa archivos de episodio por nombre de serie (carpeta raíz de la serie)."""
-        import os
-
         groups: dict[str, list[str]] = {}
         for file_path in serie_files:
             # Estructura esperada: /series/<SerieName>/<Season>/<EpisodeFile>
@@ -39,15 +41,19 @@ class EpisodeFileGrouper:
 
         episodes: list[Episode] = []
         for file_path in episode_files:
-            parsed = self._parser.parse_episode(file_path)
-            episode = Episode(
-                season=parsed.season,
-                episode=parsed.episode,
-                title=parsed.title,
-                filename=parsed.filename,
-                path=file_path,
+            ep_meta = self._parser.parse_episode(os.path.basename(file_path))
+            if ep_meta is None:
+                logger.debug("No se pudo parsear episodio: %s", file_path)
+                continue
+            episodes.append(
+                Episode(
+                    season=ep_meta.season,
+                    episode_number=ep_meta.episode,
+                    title=ep_meta.serie_title,
+                    path=file_path,
+                    filename=os.path.basename(file_path),
+                )
             )
-            episodes.append(episode)
         # Ordenar por temporada y episodio
-        episodes.sort(key=lambda e: (e.season or 0, e.episode or 0))
+        episodes.sort(key=lambda e: (e.season, e.episode_number))
         return episodes
