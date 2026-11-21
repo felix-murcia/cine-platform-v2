@@ -296,3 +296,99 @@ async def test_sync_single_movie_existing_by_title_skips_without_imdb():
     assert result.skipped == 1
     metadata.fetch_metadata.assert_not_called()
     mocks["movie_writer"].save.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_execute_uses_sync_single_movie_instance_seam():
+    """execute() must call self._sync_single_movie (monkeypatch seam)."""
+    uc, _mocks = _make_use_case()
+    called = []
+
+    async def fake(file_path, result):
+        called.append(file_path)
+
+    uc._sync_single_movie = fake  # instance monkeypatch
+    uc._find_all_video_files = Mock(
+        side_effect=lambda base: ["/movies/a.mp4"] if base == uc._movies_folder else []
+    )
+    uc._serie_reader.list_all.return_value = []
+    uc._movie_reader.list_all.return_value = []
+
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=True,
+    ):
+        result = await uc.execute()
+
+    assert called == ["/movies/a.mp4"]
+    assert result.processed == 1
+
+
+@pytest.mark.asyncio
+async def test_extract_category_from_path_monkeypatch_affects_movie_sync():
+    """Monkeypatching use_case._extract_category_from_path must affect movie sync."""
+    metadata = AsyncMock()
+    metadata.fetch_metadata.return_value = {
+        "Title": "M",
+        "Year": "2024",
+        "imdbID": "tt1",
+        "Poster": "N/A",
+        "Plot": "p",
+        "Genre": None,
+        "Director": "D",
+        "Actors": "A",
+        "imdbRating": "7.0",
+        "Runtime": "90 min",
+        "Language": "en",
+        "Country": "US",
+        "Awards": "N/A",
+        "BoxOffice": "N/A",
+        "Production": "P",
+        "Trailer": "N/A",
+    }
+    uc, mocks = _make_use_case(metadata=metadata)
+    uc._extract_category_from_path = Mock(return_value="monkeypatched-category")
+
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=True,
+        ),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.getsize",
+            return_value=100,
+        ),
+    ):
+        result = SyncResult()
+        await uc._sync_single_movie("/movies/whatever/Movie.mp4", result)
+
+    saved = mocks["movie_writer"].save.call_args[0][0]
+    assert saved.genre == "monkeypatched-category"
+
+
+@pytest.mark.asyncio
+async def test_injected_movie_sync_processor_is_used():
+    """Optional movie_sync_processor injection must be honored."""
+    processor = Mock()
+    processor.sync_single_movie = AsyncMock()
+    uc, mocks = _make_use_case()
+    serie_reader = Mock(spec=["search", "list_all"])
+    serie_reader.search.return_value = []
+    serie_reader.list_all.return_value = []
+    uc = SyncCatalogUseCase(
+        movie_reader=mocks["movie_reader"],
+        movie_writer=mocks["movie_writer"],
+        serie_reader=serie_reader,
+        serie_writer=Mock(spec=["save", "update", "delete", "rollback"]),
+        metadata_provider=mocks["metadata"],
+        poster_service=mocks["poster"],
+        filename_parser=MediaFilenameParser(),
+        movie_sync_processor=processor,
+    )
+    result = SyncResult()
+    await uc._sync_single_movie("/movies/a.mp4", result)
+    processor.sync_single_movie.assert_awaited_once_with("/movies/a.mp4", result)
