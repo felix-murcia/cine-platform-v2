@@ -9,8 +9,10 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-
-from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase, SyncResult
+from src.catalog.application.use_cases.sync_catalog import (
+    SyncCatalogUseCase,
+    SyncResult,
+)
 from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 
@@ -22,18 +24,24 @@ def _make_use_case(**overrides):
         movie_reader.list_all.return_value = []
         movie_reader.search.return_value = []
 
-    movie_writer = overrides.get("movie_writer") or Mock(spec=["save", "update", "delete", "rollback"])
+    movie_writer = overrides.get("movie_writer") or Mock(
+        spec=["save", "update", "delete", "rollback"]
+    )
 
     serie_reader = overrides.get("serie_reader") or Mock(spec=["list_all", "search"])
     if "serie_reader" not in overrides:
         serie_reader.list_all.return_value = []
         serie_reader.search.return_value = []
 
-    serie_writer = overrides.get("serie_writer") or Mock(spec=["save", "update", "delete", "rollback"])
+    serie_writer = overrides.get("serie_writer") or Mock(
+        spec=["save", "update", "delete", "rollback"]
+    )
 
     metadata = overrides.get("metadata_provider") or AsyncMock()
 
-    poster = overrides.get("poster_service") or Mock(spec=["download_and_convert_to_avif"])
+    poster = overrides.get("poster_service") or Mock(
+        spec=["download_and_convert_to_avif"]
+    )
     poster.download_and_convert_to_avif = AsyncMock(return_value=None)
 
     parser = overrides.get("parser") or Mock(spec=MediaFilenameParser)
@@ -85,7 +93,10 @@ async def test_remove_orphan_movies_sin_peliculas_no_llama_delete():
     )
 
     result = SyncResult()
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=True):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=True,
+    ):
         await uc._remove_orphan_movies(result)
 
     mocks["movie_writer"].delete.assert_not_called()
@@ -104,7 +115,10 @@ async def test_remove_orphan_movies_todas_existen_no_elimina():
     )
 
     result = SyncResult()
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=True):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=True,
+    ):
         await uc._remove_orphan_movies(result)
 
     mocks["movie_writer"].delete.assert_not_called()
@@ -171,7 +185,6 @@ async def test_remove_orphan_movies_orden_procesamiento_lista_completa():
     )
 
     result = SyncResult()
-    calls = []
 
     with patch(
         "src.catalog.application.use_cases.sync_catalog.os.path.exists",
@@ -200,12 +213,14 @@ async def test_remove_orphan_movies_error_acceso_fs_propaga_excepcion():
         return True
 
     result = SyncResult()
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
-        side_effect=exists_side_effect,
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            side_effect=exists_side_effect,
+        ),
+        pytest.raises(OSError, match="Permission denied"),
     ):
-        with pytest.raises(OSError, match="Permission denied"):
-            await uc._remove_orphan_movies(result)
+        await uc._remove_orphan_movies(result)
 
     mocks["movie_writer"].delete.assert_not_called()
     assert result.deleted == 0
@@ -215,15 +230,20 @@ async def test_remove_orphan_movies_error_acceso_fs_propaga_excepcion():
 async def test_remove_orphan_movies_error_delete_incrementa_y_continua():
     """Error en writer.delete: se propaga (comportamiento actual)."""
     pelicula = Movie(id="m-1", title="Fail", path="/movies/fail.mp4")
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
         movie_writer=Mock(delete=Mock(side_effect=Exception("DB error"))),
     )
 
     result = SyncResult()
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=False):
-        with pytest.raises(Exception, match="DB error"):
-            await uc._remove_orphan_movies(result)
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=False,
+        ),
+        pytest.raises(Exception, match="DB error"),
+    ):
+        await uc._remove_orphan_movies(result)
 
     assert result.deleted == 0  # no incrementado porque falló antes
 
@@ -237,7 +257,10 @@ async def test_remove_orphan_movies_id_none_no_rompe():
     )
 
     result = SyncResult()
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=False):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=False,
+    ):
         await uc._remove_orphan_movies(result)
 
     mocks["movie_writer"].delete.assert_called_once_with(None)
@@ -253,7 +276,10 @@ async def test_remove_orphan_movies_ruta_vacia_o_none_no_rompe():
     )
 
     result = SyncResult()
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=False):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=False,
+    ):
         await uc._remove_orphan_movies(result)
 
     mocks["movie_writer"].delete.assert_called_once_with("m-1")
@@ -273,7 +299,10 @@ async def test_remove_orphan_series_sin_series_no_llama_delete():
     )
 
     result = SyncResult()
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=True):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=True,
+    ):
         await uc._remove_orphan_series(result)
 
     mocks["serie_writer"].delete.assert_not_called()
@@ -292,7 +321,10 @@ async def test_remove_orphan_series_todas_existen_no_elimina():
     )
 
     result = SyncResult()
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=True):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=True,
+    ):
         await uc._remove_orphan_series(result)
 
     mocks["serie_writer"].delete.assert_not_called()
@@ -363,12 +395,14 @@ async def test_remove_orphan_series_error_acceso_fs_propaga_excepcion():
         return True
 
     result = SyncResult()
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
-        side_effect=exists_side_effect,
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            side_effect=exists_side_effect,
+        ),
+        pytest.raises(OSError, match="Permission denied"),
     ):
-        with pytest.raises(OSError, match="Permission denied"):
-            await uc._remove_orphan_series(result)
+        await uc._remove_orphan_series(result)
 
     mocks["serie_writer"].delete.assert_not_called()
     assert result.deleted == 0
@@ -378,15 +412,20 @@ async def test_remove_orphan_series_error_acceso_fs_propaga_excepcion():
 async def test_remove_orphan_series_error_delete_se_propaga():
     """Error en writer.delete para serie: se propaga."""
     serie = Serie(id="s-1", name="Fail", path="/series/fail")
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         serie_reader=Mock(list_all=Mock(return_value=[serie])),
         serie_writer=Mock(delete=Mock(side_effect=Exception("DB error"))),
     )
 
     result = SyncResult()
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=False):
-        with pytest.raises(Exception, match="DB error"):
-            await uc._remove_orphan_series(result)
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=False,
+        ),
+        pytest.raises(Exception, match="DB error"),
+    ):
+        await uc._remove_orphan_series(result)
 
     assert result.deleted == 0
 
@@ -400,7 +439,10 @@ async def test_remove_orphan_series_id_none_no_rompe():
     )
 
     result = SyncResult()
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=False):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=False,
+    ):
         await uc._remove_orphan_series(result)
 
     mocks["serie_writer"].delete.assert_called_once_with(None)
@@ -446,7 +488,10 @@ async def test_remove_orphan_ejecucion_idempotente_dos_veces():
     )
 
     result = SyncResult()
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=False):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=False,
+    ):
         await uc._remove_orphan_movies(result)
         assert result.deleted == 1
 
@@ -460,14 +505,20 @@ async def test_remove_orphan_ejecucion_idempotente_dos_veces():
 async def test_remove_orphan_movies_log_info_cada_eliminacion():
     """Logea INFO por cada película eliminada."""
     pelicula = Movie(id="m-1", title="Logged", path="/movies/logged.mp4")
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
     )
 
     result = SyncResult()
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=False
-    ), patch("src.catalog.application.use_cases.sync_catalog.logger") as mock_logger:
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=False,
+        ),
+        patch(
+            "src.catalog.application.services.catalog_orphan_cleaner.logger"
+        ) as mock_logger,
+    ):
         await uc._remove_orphan_movies(result)
 
     mock_logger.info.assert_called_once()
@@ -480,14 +531,20 @@ async def test_remove_orphan_movies_log_info_cada_eliminacion():
 async def test_remove_orphan_series_log_info_cada_eliminacion():
     """Logea INFO por cada serie eliminada."""
     serie = Serie(id="s-1", name="LoggedSerie", path="/series/logged")
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         serie_reader=Mock(list_all=Mock(return_value=[serie])),
     )
 
     result = SyncResult()
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=False
-    ), patch("src.catalog.application.use_cases.sync_catalog.logger") as mock_logger:
+    with (
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=False,
+        ),
+        patch(
+            "src.catalog.application.services.catalog_orphan_cleaner.logger"
+        ) as mock_logger,
+    ):
         await uc._remove_orphan_series(result)
 
     mock_logger.info.assert_called_once()
@@ -514,7 +571,10 @@ async def test_remove_orphan_movies_monkeypatch_instance_method():
     uc._remove_orphan_movies = fake_remove
     result = SyncResult()
 
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=True):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=True,
+    ):
         await uc._remove_orphan_movies(result)
 
     assert len(called) == 1
@@ -534,7 +594,10 @@ async def test_remove_orphan_series_monkeypatch_instance_method():
     uc._remove_orphan_series = fake_remove
     result = SyncResult()
 
-    with patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=True):
+    with patch(
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=True,
+    ):
         await uc._remove_orphan_series(result)
 
     assert len(called) == 1
@@ -545,13 +608,14 @@ async def test_remove_orphan_series_monkeypatch_instance_method():
 async def test_remove_orphan_os_path_exists_module_patch():
     """os.path.exists del módulo sync_catalog es parcheable globalmente."""
     pelicula = Movie(id="m-1", title="Test", path="/movies/test.mp4")
-    uc, mocks = _make_use_case(
+    uc, _mocks = _make_use_case(
         movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
     )
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=False
+        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        return_value=False,
     ) as mock_exists:
         await uc._remove_orphan_movies(result)
 
@@ -568,8 +632,12 @@ async def test_remove_orphan_os_path_exists_module_patch():
 async def test_execute_llama_remove_orphan_movies_y_series():
     """execute() llama a _remove_orphan_movies y _remove_orphan_series en orden."""
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[Movie(id="m-1", title="M", path="/m/m.mp4")])),
-        serie_reader=Mock(list_all=Mock(return_value=[Serie(id="s-1", name="S", path="/s/s")])),
+        movie_reader=Mock(
+            list_all=Mock(return_value=[Movie(id="m-1", title="M", path="/m/m.mp4")])
+        ),
+        serie_reader=Mock(
+            list_all=Mock(return_value=[Serie(id="s-1", name="S", path="/s/s")])
+        ),
     )
 
     # Mock de backfill para no necesitar metadata
@@ -579,14 +647,24 @@ async def test_execute_llama_remove_orphan_movies_y_series():
     uc._sync_single_serie = AsyncMock()
     uc._group_episode_files_by_serie = Mock(return_value={})
     # IMPORTANTE: _find_all_video_files debe retornar archivos para que se ejecute limpieza
-    uc._find_all_video_files = Mock(side_effect=[
-        ["/movies/m.mp4"],  # movie_files - no vacío -> ejecuta limpieza películas
-        ["/series/s/s01e01.mp4"],  # serie_files - no vacío -> ejecuta limpieza series
-    ])
+    uc._find_all_video_files = Mock(
+        side_effect=[
+            ["/movies/m.mp4"],  # movie_files - no vacío -> ejecuta limpieza películas
+            [
+                "/series/s/s01e01.mp4"
+            ],  # serie_files - no vacío -> ejecuta limpieza series
+        ]
+    )
 
     with (
-        patch("src.catalog.application.use_cases.sync_catalog.os.path.exists", return_value=False),
-        patch("src.catalog.application.use_cases.sync_catalog.asyncio.sleep", new=AsyncMock()),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            return_value=False,
+        ),
+        patch(
+            "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
+            new=AsyncMock(),
+        ),
     ):
         result = await uc.execute()
 
@@ -594,5 +672,3 @@ async def test_execute_llama_remove_orphan_movies_y_series():
     mocks["movie_writer"].delete.assert_called_once_with("m-1")
     mocks["serie_writer"].delete.assert_called_once_with("s-1")
     assert result.deleted == 2
-
-

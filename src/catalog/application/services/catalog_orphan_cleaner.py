@@ -38,7 +38,7 @@ class CatalogOrphanCleaner:
         self._serie_reader = serie_reader
         self._serie_writer = serie_writer
 
-    def remove_orphan_movies(self, result: SyncResult) -> None:
+    async def remove_orphan_movies(self, result: SyncResult) -> None:
         """Elimina de BD las películas cuyo archivo ya no existe en el filesystem."""
         all_movies = self._movie_reader.list_all()
         for movie in all_movies:
@@ -51,7 +51,7 @@ class CatalogOrphanCleaner:
                     movie.path,
                 )
 
-    def remove_orphan_series(self, result: SyncResult) -> None:
+    async def remove_orphan_series(self, result: SyncResult) -> None:
         """Elimina de BD las series cuyo directorio ya no existe en el filesystem."""
         all_series = self._serie_reader.list_all()
         for serie in all_series:

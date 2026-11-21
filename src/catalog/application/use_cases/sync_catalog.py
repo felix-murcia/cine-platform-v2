@@ -279,11 +279,11 @@ class SyncCatalogUseCase:
 
     async def _remove_orphan_movies(self, result: SyncResult) -> None:
         """Elimina de BD las películas cuyo archivo ya no existe en el filesystem."""
-        self._catalog_orphan_cleaner.remove_orphan_movies(result)
+        await self._catalog_orphan_cleaner.remove_orphan_movies(result)
 
     async def _remove_orphan_series(self, result: SyncResult) -> None:
         """Elimina de BD las series cuyo directorio ya no existe en el filesystem."""
-        self._catalog_orphan_cleaner.remove_orphan_series(result)
+        await self._catalog_orphan_cleaner.remove_orphan_series(result)
 
     @staticmethod
     def _group_episode_files_by_serie(serie_files: list[str]) -> dict:
