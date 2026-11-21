@@ -17,6 +17,7 @@ import os
 from typing import Any
 
 from src.catalog.domain.models import Episode, Movie, Serie
+from src.catalog.domain.ports.out.cache.i_catalog_cache import ICatalogCache
 from src.catalog.domain.ports.out.repositories import (
     IMovieReader,
     IMovieWriter,
@@ -87,7 +88,7 @@ class SyncCatalogUseCase:
         filename_parser: MediaFilenameParser,
         movies_folder: str | None = None,
         series_folder: str | None = None,
-        catalog_cache: Any | None = None,
+        catalog_cache: ICatalogCache | None = None,
     ):
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
