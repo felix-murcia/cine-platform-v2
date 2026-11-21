@@ -10,7 +10,7 @@ lee el Base64 directamente: 0 peticiones a IMDb al cargar el catálogo.
 
 from __future__ import annotations
 
-import asyncio
+import asyncio  # noqa: F401 - required for monkeypatch seam in tests
 import logging
 import os
 from typing import Any
@@ -20,6 +20,9 @@ from src.catalog.application.services.catalog_file_scanner import (
 )
 from src.catalog.application.services.imdb_metadata_mapper import (
     ImdbMetadataMapper,
+)
+from src.catalog.application.services.local_metadata_backfill_processor import (
+    LocalMetadataBackfillProcessor,
 )
 from src.catalog.application.services.movie_sync_processor import (
     MovieSyncProcessor,
@@ -103,6 +106,7 @@ class SyncCatalogUseCase:
         file_scanner: CatalogFileScanner | None = None,
         movie_sync_processor: MovieSyncProcessor | None = None,
         serie_sync_processor: SerieSyncProcessor | None = None,
+        local_metadata_backfill_processor: LocalMetadataBackfillProcessor | None = None,
     ):
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
@@ -140,6 +144,18 @@ class SyncCatalogUseCase:
             ),
             is_integrity_conflict=lambda exc: self._is_integrity_conflict(exc),
             safe_rollback=lambda writer: self._safe_rollback(writer),
+        )
+        self._local_metadata_backfill_processor = (
+            local_metadata_backfill_processor
+            or LocalMetadataBackfillProcessor(
+                movie_reader=movie_reader,
+                movie_writer=movie_writer,
+                serie_reader=serie_reader,
+                serie_writer=serie_writer,
+                metadata_provider=metadata_provider,
+                is_integrity_conflict=lambda exc: self._is_integrity_conflict(exc),
+                safe_rollback=lambda writer: self._safe_rollback(writer),
+            )
         )
 
     @staticmethod
@@ -237,7 +253,7 @@ class SyncCatalogUseCase:
         """Backfill de metadatos desde IMDb para registros locales existentes.
 
         Recorre todas las películas y series con metadata_source='local',
-        consulta IMDb por título+año (imdb_id si existe) y, si hay resultados,
+        consulta IMDb por título+año y, si hay resultados,
         actualiza los campos y cambia metadata_source a 'imdb'. Si IMDb no
         devuelve resultados o falla la API, se mantiene como 'local' y se
         registra un WARNING para no perder el registro ni romper el proceso.
@@ -245,75 +261,7 @@ class SyncCatalogUseCase:
         Se ejecuta al principio de execute() para sanear lo que ya existe en
         BD antes de procesar los archivos nuevos del filesystem.
         """
-        # --- Películas ---
-        for movie in self._movie_reader.list_all():
-            if movie.metadata_source != "local":
-                continue
-            try:
-                metadata = await self._metadata.fetch_metadata(
-                    title=movie.title,
-                    year=movie.year,
-                    media_type="movie",
-                )
-            except Exception as e:
-                logger.warning(
-                    "IMDb error para película local '%s': %s", movie.title, e
-                )
-                result.imdb_failures += 1
-                continue
-            if metadata is None:
-                logger.warning(
-                    "IMDb no encontró resultados para película local '%s'",
-                    movie.title,
-                )
-                # No incrementar imdb_failures: "no encontrado" no es error,
-                # solo metadata ausente. El backfill solo enriquece cuando hay
-                # resultados reales; si IMDb no tiene la película, se deja como local.
-                continue
-            self._apply_imdb_movie(movie, metadata)
-            movie.update_metadata_source("imdb")
-            self._movie_writer.update(movie)
-            result.imdb_success += 1
-            logger.info(
-                "Película local '%s' actualizada desde IMDb (metadata_source=imdb)",
-                movie.title,
-            )
-            # Rate limiting: 1s entre consultas a IMDb para evitar baneo.
-            await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
-
-        # --- Series ---
-        for serie in self._serie_reader.list_all():
-            if getattr(serie, "metadata_source", "local") != "local":
-                continue
-            try:
-                metadata = await self._metadata.fetch_metadata(
-                    title=serie.name,
-                    year=getattr(serie, "year_start", None),
-                    media_type="serie",
-                )
-            except Exception as e:
-                logger.warning("IMDb error para serie local '%s': %s", serie.name, e)
-                result.imdb_failures += 1
-                continue
-            if metadata is None:
-                logger.warning(
-                    "IMDb no encontró resultados para serie local '%s'",
-                    serie.name,
-                )
-                # No incrementar imdb_failures: "no encontrado" no es error,
-                # solo metadata ausente. El backfill solo enriquece cuando hay
-                # resultados reales; si IMDb no tiene la serie, se deja como local.
-                continue
-            self._apply_imdb_serie(serie, metadata)
-            serie.update_metadata_source("imdb")
-            self._serie_writer.update(serie)
-            result.imdb_success += 1
-            logger.info(
-                "Serie local '%s' actualizada desde IMDb (metadata_source=imdb)",
-                serie.name,
-            )
-            # Rate limiting: 1s entre consultas a IMDb para evitar baneo.
-            await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
+        await self._local_metadata_backfill_processor.backfill_local_metadata(result)
 
     def _find_all_video_files(self, base_path: str | None) -> list[str]:
         """Encuentra todos los archivos de video en una carpeta (recorre subcarpetas)."""
