@@ -3,6 +3,7 @@
 from unittest.mock import Mock, patch
 
 import pytest
+from fastapi import Request, Response
 
 from adapters.incoming.api.v1.catalog import (
     _episode_out,
@@ -50,6 +51,12 @@ def _make_uow():
     uow.series.get_with_episodes.return_value = None
     uow.series.delete.return_value = True
     return uow
+
+
+def _make_request():
+    request = Mock(spec=Request)
+    request.headers = {}
+    return request
 
 
 def _make_cache(hit=None):
@@ -103,7 +110,7 @@ def test_serie_out():
                   creator=None, actors=None, poster=None, imdb_rating=None,
                   total_seasons=1, trailer_url=None, created_at=None, episodes=[])
     out = _serie_out(s)
-    assert out["name"] == "S"
+    assert out.name == "S"
 
 
 # ---------- list_movies ----------
@@ -163,35 +170,41 @@ def _patch_get_movie_detail(return_value=None, side_effect=None):
 
 def test_get_movie_poster_not_found():
     uow = _make_uow()
+    request = _make_request()
     with _patch_get_movie_detail(side_effect=NotFoundException("no")):
         with pytest.raises(Exception) as exc:
-            get_movie_poster("1", uow=uow)
+            get_movie_poster("1", request, uow=uow)
     assert exc.value.status_code == 404
 
 
 def test_get_movie_poster_value_error():
     uow = _make_uow()
+    request = _make_request()
     with _patch_get_movie_detail(side_effect=ValueError("bad")):
         with pytest.raises(Exception) as exc:
-            get_movie_poster("1", uow=uow)
+            get_movie_poster("1", request, uow=uow)
     assert exc.value.status_code == 400
 
 
 def test_get_movie_poster_sin_poster():
     uow = _make_uow()
+    request = _make_request()
     movie = MovieLike(poster=None)
     with _patch_get_movie_detail(movie):
         with pytest.raises(Exception) as exc:
-            get_movie_poster("1", uow=uow)
+            get_movie_poster("1", request, uow=uow)
     assert exc.value.status_code == 404
 
 
 def test_get_movie_poster_exito():
     uow = _make_uow()
-    movie = MovieLike(poster="http://p.jpg")
+    request = _make_request()
+    # Valid base64 data URL for a 1x1 pixel AVIF
+    valid_poster = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWYAAAABhml2ZAAAACBtb292AAAAYW1kYXQA"
+    movie = MovieLike(poster=valid_poster)
     with _patch_get_movie_detail(movie):
-        res = get_movie_poster("1", uow=uow)
-    assert res == {"poster": "http://p.jpg"}
+        res = get_movie_poster("1", request, uow=uow)
+    assert isinstance(res, Response)
 
 
 # ---------- list_movies_by_genre ----------
@@ -345,7 +358,9 @@ def _make_serie(**kw):
                 creator=None, actors=None, poster=None, imdb_rating=None,
                 total_seasons=1, trailer_url=None, created_at=None, episodes=[])
     base.update(kw)
-    return MovieLike(**base)
+    # Return a proper mock that behaves like a Serie domain model
+    from src.catalog.domain.models import Serie
+    return Serie(**base)
 
 
 def test_create_serie_cache_invalidate_exception():
@@ -357,7 +372,9 @@ def test_create_serie_cache_invalidate_exception():
                return_value=mock_uc), patch(
                 "adapters.incoming.api.v1.catalog.catalog_cache") as mock_cache:
         mock_cache.return_value.invalidate_all.side_effect = Exception("boom")
-        res = create_serie(Mock(), uow=uow)
+        from adapters.incoming.api.v1.schemas import SerieCreate
+        payload = SerieCreate(name="S", year_start=2000, path="/p")
+        res = create_serie(payload, uow=uow)
     assert res.name == "S"
 
 
@@ -372,7 +389,9 @@ def test_update_serie_cache_invalidate_exception():
                return_value=mock_uc), patch(
                 "adapters.incoming.api.v1.catalog.catalog_cache") as mock_cache:
         mock_cache.return_value.invalidate_all.side_effect = Exception("boom")
-        res = update_serie("1", Mock(), uow=uow)
+        from adapters.incoming.api.v1.schemas import SerieUpdate
+        payload = SerieUpdate(name="S")
+        res = update_serie("1", payload, uow=uow)
     assert res.name == "S"
 
 

@@ -70,7 +70,8 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         self.mock_query.all.return_value = []
         self.mock_query.first.return_value = None
         self.session.get.return_value = None
-        self.repo = PostgresMovieRepository(self.session)
+        # Default auto_commit=True for legacy behavior tests
+        self.repo = PostgresMovieRepository(self.session, auto_commit=True)
 
     # ------------------------------------------------------------------
     # save
@@ -86,8 +87,9 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         result = self.repo.save(movie)
 
         self.session.add.assert_called_once_with(model_mock)
-        self.session.flush.assert_called()
+        # With auto_commit=True, commit is called (not flush)
         self.session.commit.assert_called()
+        self.session.flush.assert_not_called()
         mock_id_value.assert_called_once_with(movie.id)
         self.assertIsInstance(result, Movie)
         self.assertEqual(result.title, movie.title)
@@ -139,8 +141,9 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         self.assertEqual(model_mock.genre, movie.genre)
         self.assertEqual(model_mock.imdb_id, movie.imdb_id)
         self.assertEqual(model_mock.poster, movie.poster)
-        self.session.flush.assert_called()
+        # With auto_commit=True, commit is called (not flush)
         self.session.commit.assert_called()
+        self.session.flush.assert_not_called()
         self.assertIsInstance(result, Movie)
 
     # ------------------------------------------------------------------
@@ -155,8 +158,9 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
 
         self.assertTrue(result)
         self.session.delete.assert_called_once_with(model_mock)
-        self.session.flush.assert_called()
+        # With auto_commit=True, commit is called (not flush)
         self.session.commit.assert_called()
+        self.session.flush.assert_not_called()
 
     @patch(f"{MODULE}.MovieModel")
     def test_delete_missing_returns_false(self, mock_movie_model):

@@ -20,37 +20,84 @@ def test_container_register_resolve_clear():
 
 def test_new_session_creates_engine_once():
     import adapters.config.container as c
+    from sqlalchemy.orm import sessionmaker
 
     c._engine = None
     c._Session = None
 
-    with patch.object(c, "create_engine", return_value=Mock()), patch.object(
-        c, "sessionmaker", return_value=lambda: object()
-    ):
+    with patch("adapters.config.session.create_engine", return_value=Mock()) as mock_create_engine,          patch("adapters.config.session.sessionmaker", return_value=lambda: object()) as mock_sessionmaker,          patch("adapters.config.session.install_ddl_guard"):
         from adapters.config.container import new_session
 
         s = new_session()
         assert s is not None
+        mock_create_engine.assert_called_once()
+        mock_sessionmaker.assert_called_once()
 
 
 def test_container_factories_return_repositories():
+    from unittest.mock import Mock
+    from sqlalchemy.orm import Session
     from adapters.config.container import (
         movie_reader, movie_writer, serie_reader, serie_writer,
         user_repository, progress_repository, watch_history_repository,
         favorite_repository, watchlist_repository, comment_repository,
         optimization_job_repository, refresh_token_repository,
     )
+    mock_session = Mock(spec=Session)
     for fn in [
         movie_reader, movie_writer, serie_reader, serie_writer,
         user_repository, progress_repository, watch_history_repository,
         favorite_repository, watchlist_repository, comment_repository,
         optimization_job_repository, refresh_token_repository,
     ]:
-        repo = fn()
+        repo = fn(mock_session)
         assert repo is not None
 
 
 def test_container_remaining_factories():
+    import adapters.config.container as container_mod
+    
+    # Patch config values directly in the container module (they were imported at module load time)
+    config_values = {
+        "TRANSMISSION_URL": "http://test",
+        "TRANSMISSION_USER": "user",
+        "TRANSMISSION_PASS": "pass",
+        "PROWLARR_URL": "http://test",
+        "PROWLARR_API_KEY": "key",
+        "JACKETT_URL": "http://test",
+        "JACKETT_API_KEY": "key",
+        "FFMPEG_API_URL": "http://test",
+        "FFMPEG_API_KEY": "key",
+        "OAUTH2_URL": "http://test",
+        "OAUTH2_CLIENT_ID": "cid",
+        "OAUTH2_CLIENT_SECRET": "secret",
+        "OAUTH2_REDIRECT_URI": "http://cb",
+        "DOWNLOADS_FOLDER": "/tmp",
+        "MOVIES_FOLDER": "/movies",
+        "SERIES_FOLDER": "/series",
+    }
+    
+    # Patch the config values in the container module directly
+    for key, value in config_values.items():
+        setattr(container_mod, key, value)
+    
+    # Reset cached singletons to pick up new config values
+    container_mod._oauth2_client = None
+    container_mod._jwt_service = None
+    container_mod._auth_service = None
+    container_mod._encoder_service = None
+    container_mod._ffmpeg_api_client = None
+    container_mod._optimization_queue = None
+    container_mod._torrent_optimizer_service = None
+    container_mod._file_finder = None
+    container_mod._media_storage = None
+    container_mod._prowlarr_indexer = None
+    container_mod._jackett_indexer = None
+    container_mod._torrent_client = None
+    container_mod._metadata_provider = None
+    container_mod._poster_service = None
+    container_mod._downloaded_files_remover = None
+    
     from adapters.config.container import (
         oauth2_client, jwt_service, auth_service, encoder_service,
         optimization_queue, file_finder, media_storage, prowlarr_indexer,

@@ -3,6 +3,7 @@ from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import pytest
+from src.catalog.domain.models import Serie
 
 from adapters.incoming.api.v1.catalog import (
     _list_movies,
@@ -65,25 +66,25 @@ class TestCatalogHandlersWatched:
         )
 
     def _make_serie(self, id=None, name="Test Serie"):
-        mock = Mock()
-        mock.id = id or TEST_UUID
-        mock.name = name
-        mock.year_start = 2020
-        mock.year_end = None
-        mock.path = "/path"
-        mock.thumbnail = None
-        mock.imdb_id = "tt123"
-        mock.plot = "plot"
-        mock.genre = "Drama"
-        mock.creator = "creator"
-        mock.actors = "act"
-        mock.poster = "poster.jpg"
-        mock.imdb_rating = 8.0
-        mock.total_seasons = 1
-        mock.trailer_url = None
-        mock.created_at = None
-        mock.episodes = []
-        return mock
+        return Serie(
+            id=id or TEST_UUID,
+            name=name,
+            year_start=2020,
+            year_end=None,
+            path="/path",
+            thumbnail=None,
+            imdb_id="tt123",
+            plot="plot",
+            genre="Drama",
+            creator="creator",
+            actors="act",
+            poster="poster.jpg",
+            imdb_rating=8.0,
+            total_seasons=1,
+            trailer_url=None,
+            created_at=None,
+            episodes=[],
+        )
 
     def _make_user(self):
         return Mock(
