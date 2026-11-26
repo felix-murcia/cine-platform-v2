@@ -124,3 +124,22 @@ def test_las_fechas_existentes_se_interpretan_como_utc(base_vacia):
         == []
     )
     _alembic(url, "downgrade", "0019_integrity")
+
+
+def test_se_recalcula_el_numero_de_respuestas_existente(base_vacia):
+    url, engine = base_vacia
+    _alembic(url, "upgrade", "0020_timestamptz")
+    _usuario(engine, "u1")
+    for cid, padre in (("c1", "NULL"), ("c2", "'c1'")):
+        _sql(
+            engine,
+            "INSERT INTO comments (id, user_id, movie_id, parent_comment_id) "
+            f"VALUES ('{cid}', 'u1', 'm', {padre})",
+        )
+
+    _alembic(url, "upgrade", "head")
+
+    assert _sql(engine, "SELECT id, replies_count FROM comments ORDER BY id") == [
+        ("c1", 1),
+        ("c2", 0),
+    ]

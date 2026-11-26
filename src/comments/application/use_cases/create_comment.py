@@ -49,6 +49,8 @@ class CreateCommentUseCase:
         if payload_dto.movie_id is None:
             raise ValidationException("movie_id no puede estar vacío")
 
+        self._check_parent(payload_dto)
+
         comment = Comment(
             user_id=payload_dto.user_id,
             username=payload_dto.username,
@@ -61,3 +63,14 @@ class CreateCommentUseCase:
             is_spoiler=payload_dto.is_spoiler,
         )
         return self._comment_repository.save(comment)
+
+    def _check_parent(self, payload_dto: CreateCommentPayload) -> None:
+        if payload_dto.parent_comment_id is None:
+            return
+        parent = self._comment_repository.find_by_id(
+            str(payload_dto.parent_comment_id)
+        )
+        if parent is None or str(parent.movie_id) != str(payload_dto.movie_id):
+            raise ValidationException(
+                "parent_comment_id no es un comentario de esta película"
+            )
