@@ -24,8 +24,7 @@ def _make_entity(path="/tmp/video.mp4"):
     return e
 
 
-@pytest.mark.asyncio
-async def test_admin_subtitles_auto_sync_exito():
+def test_admin_subtitles_auto_sync_exito():
     movie_id = "00000000-0000-0000-0000-000000000001"
     uow = _make_uow(entity=_make_entity())
     storage = Mock()
@@ -34,7 +33,7 @@ async def test_admin_subtitles_auto_sync_exito():
         "adapters.incoming.api.v1.admin.AutoSyncSubtitlesUseCase",
         return_value=Mock(execute=Mock(return_value="/tmp/synced.vtt")),
     ) as mock_uc:
-        res = await admin_subtitles_auto_sync(
+        res = admin_subtitles_auto_sync(
             payload=Mock(movie_id=movie_id),
             session=_FakeSession(),
             _admin=Mock(),
@@ -51,13 +50,12 @@ async def test_admin_subtitles_auto_sync_exito():
     assert "synced_path" not in res
 
 
-@pytest.mark.asyncio
-async def test_admin_subtitles_auto_sync_pelicula_no_encontrada():
+def test_admin_subtitles_auto_sync_pelicula_no_encontrada():
     movie_id = "00000000-0000-0000-0000-000000000002"
     uow = _make_uow(entity=None)
 
     with pytest.raises(HTTPException) as exc:
-        await admin_subtitles_auto_sync(
+        admin_subtitles_auto_sync(
             payload=Mock(movie_id=movie_id),
             session=_FakeSession(),
             _admin=Mock(),
@@ -69,8 +67,7 @@ async def test_admin_subtitles_auto_sync_pelicula_no_encontrada():
     assert exc.value.status_code == 404
 
 
-@pytest.mark.asyncio
-async def test_admin_subtitles_auto_sync_sync_fallo():
+def test_admin_subtitles_auto_sync_sync_fallo():
     movie_id = "00000000-0000-0000-0000-000000000003"
     uow = _make_uow(entity=_make_entity())
 
@@ -79,7 +76,7 @@ async def test_admin_subtitles_auto_sync_sync_fallo():
         return_value=Mock(execute=Mock(side_effect=RuntimeError("no subtitles"))),
     ):
         with pytest.raises(HTTPException) as exc:
-            await admin_subtitles_auto_sync(
+            admin_subtitles_auto_sync(
                 payload=Mock(movie_id=movie_id),
                 session=_FakeSession(),
                 _admin=Mock(),

@@ -11,8 +11,7 @@ class _FakeSession:
     pass
 
 
-@pytest.mark.asyncio
-async def test_admin_stats_cuenta_optimizaciones_desde_optimization_history():
+def test_admin_stats_cuenta_optimizaciones_desde_optimization_history():
     """La columna Optimizaciones del stats debe contar optimization_history (status=completed)."""
     session = MagicMock()
     session.query.return_value.filter.return_value.scalar.return_value = 7
@@ -20,13 +19,12 @@ async def test_admin_stats_cuenta_optimizaciones_desde_optimization_history():
     with patch("adapters.incoming.api.v1.admin.OptimizationHistoryModel") as mock_history, patch(
         "adapters.incoming.api.v1.admin.OptimizationJobModel"
     ) as mock_jobs:
-        result = await admin_stats(session=session, _admin=Mock())
+        result = admin_stats(session=session, _admin=Mock())
 
     assert result["optimizations"] == 7
 
 
-@pytest.mark.asyncio
-async def test_admin_jobs_historial_usa_list_optimization_history():
+def test_admin_jobs_historial_usa_list_optimization_history():
     """El tab Historial del admin debe nutrirse de optimization_history via use case."""
     session = MagicMock()
     entry = Mock()
@@ -44,7 +42,7 @@ async def test_admin_jobs_historial_usa_list_optimization_history():
 
     with patch("adapters.incoming.api.v1.admin.ListOptimizationHistoryUseCase") as mock_uc:
         mock_uc.return_value.execute.return_value = [entry]
-        res = await admin_jobs(
+        res = admin_jobs(
             active=False,
             history=True,
             limit=20,
