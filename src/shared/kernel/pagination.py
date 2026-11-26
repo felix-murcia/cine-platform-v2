@@ -1,4 +1,5 @@
 """Utilidades compartidas de paginación"""
+
 from src.shared.exceptions import ValidationException
 
 DEFAULT_LIMIT = 20

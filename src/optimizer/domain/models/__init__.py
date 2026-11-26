@@ -6,7 +6,16 @@ from uuid import UUID
 
 # Estados que un cliente puede asignar a un trabajo.
 JOB_STATUSES = frozenset(
-    {"queued", "started", "running", "completed", "done", "failed", "error", "cancelled"}
+    {
+        "queued",
+        "started",
+        "running",
+        "completed",
+        "done",
+        "failed",
+        "error",
+        "cancelled",
+    }
 )
 
 
