@@ -1,5 +1,6 @@
 """Caso de uso US-017: Consultar favoritos"""
 
+from src.shared.exceptions import ValidationException
 from src.watchlist.domain.models import Favorite
 from src.watchlist.domain.ports.out.repositories import IFavoriteRepository
 
@@ -25,6 +26,6 @@ class GetFavoritesUseCase:
         """
         user_id = (user_id or "").strip()
         if not user_id:
-            raise ValueError("user_id no puede estar vacío")
+            raise ValidationException("user_id no puede estar vacío")
 
         return self._favorite_repository.find_by_user(user_id)

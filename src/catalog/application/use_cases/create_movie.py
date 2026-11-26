@@ -4,6 +4,7 @@ from dataclasses import asdict
 
 from src.catalog.domain.models import Movie
 from src.catalog.domain.ports.out.repositories import IMovieWriter
+from src.shared.exceptions import ValidationException
 
 
 class CreateMovieUseCase:
@@ -27,7 +28,7 @@ class CreateMovieUseCase:
         """
         title = (getattr(payload_dto, "title", "") or "").strip()
         if not title:
-            raise ValueError("title no puede estar vacío")
+            raise ValidationException("title no puede estar vacío")
 
         movie = Movie(**self._payload_data(payload_dto))
         return self._movie_writer.save(movie)

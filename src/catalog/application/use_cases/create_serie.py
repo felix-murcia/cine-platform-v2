@@ -4,6 +4,7 @@ from dataclasses import asdict
 
 from src.catalog.domain.models import Episode, Serie
 from src.catalog.domain.ports.out.repositories import ISerieWriter
+from src.shared.exceptions import ValidationException
 
 
 class CreateSerieUseCase:
@@ -28,7 +29,7 @@ class CreateSerieUseCase:
         """
         name = (getattr(payload_dto, "name", "") or "").strip()
         if not name:
-            raise ValueError("name no puede estar vacío")
+            raise ValidationException("name no puede estar vacío")
 
         data = self._payload_data(payload_dto)
         episodes_data = data.pop("episodes", [])

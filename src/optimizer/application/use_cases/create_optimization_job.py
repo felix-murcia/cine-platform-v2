@@ -2,6 +2,7 @@
 
 from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out.repositories import IOptimizationJobWriter
+from src.shared.exceptions import ValidationException
 
 
 class CreateOptimizationJobUseCase:
@@ -27,7 +28,7 @@ class CreateOptimizationJobUseCase:
         """
         movie_id = (movie_id or "").strip()
         if not movie_id:
-            raise ValueError("movie_id no puede estar vacío")
+            raise ValidationException("movie_id no puede estar vacío")
 
         job = OptimizationJob(
             movie_id=movie_id,

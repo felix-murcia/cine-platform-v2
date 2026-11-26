@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.repositories import IProgressRepository
+from src.shared.exceptions import ValidationException
 
 
 @dataclass(frozen=True)
@@ -45,9 +46,9 @@ class ResumePlaybackUseCase:
         user_id = (user_id or "").strip()
         media_id = (media_id or "").strip()
         if not user_id:
-            raise ValueError("user_id no puede estar vacío")
+            raise ValidationException("user_id no puede estar vacío")
         if not media_id:
-            raise ValueError("media_id no puede estar vacío")
+            raise ValidationException("media_id no puede estar vacío")
 
         progress = self._progress_repository.get_by_user_and_media(
             user_id, media_type, media_id

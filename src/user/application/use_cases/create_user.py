@@ -1,6 +1,7 @@
 """Caso de uso: crear usuario"""
 
 from pydantic import BaseModel
+from src.shared.exceptions import ValidationException
 from src.user.domain.models import User, UserRole
 from src.user.domain.ports.out.repositories import IUserWriter
 
@@ -38,9 +39,9 @@ class CreateUserUseCase:
         email = (payload.email or "").strip()
         username = (payload.username or "").strip()
         if not email:
-            raise ValueError("email no puede estar vacío")
+            raise ValidationException("email no puede estar vacío")
         if not username:
-            raise ValueError("username no puede estar vacío")
+            raise ValidationException("username no puede estar vacío")
 
         user = User(
             email=email,

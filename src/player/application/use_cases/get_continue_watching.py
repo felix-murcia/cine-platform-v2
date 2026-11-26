@@ -2,6 +2,7 @@
 
 from src.player.domain.models import Progress
 from src.player.domain.ports.out.repositories import IProgressRepository
+from src.shared.exceptions import ValidationException
 
 
 class GetContinueWatchingUseCase:
@@ -26,7 +27,7 @@ class GetContinueWatchingUseCase:
         """
         user_id = (user_id or "").strip()
         if not user_id:
-            raise ValueError("user_id no puede estar vacío")
+            raise ValidationException("user_id no puede estar vacío")
 
         items = self._progress_repository.find_in_progress(user_id)
         candidates = [

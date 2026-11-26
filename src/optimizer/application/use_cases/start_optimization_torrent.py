@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationQueue
+from src.shared.exceptions import ValidationException
 
 
 class StartOptimizationTorrentUseCase:
@@ -24,7 +25,7 @@ class StartOptimizationTorrentUseCase:
     ) -> OptimizationJob:
         """Crea el trabajo en estado queued y lo encola. Requiere al menos un id."""
         if not torrent_id and not movie_id:
-            raise ValueError("Se requiere torrent_id o movie_id")
+            raise ValidationException("Se requiere torrent_id o movie_id")
 
         job = OptimizationJob(
             movie_id=movie_id or str(uuid4()),

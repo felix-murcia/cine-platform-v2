@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from src.catalog.domain.ports.out.repositories import IMovieReader
 from src.player.domain.models import MediaType, Progress
 from src.player.domain.ports.out.repositories import IProgressRepository
+from src.shared.exceptions import ValidationException
 
 STREAM_MOVIE_PATH = "/api/v1/player/stream/movie/{movie_id}"
 
@@ -51,7 +52,7 @@ class GetHomeContinueWatchingUseCase:
         """
         user_id = (user_id or "").strip()
         if not user_id:
-            raise ValueError("user_id no puede estar vacío")
+            raise ValidationException("user_id no puede estar vacío")
 
         progresses = self._progress_repository.find_in_progress(user_id)
         cards = []

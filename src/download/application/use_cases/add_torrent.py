@@ -1,6 +1,7 @@
 """Caso de uso US-051: Añadir un torrent a Transmission."""
 
 from src.download.domain.ports.out import ITorrentClient
+from src.shared.exceptions import ValidationException
 
 
 class AddTorrentUseCase:
@@ -30,7 +31,7 @@ class AddTorrentUseCase:
         """
         source = (source or "").strip()
         if not source:
-            raise ValueError("source no puede estar vacío")
+            raise ValidationException("source no puede estar vacío")
         return self._client.add_torrent(
             source=source,
             category=category,

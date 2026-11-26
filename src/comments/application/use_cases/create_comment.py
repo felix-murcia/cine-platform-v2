@@ -5,6 +5,7 @@ from uuid import UUID
 
 from src.comments.domain.models import Comment
 from src.comments.domain.ports.out.repositories import ICommentRepository
+from src.shared.exceptions import ValidationException
 
 
 @dataclass
@@ -43,10 +44,10 @@ class CreateCommentUseCase:
         """
         comment_text = (payload_dto.comment_text or "").strip()
         if not comment_text:
-            raise ValueError("comment_text no puede estar vacío")
+            raise ValidationException("comment_text no puede estar vacío")
 
         if payload_dto.movie_id is None:
-            raise ValueError("movie_id no puede estar vacío")
+            raise ValidationException("movie_id no puede estar vacío")
 
         comment = Comment(
             user_id=payload_dto.user_id,

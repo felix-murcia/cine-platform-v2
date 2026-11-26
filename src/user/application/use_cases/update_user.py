@@ -1,7 +1,7 @@
 """Caso de uso: actualizar usuario"""
 
 from pydantic import BaseModel
-from src.shared.exceptions import NotFoundException
+from src.shared.exceptions import NotFoundException, ValidationException
 from src.user.domain.models import User
 from src.user.domain.ports.out.repositories import IUserRepository, IUserWriter
 
@@ -41,7 +41,7 @@ class UpdateUserUseCase:
         """
         user_id = (user_id or "").strip()
         if not user_id:
-            raise ValueError("user_id no puede estar vacío")
+            raise ValidationException("user_id no puede estar vacío")
 
         user = self._user_reader.find_by_id(user_id)
         if user is None:
@@ -53,7 +53,7 @@ class UpdateUserUseCase:
                 continue
             setter = getattr(user, f"update_{field}", None)
             if setter is None:
-                raise ValueError(f"Campo no actualizable: {field}")
+                raise ValidationException(f"Campo no actualizable: {field}")
             setter(value)
 
         return self._user_writer.update(user)

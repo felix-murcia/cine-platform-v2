@@ -8,6 +8,7 @@ from src.player.domain.ports.out.services import IFileFinder
 from src.shared.exceptions import (
     ContentNotPlayableException,
     NotFoundException,
+    ValidationException,
 )
 
 STREAM_MOVIE_PATH = "/api/v1/player/stream/movie/{movie_id}"
@@ -45,9 +46,9 @@ class StreamMovieUseCase:
         movie_id = (movie_id or "").strip()
         user_id = (user_id or "").strip()
         if not movie_id:
-            raise ValueError("movie_id no puede estar vacío")
+            raise ValidationException("movie_id no puede estar vacío")
         if not user_id:
-            raise ValueError("user_id no puede estar vacío")
+            raise ValidationException("user_id no puede estar vacío")
 
         movie: Movie = self._movie_reader.get_by_id(movie_id)
         if movie is None:

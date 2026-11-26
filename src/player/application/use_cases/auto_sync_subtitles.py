@@ -15,6 +15,7 @@ import os
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import IMediaStorage
 from src.player.domain.ports.out.services.subtitle_service import ISubtitleService
+from src.shared.exceptions import ValidationException
 
 
 class AutoSyncSubtitlesUseCase:
@@ -52,7 +53,7 @@ class AutoSyncSubtitlesUseCase:
         media_type = (media_type or "").strip()
         media_id = (media_id or "").strip()
         if not media_type or not media_id:
-            raise ValueError("media_type y media_id son requeridos")
+            raise ValidationException("media_type y media_id son requeridos")
 
         # Obtener entidad del catálogo y su ruta de archivo
         entity = self._get_entity(media_type, media_id)

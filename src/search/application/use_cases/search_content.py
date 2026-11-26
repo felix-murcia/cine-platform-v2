@@ -2,6 +2,7 @@
 
 from src.search.domain.models import SearchResult
 from src.search.domain.ports.out import IIndexerService
+from src.shared.exceptions import ValidationException
 
 
 class SearchContentUseCase:
@@ -26,7 +27,7 @@ class SearchContentUseCase:
         """
         query = (query or "").strip()
         if not query:
-            raise ValueError("query no puede estar vacía")
+            raise ValidationException("query no puede estar vacía")
         return self._indexer.search(query=query, limit=limit)
 
     def health(self) -> bool:

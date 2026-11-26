@@ -1,5 +1,6 @@
 """Caso de uso: Añadir contenido al watchlist (guardar para ver después)."""
 
+from src.shared.exceptions import ValidationException
 from src.watchlist.domain.exceptions import WatchlistItemAlreadyExistsException
 from src.watchlist.domain.models import MediaType, WatchlistItem
 from src.watchlist.domain.ports.out.repositories import IWatchlistRepository
@@ -33,9 +34,9 @@ class AddToWatchlistUseCase:
         user_id = (user_id or "").strip()
         media_id = (media_id or "").strip()
         if not user_id:
-            raise ValueError("user_id no puede estar vacío")
+            raise ValidationException("user_id no puede estar vacío")
         if not media_id:
-            raise ValueError("media_id no puede estar vacío")
+            raise ValidationException("media_id no puede estar vacío")
 
         if self._watchlist_repository.is_in_watchlist(user_id, media_type, media_id):
             return None

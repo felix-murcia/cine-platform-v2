@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, replace
 
+from src.shared.exceptions import ValidationException
+
 MIN_YEAR = 1888
 MAX_YEAR = 2100
 
@@ -37,4 +39,4 @@ class MovieFilter:
             ValueError: si algún criterio está fuera de rango.
         """
         if self.year is not None and not (MIN_YEAR <= self.year <= MAX_YEAR):
-            raise ValueError(f"year debe estar entre {MIN_YEAR} y {MAX_YEAR}")
+            raise ValidationException(f"year debe estar entre {MIN_YEAR} y {MAX_YEAR}")

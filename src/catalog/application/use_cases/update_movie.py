@@ -4,7 +4,7 @@ from dataclasses import asdict
 
 from src.catalog.domain.models import Movie
 from src.catalog.domain.ports.out.repositories import IMovieReader, IMovieWriter
-from src.shared.exceptions import NotFoundException
+from src.shared.exceptions import NotFoundException, ValidationException
 
 
 class UpdateMovieUseCase:
@@ -37,7 +37,7 @@ class UpdateMovieUseCase:
         """
         identifier = (movie_id or "").strip()
         if not identifier:
-            raise ValueError("movie_id no puede estar vacío")
+            raise ValidationException("movie_id no puede estar vacío")
 
         movie = self._movie_reader.get_by_id(identifier)
         if movie is None:
@@ -48,7 +48,7 @@ class UpdateMovieUseCase:
                 continue
             setter = getattr(movie, f"update_{field_name}", None)
             if setter is None:
-                raise ValueError(f"Campo no actualizable: {field_name}")
+                raise ValidationException(f"Campo no actualizable: {field_name}")
             setter(value)
 
         return self._movie_writer.update(movie)

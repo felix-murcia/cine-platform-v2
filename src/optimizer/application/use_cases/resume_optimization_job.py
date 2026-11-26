@@ -2,6 +2,7 @@
 
 from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationQueue
+from src.shared.exceptions import ValidationException
 
 RESUMABLE_STATUSES = {"queued", "cancelled", "failed"}
 
@@ -20,9 +21,9 @@ class ResumeOptimizationJobUseCase:
     def execute(self, job_id: str) -> dict:
         job = self._queue.get_status(job_id)
         if job is None:
-            raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
+            raise ValidationException(f"Trabajo de optimización no encontrado: {job_id}")
         if job.status not in RESUMABLE_STATUSES:
-            raise ValueError(
+            raise ValidationException(
                 f"No se puede reanudar un trabajo en estado '{job.status}'"
             )
 

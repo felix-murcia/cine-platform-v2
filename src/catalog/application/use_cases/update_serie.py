@@ -4,7 +4,7 @@ from dataclasses import asdict
 
 from src.catalog.domain.models import Serie
 from src.catalog.domain.ports.out.repositories import ISerieReader, ISerieWriter
-from src.shared.exceptions import NotFoundException
+from src.shared.exceptions import NotFoundException, ValidationException
 
 
 class UpdateSerieUseCase:
@@ -31,7 +31,7 @@ class UpdateSerieUseCase:
         """
         identifier = (serie_id or "").strip()
         if not identifier:
-            raise ValueError("serie_id no puede estar vacío")
+            raise ValidationException("serie_id no puede estar vacío")
 
         serie = self._serie_reader.get_by_id(identifier)
         if serie is None:
@@ -42,7 +42,7 @@ class UpdateSerieUseCase:
                 continue
             setter = getattr(serie, f"update_{field_name}", None)
             if setter is None:
-                raise ValueError(f"Campo no actualizable: {field_name}")
+                raise ValidationException(f"Campo no actualizable: {field_name}")
             setter(value)
 
         return self._serie_writer.update(serie)

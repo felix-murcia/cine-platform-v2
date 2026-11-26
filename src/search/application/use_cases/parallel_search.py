@@ -5,6 +5,7 @@ import asyncio
 from src.search.domain.errors import IndexerUnavailableError
 from src.search.domain.models import SearchResult
 from src.search.domain.ports.out import IIndexerService
+from src.shared.exceptions import ValidationException
 
 
 class ParallelSearchUseCase:
@@ -35,7 +36,7 @@ class ParallelSearchUseCase:
         """
         query = (query or "").strip()
         if not query:
-            raise ValueError("query no puede estar vacía")
+            raise ValidationException("query no puede estar vacía")
 
         calls = []
         if self._prowlarr_enabled:

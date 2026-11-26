@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from src.comments.domain.models import Comment
 from src.comments.domain.ports.out.repositories import ICommentRepository
-from src.shared.exceptions import NotFoundException
+from src.shared.exceptions import NotFoundException, ValidationException
 
 
 @dataclass
@@ -37,7 +37,7 @@ class UpdateCommentUseCase:
             NotFoundException: si el comentario no existe.
         """
         if not (comment_id or "").strip():
-            raise ValueError("comment_id no puede estar vacío")
+            raise ValidationException("comment_id no puede estar vacío")
 
         comment = self._comment_repository.find_by_id(comment_id)
         if comment is None:

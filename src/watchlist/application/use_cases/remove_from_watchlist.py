@@ -1,5 +1,6 @@
 """Caso de uso: Eliminar contenido del watchlist."""
 
+from src.shared.exceptions import ValidationException
 from src.watchlist.domain.models import MediaType
 from src.watchlist.domain.ports.out.repositories import IWatchlistRepository
 
@@ -28,8 +29,8 @@ class RemoveFromWatchlistUseCase:
         user_id = (user_id or "").strip()
         media_id = (media_id or "").strip()
         if not user_id:
-            raise ValueError("user_id no puede estar vacío")
+            raise ValidationException("user_id no puede estar vacío")
         if not media_id:
-            raise ValueError("media_id no puede estar vacío")
+            raise ValidationException("media_id no puede estar vacío")
 
         return self._watchlist_repository.delete(user_id, media_type, media_id)

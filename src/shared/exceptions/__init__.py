@@ -17,7 +17,7 @@ class NotFoundException(DomainException):
         super().__init__(message)
 
 
-class ValidationException(DomainException):
+class ValidationException(DomainException, ValueError):
     """Validación fallida"""
 
 

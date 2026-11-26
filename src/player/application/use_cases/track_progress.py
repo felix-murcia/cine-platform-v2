@@ -2,6 +2,7 @@
 
 from src.player.domain.models import MediaType, Progress
 from src.player.domain.ports.out.repositories import IProgressRepository
+from src.shared.exceptions import ValidationException
 
 
 class TrackProgressUseCase:
@@ -59,12 +60,12 @@ class TrackProgressUseCase:
     @staticmethod
     def _validate(user_id: str, media_id: str, position: int, duration: int) -> None:
         if not (user_id or "").strip():
-            raise ValueError("user_id no puede estar vacío")
+            raise ValidationException("user_id no puede estar vacío")
         if not (media_id or "").strip():
-            raise ValueError("media_id no puede estar vacío")
+            raise ValidationException("media_id no puede estar vacío")
         if position < 0:
-            raise ValueError("position no puede ser negativa")
+            raise ValidationException("position no puede ser negativa")
         if duration < 0:
-            raise ValueError("duration no puede ser negativa")
+            raise ValidationException("duration no puede ser negativa")
         if duration > 0 and position > duration:
-            raise ValueError("position no puede superar duration")
+            raise ValidationException("position no puede superar duration")

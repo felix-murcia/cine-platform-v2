@@ -1,5 +1,6 @@
 """Caso de uso US-015: Añadir favorito"""
 
+from src.shared.exceptions import ValidationException
 from src.watchlist.domain.exceptions import FavoriteAlreadyExistsException
 from src.watchlist.domain.models import Favorite, MediaType
 from src.watchlist.domain.ports.out.repositories import IFavoriteRepository
@@ -36,9 +37,9 @@ class AddFavoriteUseCase:
         user_id = (user_id or "").strip()
         media_id = (media_id or "").strip()
         if not user_id:
-            raise ValueError("user_id no puede estar vacío")
+            raise ValidationException("user_id no puede estar vacío")
         if not media_id:
-            raise ValueError("media_id no puede estar vacío")
+            raise ValidationException("media_id no puede estar vacío")
 
         if self._favorite_repository.is_favorite(user_id, media_type, media_id):
             return None
