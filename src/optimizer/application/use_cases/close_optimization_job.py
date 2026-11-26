@@ -18,8 +18,11 @@ import os
 import uuid
 from datetime import UTC, datetime
 
-from src.download.domain.ports.out import IDownloadedFilesRemover, ITorrentClient
 from src.optimizer.domain.models import OptimizationHistoryEntry, OptimizationJob
+from src.optimizer.domain.ports.downloads import (
+    IDownloadedFilesPurger,
+    ITorrentRemoval,
+)
 from src.shared.exceptions import NotFoundException, ValidationException
 from src.shared.kernel.unit_of_work import UnitOfWork
 
@@ -40,8 +43,8 @@ class CloseOptimizationJobUseCase:
     def __init__(
         self,
         uow: UnitOfWork,
-        torrent_client: ITorrentClient,
-        files_remover: IDownloadedFilesRemover,
+        torrent_client: ITorrentRemoval,
+        files_remover: IDownloadedFilesPurger,
     ):
         self._uow = uow
         self._torrent_client = torrent_client
