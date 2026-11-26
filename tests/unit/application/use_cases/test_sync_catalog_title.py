@@ -91,6 +91,7 @@ async def test_sync_single_movie_backfills_existing_movie_without_plot():
         filename="The Burrowers-(2008).mp4",
         imdb_id="tt1234567",
         plot=None,
+        path="/movies/The Burrowers-(2008).mp4",
     )
 
     mock_movie_reader = Mock()

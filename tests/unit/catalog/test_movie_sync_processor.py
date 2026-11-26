@@ -99,7 +99,7 @@ async def test_sync_single_movie_creates_new_movie_with_imdb():
 
 @pytest.mark.asyncio
 async def test_sync_single_movie_skips_existing_by_filename():
-    existing = Movie(title="Movie", filename="Movie.mp4", path="/movies/Movie.mp4")
+    existing = Movie(title="Movie", filename="Movie.mp4", path="/movies/action/Movie.mp4")
     movie_reader = Mock(spec=["search", "list_all", "get_by_imdb_id"])
     movie_reader.search.return_value = [existing]
     movie_reader.get_by_imdb_id.return_value = None
