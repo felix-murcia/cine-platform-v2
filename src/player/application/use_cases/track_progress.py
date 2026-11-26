@@ -18,6 +18,8 @@ class TrackProgressUseCase:
         media_id: str,
         position: int,
         duration: int,
+        is_completed: bool = False,
+        watch_count: int = 0,
     ) -> Progress:
         """
         Guarda la posición de reproducción.
@@ -33,6 +35,8 @@ class TrackProgressUseCase:
             media_id: Identificador del contenido.
             position: Posición actual en segundos.
             duration: Duración total en segundos.
+            is_completed: El cliente da el contenido por terminado.
+            watch_count: Visualizaciones; nunca disminuye.
 
         Returns:
             Progreso persistido.
@@ -55,6 +59,8 @@ class TrackProgressUseCase:
 
         progress.duration = duration
         progress.update_position(position)
+        progress.is_completed = progress.is_completed or is_completed
+        progress.watch_count = max(progress.watch_count, watch_count)
         return self._progress_repository.save(progress)
 
     @staticmethod

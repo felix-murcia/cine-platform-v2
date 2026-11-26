@@ -1,5 +1,5 @@
 """Modelos SQLAlchemy: Progreso de reproducción"""
-from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey, UniqueConstraint
 
 from datetime import datetime
 import uuid
@@ -9,6 +9,11 @@ from infrastructure.database.models.base import Base
 
 class ProgressModel(Base):
     __tablename__ = "progress"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "media_type", "media_id", name="uq_progress_user_media"
+        ),
+    )
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(String(36), nullable=False, index=True)

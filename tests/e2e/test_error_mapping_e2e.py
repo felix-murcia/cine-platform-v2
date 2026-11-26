@@ -17,7 +17,6 @@ def entorno():
     usuario = UUID(NADA)
     v1 = "adapters.incoming.api.v1"
     with (
-        patch(f"{v1}.player._usuario_id_session", return_value=usuario),
         patch(f"{v1}.watchlist._usuario_id_session", return_value=usuario),
         patch(f"{v1}.optimizer.torrent_client"),
     ):
