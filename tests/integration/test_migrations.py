@@ -74,6 +74,11 @@ def test_integridad_conserva_huerfanos_y_obliga_a_las_filas_nuevas(base_vacia):
     _favorito(engine, "huerfano", "no-existe")
     _sql(engine, "INSERT INTO series (id, name, path) VALUES ('s', 'S', '/s')")
     _episodio(engine, "e1", "/a/S01E01.mkv")
+    _sql(
+        engine,
+        "INSERT INTO comments (id, user_id, movie_id) "
+        "VALUES ('c', 'no-existe', 'm')",
+    )
 
     _alembic(url, "upgrade", "head")
 

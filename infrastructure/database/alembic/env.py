@@ -61,7 +61,10 @@ def run_migrations_online() -> None:
     with connectable.connect() as connection:
         context.configure(
             connection=connection,
-            target_metadata=target_metadata
+            target_metadata=target_metadata,
+            # 0021 actualiza filas que 0020 reescribe: en la misma transacción
+            # PostgreSQL volvería a comprobar las FK NOT VALID de las huérfanas.
+            transaction_per_migration=True,
         )
 
         with context.begin_transaction():
