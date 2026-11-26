@@ -3,7 +3,8 @@ import json
 import logging
 import sys
 from typing import Any, Dict
-from datetime import datetime
+
+from src.shared.kernel.clock import utcnow
 
 
 class StructuredLogger:
@@ -17,7 +18,7 @@ class StructuredLogger:
 
     def _format_message(self, level: str, message: str, **kwargs: Any) -> str:
         log_data: Dict[str, Any] = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utcnow().isoformat(),
             "level": level,
             "message": message,
             "service": "cine-platform-v2",

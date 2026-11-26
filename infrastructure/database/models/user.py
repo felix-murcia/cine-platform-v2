@@ -5,6 +5,7 @@ from datetime import datetime
 import uuid
 
 from infrastructure.database.models.base import Base
+from src.shared.kernel.clock import utcnow
 
 
 class UserModel(Base):
@@ -21,5 +22,5 @@ class UserModel(Base):
     oauth_provider = Column(String(100), nullable=True)
     oauth_id = Column(String(255), nullable=True)
     avatar_url = Column(Text, nullable=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    last_login = Column(DateTime, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    last_login = Column(DateTime(timezone=True), nullable=True)

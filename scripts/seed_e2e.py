@@ -114,8 +114,8 @@ def main() -> None:
 
         # Insertar 2 comentarios para el test de la UI de comentarios (B6):
         # uno del usuario E2E (ana, autor) y otro de un usuario ajeno (otro).
-        from datetime import datetime
-        now = datetime.utcnow()
+        from datetime import UTC, datetime
+        now = datetime.now(UTC)
         with conn.cursor() as cur2:
             cur2.execute(
                 """

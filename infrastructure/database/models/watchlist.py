@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import uuid
 
 from infrastructure.database.models.base import Base
+from src.shared.kernel.clock import utcnow
 
 
 class WatchHistoryModel(Base):
@@ -18,7 +19,7 @@ class WatchHistoryModel(Base):
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
-        default=lambda: datetime.now(timezone.utc),
+        default=utcnow,
     )
     duration_watched = Column(Integer, nullable=False, default=0)
 
@@ -35,7 +36,7 @@ class FavoriteModel(Base):
     user_id = Column(String(36), nullable=False, index=True)
     media_type = Column(String(50), nullable=False, default="movie")
     media_id = Column(String(36), nullable=False, index=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
 class WatchlistItemModel(Base):
@@ -51,4 +52,4 @@ class WatchlistItemModel(Base):
     user_id = Column(String(36), nullable=False, index=True)
     media_type = Column(String(50), nullable=False, default="movie")
     media_id = Column(String(36), nullable=False, index=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)

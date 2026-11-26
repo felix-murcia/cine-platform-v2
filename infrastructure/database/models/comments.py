@@ -5,6 +5,7 @@ from datetime import datetime
 import uuid
 
 from infrastructure.database.models.base import Base
+from src.shared.kernel.clock import utcnow
 
 
 class CommentModel(Base):
@@ -26,8 +27,8 @@ class CommentModel(Base):
     is_reported = Column(Boolean, nullable=False, default=False)
     is_hidden = Column(Boolean, nullable=False, default=False)
     hidden_reason = Column(String(255), nullable=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
 
 class OptimizationJobModel(Base):
@@ -37,9 +38,9 @@ class OptimizationJobModel(Base):
     movie_id = Column(String(36), nullable=False, index=True)
     status = Column(String(50), nullable=False, default="queued")
     profile = Column(String(100), nullable=False, default="")
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    started_at = Column(DateTime, nullable=True)
-    completed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
     result_file_path = Column(Text, nullable=True)
     error_message = Column(Text, nullable=True)
     progress = Column(Float, nullable=False, default=0.0)

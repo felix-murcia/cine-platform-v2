@@ -5,6 +5,7 @@ from datetime import datetime
 import uuid
 
 from infrastructure.database.models.base import Base
+from src.shared.kernel.clock import utcnow
 
 
 class ProgressModel(Base):
@@ -23,6 +24,6 @@ class ProgressModel(Base):
     duration = Column(Integer, nullable=False, default=0)
     is_completed = Column(Boolean, nullable=False, default=False)
     watch_count = Column(Integer, nullable=False, default=0)
-    last_watched = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    last_watched = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)

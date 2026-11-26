@@ -16,6 +16,7 @@ from datetime import datetime
 import uuid
 
 from infrastructure.database.models.base import Base
+from src.shared.kernel.clock import utcnow
 
 
 class MovieModel(Base):
@@ -72,5 +73,5 @@ class MovieModel(Base):
     full_response = Column(JSONB, nullable=True)
     hero_image = Column(LargeBinary, nullable=True)
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)

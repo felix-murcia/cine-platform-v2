@@ -18,6 +18,7 @@ import uuid
 from datetime import datetime
 
 from infrastructure.database.models.base import Base
+from src.shared.kernel.clock import utcnow
 
 
 class SerieModel(Base):
@@ -67,8 +68,8 @@ class SerieModel(Base):
     full_response = Column(JSONB, nullable=True)
     hero_image = Column(LargeBinary, nullable=True)
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
     episodes = relationship("EpisodeModel", back_populates="serie", cascade="all, delete-orphan")
 
@@ -92,7 +93,7 @@ class EpisodeModel(Base):
     codec = Column(String(50), nullable=True)
     resolution = Column(String(50), nullable=True)
     is_optimized = Column(Boolean, nullable=False, default=False)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
     serie = relationship("SerieModel", back_populates="episodes")

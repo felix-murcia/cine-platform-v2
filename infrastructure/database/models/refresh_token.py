@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import uuid
 
 from infrastructure.database.models.base import Base
+from src.shared.kernel.clock import utcnow
 
 
 class RefreshTokenModel(Base):
@@ -22,9 +23,9 @@ class RefreshTokenModel(Base):
     token_hash = Column(String(255), nullable=False, unique=True, index=True)
     jti = Column(String(36), nullable=False, unique=True, index=True)
     family_id = Column(String(36), nullable=False, index=True)
-    expires_at = Column(DateTime, nullable=False)
-    revoked_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    revoked_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     __table_args__ = (
         Index("ix_refresh_tokens_user_expires", "user_id", "expires_at"),

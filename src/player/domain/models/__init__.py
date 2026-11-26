@@ -5,6 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from src.shared.kernel import MediaType
+from src.shared.kernel.clock import utcnow
 
 __all__ = [
     "Favorite",
@@ -41,12 +42,12 @@ class Progress:
     def mark_completed(self):
         self.is_completed = True
         self.position = self.duration
-        self.updated_at = datetime.now()
+        self.updated_at = utcnow()
 
     def update_position(self, new_position: int):
         self.position = new_position
-        self.last_watched = datetime.now()
-        self.updated_at = datetime.now()
+        self.last_watched = utcnow()
+        self.updated_at = utcnow()
         if self.duration > 0 and self.position >= self.duration * 0.9:
             self.is_completed = True
 
@@ -59,7 +60,7 @@ class WatchHistory:
     user_id: UUID = UUID(int=0)
     media_type: MediaType = MediaType.MOVIE
     media_id: UUID = UUID(int=0)
-    watch_date: datetime = field(default_factory=datetime.now)
+    watch_date: datetime = field(default_factory=utcnow)
     duration_watched: int = 0
 
 
@@ -71,4 +72,4 @@ class Favorite:
     user_id: UUID = UUID(int=0)
     media_type: MediaType = MediaType.MOVIE
     media_id: UUID = UUID(int=0)
-    created_at: datetime = field(default_factory=datetime.now)
+    created_at: datetime = field(default_factory=utcnow)

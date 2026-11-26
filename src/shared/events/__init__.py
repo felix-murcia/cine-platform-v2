@@ -1,8 +1,10 @@
 """Eventos de dominio"""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
+
+from src.shared.kernel.clock import utcnow
 
 
 @dataclass
@@ -11,7 +13,7 @@ class DomainEvent:
 
     event_type: str
     payload: dict[str, Any]
-    timestamp: datetime = datetime.now()
+    timestamp: datetime = field(default_factory=utcnow)
 
 
 class EventDispatcher:

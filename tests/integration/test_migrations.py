@@ -100,3 +100,27 @@ def test_integridad_se_detiene_ante_usuarios_oauth_duplicados(base_vacia):
     assert resultado.returncode != 0
     assert "usuarios OAuth duplicados" in resultado.stderr
     assert len(_sql(engine, "SELECT id FROM users")) == 2
+
+
+def test_las_fechas_existentes_se_interpretan_como_utc(base_vacia):
+    url, engine = base_vacia
+    _alembic(url, "upgrade", "0019_integrity")
+    _usuario(engine, "u1")
+    _sql(engine, "UPDATE users SET created_at = '2026-01-02 03:04:05'")
+
+    _alembic(url, "upgrade", "head")
+
+    assert _sql(
+        engine,
+        "SELECT created_at = TIMESTAMPTZ '2026-01-02 03:04:05+00' FROM users",
+    ) == [(True,)]
+    assert (
+        _sql(
+            engine,
+            "SELECT table_name, column_name FROM information_schema.columns "
+            "WHERE table_schema = 'public' "
+            "AND data_type = 'timestamp without time zone'",
+        )
+        == []
+    )
+    _alembic(url, "downgrade", "0019_integrity")

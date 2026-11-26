@@ -1,10 +1,11 @@
 """Modelos del dominio de watchlist"""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
 from src.shared.kernel import MediaType
+from src.shared.kernel.clock import utcnow
 
 __all__ = [
     "Favorite",
@@ -22,7 +23,7 @@ class WatchHistory:
     user_id: UUID = UUID(int=0)
     media_type: MediaType = MediaType.MOVIE
     media_id: UUID = UUID(int=0)
-    watch_date: datetime = datetime.now()
+    watch_date: datetime = field(default_factory=utcnow)
     duration_watched: int = 0
 
 
@@ -34,7 +35,7 @@ class Favorite:
     user_id: UUID = UUID(int=0)
     media_type: MediaType = MediaType.MOVIE
     media_id: UUID = UUID(int=0)
-    created_at: datetime = datetime.now()
+    created_at: datetime = field(default_factory=utcnow)
 
 
 @dataclass
@@ -45,4 +46,4 @@ class WatchlistItem:
     user_id: UUID = UUID(int=0)
     media_type: MediaType = MediaType.MOVIE
     media_id: UUID = UUID(int=0)
-    created_at: datetime = datetime.now()
+    created_at: datetime = field(default_factory=utcnow)

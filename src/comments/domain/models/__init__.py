@@ -1,8 +1,10 @@
 """Modelos del dominio de comentarios"""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
+
+from src.shared.kernel.clock import utcnow
 
 
 @dataclass
@@ -25,8 +27,8 @@ class Comment:
     is_reported: bool = False
     is_hidden: bool = False
     hidden_reason: str | None = None
-    created_at: datetime = datetime.now()
-    updated_at: datetime = datetime.now()
+    created_at: datetime = field(default_factory=utcnow)
+    updated_at: datetime = field(default_factory=utcnow)
     can_edit: bool = False
     can_delete: bool = False
     replies: list["Comment"] | None = None

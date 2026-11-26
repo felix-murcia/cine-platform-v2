@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
+from src.shared.kernel.clock import utcnow
+
 # Estados que un cliente puede asignar a un trabajo.
 JOB_STATUSES = frozenset(
     {
@@ -33,7 +35,7 @@ class OptimizationJob:
     api_process_id: str | None = None
     filename: str | None = None
     category: str | None = None
-    created_at: datetime = field(default_factory=datetime.now)
+    created_at: datetime = field(default_factory=utcnow)
     started_at: datetime | None = None
     completed_at: datetime | None = None
     result_file_path: str | None = None
@@ -55,22 +57,16 @@ class OptimizationJob:
         self.progress = min(100.0, max(0.0, v))
 
     def start(self) -> None:
-        from datetime import datetime
-
-        self.started_at = datetime.now()
+        self.started_at = utcnow()
         self.status = "started"
 
     def complete(self, result_file_path: str) -> None:
-        from datetime import datetime
-
-        self.completed_at = datetime.now()
+        self.completed_at = utcnow()
         self.result_file_path = result_file_path
         self.status = "completed"
 
     def set_error(self, error_message: str) -> None:
-        from datetime import datetime
-
-        self.completed_at = datetime.now()
+        self.completed_at = utcnow()
         self.error_message = error_message
         self.status = "failed"
 
