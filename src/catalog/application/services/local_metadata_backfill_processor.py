@@ -73,9 +73,7 @@ class LocalMetadataBackfillProcessor:
         BD antes de procesar los archivos nuevos del filesystem.
         """
         # --- Películas ---
-        for movie in self._movie_reader.list_all():
-            if movie.metadata_source != "local":
-                continue
+        for movie in self._movie_reader.list_by_metadata_source("local"):
             try:
                 metadata = await self._metadata.fetch_metadata(
                     title=movie.title,
@@ -112,9 +110,7 @@ class LocalMetadataBackfillProcessor:
             await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
 
         # --- Series ---
-        for serie in self._serie_reader.list_all():
-            if getattr(serie, "metadata_source", "local") != "local":
-                continue
+        for serie in self._serie_reader.list_by_metadata_source("local"):
             try:
                 metadata = await self._metadata.fetch_metadata(
                     title=serie.name,

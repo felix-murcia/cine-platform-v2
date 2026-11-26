@@ -15,6 +15,7 @@ from src.catalog.application.use_cases.sync_catalog import (
     SyncResult,
 )
 from src.catalog.domain.models import Episode, Movie, Serie
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 TEST_MOVIES_FOLDER = "/test/movies"
 TEST_SERIES_FOLDER = "/test/series"
@@ -76,16 +77,16 @@ def _make_parser_movie(title="Test Movie", year=2024, is_optimized=False):
 
 
 def _make_use_case():
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = []
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [])
+    cargar(mock_movie_reader, [])
     # Una pelicula nueva tiene imdb_id que todavia no existe en BD.
     mock_movie_reader.get_by_imdb_id.return_value = None
     mock_movie_writer = Mock()
 
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
+    cargar(mock_serie_reader, [])
     mock_serie_writer = Mock()
 
     mock_metadata = AsyncMock()
@@ -143,9 +144,9 @@ def _executing_context():
 
 
 def test_use_case_initializa_con_puertos():
-    mock_movie_reader = Mock(spec=["search", "list_all"])
+    mock_movie_reader = lector_peliculas()
     mock_movie_writer = Mock(spec=["save", "update", "delete", "rollback"])
-    mock_serie_reader = Mock(spec=["search", "list_all"])
+    mock_serie_reader = lector_series()
     mock_serie_writer = Mock(spec=["save", "update", "delete", "rollback"])
     mock_metadata = Mock(spec=["fetch_metadata"])
     mock_poster = Mock(spec=["download_and_convert_to_avif"])
@@ -201,7 +202,7 @@ async def test_execute_nueva_pelicula_con_imdb_created_e_imdb_success():
     """1. Película nueva con metadata de IMDb: created++, imdb_success++."""
     use_case, mocks = _make_use_case()
     movie_files = ["/test/movies/action/movie1.mp4"]
-    mocks["movie_reader"].search.return_value = []
+    cargar(mocks["movie_reader"], [])
     mocks["metadata"].fetch_metadata.return_value = METADATA_IMDB
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: movie_files if base == TEST_MOVIES_FOLDER else []
@@ -235,7 +236,7 @@ async def test_execute_nueva_pelicula_sin_imdb_creada_local_e_imdb_failures():
     """2. Película nueva sin IMDb (metadata=None): creada como local, imdb_failures++."""
     use_case, mocks = _make_use_case()
     movie_files = ["/test/movies/movie2.mp4"]
-    mocks["movie_reader"].search.return_value = []
+    cargar(mocks["movie_reader"], [])
     mocks["metadata"].fetch_metadata.return_value = None
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: movie_files if base == TEST_MOVIES_FOLDER else []
@@ -263,7 +264,7 @@ async def test_execute_pelicula_existente_por_filename_skipped():
     use_case, mocks = _make_use_case()
     movie_files = ["/test/movies/existing.mp4"]
     existing = Mock(filename="existing.mp4", path="/test/movies/existing.mp4")
-    mocks["movie_reader"].search.return_value = [existing]
+    cargar(mocks["movie_reader"], [existing])
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: movie_files if base == TEST_MOVIES_FOLDER else []
     )
@@ -292,7 +293,9 @@ async def test_execute_backfill_pelicula_existente_updated():
         path="/test/movies/existing.mp4",
         filename="existing.mp4",
     )
-    mocks["movie_reader"].search.return_value = [existing]
+    cargar(mocks["movie_reader"], [existing])
+    # El enriquecimiento lo hace la sincronización, no el backfill previo.
+    mocks["movie_reader"].list_by_metadata_source.side_effect = lambda _: []
     mocks["metadata"].fetch_metadata.return_value = METADATA_IMDB
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: movie_files if base == TEST_MOVIES_FOLDER else []
@@ -318,7 +321,7 @@ async def test_execute_integrity_error_skipped_error_registrado():
     """5. IntegrityError: skipped++, error registrado, sin rollback."""
     use_case, mocks = _make_use_case()
     movie_files = ["/test/movies/movie3.mp4"]
-    mocks["movie_reader"].search.return_value = []
+    cargar(mocks["movie_reader"], [])
     mocks["metadata"].fetch_metadata.return_value = METADATA_IMDB
     mocks["movie_writer"].save.side_effect = IntegrityError(
         "stmt", {}, Exception("dup")
@@ -343,7 +346,7 @@ async def test_excepcion_generica_rollback_error_registrado():
     """6. Excepción genérica: rollback, error registrado."""
     use_case, mocks = _make_use_case()
     movie_files = ["/test/movies/movie4.mp4"]
-    mocks["movie_reader"].search.return_value = []
+    cargar(mocks["movie_reader"], [])
     mocks["metadata"].fetch_metadata.return_value = METADATA_IMDB
     mocks["movie_writer"].save.side_effect = ValueError("boom")
     use_case._find_all_video_files = Mock(
@@ -363,7 +366,7 @@ async def test_excepcion_generica_rollback_error_registrado():
 async def test_sync_single_movie_fetch_metadata_media_type_movie():
     """7. _sync_single_movie llama fetch_metadata con media_type="movie"."""
     use_case, mocks = _make_use_case()
-    mocks["movie_reader"].search.return_value = []
+    cargar(mocks["movie_reader"], [])
     mocks["metadata"].fetch_metadata.return_value = METADATA_IMDB
 
     with _executing_context():
@@ -382,7 +385,7 @@ async def test_remove_orphan_movies_elimina_archivo_inexistente_deleted():
     use_case, mocks = _make_use_case()
     huerfana = Mock(id="h-1", title="Huerfana", path="/test/movies/borrada.mp4")
     vigente = Mock(id="v-1", title="Vigente", path="/test/movies/vigente.mp4")
-    mocks["movie_reader"].list_all.return_value = [huerfana, vigente]
+    cargar(mocks["movie_reader"], [huerfana, vigente])
 
     result = SyncResult()
     with patch(
@@ -401,7 +404,7 @@ async def test_remove_orphan_series_elimina_archivo_inexistente_deleted():
     use_case, mocks = _make_use_case()
     huerfana = Mock(id="h-1", name="Huerfana", path="/test/series/borrada/ep.mp4")
     vigente = Mock(id="v-1", name="Vigente", path="/test/series/vigente/ep.mp4")
-    mocks["serie_reader"].list_all.return_value = [huerfana, vigente]
+    cargar(mocks["serie_reader"], [huerfana, vigente])
 
     result = SyncResult()
     with patch(
@@ -482,7 +485,7 @@ async def test_sync_single_serie_crea_serie_con_episodios():
         "/test/series/SerieName/S01/SerieName-S01E02.mkv",
         "/test/series/SerieName/S02/SerieName-S02E01.mkv",
     ]
-    mocks["serie_reader"].search.return_value = []
+    cargar(mocks["serie_reader"], [])
     mocks["metadata"].fetch_metadata.return_value = METADATA_IMDB_SERIE
     mocks["parser"].parse_episode.side_effect = [
         Mock(season=1, episode=1, serie_title="SerieName"),
@@ -526,7 +529,7 @@ async def test_sync_single_serie_existente_no_guarda_duplicado():
             )
         ],
     )
-    mocks["serie_reader"].search.return_value = [existente]
+    cargar(mocks["serie_reader"], [existente])
     mocks["parser"].parse_episode.return_value = Mock(
         season=1, episode=1, serie_title="Existing"
     )
@@ -552,8 +555,8 @@ async def test_execute_procesa_series_procesado_suma_archivos():
         "/test/series/SerieA/S01/SerieA-S01E01.mkv",
         "/test/series/SerieB/S01/SerieB-S01E01.mkv",
     ]
-    mocks["movie_reader"].search.return_value = []
-    mocks["serie_reader"].search.return_value = []
+    cargar(mocks["movie_reader"], [])
+    cargar(mocks["serie_reader"], [])
     mocks["metadata"].fetch_metadata.return_value = METADATA_IMDB_SERIE
     mocks["parser"].parse_episode.side_effect = [
         Mock(season=1, episode=1, serie_title="SerieA"),
@@ -579,7 +582,7 @@ async def test_execute_no_elimina_peliculas_si_el_barrido_no_encuentra_archivos(
     """Si la raíz de películas está vacía o mal montada, no se borra el catálogo."""
     use_case, mocks = _make_use_case()
     pelicula = Mock(id="m-1", title="Pelicula", path="/test/movies/pelicula.mp4")
-    mocks["movie_reader"].list_all.return_value = [pelicula]
+    cargar(mocks["movie_reader"], [pelicula])
     use_case._find_all_video_files = Mock(return_value=[])
 
     with (
@@ -600,7 +603,7 @@ async def test_execute_no_elimina_series_si_el_barrido_no_encuentra_archivos():
     """Si la raíz de series está vacía o mal montada, no se borra el catálogo."""
     use_case, mocks = _make_use_case()
     serie = Mock(id="s-1", name="Serie", path="/test/series/serie/ep1.mp4")
-    mocks["serie_reader"].list_all.return_value = [serie]
+    cargar(mocks["serie_reader"], [serie])
     use_case._find_all_video_files = Mock(return_value=[])
 
     with (

@@ -14,23 +14,24 @@ from src.catalog.application.use_cases.sync_catalog import (
 )
 from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 
 def _make_use_case(**overrides):
     """Construye SyncCatalogUseCase con mocks mínimos para tests de backfill."""
-    movie_reader = overrides.get("movie_reader") or Mock(spec=["list_all", "search"])
+    movie_reader = overrides.get("movie_reader") or lector_peliculas()
     if "movie_reader" not in overrides:
-        movie_reader.list_all.return_value = []
-        movie_reader.search.return_value = []
+        cargar(movie_reader, [])
+        cargar(movie_reader, [])
 
     movie_writer = overrides.get("movie_writer") or Mock(
         spec=["save", "update", "delete", "rollback"]
     )
 
-    serie_reader = overrides.get("serie_reader") or Mock(spec=["list_all", "search"])
+    serie_reader = overrides.get("serie_reader") or lector_series()
     if "serie_reader" not in overrides:
-        serie_reader.list_all.return_value = []
-        serie_reader.search.return_value = []
+        cargar(serie_reader, [])
+        cargar(serie_reader, [])
 
     serie_writer = overrides.get("serie_writer") or Mock(
         spec=["save", "update", "delete", "rollback"]
@@ -115,7 +116,7 @@ async def test_backfill_pelicula_local_sin_imdb_id_actualiza_a_imdb():
     }
 
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula_local])),
+        movie_reader=lector_peliculas([pelicula_local]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
@@ -164,7 +165,7 @@ async def test_backfill_pelicula_local_con_imdb_id_tambien_busca_por_titulo():
     }
 
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula_local])),
+        movie_reader=lector_peliculas([pelicula_local]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
@@ -199,7 +200,7 @@ async def test_backfill_pelicula_sin_resultados_imdb_mantiene_local():
     )
 
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula_local])),
+        movie_reader=lector_peliculas([pelicula_local]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=None)),
     )
 
@@ -250,7 +251,7 @@ async def test_backfill_pelicula_error_api_incrementa_imdb_failures():
         return METADATA_OK
 
     uc, _mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula_local, pelicula_ok])),
+        movie_reader=lector_peliculas([pelicula_local, pelicula_ok]),
         metadata_provider=AsyncMock(
             fetch_metadata=AsyncMock(side_effect=fetch_side_effect)
         ),
@@ -286,7 +287,7 @@ async def test_backfill_pelicula_ya_tiene_metadata_source_imdb_se_omite():
     )
 
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula_imdb])),
+        movie_reader=lector_peliculas([pelicula_imdb]),
     )
 
     with (
@@ -328,7 +329,7 @@ async def test_backfill_pelicula_campos_ya_llenos_no_se_sobrescriben():
     }
 
     uc, _mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula_local])),
+        movie_reader=lector_peliculas([pelicula_local]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
@@ -386,7 +387,7 @@ async def test_backfill_pelicula_varias_en_bucle_todas_procesadas():
         }
 
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
         metadata_provider=Mock(fetch_metadata=AsyncMock(side_effect=fetch_metadata)),
     )
 
@@ -439,7 +440,7 @@ async def test_backfill_serie_local_sin_imdb_id_actualiza_a_imdb():
     }
 
     uc, mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=[serie_local])),
+        serie_reader=lector_series([serie_local]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
@@ -486,7 +487,7 @@ async def test_backfill_serie_local_con_imdb_id_tambien_busca_por_titulo():
     }
 
     uc, mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=[serie_local])),
+        serie_reader=lector_series([serie_local]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
@@ -519,7 +520,7 @@ async def test_backfill_serie_sin_resultados_imdb_mantiene_local():
     )
 
     uc, mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=[serie_local])),
+        serie_reader=lector_series([serie_local]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=None)),
     )
 
@@ -561,7 +562,7 @@ async def test_backfill_serie_error_api_incrementa_imdb_failures_y_continua():
         return {"Title": title, "Year": str(year), "imdbID": f"tt{year}", "Plot": "OK"}
 
     uc, _mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=[serie_local, serie_ok])),
+        serie_reader=lector_series([serie_local, serie_ok]),
         metadata_provider=Mock(fetch_metadata=AsyncMock(side_effect=fetch_side_effect)),
     )
 
@@ -594,7 +595,7 @@ async def test_backfill_serie_ya_tiene_metadata_source_imdb_se_omite():
     )
 
     uc, mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=[serie_imdb])),
+        serie_reader=lector_series([serie_imdb]),
     )
 
     with (
@@ -634,7 +635,7 @@ async def test_backfill_serie_campos_ya_llenos_no_se_sobrescriben():
     }
 
     uc, _mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=[serie_local])),
+        serie_reader=lector_series([serie_local]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
@@ -694,8 +695,8 @@ async def test_backfill_peliculas_y_series_mezcladas():
         return METADATA_SERIE
 
     uc, _mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        movie_reader=lector_peliculas([pelicula]),
+        serie_reader=lector_series([serie]),
         metadata_provider=Mock(fetch_metadata=AsyncMock(side_effect=fetch_metadata)),
     )
 
@@ -717,8 +718,8 @@ async def test_backfill_peliculas_y_series_mezcladas():
 async def test_backfill_lista_vacia_no_llama_imdb():
     """Sin películas ni series locales -> no llama a fetch_metadata."""
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[])),
-        serie_reader=Mock(list_all=Mock(return_value=[])),
+        movie_reader=lector_peliculas([]),
+        serie_reader=lector_series([]),
     )
 
     with (
@@ -764,9 +765,7 @@ async def test_backfill_metadata_source_case_sensitive_local_vs_LOCAL():
     )
 
     uc, mocks = _make_use_case(
-        movie_reader=Mock(
-            list_all=Mock(return_value=[pelicula_lower, pelicula_upper, pelicula_other])
-        ),
+        movie_reader=lector_peliculas([pelicula_lower, pelicula_upper, pelicula_other]),
         metadata_provider=AsyncMock(
             fetch_metadata=AsyncMock(
                 return_value={
@@ -838,7 +837,7 @@ async def test_backfill_rate_limiting_asyncio_sleep_llamado():
     ]
 
     uc, _mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
         metadata_provider=AsyncMock(
             fetch_metadata=AsyncMock(
                 return_value={
@@ -881,8 +880,8 @@ async def test_backfill_monkeypatch_method_instance_seam():
 
     uc._backfill_local_metadata = fake_backfill  # instance monkeypatch
     uc._find_all_video_files = Mock(return_value=[])
-    uc._movie_reader.list_all.return_value = []
-    uc._serie_reader.list_all.return_value = []
+    cargar(uc._movie_reader, [])
+    cargar(uc._serie_reader, [])
 
     with (
         patch(
@@ -911,7 +910,7 @@ async def test_backfill_asyncio_sleep_module_global_patch():
     )
 
     uc, _mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
         metadata_provider=AsyncMock(
             fetch_metadata=AsyncMock(
                 return_value={

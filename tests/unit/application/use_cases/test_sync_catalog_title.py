@@ -1,11 +1,15 @@
 """Test unitario: Que el use case pase el título limpio a fetch_metadata."""
-import pytest
 import asyncio
 from unittest.mock import AsyncMock, Mock
 
-from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase, SyncResult
+import pytest
+from src.catalog.application.use_cases.sync_catalog import (
+    SyncCatalogUseCase,
+    SyncResult,
+)
 from src.catalog.domain.models import Movie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 
 @pytest.mark.asyncio
@@ -17,14 +21,14 @@ async def test_sync_single_movie_passes_clean_title_to_fetch_metadata():
     y el caso de uso debe pasar "Kick-Ass" a fetch_metadata, no el filename completo.
     """
     # --- Red: mocks aislados ---
-    mock_movie_reader = Mock()
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [])
 
     mock_movie_writer = Mock()
     mock_movie_writer.save.return_value = None
 
-    mock_serie_reader = Mock()
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
 
     mock_serie_writer = Mock()
     mock_serie_writer.save.return_value = None
@@ -94,14 +98,14 @@ async def test_sync_single_movie_backfills_existing_movie_without_plot():
         path="/movies/The Burrowers-(2008).mp4",
     )
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.search.return_value = [existing]
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [existing])
 
     mock_movie_writer = Mock()
     mock_movie_writer.update.return_value = existing
 
-    mock_serie_reader = Mock()
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
 
     mock_serie_writer = Mock()
 

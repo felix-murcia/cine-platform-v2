@@ -14,20 +14,26 @@ from src.catalog.application.use_cases.sync_catalog import (
     SyncResult,
 )
 from src.catalog.domain.models import Episode, Serie
+from tests.support.catalog_readers import (
+    cargar,
+    lector_peliculas,
+    lector_series,
+    solo_por_nombre,
+)
 
 
 def _make_use_case(**overrides):
     """Construye SyncCatalogUseCase con mocks mínimos para tests de caracterización de series."""
-    movie_reader = Mock()
-    movie_reader.list_all.return_value = []
-    movie_reader.search.return_value = []
+    movie_reader = lector_peliculas()
+    cargar(movie_reader, [])
+    cargar(movie_reader, [])
 
     movie_writer = Mock()
 
-    serie_reader = overrides.get("serie_reader") or Mock(spec=["search", "list_all"])
+    serie_reader = overrides.get("serie_reader") or lector_series()
     if "serie_reader" not in overrides:
-        serie_reader.list_all.return_value = []
-        serie_reader.search.return_value = []
+        cargar(serie_reader, [])
+        cargar(serie_reader, [])
 
     serie_writer = overrides.get("serie_writer") or Mock(
         spec=["save", "update", "delete", "rollback"]
@@ -135,9 +141,10 @@ async def test_serie_existente_se_puebla_con_episodios_si_faltan():
         id="sid-1", name="SerieExistente", total_seasons=None, episodes=[]
     )
 
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = [existente]
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [existente])
+    solo_por_nombre(serie_reader)
 
     episode_files = [
         "/series/SerieExistente/S01/SerieExistente-S01E01.mp4",
@@ -277,9 +284,10 @@ async def test_serie_existente_por_nombre_se_omite_sin_fetch_metadata():
         ],
     )
 
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = [existente]
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [existente])
+    solo_por_nombre(serie_reader)
 
     episode_files = [
         "/series/SerieOmite/S01/SerieOmite-S01E01.mp4",
@@ -342,9 +350,10 @@ async def test_serie_enriquecimiento_backfill_actualiza_campos_faltantes():
         ],
     )
 
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = [existente]
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [existente])
+    solo_por_nombre(serie_reader)
 
     episode_files = [
         "/series/SerieBackfill/S01/SerieBackfill-S01E01.mp4",
@@ -491,9 +500,10 @@ async def test_conflicto_integridad_serie_existente_actualiza_episodios():
 
     serie_writer = Mock(spec=["save", "update", "delete", "rollback"])
     serie_writer.save.side_effect = Exception("UNIQUE constraint failed")
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = [existente]
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [existente])
+    solo_por_nombre(serie_reader)
 
     metadata = AsyncMock()
     metadata.fetch_metadata.return_value = None
@@ -668,10 +678,11 @@ async def test_serie_con_titulo_similar_pero_distinta_no_se_omite():
         ],
     )
 
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
     # search devuelve la existente pero el nombre de la nueva serie es distinto
-    serie_reader.search.return_value = [existente]
+    cargar(serie_reader, [existente])
+    solo_por_nombre(serie_reader)
 
     episode_files = [
         "/series/The Strain 2/S01/The Strain 2-S01E01.mp4",
@@ -713,13 +724,10 @@ async def test_contadores_procesados_creados_actualizados_omitidos_errores():
     """Contadores result correctos en flujo mixto series."""
     # Serie existente (skip), serie nueva (created), serie error (errors)
     existente = Serie(id="e1", name="Existente", total_seasons=1, episodes=[])
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.side_effect = [
-        [existente],  # para Existente
-        [],  # para NuevaSerie
-        [],  # para ErrorSerie
-    ]
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [existente])
+    solo_por_nombre(serie_reader)
 
     episode_files = [
         "/series/Existente/S01/Existente-S01E01.mp4",
@@ -787,8 +795,8 @@ async def test_execute_llama_sync_single_serie_via_monkeypatch_seam():
     uc._find_all_video_files = Mock(
         side_effect=lambda base: [] if base == "/movies" else ["/series/S1/E1.mp4"]
     )
-    uc._serie_reader.list_all.return_value = []
-    uc._movie_reader.list_all.return_value = []
+    cargar(uc._serie_reader, [])
+    cargar(uc._movie_reader, [])
 
     with patch(
         "src.catalog.application.use_cases.sync_catalog.os.path.exists",
@@ -909,8 +917,9 @@ async def test_find_existing_serie_by_name_direct_call_seam():
 
     existente = Serie(id="sid-1", name="SerieFind", total_seasons=1, episodes=[])
 
-    serie_reader = Mock()
-    serie_reader.search.return_value = [existente]
+    serie_reader = lector_series()
+    cargar(serie_reader, [existente])
+    solo_por_nombre(serie_reader)
 
     uc = SyncCatalogUseCase(
         movie_reader=Mock(),
@@ -940,9 +949,9 @@ async def test_grupo_episode_files_by_serie_instance_method():
 
     # Create a minimal use case instance
     uc = SyncCatalogUseCase(
-        movie_reader=Mock(list_all=Mock(return_value=[]), search=Mock(return_value=[])),
+        movie_reader=lector_peliculas([]),
         movie_writer=Mock(),
-        serie_reader=Mock(list_all=Mock(return_value=[]), search=Mock(return_value=[])),
+        serie_reader=lector_series([]),
         serie_writer=Mock(),
         metadata_provider=AsyncMock(),
         poster_service=Mock(spec=["download_and_convert_to_avif"]),

@@ -11,23 +11,22 @@ from src.catalog.application.services.local_metadata_backfill_processor import (
 from src.catalog.application.use_cases.sync_catalog import SyncResult
 from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.ports.out.repositories import (
-    IMovieReader,
     IMovieWriter,
-    ISerieReader,
     ISerieWriter,
 )
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 
 def _make_processor(**overrides):
-    movie_reader = overrides.get("movie_reader") or Mock(spec=IMovieReader)
+    movie_reader = overrides.get("movie_reader") or lector_peliculas()
     if "movie_reader" not in overrides:
-        movie_reader.list_all.return_value = []
+        cargar(movie_reader, [])
 
     movie_writer = overrides.get("movie_writer") or Mock(spec=IMovieWriter)
 
-    serie_reader = overrides.get("serie_reader") or Mock(spec=ISerieReader)
+    serie_reader = overrides.get("serie_reader") or lector_series()
     if "serie_reader" not in overrides:
-        serie_reader.list_all.return_value = []
+        cargar(serie_reader, [])
 
     serie_writer = overrides.get("serie_writer") or Mock(spec=ISerieWriter)
 
@@ -81,7 +80,7 @@ async def test_backfill_pelicula_local_sin_imdb_id_actualiza():
     }
 
     processor, mocks = _make_processor(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
@@ -124,7 +123,7 @@ async def test_backfill_pelicula_con_imdb_id_tambien_busca_por_titulo():
     }
 
     processor, mocks = _make_processor(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
@@ -155,7 +154,7 @@ async def test_backfill_pelicula_sin_resultados_mantiene_local():
     )
 
     processor, mocks = _make_processor(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=None)),
     )
 
@@ -197,7 +196,7 @@ async def test_backfill_pelicula_error_api_incrementa_failures_y_continua():
         return {"Title": title, "Year": str(year), "imdbID": f"tt{year}", "Plot": "OK"}
 
     processor, _mocks = _make_processor(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula_error, pelicula_ok])),
+        movie_reader=lector_peliculas([pelicula_error, pelicula_ok]),
         metadata_provider=Mock(fetch_metadata=AsyncMock(side_effect=fetch_side_effect)),
     )
 
@@ -227,7 +226,7 @@ async def test_backfill_pelicula_ya_imdb_se_omite():
     )
 
     processor, mocks = _make_processor(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula]))
+        movie_reader=lector_peliculas([pelicula])
     )
 
     with patch(
@@ -265,7 +264,7 @@ async def test_backfill_pelicula_campos_llenos_no_sobrescritos():
     }
 
     processor, _mocks = _make_processor(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
@@ -302,7 +301,7 @@ async def test_backfill_peliculas_multiples_rate_limiting():
     ]
 
     processor, mocks = _make_processor(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
         metadata_provider=AsyncMock(
             fetch_metadata=AsyncMock(
                 return_value={
@@ -357,7 +356,7 @@ async def test_backfill_serie_local_actualiza():
     }
 
     processor, mocks = _make_processor(
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        serie_reader=lector_series([serie]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=METADATA)),
     )
 
@@ -390,7 +389,7 @@ async def test_backfill_serie_sin_resultados_mantiene_local():
     )
 
     processor, mocks = _make_processor(
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        serie_reader=lector_series([serie]),
         metadata_provider=AsyncMock(fetch_metadata=AsyncMock(return_value=None)),
     )
 
@@ -414,7 +413,7 @@ async def test_backfill_serie_error_api_incrementa_failures():
     )
 
     processor, _mocks = _make_processor(
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        serie_reader=lector_series([serie]),
         metadata_provider=AsyncMock(
             fetch_metadata=AsyncMock(side_effect=Exception("timeout"))
         ),
@@ -439,7 +438,7 @@ async def test_backfill_serie_ya_imdb_se_omite():
     )
 
     processor, mocks = _make_processor(
-        serie_reader=Mock(list_all=Mock(return_value=[serie]))
+        serie_reader=lector_series([serie])
     )
 
     with patch(
@@ -471,7 +470,7 @@ async def test_backfill_serie_getattr_metadata_source_default():
     # El código usa getattr(serie, "metadata_source", "local") -> "local"
 
     processor, _mocks = _make_processor(
-        serie_reader=Mock(list_all=Mock(return_value=[legacy])),
+        serie_reader=lector_series([legacy]),
         metadata_provider=AsyncMock(
             fetch_metadata=AsyncMock(
                 return_value={
@@ -535,8 +534,8 @@ async def test_backfill_peliculas_y_series_mezcladas():
         }
 
     processor, _mocks = _make_processor(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        movie_reader=lector_peliculas([pelicula]),
+        serie_reader=lector_series([serie]),
         metadata_provider=Mock(fetch_metadata=AsyncMock(side_effect=fetch_metadata)),
     )
 
@@ -556,8 +555,8 @@ async def test_backfill_peliculas_y_series_mezcladas():
 async def test_backfill_listas_vacias_no_llama_imdb():
     """Sin películas ni series -> no llama fetch_metadata."""
     processor, mocks = _make_processor(
-        movie_reader=Mock(list_all=Mock(return_value=[])),
-        serie_reader=Mock(list_all=Mock(return_value=[])),
+        movie_reader=lector_peliculas([]),
+        serie_reader=lector_series([]),
     )
 
     with patch(
@@ -592,7 +591,7 @@ async def test_backfill_metadata_source_case_sensitive():
     )
 
     processor, mocks = _make_processor(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula_lower, pelicula_upper])),
+        movie_reader=lector_peliculas([pelicula_lower, pelicula_upper]),
         metadata_provider=AsyncMock(
             fetch_metadata=AsyncMock(
                 return_value={
@@ -630,13 +629,13 @@ async def test_injected_processor_used_in_use_case():
     processor = Mock()
     processor.backfill_local_metadata = AsyncMock()
 
-    movie_reader = Mock()
-    movie_reader.list_all.return_value = []
-    movie_reader.search.return_value = []
+    movie_reader = lector_peliculas()
+    cargar(movie_reader, [])
+    cargar(movie_reader, [])
     movie_writer = Mock()
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = []
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [])
     serie_writer = Mock()
     metadata = AsyncMock()
     poster = Mock(spec=["download_and_convert_to_avif"])
@@ -680,13 +679,13 @@ async def test_backfill_wrapper_instance_monkeypatch_seam():
     )
     from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 
-    movie_reader = Mock()
-    movie_reader.list_all.return_value = []
-    movie_reader.search.return_value = []
+    movie_reader = lector_peliculas()
+    cargar(movie_reader, [])
+    cargar(movie_reader, [])
     movie_writer = Mock()
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = []
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [])
     serie_writer = Mock()
     metadata = AsyncMock()
     poster = Mock(spec=["download_and_convert_to_avif"])

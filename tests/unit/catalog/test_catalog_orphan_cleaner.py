@@ -12,23 +12,22 @@ from src.catalog.application.use_cases.sync_catalog import (
 )
 from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.ports.out.repositories import (
-    IMovieReader,
     IMovieWriter,
-    ISerieReader,
     ISerieWriter,
 )
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 
 def _make_cleaner(**overrides):
-    movie_reader = overrides.get("movie_reader") or Mock(spec=IMovieReader)
+    movie_reader = overrides.get("movie_reader") or lector_peliculas()
     if "movie_reader" not in overrides:
-        movie_reader.list_all.return_value = []
+        cargar(movie_reader, [])
 
     movie_writer = overrides.get("movie_writer") or Mock(spec=IMovieWriter)
 
-    serie_reader = overrides.get("serie_reader") or Mock(spec=ISerieReader)
+    serie_reader = overrides.get("serie_reader") or lector_series()
     if "serie_reader" not in overrides:
-        serie_reader.list_all.return_value = []
+        cargar(serie_reader, [])
 
     serie_writer = overrides.get("serie_writer") or Mock(spec=ISerieWriter)
 
@@ -64,7 +63,7 @@ def test_construction_injection():
 async def test_remove_orphan_movies_sin_peliculas_no_llama_delete():
     """Catálogo vacío: no llama a delete."""
     cleaner, mocks = _make_cleaner(
-        movie_reader=Mock(list_all=Mock(return_value=[])),
+        movie_reader=lector_peliculas([]),
     )
 
     result = SyncResult()
@@ -86,7 +85,7 @@ async def test_remove_orphan_movies_todas_existen_no_elimina():
         Movie(id="m-2", title="Movie 2", path="/movies/m2.mp4"),
     ]
     cleaner, mocks = _make_cleaner(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
     )
 
     result = SyncResult()
@@ -108,7 +107,7 @@ async def test_remove_orphan_movies_una_huerfana_elimina():
         Movie(id="m-2", title="Valid", path="/movies/valid.mp4"),
     ]
     cleaner, mocks = _make_cleaner(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
     )
 
     result = SyncResult()
@@ -131,7 +130,7 @@ async def test_remove_orphan_movies_multiples_huerfanas():
         Movie(id="m-3", title="Valid", path="/movies/v.mp4"),
     ]
     cleaner, mocks = _make_cleaner(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
     )
 
     result = SyncResult()
@@ -155,7 +154,7 @@ async def test_remove_orphan_movies_error_os_path_exists_propaga():
         Movie(id="m-2", title="OK", path="/movies/ok.mp4"),
     ]
     cleaner, mocks = _make_cleaner(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
     )
 
     def exists_side_effect(p):
@@ -182,7 +181,7 @@ async def test_remove_orphan_movies_error_delete_propaga():
     """Error en writer.delete: se propaga."""
     pelicula = Movie(id="m-1", title="Fail", path="/movies/fail.mp4")
     cleaner, _mocks = _make_cleaner(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
         movie_writer=Mock(delete=Mock(side_effect=Exception("DB error"))),
     )
 
@@ -204,7 +203,7 @@ async def test_remove_orphan_movies_id_none():
     """Película sin ID: delete llamado con None."""
     pelicula = Movie(id=None, title="NoID", path="/movies/noid.mp4")
     cleaner, mocks = _make_cleaner(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
     )
 
     result = SyncResult()
@@ -223,7 +222,7 @@ async def test_remove_orphan_movies_path_vacio():
     """Película con path vacío: os.path.exists devuelve False -> se elimina."""
     pelicula = Movie(id="m-1", title="EmptyPath", path="")
     cleaner, mocks = _make_cleaner(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
     )
 
     result = SyncResult()
@@ -242,7 +241,7 @@ async def test_remove_orphan_movies_log_info():
     """Logea INFO por cada película eliminada."""
     pelicula = Movie(id="m-1", title="Logged", path="/movies/logged.mp4")
     cleaner, _mocks = _make_cleaner(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
     )
 
     result = SyncResult()
@@ -272,7 +271,7 @@ async def test_remove_orphan_movies_log_info():
 async def test_remove_orphan_series_sin_series_no_llama_delete():
     """Catálogo vacío de series: no llama a delete."""
     cleaner, mocks = _make_cleaner(
-        serie_reader=Mock(list_all=Mock(return_value=[])),
+        serie_reader=lector_series([]),
     )
 
     result = SyncResult()
@@ -294,7 +293,7 @@ async def test_remove_orphan_series_todas_existen_no_elimina():
         Serie(id="s-2", name="Serie 2", path="/series/s2"),
     ]
     cleaner, mocks = _make_cleaner(
-        serie_reader=Mock(list_all=Mock(return_value=series)),
+        serie_reader=lector_series(series),
     )
 
     result = SyncResult()
@@ -316,7 +315,7 @@ async def test_remove_orphan_series_una_huerfana_elimina():
         Serie(id="s-2", name="Valid", path="/series/valid"),
     ]
     cleaner, mocks = _make_cleaner(
-        serie_reader=Mock(list_all=Mock(return_value=series)),
+        serie_reader=lector_series(series),
     )
 
     result = SyncResult()
@@ -339,7 +338,7 @@ async def test_remove_orphan_series_multiples_huerfanas():
         Serie(id="s-3", name="Valid", path="/series/v"),
     ]
     cleaner, mocks = _make_cleaner(
-        serie_reader=Mock(list_all=Mock(return_value=series)),
+        serie_reader=lector_series(series),
     )
 
     result = SyncResult()
@@ -363,7 +362,7 @@ async def test_remove_orphan_series_error_os_path_exists_propaga():
         Serie(id="s-2", name="OK", path="/series/ok"),
     ]
     cleaner, mocks = _make_cleaner(
-        serie_reader=Mock(list_all=Mock(return_value=series)),
+        serie_reader=lector_series(series),
     )
 
     def exists_side_effect(p):
@@ -390,7 +389,7 @@ async def test_remove_orphan_series_error_delete_propaga():
     """Error en writer.delete para serie: se propaga."""
     serie = Serie(id="s-1", name="Fail", path="/series/fail")
     cleaner, _mocks = _make_cleaner(
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        serie_reader=lector_series([serie]),
         serie_writer=Mock(delete=Mock(side_effect=Exception("DB error"))),
     )
 
@@ -412,7 +411,7 @@ async def test_remove_orphan_series_id_none():
     """Serie sin ID: delete llamado con None."""
     serie = Serie(id=None, name="NoID", path="/series/noid")
     cleaner, mocks = _make_cleaner(
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        serie_reader=lector_series([serie]),
     )
 
     result = SyncResult()
@@ -431,7 +430,7 @@ async def test_remove_orphan_series_log_info():
     """Logea INFO por cada serie eliminada."""
     serie = Serie(id="s-1", name="LoggedSerie", path="/series/logged")
     cleaner, _mocks = _make_cleaner(
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        serie_reader=lector_series([serie]),
     )
 
     result = SyncResult()
@@ -464,8 +463,8 @@ async def test_remove_orphan_peliculas_y_series_independientes():
     series = [Serie(id="s-1", name="S1", path="/series/s1")]
 
     cleaner, mocks = _make_cleaner(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
-        serie_reader=Mock(list_all=Mock(return_value=series)),
+        movie_reader=lector_peliculas(peliculas),
+        serie_reader=lector_series(series),
     )
 
     result = SyncResult()
@@ -496,13 +495,13 @@ async def test_injected_cleaner_used_in_use_case():
     cleaner.remove_orphan_movies = AsyncMock()
     cleaner.remove_orphan_series = AsyncMock()
 
-    movie_reader = Mock()
-    movie_reader.list_all.return_value = []
-    movie_reader.search.return_value = []
+    movie_reader = lector_peliculas()
+    cargar(movie_reader, [])
+    cargar(movie_reader, [])
     movie_writer = Mock()
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = []
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [])
     serie_writer = Mock()
     metadata = Mock()
     poster = Mock(spec=["download_and_convert_to_avif"])
@@ -558,13 +557,13 @@ async def test_remove_orphan_movies_wrapper_instance_monkeypatch():
     )
     from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 
-    movie_reader = Mock()
-    movie_reader.list_all.return_value = []
-    movie_reader.search.return_value = []
+    movie_reader = lector_peliculas()
+    cargar(movie_reader, [])
+    cargar(movie_reader, [])
     movie_writer = Mock()
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = []
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [])
     serie_writer = Mock()
     metadata = Mock()
     poster = Mock(spec=["download_and_convert_to_avif"])
@@ -609,13 +608,13 @@ async def test_remove_orphan_series_wrapper_instance_monkeypatch():
     )
     from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 
-    movie_reader = Mock()
-    movie_reader.list_all.return_value = []
-    movie_reader.search.return_value = []
+    movie_reader = lector_peliculas()
+    cargar(movie_reader, [])
+    cargar(movie_reader, [])
     movie_writer = Mock()
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = []
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [])
     serie_writer = Mock()
     metadata = Mock()
     poster = Mock(spec=["download_and_convert_to_avif"])
@@ -662,13 +661,11 @@ async def test_remove_orphan_os_path_exists_module_patch():
     from src.catalog.domain.models import Movie
     from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 
-    movie_reader = Mock(
-        list_all=Mock(
-            return_value=[Movie(id="m-1", title="Test", path="/movies/test.mp4")]
-        )
+    movie_reader = lector_peliculas(
+        [Movie(id="m-1", title="Test", path="/movies/test.mp4")]
     )
     movie_writer = Mock()
-    serie_reader = Mock(list_all=Mock(return_value=[]))
+    serie_reader = lector_series()
     serie_writer = Mock()
     metadata = Mock()
     poster = Mock(spec=["download_and_convert_to_avif"])
@@ -731,7 +728,7 @@ async def test_solo_borra_peliculas_con_la_carpeta_montada(
             destino.parent.mkdir(parents=True, exist_ok=True)
             destino.write_bytes(b"x")
     movie = Movie(id="m-1", title="X", path=str(raiz / ruta_huerfana))
-    reader = Mock(list_all=Mock(return_value=[movie]))
+    reader = lector_peliculas([movie])
     writer = Mock(spec=IMovieWriter)
     cleaner = CatalogOrphanCleaner(
         reader, writer, Mock(), Mock(), movies_folder=str(raiz)
@@ -751,7 +748,7 @@ async def test_no_borra_una_serie_cuya_carpeta_ha_desaparecido(tmp_path):
     cleaner = CatalogOrphanCleaner(
         Mock(),
         Mock(),
-        Mock(list_all=Mock(return_value=[serie])),
+        lector_series([serie]),
         writer,
         series_folder=str(tmp_path),
     )
@@ -766,7 +763,7 @@ async def test_el_caso_de_uso_entrega_las_raices_a_la_limpieza(tmp_path):
     movie = Movie(id="m-1", title="X", path=str(tmp_path / "action" / "x.mkv"))
     writer = Mock(spec=IMovieWriter)
     use_case = SyncCatalogUseCase(
-        movie_reader=Mock(list_all=Mock(return_value=[movie])),
+        movie_reader=lector_peliculas([movie]),
         movie_writer=writer,
         serie_reader=Mock(),
         serie_writer=Mock(),

@@ -108,20 +108,7 @@ class SerieSyncProcessor:
                 )
             return
 
-        # 3. Buscar por título limpio en BD
-        search_results = self._serie_reader.search(serie_name)
-        if search_results:
-            # Sólo omitimos si el nombre de serie coincide realmente con una serie en BD.
-            # Si el título es similar pero la serie es diferente, es una serie nueva.
-            name_matches = any(s.name == serie_name for s in search_results)
-            if name_matches:
-                logger.info(
-                    "Serie '%s' encontrada en BD por título, omitiendo", serie_name
-                )
-                result.skipped += 1
-                return
-
-        # 4. Llamar a IMDB para obtener metadatos (async -> await)
+        # 3. Llamar a IMDB para obtener metadatos (async -> await)
         try:
             metadata = await self._metadata.fetch_metadata(
                 title=serie_name, media_type="serie"
@@ -138,7 +125,7 @@ class SerieSyncProcessor:
             result.imdb_failures += 1
             logger.warning("IMDb no encontró '%s', se insertará como local", serie_name)
 
-        # 5. Crear serie con episodios y metadata_source apropiado
+        # 4. Crear serie con episodios y metadata_source apropiado
         metadata_source = "imdb" if metadata else "local"
         serie_path = (
             os.path.dirname(os.path.dirname(episode_files[0])) if episode_files else ""
@@ -244,11 +231,7 @@ class SerieSyncProcessor:
 
     def find_existing_serie_by_name(self, name: str) -> Serie | None:
         """Busca serie existente por nombre (clave de identidad)."""
-        results = self._serie_reader.search(name)
-        for s in results:
-            if s.name == name:
-                return s
-        return None
+        return self._serie_reader.find_by_name(name)
 
     # Wrappers estáticos delegados a ImdbMetadataMapper (compatibilidad)
     @staticmethod

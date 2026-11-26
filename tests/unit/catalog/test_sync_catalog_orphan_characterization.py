@@ -16,6 +16,7 @@ from src.catalog.application.use_cases.sync_catalog import (
 )
 from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 
 @pytest.fixture(autouse=True)
@@ -27,19 +28,19 @@ def _carpetas_montadas():
 
 def _make_use_case(**overrides):
     """Construye SyncCatalogUseCase con mocks mínimos para tests de huérfanos."""
-    movie_reader = overrides.get("movie_reader") or Mock(spec=["list_all", "search"])
+    movie_reader = overrides.get("movie_reader") or lector_peliculas()
     if "movie_reader" not in overrides:
-        movie_reader.list_all.return_value = []
-        movie_reader.search.return_value = []
+        cargar(movie_reader, [])
+        cargar(movie_reader, [])
 
     movie_writer = overrides.get("movie_writer") or Mock(
         spec=["save", "update", "delete", "rollback"]
     )
 
-    serie_reader = overrides.get("serie_reader") or Mock(spec=["list_all", "search"])
+    serie_reader = overrides.get("serie_reader") or lector_series()
     if "serie_reader" not in overrides:
-        serie_reader.list_all.return_value = []
-        serie_reader.search.return_value = []
+        cargar(serie_reader, [])
+        cargar(serie_reader, [])
 
     serie_writer = overrides.get("serie_writer") or Mock(
         spec=["save", "update", "delete", "rollback"]
@@ -97,7 +98,7 @@ def _make_use_case(**overrides):
 async def test_remove_orphan_movies_sin_peliculas_no_llama_delete():
     """Catálogo vacío: no llama a delete."""
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[])),
+        movie_reader=lector_peliculas([]),
     )
 
     result = SyncResult()
@@ -119,7 +120,7 @@ async def test_remove_orphan_movies_todas_existen_no_elimina():
         Movie(id="m-2", title="Movie 2", path="/movies/m2.mp4"),
     ]
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
     )
 
     result = SyncResult()
@@ -141,7 +142,7 @@ async def test_remove_orphan_movies_una_huerfana_elimina_y_incrementa_deleted():
         Movie(id="m-2", title="Valid", path="/movies/valid.mp4"),
     ]
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
     )
 
     result = SyncResult()
@@ -164,7 +165,7 @@ async def test_remove_orphon_movies_multiples_huerfanas_todas_eliminadas():
         Movie(id="m-3", title="Valid", path="/movies/v.mp4"),
     ]
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
     )
 
     result = SyncResult()
@@ -182,14 +183,14 @@ async def test_remove_orphon_movies_multiples_huerfanas_todas_eliminadas():
 
 @pytest.mark.asyncio
 async def test_remove_orphan_movies_orden_procesamiento_lista_completa():
-    """Procesa todas las películas en el orden devuelto por list_all()."""
+    """Procesa todas las películas en el orden devuelto por list_file_refs()."""
     peliculas = [
         Movie(id="m-1", title="A", path="/movies/a.mp4"),
         Movie(id="m-2", title="B", path="/movies/b.mp4"),
         Movie(id="m-3", title="C", path="/movies/c.mp4"),
     ]
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
     )
 
     result = SyncResult()
@@ -212,7 +213,7 @@ async def test_remove_orphan_movies_error_acceso_fs_propaga_excepcion():
         Movie(id="m-2", title="OK", path="/movies/ok.mp4"),
     ]
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
     )
 
     def exists_side_effect(p):
@@ -239,7 +240,7 @@ async def test_remove_orphan_movies_error_delete_incrementa_y_continua():
     """Error en writer.delete: se propaga (comportamiento actual)."""
     pelicula = Movie(id="m-1", title="Fail", path="/movies/fail.mp4")
     uc, _mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
         movie_writer=Mock(delete=Mock(side_effect=Exception("DB error"))),
     )
 
@@ -261,7 +262,7 @@ async def test_remove_orphan_movies_id_none_no_rompe():
     """Película sin ID (id=None): delete llamado con None."""
     pelicula = Movie(id=None, title="NoID", path="/movies/noid.mp4")
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
     )
 
     result = SyncResult()
@@ -280,7 +281,7 @@ async def test_remove_orphan_movies_ruta_vacia_o_none_no_rompe():
     """Película con path vacío o None: os.path.exists devuelve False -> se elimina."""
     pelicula = Movie(id="m-1", title="EmptyPath", path="")
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
     )
 
     result = SyncResult()
@@ -303,7 +304,7 @@ async def test_remove_orphan_movies_ruta_vacia_o_none_no_rompe():
 async def test_remove_orphan_series_sin_series_no_llama_delete():
     """Catálogo vacío de series: no llama a delete."""
     uc, mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=[])),
+        serie_reader=lector_series([]),
     )
 
     result = SyncResult()
@@ -325,7 +326,7 @@ async def test_remove_orphan_series_todas_existen_no_elimina():
         Serie(id="s-2", name="Serie 2", path="/series/s2"),
     ]
     uc, mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=series)),
+        serie_reader=lector_series(series),
     )
 
     result = SyncResult()
@@ -347,7 +348,7 @@ async def test_remove_orphan_series_una_huerfana_elimina_y_incrementa_deleted():
         Serie(id="s-2", name="Valid", path="/series/valid"),
     ]
     uc, mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=series)),
+        serie_reader=lector_series(series),
     )
 
     result = SyncResult()
@@ -370,7 +371,7 @@ async def test_remove_orphan_series_multiples_huerfanas_todas_eliminadas():
         Serie(id="s-3", name="Valid", path="/series/v"),
     ]
     uc, mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=series)),
+        serie_reader=lector_series(series),
     )
 
     result = SyncResult()
@@ -394,7 +395,7 @@ async def test_remove_orphan_series_error_acceso_fs_propaga_excepcion():
         Serie(id="s-2", name="OK", path="/series/ok"),
     ]
     uc, mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=series)),
+        serie_reader=lector_series(series),
     )
 
     def exists_side_effect(p):
@@ -421,7 +422,7 @@ async def test_remove_orphan_series_error_delete_se_propaga():
     """Error en writer.delete para serie: se propaga."""
     serie = Serie(id="s-1", name="Fail", path="/series/fail")
     uc, _mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        serie_reader=lector_series([serie]),
         serie_writer=Mock(delete=Mock(side_effect=Exception("DB error"))),
     )
 
@@ -443,7 +444,7 @@ async def test_remove_orphan_series_id_none_no_rompe():
     """Serie sin ID: delete llamado con None."""
     serie = Serie(id=None, name="NoID", path="/series/noid")
     uc, mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        serie_reader=lector_series([serie]),
     )
 
     result = SyncResult()
@@ -469,8 +470,8 @@ async def test_remove_orphan_peliculas_y_series_mezcladas():
     series = [Serie(id="s-1", name="S1", path="/series/s1")]
 
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
-        serie_reader=Mock(list_all=Mock(return_value=series)),
+        movie_reader=lector_peliculas(peliculas),
+        serie_reader=lector_series(series),
     )
 
     result = SyncResult()
@@ -492,7 +493,7 @@ async def test_remove_orphan_ejecucion_idempotente_dos_veces():
     peliculas = [Movie(id="m-1", title="Orphan", path="/movies/o.mp4")]
 
     uc, mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=peliculas)),
+        movie_reader=lector_peliculas(peliculas),
     )
 
     result = SyncResult()
@@ -504,7 +505,7 @@ async def test_remove_orphan_ejecucion_idempotente_dos_veces():
         assert result.deleted == 1
 
     # Segunda llamada: movie_reader devuelve lista vacía (simula que ya se borró)
-    mocks["movie_reader"].list_all.return_value = []
+    mocks["movie_reader"].contenido.clear()
     await uc._remove_orphan_movies(result)
     assert result.deleted == 1  # no incrementa más
 
@@ -514,7 +515,7 @@ async def test_remove_orphan_movies_log_info_cada_eliminacion():
     """Logea INFO por cada película eliminada."""
     pelicula = Movie(id="m-1", title="Logged", path="/movies/logged.mp4")
     uc, _mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
     )
 
     result = SyncResult()
@@ -540,7 +541,7 @@ async def test_remove_orphan_series_log_info_cada_eliminacion():
     """Logea INFO por cada serie eliminada."""
     serie = Serie(id="s-1", name="LoggedSerie", path="/series/logged")
     uc, _mocks = _make_use_case(
-        serie_reader=Mock(list_all=Mock(return_value=[serie])),
+        serie_reader=lector_series([serie]),
     )
 
     result = SyncResult()
@@ -617,7 +618,7 @@ async def test_remove_orphan_os_path_exists_module_patch():
     """os.path.exists del módulo sync_catalog es parcheable globalmente."""
     pelicula = Movie(id="m-1", title="Test", path="/movies/test.mp4")
     uc, _mocks = _make_use_case(
-        movie_reader=Mock(list_all=Mock(return_value=[pelicula])),
+        movie_reader=lector_peliculas([pelicula]),
     )
 
     result = SyncResult()
@@ -640,12 +641,8 @@ async def test_remove_orphan_os_path_exists_module_patch():
 async def test_execute_llama_remove_orphan_movies_y_series():
     """execute() llama a _remove_orphan_movies y _remove_orphan_series en orden."""
     uc, mocks = _make_use_case(
-        movie_reader=Mock(
-            list_all=Mock(return_value=[Movie(id="m-1", title="M", path="/m/m.mp4")])
-        ),
-        serie_reader=Mock(
-            list_all=Mock(return_value=[Serie(id="s-1", name="S", path="/s/s")])
-        ),
+        movie_reader=lector_peliculas([Movie(id="m-1", title="M", path="/m/m.mp4")]),
+        serie_reader=lector_series([Serie(id="s-1", name="S", path="/s/s")]),
     )
 
     # Mock de backfill para no necesitar metadata

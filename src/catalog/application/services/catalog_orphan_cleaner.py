@@ -45,7 +45,7 @@ class CatalogOrphanCleaner:
 
     async def remove_orphan_movies(self, result: SyncResult) -> None:
         """Elimina de BD las películas cuyo archivo ya no existe en el filesystem."""
-        all_movies = self._movie_reader.list_all()
+        all_movies = self._movie_reader.list_file_refs()
         for movie in all_movies:
             if not os.path.exists(movie.path) and self._can_delete(
                 movie.path, self._movies_folder
@@ -60,7 +60,7 @@ class CatalogOrphanCleaner:
 
     async def remove_orphan_series(self, result: SyncResult) -> None:
         """Elimina de BD las series cuyo directorio ya no existe en el filesystem."""
-        all_series = self._serie_reader.list_all()
+        all_series = self._serie_reader.list_file_refs()
         for serie in all_series:
             if not os.path.exists(serie.path) and self._can_delete(
                 serie.path, self._series_folder
@@ -69,7 +69,7 @@ class CatalogOrphanCleaner:
                 result.deleted += 1
                 logger.info(
                     "Serie huérfana eliminada de BD: '%s' (directorio desaparecido: %s)",
-                    serie.name,
+                    serie.title,
                     serie.path,
                 )
 

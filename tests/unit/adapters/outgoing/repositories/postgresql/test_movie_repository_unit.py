@@ -4,18 +4,18 @@ Todos los tests usan mocks. No se toca base de datos real.
 """
 import unittest
 from datetime import datetime
-from uuid import UUID, uuid4
 from unittest.mock import ANY, Mock, patch
+from uuid import UUID, uuid4
 
 from adapters.outgoing.repositories.postgresql.movie_repository import (
     PostgresMovieRepository,
+    _data_url_to_bytes,
     _domain_to_model,
     _model_to_domain,
     _poster_data_url,
-    _data_url_to_bytes,
 )
-from src.catalog.domain.models import Movie
 from src.catalog.domain.filters import MovieFilter
+from src.catalog.domain.models import Movie
 
 MODULE = "adapters.outgoing.repositories.postgresql.movie_repository"
 
@@ -305,13 +305,6 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         self.mock_query.filter.return_value.all.return_value = [Mock(), Mock(), Mock()]
         result = self.repo.get_optimized()
         self.assertEqual(len(result), 3)
-
-    @patch(f"{MODULE}.MovieModel")
-    def test_search_returns_list(self, mock_movie_model):
-        self.mock_query.filter.return_value.all.return_value = [Mock()]
-        result = self.repo.search("inception")
-        self.assertEqual(len(result), 1)
-        self.assertIsInstance(result[0], Movie)
 
     @patch(f"{MODULE}.MovieModel")
     def test_get_random_returns_list(self, mock_movie_model):

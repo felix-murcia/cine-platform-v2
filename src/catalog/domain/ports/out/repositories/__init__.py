@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING, Optional
 
-from src.catalog.domain.models import Episode, Movie, Serie
+from src.catalog.domain.models import CatalogEntryRef, Episode, Movie, Serie
 
 if TYPE_CHECKING:
     from src.catalog.domain.filters import MovieFilter
@@ -29,7 +29,14 @@ class IMovieReader:
 
     def get_optimized(self) -> list[Movie]: ...
 
-    def search(self, query: str) -> list[Movie]: ...
+    def find_by_filename(self, filename: str) -> Movie | None: ...
+
+    def find_by_title_and_year(self, title: str, year: int | None) -> list[Movie]:
+        """Título exacto sin distinguir mayúsculas."""
+
+    def list_by_metadata_source(self, source: str) -> list[Movie]: ...
+
+    def list_file_refs(self) -> list[CatalogEntryRef]: ...
 
     def get_random(self, limit: int) -> list[Movie]: ...
 
@@ -72,7 +79,11 @@ class ISerieReader:
 
     def get_episode_by_id(self, episode_id: str) -> Optional["Episode"]: ...
 
-    def search(self, query: str) -> list[Serie]: ...
+    def find_by_name(self, name: str) -> Serie | None: ...
+
+    def list_by_metadata_source(self, source: str) -> list[Serie]: ...
+
+    def list_file_refs(self) -> list[CatalogEntryRef]: ...
 
 
 class ISerieWriter:

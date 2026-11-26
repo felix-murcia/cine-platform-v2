@@ -11,14 +11,13 @@ from src.catalog.application.services.movie_sync_processor import (
 from src.catalog.application.use_cases.sync_catalog import SyncResult
 from src.catalog.domain.models import Movie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from tests.support.catalog_readers import cargar, lector_peliculas
 
 
 def _make_processor(**overrides):
-    movie_reader = overrides.get("movie_reader") or Mock(
-        spec=["search", "list_all", "get_by_imdb_id"]
-    )
+    movie_reader = overrides.get("movie_reader") or lector_peliculas()
     if "movie_reader" not in overrides:
-        movie_reader.search.return_value = []
+        cargar(movie_reader, [])
         movie_reader.get_by_imdb_id.return_value = None
     movie_writer = overrides.get("movie_writer") or Mock(
         spec=["save", "update", "delete", "rollback"]
@@ -100,8 +99,8 @@ async def test_sync_single_movie_creates_new_movie_with_imdb():
 @pytest.mark.asyncio
 async def test_sync_single_movie_skips_existing_by_filename():
     existing = Movie(title="Movie", filename="Movie.mp4", path="/movies/action/Movie.mp4")
-    movie_reader = Mock(spec=["search", "list_all", "get_by_imdb_id"])
-    movie_reader.search.return_value = [existing]
+    movie_reader = lector_peliculas()
+    cargar(movie_reader, [existing])
     movie_reader.get_by_imdb_id.return_value = None
     metadata = AsyncMock()
     processor, mocks = _make_processor(
@@ -147,8 +146,8 @@ async def test_try_enrich_existing_movie_updates_on_backfill():
 @pytest.mark.asyncio
 async def test_sync_single_movie_imdb_duplicate_updates_existing():
     existing = Movie(id="id1", title="Old", filename="old.mp4", imdb_id="tt1")
-    movie_reader = Mock(spec=["search", "list_all", "get_by_imdb_id"])
-    movie_reader.search.return_value = []
+    movie_reader = lector_peliculas()
+    cargar(movie_reader, [])
     movie_reader.get_by_imdb_id.return_value = existing
     metadata = AsyncMock()
     metadata.fetch_metadata.return_value = {
@@ -250,8 +249,8 @@ async def test_identidad_de_pelicula_por_titulo_y_year(
         filename="otro.mp4",
         path="/movies/otro.mp4",
     )
-    movie_reader = Mock(spec=["search", "list_all", "get_by_imdb_id"])
-    movie_reader.search.return_value = [existing]
+    movie_reader = lector_peliculas()
+    cargar(movie_reader, [existing])
     movie_reader.get_by_imdb_id.return_value = None
     metadata = AsyncMock()
     metadata.fetch_metadata.return_value = None

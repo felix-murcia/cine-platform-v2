@@ -14,23 +14,24 @@ from src.catalog.application.use_cases.sync_catalog import (
     SyncResult,
 )
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 
 def _make_use_case(**overrides):
     """Construye SyncCatalogUseCase con mocks mínimos para tests de execute()."""
-    movie_reader = overrides.get("movie_reader") or Mock(spec=["list_all", "search"])
+    movie_reader = overrides.get("movie_reader") or lector_peliculas()
     if "movie_reader" not in overrides:
-        movie_reader.list_all.return_value = []
-        movie_reader.search.return_value = []
+        cargar(movie_reader, [])
+        cargar(movie_reader, [])
 
     movie_writer = overrides.get("movie_writer") or Mock(
         spec=["save", "update", "delete", "rollback"]
     )
 
-    serie_reader = overrides.get("serie_reader") or Mock(spec=["list_all", "search"])
+    serie_reader = overrides.get("serie_reader") or lector_series()
     if "serie_reader" not in overrides:
-        serie_reader.list_all.return_value = []
-        serie_reader.search.return_value = []
+        cargar(serie_reader, [])
+        cargar(serie_reader, [])
 
     serie_writer = overrides.get("serie_writer") or Mock(
         spec=["save", "update", "delete", "rollback"]

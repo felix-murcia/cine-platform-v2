@@ -6,6 +6,15 @@ from typing import Any
 from uuid import UUID
 
 
+@dataclass(frozen=True)
+class CatalogEntryRef:
+    """Identifica una entrada del catálogo y su ruta, sin cargar el resto."""
+
+    id: str
+    title: str
+    path: str
+
+
 @dataclass
 class Movie:
     """Entidad que representa una película en el catálogo"""

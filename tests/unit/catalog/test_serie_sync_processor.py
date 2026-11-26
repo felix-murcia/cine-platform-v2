@@ -11,13 +11,14 @@ from src.catalog.application.services.serie_sync_processor import (
 from src.catalog.application.use_cases.sync_catalog import SyncResult
 from src.catalog.domain.models import Episode, Serie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 
 def _make_processor(**overrides):
-    serie_reader = overrides.get("serie_reader") or Mock(spec=["search", "list_all"])
+    serie_reader = overrides.get("serie_reader") or lector_series()
     if "serie_reader" not in overrides:
-        serie_reader.list_all.return_value = []
-        serie_reader.search.return_value = []
+        cargar(serie_reader, [])
+        cargar(serie_reader, [])
 
     serie_writer = overrides.get("serie_writer") or Mock(
         spec=["save", "update", "delete", "rollback"]
@@ -101,9 +102,9 @@ async def test_sync_single_serie_existing_puebla_episodios():
         id="sid-1", name="SerieExistente", total_seasons=None, episodes=[]
     )
 
-    serie_reader = Mock(spec=["search", "list_all"])
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = [existente]
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [existente])
 
     episode_files = [
         "/series/SerieExistente/S01/SerieExistente-S01E01.mp4",
@@ -156,9 +157,9 @@ async def test_sync_single_serie_skip_existing_with_episodes():
         ],
     )
 
-    serie_reader = Mock(spec=["search", "list_all"])
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = [existente]
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [existente])
 
     episode_files = [
         "/series/SerieCompleta/S01/SerieCompleta-S01E01.mp4",
@@ -266,8 +267,8 @@ async def test_find_existing_serie_by_name():
     """Busca serie existente por nombre exacto."""
     existente = Serie(id="sid-1", name="SerieFind", total_seasons=1, episodes=[])
 
-    serie_reader = Mock()
-    serie_reader.search.return_value = [existente]
+    serie_reader = lector_series()
+    cargar(serie_reader, [existente])
 
     processor, _ = _make_processor(serie_reader=serie_reader)
 
@@ -391,14 +392,14 @@ async def test_injected_processor_is_used():
     from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
     from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 
-    movie_reader = Mock()
-    movie_reader.list_all.return_value = []
-    movie_reader.search.return_value = []
+    movie_reader = lector_peliculas()
+    cargar(movie_reader, [])
+    cargar(movie_reader, [])
 
     movie_writer = Mock()
-    serie_reader = Mock()
-    serie_reader.list_all.return_value = []
-    serie_reader.search.return_value = []
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [])
     serie_writer = Mock()
 
     metadata = AsyncMock()

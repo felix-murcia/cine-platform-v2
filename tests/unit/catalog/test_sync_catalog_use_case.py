@@ -11,6 +11,7 @@ from src.catalog.application.use_cases.sync_catalog import (
 )
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 
 @pytest.fixture(autouse=True)
@@ -22,9 +23,9 @@ def _carpetas_montadas():
 
 def test_sync_catalog_initializes():
     """Test que el use case se inicializa correctamente con los puertos."""
-    mock_movie_reader = Mock(spec=["search"])
+    mock_movie_reader = lector_peliculas()
     mock_movie_writer = Mock(spec=["save"])
-    mock_serie_reader = Mock(spec=["search"])
+    mock_serie_reader = lector_series()
     mock_serie_writer = Mock(spec=["save"])
     mock_metadata = Mock(spec=["fetch_metadata"])
     mock_poster = Mock(spec=["download_and_convert_to_avif"])
@@ -79,15 +80,15 @@ def test_sync_skips_existing_movie():
     """No llama a OMDB si la película ya existe por filename (idempotencia)."""
     import asyncio
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = []
-    mock_movie_reader.search.return_value = [
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [])
+    cargar(mock_movie_reader, [
         Mock(filename="test_movie.mp4", path="/movies/test_movie.mp4")
-    ]
+    ])
     mock_movie_writer = Mock()
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
+    cargar(mock_serie_reader, [])
     mock_serie_writer = Mock()
     mock_metadata = AsyncMock()
     mock_poster = Mock(spec=["download_and_convert_to_avif"])
@@ -124,9 +125,9 @@ def test_sync_idempotent_double_run():
     """Ejecutar dos veces con los mismos archivos no duplica (created: 0 en la segunda)."""
     import asyncio
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.search.return_value = []  # no existe inicialmente
-    mock_movie_reader.list_all.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [])  # no existe inicialmente
+    cargar(mock_movie_reader, [])
 
     mock_movie_writer = Mock()
     mock_metadata = AsyncMock()
@@ -137,8 +138,8 @@ def test_sync_idempotent_double_run():
     mock_parser.parse_movie.return_value.year = None
     mock_parser.parse_movie.return_value.is_optimized = False
 
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
 
     # Aislar del filesystem real: un solo archivo de película.
     from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
@@ -164,9 +165,9 @@ def test_sync_idempotent_double_run():
     assert mock_movie_writer.save.call_count >= 1
 
     # Segunda ejecución: debe omitir todo (ya existen)
-    mock_movie_reader.search.return_value = [
+    cargar(mock_movie_reader, [
         Mock(filename="test.mp4", path="/movies/test.mp4")
-    ]
+    ])
     result2 = asyncio.run(use_case.execute())
 
     # La segunda vez no debe llamar a save (todo skip)
@@ -182,16 +183,16 @@ def test_sync_elimina_pelicula_huerfana_de_bbdd():
     huerfana = Mock(id="huerfana-1", path="/movies/borrada.mp4", filename="borrada.mp4")
     vigente = Mock(id="vigente-1", path="/movies/vigente.mp4", filename="vigente.mp4")
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = [huerfana, vigente]
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [huerfana, vigente])
+    cargar(mock_movie_reader, [])
 
     mock_movie_writer = Mock()
     mock_movie_writer.delete.return_value = True
 
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
+    cargar(mock_serie_reader, [])
 
     mock_serie_writer = Mock()
     mock_serie_writer.delete.return_value = True
@@ -244,15 +245,15 @@ def test_sync_serie_puebla_episodios_y_total_seasons():
         "/series/The Strain/S02/The-Strain-S02E01-serie.mkv",
     ]
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = []
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [])
+    cargar(mock_movie_reader, [])
 
     mock_movie_writer = Mock()
 
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
-    mock_serie_reader.search.return_value = []  # no existe aún -> se crea
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
+    cargar(mock_serie_reader, [])  # no existe aún -> se crea
 
     mock_serie_writer = Mock()
 
@@ -315,15 +316,15 @@ def test_sync_serie_existente_puebla_episodios_si_faltan():
 
     existente = Serie(id="sid-1", name="Doom Patrol", total_seasons=None, episodes=[])
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = []
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [])
+    cargar(mock_movie_reader, [])
 
     mock_movie_writer = Mock()
 
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
-    mock_serie_reader.search.return_value = [existente]  # ya existe en BD
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
+    cargar(mock_serie_reader, [existente])  # ya existe en BD
 
     mock_serie_writer = Mock()
 
@@ -375,16 +376,16 @@ def test_sync_elimina_serie_huerfana_de_bbdd():
     huerfana = Mock(id="huerfana-1", path="/series/borrada/episodio.mp4")
     vigente = Mock(id="vigente-1", path="/series/vigente/episodio.mp4")
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = []
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [])
+    cargar(mock_movie_reader, [])
 
     mock_movie_writer = Mock()
     mock_movie_writer.delete.return_value = True
 
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = [huerfana, vigente]
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [huerfana, vigente])
+    cargar(mock_serie_reader, [])
 
     mock_serie_writer = Mock()
     mock_serie_writer.delete.return_value = True
@@ -435,16 +436,16 @@ def test_sync_no_elimina_peliculas_vigentes():
     vigente1 = Mock(id="v-1", path="/movies/a.mp4", filename="a.mp4")
     vigente2 = Mock(id="v-2", path="/movies/b.mp4", filename="b.mp4")
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = [vigente1, vigente2]
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [vigente1, vigente2])
+    cargar(mock_movie_reader, [])
 
     mock_movie_writer = Mock()
     mock_movie_writer.delete.return_value = True
 
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
+    cargar(mock_serie_reader, [])
 
     mock_serie_writer = Mock()
     mock_serie_writer.delete.return_value = True
@@ -511,13 +512,13 @@ def test_backfill_local_metadata_sin_imdb_id_busca_por_titulo_y_anio():
         "imdbRating": "8.5",
     }
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = [pelicula_local]
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [pelicula_local])
+    cargar(mock_movie_reader, [])
     mock_movie_writer = Mock()
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
+    cargar(mock_serie_reader, [])
     mock_serie_writer = Mock()
     mock_metadata = AsyncMock()
     mock_metadata.fetch_metadata.return_value = METADATA
@@ -597,13 +598,13 @@ def test_backfill_local_metadata_con_imdb_id_tambien_funciona():
         "imdbRating": "8.5",
     }
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = [pelicula_local]
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [pelicula_local])
+    cargar(mock_movie_reader, [])
     mock_movie_writer = Mock()
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
+    cargar(mock_serie_reader, [])
     mock_serie_writer = Mock()
     mock_metadata = AsyncMock()
     mock_metadata.fetch_metadata.return_value = METADATA
@@ -661,13 +662,13 @@ def test_backfill_local_metadata_sin_resultados_mantiene_local():
         metadata_source="local",
     )
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = [pelicula_local]
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [pelicula_local])
+    cargar(mock_movie_reader, [])
     mock_movie_writer = Mock()
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
+    cargar(mock_serie_reader, [])
     mock_serie_writer = Mock()
     mock_metadata = AsyncMock()
     mock_metadata.fetch_metadata.return_value = None
@@ -730,15 +731,15 @@ def test_sync_nueva_pelicula_pasa_anio_a_imdb_y_guarda_el_del_anio_correcto():
         "Trailer": "http://example.com/trailer",
     }
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.list_all.return_value = []
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [])
+    cargar(mock_movie_reader, [])
     # Pelicula nueva: su imdb_id todavia no existe en BD.
     mock_movie_reader.get_by_imdb_id.return_value = None
     mock_movie_writer = Mock()
-    mock_serie_reader = Mock()
-    mock_serie_reader.list_all.return_value = []
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
+    cargar(mock_serie_reader, [])
     mock_serie_writer = Mock()
     mock_metadata = AsyncMock()
     mock_metadata.fetch_metadata.return_value = METADADOS_2024

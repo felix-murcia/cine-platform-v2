@@ -3,11 +3,15 @@
 Evita violar el UNIQUE(imdb_id) cuando dos archivos distintos comparten el
 mismo imdb_id (p. ej. "La Herencia De Valdemar 2" y "La Herencia Valdemar").
 """
-import pytest
-from unittest.mock import Mock, AsyncMock
+from unittest.mock import AsyncMock, Mock
 
-from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase, SyncResult
+import pytest
+from src.catalog.application.use_cases.sync_catalog import (
+    SyncCatalogUseCase,
+    SyncResult,
+)
 from src.catalog.domain.models import Movie
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 
 @pytest.mark.asyncio
@@ -22,16 +26,16 @@ async def test_sync_single_movie_updates_when_imdb_id_already_exists():
         metadata_source="imdb",
     )
 
-    mock_movie_reader = Mock()
-    mock_movie_reader.search.return_value = []
+    mock_movie_reader = lector_peliculas()
+    cargar(mock_movie_reader, [])
     mock_movie_reader.get_by_imdb_id.return_value = existing
 
     mock_movie_writer = Mock()
     mock_movie_writer.save.return_value = None
     mock_movie_writer.update.return_value = existing
 
-    mock_serie_reader = Mock()
-    mock_serie_reader.search.return_value = []
+    mock_serie_reader = lector_series()
+    cargar(mock_serie_reader, [])
 
     mock_serie_writer = Mock()
 

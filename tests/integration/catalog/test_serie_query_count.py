@@ -14,10 +14,9 @@ from src.catalog.domain.models import Episode, Serie
         lambda r: r.list_all(),
         lambda r: r.list_paginated(limit=10, offset=0)[0],
         lambda r: r.get_by_genre("drama"),
-        lambda r: r.search("Serie"),
         lambda r: r.search_paginated("Serie", limit=10, offset=0)[0],
     ],
-    ids=["list_all", "list_paginated", "get_by_genre", "search", "search_paginated"],
+    ids=["list_all", "list_paginated", "get_by_genre", "search_paginated"],
 )
 def test_consultas_constantes_al_listar(session, connection, listar):
     repo = PostgresSerieRepository(session)

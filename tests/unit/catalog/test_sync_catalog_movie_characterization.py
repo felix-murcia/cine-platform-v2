@@ -15,16 +15,17 @@ from src.catalog.application.use_cases.sync_catalog import (
 )
 from src.catalog.domain.models import Movie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 
 
 def _make_use_case(*, movie_reader=None, movie_writer=None, metadata=None, poster=None):
-    movie_reader = movie_reader or Mock(spec=["search", "list_all", "get_by_imdb_id"])
-    movie_reader.search.return_value = []
+    movie_reader = movie_reader or lector_peliculas()
+    cargar(movie_reader, [])
     movie_reader.get_by_imdb_id.return_value = None
     movie_writer = movie_writer or Mock(spec=["save", "update", "delete", "rollback"])
-    serie_reader = Mock(spec=["search", "list_all"])
-    serie_reader.search.return_value = []
-    serie_reader.list_all.return_value = []
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [])
     serie_writer = Mock(spec=["save", "update", "delete", "rollback"])
     metadata = metadata or AsyncMock()
     poster = poster or Mock(spec=["download_and_convert_to_avif"])
@@ -272,13 +273,13 @@ async def test_sync_single_movie_incomplete_metadata_uses_safe_defaults():
 async def test_sync_single_movie_existing_by_title_skips_without_imdb():
     """Existing by title search (not filename match) causes skip; no IMDB fetch."""
     existing = Movie(title="My Movie", filename="other.mp4", path="/movies/other.mp4")
-    movie_reader = Mock(spec=["search", "list_all", "get_by_imdb_id"])
+    movie_reader = lector_peliculas()
     movie_reader.get_by_imdb_id.return_value = None
-    movie_reader.search.return_value = [existing]
+    cargar(movie_reader, [existing])
     metadata = AsyncMock()
     uc, mocks = _make_use_case(movie_reader=movie_reader, metadata=metadata)
     # _make_use_case normalizes defaults; enforce this scenario explicitly.
-    mocks["movie_reader"].search.return_value = [existing]
+    cargar(mocks["movie_reader"], [existing])
 
     with (
         patch(
@@ -311,8 +312,8 @@ async def test_execute_uses_sync_single_movie_instance_seam():
     uc._find_all_video_files = Mock(
         side_effect=lambda base: ["/movies/a.mp4"] if base == uc._movies_folder else []
     )
-    uc._serie_reader.list_all.return_value = []
-    uc._movie_reader.list_all.return_value = []
+    cargar(uc._serie_reader, [])
+    cargar(uc._movie_reader, [])
 
     with patch(
         "src.catalog.application.use_cases.sync_catalog.os.path.exists",
@@ -376,9 +377,9 @@ async def test_injected_movie_sync_processor_is_used():
     processor = Mock()
     processor.sync_single_movie = AsyncMock()
     uc, mocks = _make_use_case()
-    serie_reader = Mock(spec=["search", "list_all"])
-    serie_reader.search.return_value = []
-    serie_reader.list_all.return_value = []
+    serie_reader = lector_series()
+    cargar(serie_reader, [])
+    cargar(serie_reader, [])
     uc = SyncCatalogUseCase(
         movie_reader=mocks["movie_reader"],
         movie_writer=mocks["movie_writer"],
