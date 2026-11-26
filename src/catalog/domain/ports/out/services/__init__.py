@@ -1,9 +1,12 @@
 """Puerto para servicio de metadatos externos"""
 
+from abc import ABC, abstractmethod
 
-class IMetadataProvider:
+
+class IMetadataProvider(ABC):
     """Puerto para proveedor de metadatos (IMDB, TMDB)"""
 
+    @abstractmethod
     def fetch_metadata(
         self, title: str, imdb_id: str | None = None, media_type: str | None = None
     ) -> dict | None: ...

@@ -1,0 +1,61 @@
+"""Los puertos son contratos exigibles (ADR-024)."""
+
+import importlib
+import inspect
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _classes(package: str):
+    for path in (ROOT / package).rglob("*.py"):
+        parts = path.relative_to(ROOT).with_suffix("").parts
+        name = ".".join(parts).removesuffix(".__init__")
+        module = importlib.import_module(name)
+        yield from (
+            value
+            for value in vars(module).values()
+            if inspect.isclass(value) and value.__module__ == name
+        )
+
+
+def _is_port(cls: type) -> bool:
+    name = cls.__name__
+    return cls.__module__.startswith("src.") and name[0] == "I" and name[1].isupper()
+
+
+PORTS = [cls for cls in _classes("src") if _is_port(cls)]
+
+
+def _public_methods(cls: type) -> set[str]:
+    return {
+        name
+        for name, value in vars(cls).items()
+        if inspect.isfunction(value) and not name.startswith("_")
+    }
+
+
+def test_los_puertos_declaran_sus_metodos_como_abstractos():
+    incomplete = [
+        port.__name__
+        for port in PORTS
+        if not getattr(port, "_is_protocol", False)
+        and _public_methods(port) - getattr(port, "__abstractmethods__", frozenset())
+    ]
+    assert sorted(incomplete) == []
+
+
+def test_cada_puerto_se_declara_una_sola_vez():
+    names = Counter(port.__name__ for port in PORTS)
+    assert [name for name, count in names.items() if count > 1] == []
+
+
+def test_los_adaptadores_implementan_sus_puertos_completos():
+    missing = {
+        cls.__name__: sorted(cls.__abstractmethods__)
+        for cls in _classes("adapters")
+        if any(_is_port(base) for base in cls.__mro__[1:])
+        and getattr(cls, "__abstractmethods__", None)
+    }
+    assert missing == {}

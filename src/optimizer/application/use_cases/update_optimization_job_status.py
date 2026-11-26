@@ -1,7 +1,7 @@
 """Caso de uso: actualizar estado de trabajo de optimización"""
 
 from src.optimizer.domain.models import JOB_STATUSES, OptimizationJob
-from src.optimizer.domain.ports.out.repositories import (
+from src.optimizer.domain.ports.out import (
     IOptimizationJobRepository,
     IOptimizationJobWriter,
 )

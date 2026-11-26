@@ -1,7 +1,9 @@
 """Puerto para servicio de posters (descarga y conversión a AVIF)."""
 
+from abc import ABC, abstractmethod
 
-class IPosterService:
+
+class IPosterService(ABC):
     """Puerto para descargar un póster desde una URL y convertirlo a AVIF.
 
     El dominio no conoce PIL, httpx ni formatos de imagen. Este puerto
@@ -9,6 +11,7 @@ class IPosterService:
     del póster ya convertido a AVIF, listos para almacenarse en la BD.
     """
 
+    @abstractmethod
     def download_and_convert_to_avif(self, url: str) -> bytes | None:
         """Descarga la imagen de ``url`` y la convierte a AVIF.
 

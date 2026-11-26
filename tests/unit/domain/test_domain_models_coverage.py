@@ -317,18 +317,9 @@ def test_subtitle_track_frozen():
     assert t.language == "spa"
 
 
-def test_isubtitle_service_not_implemented():
-    svc = ISubtitleService()
-    with pytest.raises(NotImplementedError):
-        svc.list_tracks("/tmp/x.mp4")
-    with pytest.raises(NotImplementedError):
-        svc.extract_to_vtt("/tmp/x.mp4", 0, "/tmp/out.vtt")
-    with pytest.raises(NotImplementedError):
-        svc.get_or_extract("/tmp/x.mp4", None, "/tmp/cache")
-    with pytest.raises(NotImplementedError):
-        svc.download_raw_subtitle("/tmp/x.mp4", "spa", "/tmp/out.srt")
-    with pytest.raises(NotImplementedError):
-        svc.sync_subtitle("/tmp/out.srt", "/tmp/out.vtt")
+def test_isubtitle_service_no_se_puede_instanciar():
+    with pytest.raises(TypeError):
+        ISubtitleService()
 
 
 # ----------------------------- SearchResult -----------------------------

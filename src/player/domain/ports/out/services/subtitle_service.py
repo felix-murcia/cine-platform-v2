@@ -5,6 +5,7 @@ sistema de archivos). Define el contrato que los adaptadores de salida deben
 implementar para ofrecer subtítulos reales (no inventados) al reproductor.
 """
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 
@@ -18,13 +19,15 @@ class SubtitleTrack:
     codec: str  # 'subrip', 'ass', 'webvtt', 'mov_text', etc.
 
 
-class ISubtitleService:
+class ISubtitleService(ABC):
     """Puerto de salida para detección y extracción de subtítulos embebidos."""
 
+    @abstractmethod
     def list_tracks(self, file_path: str) -> list[SubtitleTrack]:
         """Devuelve las pistas de subtítulos de texto que contiene el archivo."""
         raise NotImplementedError
 
+    @abstractmethod
     def extract_to_vtt(
         self,
         file_path: str,
@@ -37,6 +40,7 @@ class ISubtitleService:
         """
         raise NotImplementedError
 
+    @abstractmethod
     def get_or_extract(
         self,
         file_path: str,
@@ -59,6 +63,7 @@ class ISubtitleService:
         """
         raise NotImplementedError
 
+    @abstractmethod
     def download_raw_subtitle(
         self,
         file_path: str,
@@ -77,6 +82,7 @@ class ISubtitleService:
         """
         raise NotImplementedError
 
+    @abstractmethod
     def sync_subtitle(
         self,
         subtitle_path: str,

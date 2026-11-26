@@ -1,7 +1,7 @@
 """Caso de uso: crear trabajo de optimización"""
 
 from src.optimizer.domain.models import JOB_STATUSES, OptimizationJob
-from src.optimizer.domain.ports.out.repositories import IOptimizationJobWriter
+from src.optimizer.domain.ports.out import IOptimizationJobWriter
 from src.shared.exceptions import ValidationException
 
 
