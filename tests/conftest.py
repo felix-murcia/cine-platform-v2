@@ -36,6 +36,10 @@ from sqlalchemy.orm import sessionmaker
 # La suite es desarrollo explicito: no exige secretos reales (A-24).
 os.environ.setdefault("APP_ENV", "development")
 
+# La suite nunca usa un Redis real: la caché de listados persistiría datos de
+# test (en CI o en el Redis de desarrollo) y los tests se contaminarían entre sí.
+os.environ["REDIS_URL"] = "redis://127.0.0.1:1/0"
+
 # Set CORS_ALLOWED_ORIGINS early so validate_cors_config() doesn't fail
 # when server module is imported during test collection.
 os.environ.setdefault("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
