@@ -329,15 +329,18 @@ def test_container_global_registry_isolated():
 
 def test_new_session_creates_fresh_session_each_call():
     """new_session() crea una sesión nueva en cada llamada (para UoW por request)."""
-    from adapters.config.session import new_session, _init_engine
-    from sqlalchemy.orm import Session
-
-    # Requiere DATABASE_URL válida - saltar si no hay BD real
     import os
+    # Requiere DATABASE_URL válida - saltar si no hay BD real
     if not os.getenv("DATABASE_URL") or not os.getenv("DATABASE_URL").startswith("postgresql"):
         pytest.skip("Requiere DATABASE_URL postgresql real")
 
-    _init_engine()
+    # Resetear engine del container para usar DATABASE_URL actual
+    import adapters.config.session as session_mod
+    session_mod._engine = None
+    session_mod._Session = None
+
+    from adapters.config.session import new_session
+    from sqlalchemy.orm import Session
 
     sess1 = new_session()
     sess2 = new_session()
