@@ -6,6 +6,11 @@ Al cerrar:
 3. Se elimina la fila del job de `optimization_jobs`.
 
 Nunca se toca la película optimizada en la biblioteca (MOVIES_FOLDER).
+
+La transacción PostgreSQL (job_repo + history_repo) es atómica.
+Los efectos externos (torrent_client, files_remover) NO son transaccionales
+y se ejecutan DESPUÉS de que la transacción se confirma con éxito.
+Si fallan, se registra warning pero no se hace rollback de BD.
 """
 
 import logging
@@ -15,30 +20,36 @@ from datetime import UTC, datetime
 
 from src.download.domain.ports.out import IDownloadedFilesRemover, ITorrentClient
 from src.optimizer.domain.models import OptimizationHistoryEntry, OptimizationJob
-from src.optimizer.domain.ports.out import (
-    IOptimizationHistoryRepository,
-    IOptimizationJobRepository,
-)
+from src.shared.kernel.unit_of_work import UnitOfWork
 
 ACTIVE_JOB_STATUSES = frozenset({"queued", "started", "running"})
 
 
 class CloseOptimizationJobUseCase:
+    """Cierra un trabajo de optimización completado.
+
+    La transacción PostgreSQL garantiza atomicidad entre:
+    - Escritura en optimization_history (add)
+    - Eliminación de optimization_jobs (delete)
+
+    Los efectos externos (Transmission, filesystem) se ejecutan FUERA
+    de la transacción BD, tras commit exitoso. Son best-effort con logging.
+    """
+
     def __init__(
         self,
-        job_repo: IOptimizationJobRepository,
-        history_repo: IOptimizationHistoryRepository,
+        uow: UnitOfWork,
         torrent_client: ITorrentClient,
         files_remover: IDownloadedFilesRemover,
     ):
-        self._job_repo = job_repo
-        self._history_repo = history_repo
+        self._uow = uow
         self._torrent_client = torrent_client
         self._files_remover = files_remover
         self._logger = logging.getLogger(__name__)
 
     def execute(self, job_id: str) -> dict:
-        job = self._job_repo.get_by_id(job_id)
+        # Fase 1: Operaciones de BD dentro de transacción (atómicas)
+        job = self._uow.optimization_jobs.get_by_id(job_id)
         if job is None:
             raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
 
@@ -46,10 +57,16 @@ class CloseOptimizationJobUseCase:
             raise ValueError(f"No se puede cerrar un trabajo en estado '{job.status}'")
 
         entry = self._build_entry(job)
-        self._history_repo.add(entry)
+        self._uow.optimization_history.add(entry)
+        self._uow.optimization_jobs.delete(job_id)
 
+        # Commit de la transacción BD ANTES de efectos externos
+        # Si falla aquí, se hace rollback automático por el UoW
+        self._uow.commit()
+
+        # Fase 2: Efectos externos (NO transaccionales, best-effort)
+        # Se ejecutan SOLO si el commit BD tuvo éxito
         files_removed = self._purge_download_traces(job)
-        self._job_repo.delete(job_id)
 
         return {
             "ok": True,
@@ -100,6 +117,11 @@ class CloseOptimizationJobUseCase:
         )
 
     def _purge_download_traces(self, job: OptimizationJob) -> int:
+        """Purga rastros de descarga (torrent + archivos en /downloads).
+
+        Best-effort: errores se registran pero no revierten la transacción BD
+        (ya confirmada). El llamador decide cómo manejar fallos parciales.
+        """
         removed = 0
         torrent_id = job.torrent_id
         if torrent_id:
@@ -128,11 +150,19 @@ class CloseOptimizationJobUseCase:
                         exc_info=True,
                     )
                 if torrent and torrent.files:
-                    removed = len(
-                        self._files_remover.remove(
-                            torrent.download_dir or "", torrent.files
+                    try:
+                        removed = len(
+                            self._files_remover.remove(
+                                torrent.download_dir or "", torrent.files
+                            )
                         )
-                    )
+                    except Exception:
+                        self._logger.warning(
+                            "No se pudieron purgar archivos de torrent %s al cerrar job %s",
+                            tid,
+                            job.id,
+                            exc_info=True,
+                        )
         return removed
 
     @staticmethod
