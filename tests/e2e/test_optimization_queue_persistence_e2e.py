@@ -33,3 +33,12 @@ def test_cancelar_y_borrar_persisten(client):
     assert OptimizationQueue(new_session).get_status(job_id).status == "cancelled"
     assert OptimizationQueue(new_session).delete(job_id) is True
     assert OptimizationQueue(new_session).get_status(job_id) is None
+
+
+def test_crear_trabajo_persiste_una_sola_fila_con_el_id_devuelto(client):
+    creado = client.post(
+        JOBS, json={"movie_id": "peli", "status": "queued", "profile": "balanced"}
+    )
+
+    assert creado.status_code == 201
+    assert [j["id"] for j in client.get(JOBS).json()] == [creado.json()["id"]]
