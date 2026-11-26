@@ -73,3 +73,9 @@ def test_idioma_no_valido_se_rechaza(client, lang):
 
     assert client.get(url, params={"lang": lang}).status_code == 422
     assert client.post(f"{url}/auto-sync", params={"lang": lang}).status_code == 422
+
+
+def test_estimate_no_acepta_una_ruta_externa_como_movie_id(client):
+    response = client.post("/api/v1/optimizer/estimate", json={"movie_id": "/etc/passwd"})
+
+    assert response.status_code == 422
