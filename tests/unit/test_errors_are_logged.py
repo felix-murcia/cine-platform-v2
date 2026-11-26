@@ -6,7 +6,6 @@ from unittest.mock import Mock, patch
 
 import pytest
 from adapters.config import container
-from adapters.incoming.api.v1.user import _decode_jwt_payload
 from adapters.outgoing.cache.redis_catalog_cache_adapter import (
     RedisCatalogCacheAdapter,
 )
@@ -22,6 +21,7 @@ from src.optimizer.application.use_cases.estimate_optimization import (
     EstimateOptimizationUseCase,
 )
 from src.optimizer.domain.models import OptimizationJob
+from src.user.application.use_cases.complete_oauth_login import _decode_jwt_payload
 
 SECRET = "clave-que-no-debe-aparecer"
 
