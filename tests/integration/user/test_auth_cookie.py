@@ -1,4 +1,4 @@
-"""Tests de integración para Fase 4 de Sprint A: cookie httpOnly en /auth/token.
+"""Tests de integración para Fase 4 de Sprint A: cookie httpOnly en /auth/callback.
 
 Verifica que el intercambio de código OAuth2 fija la cookie de sesión en el
 backend y que /auth/me funciona con cookie y con Bearer.
@@ -39,7 +39,7 @@ class FakeUserRepository:
 
     def __init__(self):
         self._users = {}
-        # Usuario canónico para los tests de auth cookie. exchange_token usa
+        # Usuario canónico para los tests de auth cookie. El callback usa
         # El ID del JWT es el ID real de la BD, no necesariamente "u1".
         # find_by_id ignora el ID de entrada y devuelve este usuario
         # registrado.
@@ -180,22 +180,28 @@ def _build_client(cookie_secure="true"):
     return TestClient(app)
 
 
+def _login(client):
+    """Completa el callback OAuth con la cookie PKCE de login-url."""
+    return client.get(
+        "/api/v1/users/auth/callback?code=code-abc&state=s",
+        headers={"cookie": "cv_s=verifier-xyz"},
+    )
+
+
 def _extract_set_cookie(response):
     """Devuelve el valor de la cabecera Set-Cookie o None."""
     return response.headers.get("set-cookie")
 
 
-class TestCookieEnAuthToken:
-    """POST /auth/token debe fijar la cookie httpOnly."""
+class TestCookieEnCallback:
+    """GET /auth/callback debe fijar la cookie httpOnly."""
 
     def setup_method(self):
         self.client = _build_client(cookie_secure="true")
 
-    def test_auth_token_fija_cookie_con_atributos_correctos(self):
+    def test_callback_fija_cookie_con_atributos_correctos(self):
         """Set-Cookie tiene HttpOnly, SameSite=Lax, Path=/ y Secure."""
-        resp = self.client.post(
-            "/api/v1/users/auth/token?code=code-abc&code_verifier=verifier-xyz"
-        )
+        resp = _login(self.client)
         assert resp.status_code == 200, resp.text
 
         cookie = _extract_set_cookie(resp)
@@ -206,25 +212,16 @@ class TestCookieEnAuthToken:
         assert "path=/" in lower, f"Falta Path=/: {cookie}"
         assert "secure" in lower, f"Falta Secure: {cookie}"
 
-    def test_auth_token_no_expone_token_en_cuerpo(self):
+    def test_callback_no_expone_token_en_cuerpo(self):
         """El cuerpo no contiene el access token para el flujo de navegador."""
-        resp = self.client.post(
-            "/api/v1/users/auth/token?code=code-abc&code_verifier=verifier-xyz"
-        )
+        resp = _login(self.client)
         assert resp.status_code == 200, resp.text
-        body = resp.json()
-        assert "access_token" not in body, (
-            f"El cuerpo no debe exponer el token: {body}"
-        )
-        assert "id" in body or "email" in body, (
-            f"El cuerpo debe devolver perfil: {body}"
-        )
+        token = _valor_cookie(_extract_set_cookie(resp))
+        assert token not in resp.text, "El cuerpo no debe exponer el token"
 
     def test_auth_me_con_cookie_devuelve_perfil(self):
         """GET /auth/me funciona con la cookie fijada (sin Authorization)."""
-        resp = self.client.post(
-            "/api/v1/users/auth/token?code=code-abc&code_verifier=verifier-xyz"
-        )
+        resp = _login(self.client)
         assert resp.status_code == 200
         cookie = _extract_set_cookie(resp)
         assert cookie is not None
@@ -237,9 +234,7 @@ class TestCookieEnAuthToken:
 
     def test_auth_me_con_bearer_devuelve_perfil(self):
         """GET /auth/me funciona con Bearer (fallback para Swagger)."""
-        resp = self.client.post(
-            "/api/v1/users/auth/token?code=code-abc&code_verifier=verifier-xyz"
-        )
+        resp = _login(self.client)
         assert resp.status_code == 200
         cookie = _extract_set_cookie(resp)
         token = _valor_cookie(cookie)
@@ -271,9 +266,7 @@ class TestCookieSinSecure:
 
     def test_cookie_sin_secure_en_desarrollo(self):
         """Set-Cookie no tiene Secure cuando COOKIE_SECURE=false."""
-        resp = self.client.post(
-            "/api/v1/users/auth/token?code=code-abc&code_verifier=verifier-xyz"
-        )
+        resp = _login(self.client)
         assert resp.status_code == 200, resp.text
         cookie = _extract_set_cookie(resp)
         assert cookie is not None

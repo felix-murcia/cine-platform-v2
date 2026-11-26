@@ -14,10 +14,8 @@ export interface ApiClient {
 
 /** Rutas de autenticacion que no deben pasar por el interceptor de refresh. */
 const AUTH_PATHS = [
-  '/auth/token',
   '/auth/refresh',
   '/auth/logout',
-  '/users/auth/token',
   '/users/auth/refresh',
   '/users/auth/logout',
 ]

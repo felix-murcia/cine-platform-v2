@@ -117,6 +117,14 @@ class User:
     def update_role(self, value) -> None:
         self.role = UserRole(value)
 
+    def apply_provider_roles(self, roles: list[str]) -> bool:
+        """Concede o retira ADMIN según el proveedor. True si el rol cambia."""
+        is_admin = "ROLE_ADMIN" in roles
+        if is_admin == (self.role == UserRole.ADMIN):
+            return False
+        self.role = UserRole.ADMIN if is_admin else UserRole.USER
+        return True
+
     def update_is_active(self, value: bool) -> None:
         self.is_active = bool(value)
 

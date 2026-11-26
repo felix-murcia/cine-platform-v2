@@ -7,7 +7,6 @@ const AUTH_URL_PATH = '/users/auth/login-url'
 
 interface AuthURLResponse {
   authorization_url: string
-  code_verifier: string
   state: string
 }
 

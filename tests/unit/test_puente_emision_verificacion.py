@@ -1,7 +1,7 @@
 """Tests de puente emisión → verificación (Sprint A Fase 1).
 
 Verifica que un token emitido por `JWTService.sign_token` (el que usa
-`POST /auth/token`) sea aceptado por `get_current_user`, y que un token
+`GET /auth/callback`) sea aceptado por `get_current_user`, y que un token
 sin `iss`/`aud` (simulando token viejo) sea rechazado.
 
 Usa `JWTService` real, `AuthService` real y `get_current_user` real.
@@ -76,7 +76,7 @@ class TestPuenteEmisionVerificacion:
         return types.SimpleNamespace(cookies={"cine_access_token": token})
 
     def _token_con_claims(self, **claims):
-        """Firma un token con JWTService real, como lo haría /auth/token."""
+        """Firma un token con JWTService real, como lo haría /auth/callback."""
         payload = {"sub": "u1", "iss": "cine-platform", "aud": "cine-platform-api"}
         payload.update(claims)
         return self.jwt_service.sign_token(payload)

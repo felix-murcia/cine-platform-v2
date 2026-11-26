@@ -1,7 +1,7 @@
 """Tests de integración y configuración para Fase 8 de Sprint A: ciclo de vida de sesión.
 
 Verifica:
-- /auth/token fija cine_refresh_token (ademas de cine_access_token y cine_csrf_token).
+- /auth/callback fija cine_refresh_token (ademas de cine_access_token y cine_csrf_token).
 - /auth/refresh con refresh valido -> nuevas cookies, nuevo JWT con iss/aud, refresh viejo revocado.
 - /auth/refresh reutilizando refresh revocado -> 401 y toda la familia revocada.
 - /auth/refresh con refresh caducado -> 401.
@@ -180,10 +180,10 @@ USER = User(
 
 
 class TestAuthTokenEmiteRefresh:
-    """POST /auth/token emite access + refresh + CSRF."""
+    """GET /auth/callback emite access + refresh + CSRF."""
 
     def test_token_fija_todas_las_cookies(self):
-        """Mockea OAuth2 y verifica que /auth/token fija cine_refresh_token."""
+        """Mockea OAuth2 y verifica que /auth/callback fija cine_refresh_token."""
         refresh_repo = FakeRefreshRepo()
         user_repo = FakeUserRepo(USER)
         jwt_svc = RealJWT()
@@ -197,9 +197,10 @@ class TestAuthTokenEmiteRefresh:
 
         with patch("adapters.incoming.api.v1.user.oauth2_client", new=lambda: mock_oauth):
             with _build_client(refresh_repo, user_repo, jwt_svc, usuario=USER) as client:
-                resp = client.post(
-                    "/api/v1/users/auth/token",
-                    params={"code": "code-xyz", "code_verifier": "verifier-abc"},
+                resp = client.get(
+                    "/api/v1/users/auth/callback",
+                    params={"code": "code-xyz", "state": "s"},
+                    headers={"cookie": "cv_s=verifier-abc"},
                 )
                 assert resp.status_code == status.HTTP_200_OK, resp.text
 

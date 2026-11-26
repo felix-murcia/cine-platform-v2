@@ -25,7 +25,6 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/search"),  # include_torrents exige admin
     ("POST", "/api/v1/users/auth/login-url"),
     ("GET", "/api/v1/users/auth/callback"),
-    ("POST", "/api/v1/users/auth/token"),
     ("POST", "/api/v1/users/auth/refresh"),
     ("POST", "/api/v1/users/auth/logout"),
     # Autorizadas por token de stream dentro del handler.
