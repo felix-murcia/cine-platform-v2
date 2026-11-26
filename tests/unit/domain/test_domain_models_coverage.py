@@ -16,7 +16,7 @@ from src.optimizer.domain.models import OptimizationJob
 from src.player.domain.models import Progress, WatchHistory, Favorite
 from src.player.domain.ports.out.services.subtitle_service import (
     SubtitleTrack,
-    ISubtitleService,
+    ISubtitleProvider,
 )
 from src.search.domain.models import SearchResult
 from src.watchlist.domain.exceptions import (
@@ -308,7 +308,7 @@ def test_favorite_already_exists_exception():
     assert e.media_type == MediaType.SERIE
 
 
-# ----------------------------- SubtitleTrack / ISubtitleService -----------------------------
+# ----------------------------- SubtitleTrack / ISubtitleProvider -----------------------------
 
 
 def test_subtitle_track_frozen():
@@ -319,7 +319,7 @@ def test_subtitle_track_frozen():
 
 def test_isubtitle_service_no_se_puede_instanciar():
     with pytest.raises(TypeError):
-        ISubtitleService()
+        ISubtitleProvider()
 
 
 # ----------------------------- SearchResult -----------------------------

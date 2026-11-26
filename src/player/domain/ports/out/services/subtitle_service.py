@@ -19,26 +19,8 @@ class SubtitleTrack:
     codec: str  # 'subrip', 'ass', 'webvtt', 'mov_text', etc.
 
 
-class ISubtitleService(ABC):
-    """Puerto de salida para detección y extracción de subtítulos embebidos."""
-
-    @abstractmethod
-    def list_tracks(self, file_path: str) -> list[SubtitleTrack]:
-        """Devuelve las pistas de subtítulos de texto que contiene el archivo."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def extract_to_vtt(
-        self,
-        file_path: str,
-        track_index: int,
-        output_path: str,
-    ) -> bool:
-        """Extrae la pista indicada y la guarda como WebVTT en output_path.
-
-        Devuelve True si la extracción fue correcta.
-        """
-        raise NotImplementedError
+class ISubtitleProvider(ABC):
+    """Entrega un subtítulo listo para servir."""
 
     @abstractmethod
     def get_or_extract(
@@ -61,7 +43,10 @@ class ISubtitleService(ABC):
             title: Título de la obra (fallback si no hay IMDB ID).
             year: Año de la obra (fallback si no hay IMDB ID).
         """
-        raise NotImplementedError
+
+
+class ISubtitleDownloader(ABC):
+    """Descarga un subtítulo remoto sin convertir."""
 
     @abstractmethod
     def download_raw_subtitle(
@@ -80,7 +65,10 @@ class ISubtitleService(ABC):
         Args:
             imdb_id: ID de IMDb (búsqueda unívoca en OpenSubtitles).
         """
-        raise NotImplementedError
+
+
+class ISubtitleSynchronizer(ABC):
+    """Sincroniza un subtítulo con el audio."""
 
     @abstractmethod
     def sync_subtitle(
@@ -95,4 +83,7 @@ class ISubtitleService(ABC):
         Devuelve la ruta del fichero sincronizado.
         Lanza una excepción si la sincronización falla (no hay silencios).
         """
-        raise NotImplementedError
+
+
+class ISubtitleSource(ISubtitleProvider, ISubtitleDownloader):
+    """Fuente que entrega y además descarga."""

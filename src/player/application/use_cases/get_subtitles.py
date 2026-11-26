@@ -2,7 +2,7 @@
 
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import IMediaStorage
-from src.player.domain.ports.out.services.subtitle_service import ISubtitleService
+from src.player.domain.ports.out.services.subtitle_service import ISubtitleProvider
 from src.player.domain.ports.out.unit_of_work import MediaUnitOfWork
 
 
@@ -22,7 +22,7 @@ class GetSubtitlesUseCase:
         self,
         uow: MediaUnitOfWork,
         storage: IMediaStorage,
-        subtitle_service: ISubtitleService,
+        subtitle_service: ISubtitleProvider,
         cache_dir: str,
     ):
         self._uow = uow

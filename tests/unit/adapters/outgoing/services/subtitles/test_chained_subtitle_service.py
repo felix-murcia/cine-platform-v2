@@ -75,28 +75,6 @@ class TestChainedSubtitleService:
 
         assert result is None
 
-    def test_list_tracks_delega_a_ffmpeg(self):
-        """RED: list_tracks delega a FFmpeg."""
-        ffmpeg = FakeSubtitleService(tracks=[SubtitleTrack(1, "spa", "Español", "subrip")])
-        opensubtitles = FakeSubtitleService()
-        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
-
-        tracks = service.list_tracks("/media/movie.mkv")
-
-        assert len(tracks) == 1
-        assert tracks[0].language == "spa"
-
-    def test_extract_to_vtt_delega_a_ffmpeg(self):
-        """RED: extract_to_vtt delega a FFmpeg."""
-        ffmpeg = FakeSubtitleService()
-        opensubtitles = FakeSubtitleService()
-        service = ChainedSubtitleService(ffmpeg_extractor=ffmpeg, opensubtitles=opensubtitles)
-
-        result = service.extract_to_vtt("/media/movie.mkv", 1, "/tmp/out.vtt")
-
-        assert result is True
-        assert ffmpeg.calls[0][0] == "extract_to_vtt"
-
     def test_get_or_extract_paso0_cache_sincronizado_tiene_prioridad(self, tmp_path):
         """RED: si existe un VTT sincronizado en caché, se sirve antes que FFmpeg/OpenSubtitles."""
         cache_dir = str(tmp_path / "cache")

@@ -4,10 +4,7 @@ from typing import Protocol
 
 
 class PlayableMedia(Protocol):
-    file_path: str | None
-    imdb_id: str | None
-    title: str
-    year: int | None
+    path: str
 
 
 class MovieLookup(Protocol):

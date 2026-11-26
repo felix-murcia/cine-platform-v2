@@ -78,3 +78,19 @@ def test_el_contenedor_no_usa_estado_global_ni_oculta_errores():
     source = (ROOT / "adapters/config/container.py").read_text(encoding="utf-8")
     assert "global " not in source
     assert "except " not in source
+
+
+def test_cada_adaptador_de_subtitulos_implementa_solo_lo_que_sabe_hacer():
+    capabilities = {
+        "FFmpegSubtitleExtractor": {"get_or_extract", "sync_subtitle"},
+        "OpenSubtitlesAdapter": {"get_or_extract", "download_raw_subtitle"},
+        "ChainedSubtitleService": {"get_or_extract", "download_raw_subtitle"},
+        "AlassSubtitleSyncAdapter": {"sync_subtitle"},
+    }
+    methods = {"get_or_extract", "download_raw_subtitle", "sync_subtitle"}
+    actual = {
+        cls.__name__: {name for name in methods if hasattr(cls, name)}
+        for cls in _classes("adapters")
+        if cls.__name__ in capabilities
+    }
+    assert actual == capabilities
