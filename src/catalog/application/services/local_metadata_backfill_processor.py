@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Callable
+from functools import partial
 from typing import TYPE_CHECKING
 
 from src.catalog.application.services.imdb_metadata_mapper import (
@@ -31,6 +33,13 @@ _POSTER_DOWNLOAD_DELAY_SECONDS = 1.0
 logger = logging.getLogger(__name__)
 
 
+def _persist_directly(
+    operation: Callable[[], object], label: str, result: SyncResult
+) -> bool:
+    operation()
+    return True
+
+
 class LocalMetadataBackfillProcessor:
     """Procesa el backfill de metadatos locales para películas y series."""
 
@@ -41,7 +50,10 @@ class LocalMetadataBackfillProcessor:
         serie_reader: ISerieReader,
         serie_writer: ISerieWriter,
         metadata_provider: IMetadataProvider,
+        persist_item: Callable[[Callable[[], object], str, SyncResult], bool]
+        | None = None,
     ) -> None:
+        self._persist_item = persist_item or _persist_directly
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
         self._serie_reader = serie_reader
@@ -87,7 +99,10 @@ class LocalMetadataBackfillProcessor:
                 continue
             ImdbMetadataMapper.apply_imdb_movie(movie, metadata)
             movie.update_metadata_source("imdb")
-            self._movie_writer.update(movie)
+            if not self._persist_item(
+                partial(self._movie_writer.update, movie), movie.title, result
+            ):
+                continue
             result.imdb_success += 1
             logger.info(
                 "Película local '%s' actualizada desde IMDb (metadata_source=imdb)",
@@ -121,7 +136,10 @@ class LocalMetadataBackfillProcessor:
                 continue
             ImdbMetadataMapper.apply_imdb_serie(serie, metadata)
             serie.update_metadata_source("imdb")
-            self._serie_writer.update(serie)
+            if not self._persist_item(
+                partial(self._serie_writer.update, serie), serie.name, result
+            ):
+                continue
             result.imdb_success += 1
             logger.info(
                 "Serie local '%s' actualizada desde IMDb (metadata_source=imdb)",

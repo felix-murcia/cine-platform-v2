@@ -49,6 +49,7 @@ from src.catalog.domain.ports.out.repositories import (
 )
 from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterService
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from src.shared.kernel.unit_of_work import UnitOfWork
 
 # Rate limiting: 1 segundo entre descargas de póster para evitar baneo de IMDb
 _POSTER_DOWNLOAD_DELAY_SECONDS = 1.0
@@ -119,7 +120,10 @@ class SyncCatalogUseCase:
         catalog_orphan_cleaner: CatalogOrphanCleaner | None = None,
         episode_file_grouper: EpisodeFileGrouper | None = None,
         cache_invalidator: CacheInvalidator | None = None,
+        unit_of_work: UnitOfWork | None = None,
     ):
+        # Con UoW se confirma cada elemento: un fallo solo deshace el suyo.
+        self._unit_of_work = unit_of_work
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
         self._serie_reader = serie_reader
@@ -165,6 +169,7 @@ class SyncCatalogUseCase:
                 serie_reader=serie_reader,
                 serie_writer=serie_writer,
                 metadata_provider=metadata_provider,
+                persist_item=self._persist_item,
             )
         )
         self._catalog_orphan_cleaner = catalog_orphan_cleaner or CatalogOrphanCleaner(
@@ -205,13 +210,11 @@ class SyncCatalogUseCase:
         for file_path in movie_files:
             try:
                 await self._sync_single_movie(file_path, result)
+                self._commit()
             except Exception as e:
                 logger.error("Error sincronizando %s: %s", file_path, e)
                 result.errors.append({"file": file_path, "error": str(e)})
-                if self._is_integrity_conflict(e):
-                    self._safe_rollback(self._movie_writer)
-                else:
-                    self._safe_rollback(self._movie_writer)
+                self._safe_rollback(self._movie_writer)
 
         # 2. Barrido de archivos de series (agrupados por serie, con episodios)
         serie_files = self._find_all_video_files(self._series_folder)
@@ -220,6 +223,7 @@ class SyncCatalogUseCase:
         for serie_name, files in serie_groups.items():
             try:
                 await self._sync_single_serie(serie_name, files, result)
+                self._commit()
             except Exception as e:
                 logger.error("Error sincronizando serie %s: %s", serie_name, e)
                 result.errors.append({"file": serie_name, "error": str(e)})
@@ -247,6 +251,22 @@ class SyncCatalogUseCase:
 
         self._invalidate_catalog_cache()
         return result
+
+    def _persist_item(self, operation, label: str, result: SyncResult) -> bool:
+        """Persiste y confirma un elemento; si falla, lo registra y sigue."""
+        try:
+            operation()
+            self._commit()
+        except Exception as e:
+            logger.error("Error persistiendo %s: %s", label, e)
+            result.errors.append({"file": label, "error": str(e)})
+            self._safe_rollback(self._movie_writer)
+            return False
+        return True
+
+    def _commit(self) -> None:
+        if self._unit_of_work is not None:
+            self._unit_of_work.commit()
 
     def _invalidate_catalog_cache(self) -> None:
         """Invalida la caché de catálogo delegando a CacheInvalidator.
