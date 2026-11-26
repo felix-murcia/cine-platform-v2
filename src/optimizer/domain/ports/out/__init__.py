@@ -1,5 +1,7 @@
 """Puertos de salida - Repositorio y servicios de optimización"""
 
+from abc import ABC, abstractmethod
+
 from src.optimizer.domain.models import OptimizationHistoryEntry, OptimizationJob
 
 
@@ -95,3 +97,10 @@ class IOptimizationHistoryRepository:
     ) -> list[OptimizationHistoryEntry]: ...
 
     def delete(self, entry_id: str) -> bool: ...
+
+
+class IOptimizationCanceller(ABC):
+    """Cancela un trabajo deteniendo también la codificación en curso."""
+
+    @abstractmethod
+    def cancel_optimization(self, job_id: str) -> bool: ...

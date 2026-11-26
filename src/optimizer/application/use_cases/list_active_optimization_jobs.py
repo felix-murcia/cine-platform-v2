@@ -1,8 +1,8 @@
-"""Caso de uso: listar los trabajos de optimización activos (queued/started)."""
+"""Caso de uso: listar los trabajos de optimización activos (queued/started/running)."""
 
 from src.optimizer.domain.ports.out import IOptimizationQueue
 
-_ACTIVE_STATUS = {"queued", "started"}
+_ACTIVE_STATUS = {"queued", "started", "running"}
 
 
 class ListActiveOptimizationJobsUseCase:

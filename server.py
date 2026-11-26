@@ -1,7 +1,10 @@
 """FastAPI application entrypoint - Cine Platform V2"""
 
 import hmac
+import logging
+from contextlib import asynccontextmanager
 
+from adapters.config.container import torrent_optimizer_service
 from adapters.incoming.api.exception_handlers import register_domain_exception_handlers
 from adapters.incoming.api.v1 import router as api_v1_router
 from fastapi import FastAPI, Header, HTTPException
@@ -24,8 +27,22 @@ from src.shared.observability.metrics import (
 )
 from src.shared.observability.middleware import ObservabilityMiddleware
 
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Los monitores de optimización viven en memoria: reconectarlos al arrancar.
+    try:
+        torrent_optimizer_service().recover_interrupted()
+    except Exception:
+        logger.exception("No se pudieron recuperar las optimizaciones interrumpidas")
+    yield
+
+
 # Initialize FastAPI
 app = FastAPI(
+    lifespan=lifespan,
     title="Cine Platform V2",
     description="Modern multimedia catalog and streaming platform - Hexagonal Architecture",
     version="2.0.0",

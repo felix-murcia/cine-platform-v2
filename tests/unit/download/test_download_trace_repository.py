@@ -81,13 +81,13 @@ class TestPostgresDownloadTraceRepository:
     def test_delete_many_sin_ids_no_hace_nada(self, session):
         assert PostgresDownloadTraceRepository(session).delete_many([]) == 0
 
-    def test_cancel_delega_en_la_cola(self, session):
-        queue = MagicMock()
-        queue.cancel_job.return_value = True
-        repo = PostgresDownloadTraceRepository(session, queue=queue)
+    def test_cancel_delega_en_el_optimizador_que_detiene_ffmpeg(self, session):
+        optimizer = MagicMock()
+        optimizer.cancel_optimization.return_value = True
+        repo = PostgresDownloadTraceRepository(session, optimizer=optimizer)
 
         assert repo.cancel("job-1") is True
-        queue.cancel_job.assert_called_once_with("job-1")
+        optimizer.cancel_optimization.assert_called_once_with("job-1")
 
-    def test_cancel_sin_cola_devuelve_false(self, session):
+    def test_cancel_sin_optimizador_devuelve_false(self, session):
         assert PostgresDownloadTraceRepository(session).cancel("job-1") is False
