@@ -227,3 +227,38 @@ async def test_sync_single_movie_integrity_conflict_rolls_back_and_skips():
     assert result.skipped == 1
     assert len(result.errors) == 1
     rollback.assert_called_once_with(movie_writer)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "existente_titulo, existente_year, archivo, se_crea",
+    [
+        # Título contenido en otro: son películas distintas.
+        ("Alien Nation", 1988, "Alien (1979).mp4", True),
+        # Remake: mismo título, distinto año.
+        ("Dune", 1984, "Dune (2021).mp4", True),
+        # Mismo título y año: es la misma película con otro nombre de archivo.
+        ("dune", 2021, "Dune (2021).mp4", False),
+    ],
+)
+async def test_identidad_de_pelicula_por_titulo_y_year(
+    existente_titulo, existente_year, archivo, se_crea
+):
+    existing = Movie(
+        title=existente_titulo,
+        year=existente_year,
+        filename="otro.mp4",
+        path="/movies/otro.mp4",
+    )
+    movie_reader = Mock(spec=["search", "list_all", "get_by_imdb_id"])
+    movie_reader.search.return_value = [existing]
+    movie_reader.get_by_imdb_id.return_value = None
+    metadata = AsyncMock()
+    metadata.fetch_metadata.return_value = None
+    processor, mocks = _make_processor(
+        movie_reader=movie_reader, metadata_provider=metadata
+    )
+
+    await processor.sync_single_movie(f"/movies/action/{archivo}", SyncResult())
+
+    assert mocks["movie_writer"].save.called is se_crea

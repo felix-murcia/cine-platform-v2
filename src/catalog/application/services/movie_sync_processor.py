@@ -76,8 +76,7 @@ class MovieSyncProcessor:
             return
 
         # 2. Buscar por título limpio en BD (por si cambió el nombre del archivo)
-        search_results = self._movie_reader.search(movie_name.title)
-        if search_results:
+        if self._exists_by_title_and_year(movie_name.title, movie_name.year):
             logger.info(
                 "Película '%s' encontrada en BD por título, omitiendo", filename
             )
@@ -256,6 +255,13 @@ class MovieSyncProcessor:
 
         result.imdb_failures += 1
         return False
+
+    def _exists_by_title_and_year(self, title: str, year: int | None) -> bool:
+        """Misma película con otro nombre de archivo: título exacto y año."""
+        return any(
+            m.title.casefold() == title.casefold() and m.year == year
+            for m in self._movie_reader.search(title)
+        )
 
     def find_existing_movie_by_filename(self, filename: str) -> Movie | None:
         """Busca película existente por nombre de archivo (clave de identidad)."""
