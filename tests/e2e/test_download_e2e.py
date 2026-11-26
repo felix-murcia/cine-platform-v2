@@ -6,10 +6,9 @@ pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 
 @pytest.fixture
-def download_client():
+def download_client(client):
     """TestClient con torrent_client mockeado en download.py"""
     from unittest.mock import patch, MagicMock
-    from fastapi.testclient import TestClient
     from src.download.domain.models import Torrent
 
     mock_torrent_client = MagicMock()
@@ -59,12 +58,16 @@ def download_client():
         "download_dir": "/descargas",
     }
     mock_torrent_client.remove_torrent.return_value = True
+    mock_torrent_client.get_torrent.return_value = mock_torrent
     mock_torrent_client.stop_torrent.return_value = True
     mock_torrent_client.start_torrent.return_value = True
 
-    with patch("adapters.incoming.api.v1.download.torrent_client", return_value=mock_torrent_client):
-        from server import app
-        yield TestClient(app), mock_torrent_client
+    # El borrador de ficheros se sustituye: nunca se toca el disco real.
+    with patch("adapters.incoming.api.v1.download.torrent_client", return_value=mock_torrent_client), patch(
+        "adapters.incoming.api.v1.download.downloaded_files_remover"
+    ) as remover:
+        remover.return_value.remove.return_value = []
+        yield client, mock_torrent_client
 
 
 def test_list_torrents(download_client):
@@ -135,21 +138,19 @@ def test_start_torrent(download_client):
     mock_torrent_client.start_torrent.assert_called_once_with(torrent_id=3)
 
 
-@pytest.mark.xfail(strict=True, reason="C-08: factoría sin sesión, se corrige en la Fase 2")
 def test_remove_torrent(download_client):
     client, mock_torrent_client = download_client
     resp = client.delete("/api/v1/downloads/torrents/3?delete_files=false")
     assert resp.status_code == 200
     assert resp.json()["ok"] is True
-    mock_torrent_client.remove_torrent.assert_called_once_with(torrent_id=3, delete_files=False)
+    mock_torrent_client.remove_torrent.assert_called_once_with(3, delete_files=False)
 
 
-@pytest.mark.xfail(strict=True, reason="C-08: factoría sin sesión, se corrige en la Fase 2")
 def test_remove_torrent_with_delete_files(download_client):
     client, mock_torrent_client = download_client
     resp = client.delete("/api/v1/downloads/torrents/3?delete_files=true")
     assert resp.status_code == 200
-    mock_torrent_client.remove_torrent.assert_called_once_with(torrent_id=3, delete_files=True)
+    mock_torrent_client.remove_torrent.assert_called_once_with(3, delete_files=True)
 
 
 def test_add_torrent_transmission_error_devuelve_502(download_client):

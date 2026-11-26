@@ -11,7 +11,6 @@ from adapters.incoming.api.v1.catalog import (
     _list_series,
     _movie_list_out,
     _serie_out,
-    progress_repository,
     get_current_user_optional,
 )
 
@@ -106,9 +105,8 @@ class TestCatalogHandlersWatched:
         with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=Mock(
             get_movies_list=lambda *a, **k: None,
             set_movies_list=lambda *a, **k: None
-        )), patch("adapters.incoming.api.v1.catalog.get_current_user_optional", return_value=None), \
-             patch("adapters.incoming.api.v1.catalog.progress_repository") as mock_prog_repo:
-            mock_prog_repo.return_value.get_watched_movie_ids.return_value = set()
+        )), patch("adapters.incoming.api.v1.catalog.get_current_user_optional", return_value=None):
+            uow.progress.get_watched_movie_ids.return_value = set()
             res = _list_movies(limit=20, offset=0, uow=uow, current_user=None)
 
         assert res.items[0].is_watched is False
@@ -123,9 +121,8 @@ class TestCatalogHandlersWatched:
         with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=Mock(
             get_movies_list=lambda *a, **k: None,
             set_movies_list=lambda *a, **k: None
-        )), patch("adapters.incoming.api.v1.catalog.get_current_user_optional", return_value=self._make_user()), \
-             patch("adapters.incoming.api.v1.catalog.progress_repository") as mock_prog_repo:
-            mock_prog_repo.return_value.get_watched_movie_ids.return_value = watched_ids
+        )), patch("adapters.incoming.api.v1.catalog.get_current_user_optional", return_value=self._make_user()):
+            uow.progress.get_watched_movie_ids.return_value = watched_ids
             res = _list_movies(limit=20, offset=0, uow=uow, current_user=self._make_user())
 
         assert res.items[0].is_watched is True  # movie1 is watched
@@ -142,9 +139,8 @@ class TestCatalogHandlersWatched:
         with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=Mock(
             get_movies_recent=lambda *a, **k: None,
             set_movies_recent=lambda *a, **k: None
-        )), patch("adapters.incoming.api.v1.catalog.get_current_user_optional", return_value=self._make_user()), \
-             patch("adapters.incoming.api.v1.catalog.progress_repository") as mock_prog_repo:
-            mock_prog_repo.return_value.get_watched_movie_ids.return_value = watched_ids
+        )), patch("adapters.incoming.api.v1.catalog.get_current_user_optional", return_value=self._make_user()):
+            uow.progress.get_watched_movie_ids.return_value = watched_ids
             res = _list_recent_movies(limit=5, uow=uow, current_user=self._make_user())
 
         assert res[0]["is_watched"] is True
@@ -158,9 +154,8 @@ class TestCatalogHandlersWatched:
         uow = self._make_uow(series=[serie1, serie2])
 
         watched_ids = {TEST_UUID}
-        with patch("adapters.incoming.api.v1.catalog.get_current_user_optional", return_value=self._make_user()), \
-             patch("adapters.incoming.api.v1.catalog.progress_repository") as mock_prog_repo:
-            mock_prog_repo.return_value.get_watched_serie_ids.return_value = watched_ids
+        with patch("adapters.incoming.api.v1.catalog.get_current_user_optional", return_value=self._make_user()):
+            uow.progress.get_watched_serie_ids.return_value = watched_ids
             res = _list_series(limit=20, offset=0, uow=uow, current_user=self._make_user())
 
         assert res.items[0].is_watched is True
