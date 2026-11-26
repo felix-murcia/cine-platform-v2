@@ -1,11 +1,14 @@
 """FastAPI application entrypoint - Cine Platform V2"""
 
+import hmac
+
 from adapters.incoming.api.exception_handlers import register_domain_exception_handlers
 from adapters.incoming.api.v1 import router as api_v1_router
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import Response
+from src.shared import config
 from src.shared.config import (
     APP_ENV,
     CORS_ALLOWED_HEADERS,
@@ -104,8 +107,16 @@ async def health_check():
 
 
 @app.get("/metrics", include_in_schema=False)
-def metrics():
-    """Endpoint de métricas Prometheus para scraping."""
+def metrics(authorization: str = Header("")):
+    """Endpoint de métricas Prometheus para scraping.
+
+    Solo existe para quien presente el token de METRICS_TOKEN.
+    """
+    expected = f"Bearer {config.METRICS_TOKEN}"
+    if not config.METRICS_TOKEN or not hmac.compare_digest(
+        authorization.encode(), expected.encode()
+    ):
+        raise HTTPException(status_code=404)
     return Response(
         content=generate_latest(),
         media_type=CONTENT_TYPE_LATEST,

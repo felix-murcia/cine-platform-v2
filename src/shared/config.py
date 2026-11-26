@@ -191,3 +191,6 @@ def validate_secret_key() -> None:
             "SECRET_KEY no puede ser el valor por defecto en produccion. "
             "Define SECRET_KEY en el entorno antes de arrancar."
         )
+
+# Token del scraper de Prometheus. Vacio: /metrics no se expone.
+METRICS_TOKEN = os.getenv("METRICS_TOKEN", "")

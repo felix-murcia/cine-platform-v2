@@ -75,6 +75,7 @@ services:
       - MOVIES_FOLDER=/media/movies
       - SERIES_FOLDER=/media/series
       - FFMPEG_API_URL=http://ffmpeg-api-prod:8080
+      - METRICS_TOKEN=${METRICS_TOKEN:-}
     volumes:
       - /mnt/DATA_2TB/audiovisual/mkv:/media/movies:rw
       - /mnt/DATA_2TB/audiovisual/series:/media/series:ro
