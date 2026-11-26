@@ -28,15 +28,18 @@ os.environ.setdefault("OAUTH2_CLIENT_ID", "dev-client-id")
 os.environ.setdefault("OAUTH2_CLIENT_SECRET", "dev-client-secret")
 
 from server import app  # noqa: E402
-from adapters.incoming.api.v1.auth_deps import get_current_user
+from adapters.incoming.api.v1.auth_deps import auth_service, get_current_user
 from adapters.incoming.api.v1.deps import get_uow
 from adapters.outgoing.repositories.postgresql.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
 from infrastructure.database.models import Base
 from infrastructure.database.models.user import UserModel
-from src.shared.config import SECRET_KEY
+from adapters.outgoing.services.auth_service import AuthService
+from adapters.outgoing.services.jwt_service import JWTService
 from src.user.domain.models import User as DomainUser
+
+_TEST_JWT = JWTService(secret_key="test-secret-key-for-uow-watchlist-32b")
 
 
 @pytest.fixture
@@ -60,6 +63,7 @@ def client():
             uow.commit()
 
     app.dependency_overrides[get_uow] = _get_uow_test
+    app.dependency_overrides[auth_service] = lambda: AuthService(_TEST_JWT)
     try:
         yield TestClient(app), uow_session
     finally:
@@ -71,8 +75,6 @@ def client():
 def test_get_current_user_and_watchlist_share_uow_session(client):
     """get_current_user real + uow.favorites / uow.watch_history en la misma
     request comparten la misma sesion SQLAlchemy a traves del UoW."""
-    from adapters.outgoing.services.jwt_service import JWTService
-    from adapters.outgoing.services.auth_service import AuthService
 
     test_client, uow_session = client
 
@@ -89,8 +91,7 @@ def test_get_current_user_and_watchlist_share_uow_session(client):
     uow_session.commit()
 
     # 2. Generar un JWT valido (como lo haría /auth/token)
-    jwt_service = JWTService(secret_key=SECRET_KEY)
-    auth_service = AuthService(jwt_service)
+    jwt_service = _TEST_JWT
     token = jwt_service.sign_token({
         "sub": test_user_id,
         "id": test_user_id,
@@ -146,8 +147,6 @@ def test_get_current_user_and_watchlist_share_uow_session(client):
 def test_watchlist_routes_return_200_with_uow(client):
     """Las rutas reales de watchlist responden 200 con UoW (no 500 por sesion
     ausente ni 401 por sesion mal resuelta)."""
-    from adapters.outgoing.services.jwt_service import JWTService
-    from adapters.outgoing.services.auth_service import AuthService
 
     test_client, uow_session = client
 
@@ -163,8 +162,7 @@ def test_watchlist_routes_return_200_with_uow(client):
     uow_session.commit()
 
     # Generar JWT
-    jwt_service = JWTService(secret_key=SECRET_KEY)
-    auth_service = AuthService(jwt_service)
+    jwt_service = _TEST_JWT
     token = jwt_service.sign_token({
         "sub": test_user_id,
         "id": test_user_id,
