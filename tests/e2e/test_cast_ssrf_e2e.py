@@ -53,8 +53,11 @@ def test_chromecast_rechaza_destino_no_descubierto(client, host, port):
 def test_chromecast_admite_dispositivo_descubierto(client):
     body = {"host": "192.168.1.30", "port": 8009, "stream_url": STREAM}
 
-    # _make_cast_info falla con pychromecast 13 (fallo previo, Fase 2).
-    with patch("pychromecast.Chromecast"), patch.object(cast, "_make_cast_info"):
+    with patch("pychromecast.Chromecast") as chromecast:
         response = client.post("/api/v1/cast/chromecast/play", json=body)
 
-    assert response.status_code == 200
+    assert response.status_code == 200, response.text
+    destino = chromecast.call_args.kwargs["cast_info"]
+    assert (destino.host, destino.port) == ("192.168.1.30", 8009)
+    # Sin límite, la librería reintenta indefinidamente en un hilo.
+    assert chromecast.call_args.kwargs["tries"] == 1

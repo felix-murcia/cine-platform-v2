@@ -39,7 +39,7 @@ def test_error_de_chromecast_no_expone_la_excepcion(client, monkeypatch):
 
     monkeypatch.setattr(cast, "_cc_devices", [{"host": "h", "port": 8009}])
 
-    with patch.object(cast, "_make_cast_info", side_effect=RuntimeError(SECRETO)):
+    with patch("pychromecast.get_chromecast_from_host", side_effect=RuntimeError(SECRETO)):
         response = client.post(
             "/api/v1/cast/chromecast/play", json={"host": "h", "stream_url": "u"}
         )
