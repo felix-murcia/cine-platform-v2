@@ -803,3 +803,25 @@ describe('DownloadsPage - pestaña Optimizaciones', () => {
     })
   })
 })
+
+describe('DownloadsPage - reintentar optimización', () => {
+  it('reintenta por API un trabajo sin torrent', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/optimizer/jobs') {
+        return Promise.resolve([
+          { id: 'j1', filename: 'peli.mkv', status: 'failed', progress: 0, profile: 'balanced', torrent_id: null },
+        ])
+      }
+      return Promise.resolve([])
+    })
+
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
+    const boton = await screen.findByRole('button', { name: /reintentar optimización/i })
+    await act(async () => {
+      fireEvent.click(boton)
+    })
+
+    expect(mockPost).toHaveBeenCalledWith('/optimizer/retry/j1')
+  })
+})

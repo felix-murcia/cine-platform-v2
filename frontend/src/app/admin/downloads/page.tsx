@@ -670,8 +670,8 @@ export default function DownloadsPage() {
   };
 
   const handleRetryJob = async (jobId: string, job?: any) => {
-    // Si se pasa el job (cancelado), abrir modal con sus datos
-    if (job) {
+    // Con torrent de origen, abrir el modal con sus datos
+    if (job?.torrent_id) {
       setOptimizeNotification(null);
       await fetchCategories();
       // Extraer nombre editable del output_path (quitar categoría y -optimized.mp4)
