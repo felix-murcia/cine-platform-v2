@@ -4,10 +4,9 @@ from unittest.mock import MagicMock
 
 
 @pytest.fixture
-def search_client():
+def search_client(client):
     """TestClient con prowlarr_indexer y jackett_indexer mockeados en search.py"""
     from unittest.mock import patch, MagicMock
-    from fastapi.testclient import TestClient
     from src.search.domain.models import SearchResult
 
     mock_prowlarr = MagicMock()
@@ -49,40 +48,28 @@ def search_client():
 
     with patch("adapters.incoming.api.v1.search.prowlarr_indexer", return_value=mock_prowlarr):
         with patch("adapters.incoming.api.v1.search.jackett_indexer", return_value=mock_jackett):
-            from server import app
-            yield TestClient(app), mock_prowlarr, mock_jackett
+            with patch("adapters.incoming.api.v1.deps.prowlarr_indexer", return_value=mock_prowlarr):
+                with patch("adapters.incoming.api.v1.deps.jackett_indexer", return_value=mock_jackett):
+                    yield client, mock_prowlarr, mock_jackett
 
 
-def test_search_prowlarr_returns_mocked_results(search_client):
+def test_search_con_torrents_devuelve_resultados_del_indexador(search_client):
     client, mock_prowlarr, _ = search_client
-    resp = client.get("/api/v1/search?q=inception&indexer=prowlarr")
+    resp = client.get("/api/v1/search?q=inception&include_torrents=true")
     assert resp.status_code == 200
     data = resp.json()
-    assert len(data) == 1
-    assert data[0]["title"] == "Inception 2010"
-    assert data[0]["indexer"] == "prowlarr"
+    assert [r["title"] for r in data] == ["Inception 2010"]
+    assert data[0]["type"] == "torrent"
     mock_prowlarr.search.assert_called_once_with(query="inception", limit=20)
 
 
-def test_search_health_prowlarr(search_client):
-    client, mock_prowlarr, _ = search_client
-    resp = client.get("/api/v1/search/health?indexer=prowlarr")
+def test_search_health_informa_cada_indexador(search_client):
+    client, mock_prowlarr, mock_jackett = search_client
+    resp = client.get("/api/v1/search/health")
     assert resp.status_code == 200
-    data = resp.json()
-    assert data["indexer"] == "prowlarr"
-    assert data["healthy"] is True
+    assert resp.json() == {"catalog": True, "prowlarr": True, "jackett": True}
     mock_prowlarr.health.assert_called_once()
-
-
-def test_search_jackett_mocked(search_client):
-    client, _, mock_jackett = search_client
-    resp = client.get("/api/v1/search?q=matrix&indexer=jackett")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert len(data) == 1
-    assert data[0]["title"] == "The Matrix 1999"
-    assert data[0]["indexer"] == "jackett"
-    mock_jackett.search.assert_called_once_with(query="matrix", limit=20)
+    mock_jackett.health.assert_called_once()
 
 
 def test_search_empty_query_returns_422(search_client):
@@ -91,13 +78,3 @@ def test_search_empty_query_returns_422(search_client):
     assert resp.status_code == 422
     data = resp.json()
     assert "detail" in data
-
-
-def test_search_health_jackett(search_client):
-    client, _, mock_jackett = search_client
-    resp = client.get("/api/v1/search/health?indexer=jackett")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["indexer"] == "jackett"
-    assert data["healthy"] is True
-    mock_jackett.health.assert_called_once()
