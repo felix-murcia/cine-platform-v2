@@ -51,7 +51,9 @@ class IMovieWriter:
 
     def update(self, movie: Movie) -> Movie: ...
 
-    def delete(self, movie_id: str) -> bool: ...
+    def delete(self, movie_id: str) -> bool:
+        """Elimina la película y todo dato de usuario que la referencie."""
+        ...
 
 
 class ISerieReader:
