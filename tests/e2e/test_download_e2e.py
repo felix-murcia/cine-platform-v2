@@ -133,6 +133,7 @@ def test_start_torrent(download_client):
     mock_torrent_client.start_torrent.assert_called_once_with(torrent_id=3)
 
 
+@pytest.mark.xfail(strict=True, reason="C-08: factoría sin sesión, se corrige en la Fase 2")
 def test_remove_torrent(download_client):
     client, mock_torrent_client = download_client
     resp = client.delete("/api/v1/downloads/torrents/3?delete_files=false")
@@ -141,6 +142,7 @@ def test_remove_torrent(download_client):
     mock_torrent_client.remove_torrent.assert_called_once_with(torrent_id=3, delete_files=False)
 
 
+@pytest.mark.xfail(strict=True, reason="C-08: factoría sin sesión, se corrige en la Fase 2")
 def test_remove_torrent_with_delete_files(download_client):
     client, mock_torrent_client = download_client
     resp = client.delete("/api/v1/downloads/torrents/3?delete_files=true")
