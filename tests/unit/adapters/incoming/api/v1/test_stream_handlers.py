@@ -251,4 +251,4 @@ def test_auto_sync_exito():
             storage=Mock(resolve=Mock(return_value="/tmp/video.mp4")),
         )
     assert res["success"] is True
-    assert res["synced_path"] == "/tmp/synced.vtt"
+    assert "synced_path" not in res

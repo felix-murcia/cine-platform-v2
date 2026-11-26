@@ -73,7 +73,7 @@ class TestAdminServices:
             result = await admin_services(session=mock_session, _admin=mock_admin)
 
         assert result["services"]["transmission"]["ok"] is False
-        assert "RPC error" in result["services"]["transmission"]["details"]
+        assert result["services"]["transmission"]["details"] == "Exception"
 
     @pytest.mark.asyncio
     async def test_services_prowlarr_down(self):

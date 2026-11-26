@@ -1,0 +1,48 @@
+"""M-10 y M-14: las respuestas no exponen excepciones ni rutas del servidor."""
+
+from unittest.mock import patch
+
+import pytest
+
+pytestmark = pytest.mark.usefixtures("sesion_admin")
+
+SECRETO = "/srv/interno: password=x"
+
+
+def test_categorias_no_incluyen_la_ruta_del_servidor(client, tmp_path):
+    (tmp_path / "accion").mkdir()
+
+    with patch("adapters.incoming.api.v1.download.MOVIES_FOLDER", str(tmp_path)):
+        response = client.get("/api/v1/downloads/categories")
+
+    assert response.json() == [{"name": "accion"}]
+
+
+def test_error_al_reintentar_no_expone_la_excepcion(client):
+    with (
+        patch("adapters.incoming.api.v1.optimizer.optimization_queue") as queue,
+        patch("adapters.incoming.api.v1.optimizer.torrent_optimizer_service"),
+        patch(
+            "adapters.incoming.api.v1.optimizer.ProcessOptimizationJobUseCase"
+        ) as use_case,
+    ):
+        queue.return_value.get_status.return_value.status = "failed"
+        use_case.return_value.execute.side_effect = RuntimeError(SECRETO)
+        response = client.post("/api/v1/optimizer/retry/1")
+
+    assert response.status_code == 400
+    assert SECRETO not in response.text
+
+
+def test_error_de_chromecast_no_expone_la_excepcion(client, monkeypatch):
+    from adapters.incoming.api.v1 import cast
+
+    monkeypatch.setattr(cast, "_cc_devices", [{"host": "h", "port": 8009}])
+
+    with patch.object(cast, "_make_cast_info", side_effect=RuntimeError(SECRETO)):
+        response = client.post(
+            "/api/v1/cast/chromecast/play", json={"host": "h", "stream_url": "u"}
+        )
+
+    assert response.status_code == 502
+    assert SECRETO not in response.text

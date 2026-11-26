@@ -81,7 +81,7 @@ class TestAdminDownloadsHealth:
         assert result["success"] is False
         assert result["services"]["prowlarr"]["ok"] is True
         assert result["services"]["jackett"]["ok"] is False
-        assert "Connection refused" in result["services"]["jackett"]["details"]
+        assert result["services"]["jackett"]["details"] == "Exception"
 
     @pytest.mark.asyncio
     async def test_health_transmission_exception(self):
@@ -104,4 +104,4 @@ class TestAdminDownloadsHealth:
         assert result["services"]["prowlarr"]["ok"] is True
         assert result["services"]["jackett"]["ok"] is True
         assert result["services"]["transmission"]["ok"] is False
-        assert "RPC error" in result["services"]["transmission"]["details"]
+        assert result["services"]["transmission"]["details"] == "Exception"

@@ -31,7 +31,6 @@ PUBLIC_ROUTES = {
     # Autorizadas por token de stream dentro del handler.
     ("GET", "/api/v1/stream/{media_type}/{media_id}"),
     ("GET", "/api/v1/stream/{media_type}/{media_id}/subtitles"),
-    ("POST", "/api/v1/stream/{media_type}/{media_id}/subtitles/auto-sync"),
 }
 ADMIN_PREFIXES = (
     "/api/v1/admin",
