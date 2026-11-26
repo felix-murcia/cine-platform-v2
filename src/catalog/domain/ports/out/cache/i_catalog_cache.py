@@ -6,10 +6,18 @@ from typing import Any, Protocol
 class ICatalogCache(Protocol):
     """Interfaz para caché de catálogo (hexagonal)."""
 
-    def get_movies_list(self, limit: int, offset: int) -> Any | None: ...
+    def get_movies_list(
+        self, limit: int, offset: int, sort: str, dir: str
+    ) -> Any | None: ...
 
     def set_movies_list(
-        self, limit: int, offset: int, data: Any, ttl: int | None = None
+        self,
+        limit: int,
+        offset: int,
+        sort: str,
+        dir: str,
+        data: Any,
+        ttl: int | None = None,
     ) -> None: ...
 
     def get_movies_recent(self, limit: int) -> Any | None: ...

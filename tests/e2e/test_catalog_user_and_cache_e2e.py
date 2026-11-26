@@ -92,3 +92,45 @@ def test_listados_responden_a_un_usuario_autenticado(
     _como(client, "ana")
 
     assert client.get(ruta).status_code == 200
+
+
+def test_la_cache_de_listado_no_comparte_vistos_entre_usuarios(
+    client, cache, peliculas
+):
+    _como(client, "ana")
+    assert _vistas(client.get(MOVIES)) == {"Alfa": True, "Beta": False}
+    assert cache._client.datos
+
+    _como(client, None)
+    assert _vistas(client.get(MOVIES)) == {"Alfa": False, "Beta": False}
+
+    _como(client, "ana")
+    assert _vistas(client.get(MOVIES)) == {"Alfa": True, "Beta": False}
+
+
+def test_la_cache_de_recientes_no_comparte_vistos_entre_usuarios(
+    client, cache, peliculas
+):
+    recientes = f"{MOVIES}/recent"
+    _como(client, None)
+    client.get(recientes)
+    assert cache._client.datos
+
+    _como(client, "ana")
+
+    assert _vistas(client.get(recientes), items=lambda body: body)["Alfa"] is True
+
+
+def test_la_cache_distingue_el_orden(client, cache, peliculas):
+    asc = client.get(f"{MOVIES}?sort=title&dir=asc").json()["items"]
+    desc = client.get(f"{MOVIES}?sort=title&dir=desc").json()["items"]
+
+    assert [m["title"] for m in asc] == ["Alfa", "Beta"]
+    assert [m["title"] for m in desc] == ["Beta", "Alfa"]
+
+
+def test_las_agrupaciones_por_genero_se_guardan_en_cache(client, cache, peliculas):
+    assert client.get(f"{MOVIES}/by-genre").status_code == 200
+    assert client.get("/api/v1/catalog/series/by-genre").status_code == 200
+
+    assert len(cache._client.datos) == 2
