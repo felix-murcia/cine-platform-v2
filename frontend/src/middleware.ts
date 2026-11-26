@@ -78,6 +78,11 @@ async function proxyToBackend(request: NextRequest): Promise<NextResponse> {
     headers,
   }
 
+  // La redireccion del callback OAuth la debe seguir el navegador, no el proxy.
+  if (request.nextUrl.pathname === '/api/v1/users/auth/callback') {
+    init.redirect = 'manual'
+  }
+
   // Body: para peticiones con cuerpo (POST/PUT/PATCH/DELETE con body),
   // leer como texto y reenviar. DELETE sin body no lo necesita.
   if (request.method === 'POST' || request.method === 'PUT' || request.method === 'PATCH') {
