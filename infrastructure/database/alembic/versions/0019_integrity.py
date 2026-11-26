@@ -11,6 +11,7 @@ Revision ID: 0019_integrity
 Revises: 0018_progress_unique
 Create Date: 2026-11-26
 """
+
 import sqlalchemy as sa
 from alembic import op
 

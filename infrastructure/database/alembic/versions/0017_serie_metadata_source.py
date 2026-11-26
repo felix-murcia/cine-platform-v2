@@ -7,6 +7,7 @@ Revision ID: 0017_serie_metadata_source
 Revises: 0016_optimization_history
 Create Date: 2026-11-26
 """
+
 import sqlalchemy as sa
 from alembic import op
 

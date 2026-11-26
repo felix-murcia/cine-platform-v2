@@ -7,6 +7,7 @@ Revision ID: 0018_progress_unique
 Revises: 0017_serie_metadata_source
 Create Date: 2026-11-26
 """
+
 from alembic import op
 
 # revision identifiers, used by Alembic.

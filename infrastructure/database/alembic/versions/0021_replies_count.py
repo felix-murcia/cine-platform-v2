@@ -4,6 +4,7 @@ Revision ID: 0021_replies_count
 Revises: 0020_timestamptz
 Create Date: 2026-11-26
 """
+
 from alembic import op
 
 # revision identifiers, used by Alembic.

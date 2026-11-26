@@ -67,9 +67,7 @@ class CreateCommentUseCase:
     def _check_parent(self, payload_dto: CreateCommentPayload) -> None:
         if payload_dto.parent_comment_id is None:
             return
-        parent = self._comment_repository.find_by_id(
-            str(payload_dto.parent_comment_id)
-        )
+        parent = self._comment_repository.find_by_id(str(payload_dto.parent_comment_id))
         if parent is None or str(parent.movie_id) != str(payload_dto.movie_id):
             raise ValidationException(
                 "parent_comment_id no es un comentario de esta película"

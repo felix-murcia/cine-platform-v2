@@ -6,6 +6,7 @@ Revision ID: 0020_timestamptz
 Revises: 0019_integrity
 Create Date: 2026-11-26
 """
+
 from alembic import op
 
 # revision identifiers, used by Alembic.
