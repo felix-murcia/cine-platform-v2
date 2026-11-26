@@ -24,18 +24,18 @@ def test_post_optimize_file_encola_y_completa():
         mock_queue.return_value.enqueue.return_value = job
         mock_encoder.return_value.encode.return_value = {
             "ok": True,
-            "output_path": "/tmp/in.mkv.optimized",
+            "output_path": "/downloads/in.mkv.optimized",
         }
         resp = _client().post(
             "/api/v1/optimizer/optimize-torrent/file",
-            json={"file_path": "/tmp/in.mkv", "profile": "balanced"},
+            json={"file_path": "/downloads/in.mkv", "profile": "balanced"},
         )
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "completed"
-    assert data["result_file_path"] == "/tmp/in.mkv.optimized"
+    assert data["result_file_path"] == "/downloads/in.mkv.optimized"
     mock_encoder.return_value.encode.assert_called_once_with(
-        "/tmp/in.mkv", "/tmp/in.mkv.optimized", "balanced"
+        "/downloads/in.mkv", "/downloads/in.mkv.optimized", "balanced"
     )
 
 
@@ -53,7 +53,7 @@ def test_post_optimize_file_encoder_falla_marca_error():
         }
         resp = _client().post(
             "/api/v1/optimizer/optimize-torrent/file",
-            json={"file_path": "/tmp/in.mkv"},
+            json={"file_path": "/downloads/in.mkv"},
         )
     assert resp.status_code == 200
     data = resp.json()
