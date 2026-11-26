@@ -61,3 +61,12 @@ def test_chromecast_admite_dispositivo_descubierto(client):
     assert (destino.host, destino.port) == ("192.168.1.30", 8009)
     # Sin límite, la librería reintenta indefinidamente en un hilo.
     assert chromecast.call_args.kwargs["tries"] == 1
+
+
+def test_chromecast_libera_la_conexion(client):
+    body = {"host": "192.168.1.30", "port": 8009, "stream_url": STREAM}
+
+    with patch("pychromecast.Chromecast") as chromecast:
+        client.post("/api/v1/cast/chromecast/play", json=body)
+
+    chromecast.return_value.disconnect.assert_called_once()
