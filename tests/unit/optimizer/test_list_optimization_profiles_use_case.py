@@ -25,7 +25,7 @@ class TestListOptimizationProfilesUseCase:
             assert "description" in p
             assert "parameters" in p
             params = p["parameters"]
-            assert "crf" in params
+            assert "cq" in params
             assert "resolution" in params
             assert "preset" in params
 
@@ -34,5 +34,5 @@ class TestListOptimizationProfilesUseCase:
         result = uc.execute()
 
         by_id = {p["id"]: p for p in result}
-        assert by_id["balanced"]["parameters"]["crf"] == 20
-        assert by_id["ultra_fast"]["parameters"]["crf"] > by_id["master"]["parameters"]["crf"]
+        assert by_id["balanced"]["parameters"]["cq"] == 23
+        assert by_id["ultra_fast"]["parameters"]["cq"] > by_id["master"]["parameters"]["cq"]

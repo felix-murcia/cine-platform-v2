@@ -13,64 +13,128 @@ class OptimizationProfile:
     parameters: dict
 
 
-# Los 5 perfiles del legacy. CRF menor = mayor calidad y mayor archivo.
+def _perfil(
+    id,
+    name,
+    description,
+    preset,
+    cq,
+    resolution,
+    video_bitrate,
+    maxrate,
+    bufsize,
+    rc_lookahead,
+    h264_profile,
+    level,
+    audio_bitrate,
+) -> OptimizationProfile:
+    return OptimizationProfile(
+        id=id,
+        name=name,
+        description=description,
+        parameters={
+            "codec": "h264_nvenc",
+            "preset": preset,
+            "cq": cq,
+            "resolution": resolution,
+            "video_bitrate": video_bitrate,
+            "maxrate": maxrate,
+            "bufsize": bufsize,
+            "rc_lookahead": rc_lookahead,
+            "h264_profile": h264_profile,
+            "level": level,
+            "audio_bitrate": audio_bitrate,
+        },
+    )
+
+
+DEFAULT_PROFILE_ID = "balanced"
+
+# Tabla de codificación NVENC del legacy. CQ menor = mayor calidad y tamaño.
+# resolution None = se conserva la original.
 OPTIMIZATION_PROFILES = (
-    OptimizationProfile(
-        id="ultra_fast",
-        name="Ultra rápido",
-        description="Codificación veloz con calidad aceptable, ideal para previsualizaciones.",
-        parameters={
-            "crf": 28,
-            "resolution": "1920x1080",
-            "preset": "ultrafast",
-            "codec": "libx264",
-        },
+    _perfil(
+        "ultra_fast",
+        "Ultra rápido",
+        "Móvil/3G: 480p (500 kbps).",
+        "p1",
+        28,
+        "854x480",
+        "500k",
+        "750k",
+        "1000k",
+        20,
+        "baseline",
+        "3.0",
+        "64k",
     ),
-    OptimizationProfile(
-        id="fast",
-        name="Rápido",
-        description="Buen equilibrio entre velocidad y tamaño para contenido estándar.",
-        parameters={
-            "crf": 23,
-            "resolution": "1920x1080",
-            "preset": "fast",
-            "codec": "libx264",
-        },
+    _perfil(
+        "fast",
+        "Rápido",
+        "4G: 480p (1,2 Mbps).",
+        "p3",
+        25,
+        "854x480",
+        "1200k",
+        "1500k",
+        "2400k",
+        20,
+        "main",
+        "3.1",
+        "96k",
     ),
-    OptimizationProfile(
-        id="balanced",
-        name="Equilibrado",
-        description="Perfil predeterminado: calidad visual sólida y tamaño moderado.",
-        parameters={
-            "crf": 20,
-            "resolution": "1920x1080",
-            "preset": "medium",
-            "codec": "libx264",
-        },
+    _perfil(
+        "balanced",
+        "Equilibrado",
+        "Predeterminado. WiFi: 720p (2,5 Mbps).",
+        "p4",
+        23,
+        "1280x720",
+        "2500k",
+        "3000k",
+        "5000k",
+        25,
+        "high",
+        "4.0",
+        "128k",
     ),
-    OptimizationProfile(
-        id="high_quality",
-        name="Alta calidad",
-        description="Calidad elevada para pantallas grandes, archivo más pesado.",
-        parameters={
-            "crf": 18,
-            "resolution": "3840x2160",
-            "preset": "slow",
-            "codec": "libx264",
-        },
+    _perfil(
+        "high_quality",
+        "Alta calidad",
+        "Fibra: 1080p (4 Mbps).",
+        "p6",
+        21,
+        "1920x1080",
+        "4000k",
+        "4500k",
+        "8000k",
+        32,
+        "high",
+        "4.1",
+        "128k",
     ),
-    OptimizationProfile(
-        id="master",
-        name="Máster",
-        description="Calidad máxima sin pérdidas perceptibles, archivo grande.",
-        parameters={
-            "crf": 16,
-            "resolution": "3840x2160",
-            "preset": "veryslow",
-            "codec": "libx265",
-        },
+    _perfil(
+        "master",
+        "Máster",
+        "Resolución original (8 Mbps).",
+        "p7",
+        19,
+        None,
+        "8000k",
+        "9000k",
+        "16000k",
+        32,
+        "high",
+        "5.0",
+        "192k",
     ),
 )
+
+
+def get_profile(profile_id: str) -> OptimizationProfile:
+    """Perfil por id; los desconocidos usan el predeterminado."""
+    by_id = {profile.id: profile for profile in OPTIMIZATION_PROFILES}
+    return by_id.get(profile_id) or by_id[DEFAULT_PROFILE_ID]
 
 
 def list_profiles() -> tuple:

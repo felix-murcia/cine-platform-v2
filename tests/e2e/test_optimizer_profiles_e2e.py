@@ -27,6 +27,6 @@ def test_get_profiles_devuelve_cinco(optimizer_client):
         assert "name" in p
         assert "description" in p
         assert "parameters" in p
-        assert "crf" in p["parameters"]
+        assert "cq" in p["parameters"]
         assert "resolution" in p["parameters"]
         assert "preset" in p["parameters"]
