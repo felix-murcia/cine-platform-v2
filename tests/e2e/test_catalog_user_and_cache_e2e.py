@@ -129,6 +129,24 @@ def test_la_cache_distingue_el_orden(client, cache, peliculas):
     assert [m["title"] for m in desc] == ["Beta", "Alfa"]
 
 
+@pytest.mark.usefixtures("sesion_admin")
+def test_la_cache_se_invalida_despues_del_commit(client, cache, peliculas):
+    visible_al_invalidar = []
+
+    def _comprobar():
+        session = new_session()
+        visible_al_invalidar.append(
+            session.query(MovieModel).filter_by(title="Gamma").count()
+        )
+        session.close()
+
+    with patch.object(cache, "invalidate_all", side_effect=_comprobar):
+        response = client.post(MOVIES, json={"title": "Gamma"})
+
+    assert response.status_code == 201, response.text
+    assert visible_al_invalidar == [1]
+
+
 def test_las_agrupaciones_por_genero_se_guardan_en_cache(client, cache, peliculas):
     assert client.get(f"{MOVIES}/by-genre").status_code == 200
     assert client.get("/api/v1/catalog/series/by-genre").status_code == 200
