@@ -132,3 +132,35 @@ class TestCloseOptimizationJobUseCase:
         history_repo.add.assert_called_once()
         job_repo.delete.assert_called_once_with("job-1")
         uow.commit.assert_called_once()
+
+    def test_confirma_la_transaccion_antes_de_los_efectos_externos(self):
+        uow, _, _, torrent_client, remover = _mock_uow(_job())
+        calls = []
+        uow.commit.side_effect = lambda: calls.append("commit")
+        torrent_client.remove_torrent.side_effect = lambda *a, **k: calls.append("torrent")
+        remover.remove.side_effect = lambda *a: calls.append("files") or []
+
+        CloseOptimizationJobUseCase(uow, torrent_client, remover).execute("job-1")
+
+        assert calls == ["commit", "torrent", "files"]
+
+    def test_si_falla_el_commit_no_hay_efectos_externos(self):
+        uow, _, _, torrent_client, remover = _mock_uow(_job())
+        uow.commit.side_effect = RuntimeError("commit")
+
+        with pytest.raises(RuntimeError):
+            CloseOptimizationJobUseCase(uow, torrent_client, remover).execute("job-1")
+
+        torrent_client.remove_torrent.assert_not_called()
+        remover.remove.assert_not_called()
+
+    def test_tolera_un_fallo_al_purgar_ficheros(self):
+        uow, _, _, torrent_client, remover = _mock_uow(_job())
+        remover.remove.side_effect = OSError("disco")
+
+        result = CloseOptimizationJobUseCase(uow, torrent_client, remover).execute(
+            "job-1"
+        )
+
+        assert result["ok"] is True
+        assert result["files_removed"] == 0

@@ -209,8 +209,8 @@ class TestOptimizerUoWAtomicity:
         finally:
             session3.close()
 
-    def test_close_optimization_job_rollback_si_falla_historia(self, session_with_commit):
-        """Verifica rollback si falla la escritura en history_repo."""
+    def test_close_optimization_job_rollback_si_falla_borrado(self, session_with_commit):
+        """El historial ya escrito se descarta si falla el borrado del job."""
         # Configurar job en BD
         uow_setup = SqlAlchemyUnitOfWork(session_with_commit)
         job_repo = uow_setup.optimization_jobs
@@ -224,13 +224,13 @@ class TestOptimizerUoWAtomicity:
         mock_torrent_client = _mock_torrent_client(666)
         mock_files_remover = _mock_files_remover()
 
-        # Ejecutar Use Case con history_repo que falla en add
+        # Ejecutar el caso de uso con un borrado que falla tras escribir el historial
         uow2 = SqlAlchemyUnitOfWork(session_with_commit)
-        # Sobrescribir history_repo.add para que falle
-        def failing_add(entry):
+        # Sobrescribir optimization_jobs.delete para que falle
+        def failing_delete(job_id):
             raise Exception("Simulated DB error")
 
-        uow2.optimization_history.add = failing_add
+        uow2.optimization_jobs.delete = failing_delete
 
         use_case = CloseOptimizationJobUseCase(
             uow=uow2,
@@ -241,11 +241,13 @@ class TestOptimizerUoWAtomicity:
         # Debe lanzar excepción y hacer rollback
         with pytest.raises(Exception, match="Simulated DB error"):
             use_case.execute(job_id)
+        uow2.rollback()
 
         # Verificar en nueva sesión: job NO debe haber sido borrado (rollback)
         session3 = Session(bind=session_with_commit.get_bind().engine)
         try:
             job_repo3 = PostgresOptimizationJobRepository(session3)
+            assert PostgresOptimizationHistoryRepository(session3).list_entries() == []
             found_job = job_repo3.get_by_id(job_id)
             assert found_job is not None  # Rollback: job sigue existiendo
         finally:
