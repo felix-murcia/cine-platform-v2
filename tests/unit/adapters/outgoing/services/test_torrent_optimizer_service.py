@@ -30,7 +30,9 @@ class TestTorrentOptimizerServiceStartOptimization:
         self.mock_queue.get_status.return_value = job
         self.mock_api.start_optimization.return_value = "proc-abc"
 
-        with patch.object(self.service, "_call_api_start") as mock_call_api:
+        with patch.object(
+            self.service, "_is_usable_input_file", return_value=True
+        ), patch.object(self.service, "_call_api_start") as mock_call_api:
             self.service.start_optimization("job-1")
 
         # Verificar que _call_api_start fue llamado con shared_input y shared_output definidos
@@ -38,7 +40,7 @@ class TestTorrentOptimizerServiceStartOptimization:
         args = mock_call_api.call_args[0]
         assert args[0] == "job-1"  # job_id
         assert args[1] == "/shared/input/pelicula.mkv"  # shared_input
-        assert args[2] == "/downloads/pelicula.optimized.mkv"  # shared_output
+        assert args[2] == "/shared/outputs/Pelicula-optimized.mp4"  # shared_output
         assert isinstance(args[3], list)  # params
 
     def test_start_optimization_llama_a_api_con_params_correctos(self):
@@ -53,7 +55,9 @@ class TestTorrentOptimizerServiceStartOptimization:
         self.mock_queue.get_status.return_value = job
         self.mock_api.start_optimization.return_value = "proc-abc"
 
-        with patch.object(self.service, "_call_api_start") as mock_call_api:
+        with patch.object(
+            self.service, "_is_usable_input_file", return_value=True
+        ), patch.object(self.service, "_call_api_start") as mock_call_api:
             self.service.start_optimization("job-1")
 
         args = mock_call_api.call_args[0]
@@ -142,7 +146,15 @@ class TestTorrentOptimizerServiceMonitorOptimization:
             "progress": 100.0,
         }
 
-        with patch("adapters.outgoing.services.torrent_optimizer_service.time.sleep"):
+        self.mock_api._base_url = "http://ffmpeg-api"
+        self.mock_api._api_key = "key"
+        self.mock_api._timeout = 5
+        module = "adapters.outgoing.services.torrent_optimizer_service"
+
+        with patch(f"{module}.time.sleep"), patch(
+            f"{module}.FFmpegAPIClient"
+        ) as monitor_client:
+            monitor_client.return_value = self.mock_api
             self.service._monitor_optimization("job-1")
 
         # get_status debe llamarse con api_process_id, no con job_id

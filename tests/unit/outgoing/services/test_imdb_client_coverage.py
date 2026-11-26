@@ -75,7 +75,7 @@ async def test_fetch_metadata_sin_imdb_id_llama_fetch_by_title(monkeypatch):
     async def fake_by_imdb_id(imdb_id):
         return None
 
-    async def fake_by_title(title, media_type=None):
+    async def fake_by_title(title, media_type=None, year=None):
         called["title"] = title
         called["media_type"] = media_type
         return {"Title": "Y"}
