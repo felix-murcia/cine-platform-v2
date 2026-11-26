@@ -1,5 +1,5 @@
 """Modelos SQLAlchemy: Usuario"""
-from sqlalchemy import Column, String, Integer, Boolean, Text, DateTime
+from sqlalchemy import Column, String, Integer, Boolean, Text, DateTime, UniqueConstraint
 
 from datetime import datetime
 import uuid
@@ -9,6 +9,9 @@ from infrastructure.database.models.base import Base
 
 class UserModel(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        UniqueConstraint("oauth_provider", "oauth_id", name="uq_users_oauth"),
+    )
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     email = Column(String(255), nullable=False, unique=True, index=True)

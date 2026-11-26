@@ -1,0 +1,102 @@
+"""Migraciones de la Fase 3 sobre una base propia con datos previos."""
+
+import os
+import subprocess
+import sys
+
+import pytest
+import sqlalchemy as sa
+from sqlalchemy.exc import IntegrityError
+from tests.conftest import _TEST_DATABASE_URL, _assert_safe_test_database
+
+_BASE = "cine_migraciones_test"
+
+
+def _alembic(url, *args, check=True):
+    return subprocess.run(
+        [sys.executable, "-m", "alembic", *args],
+        env=os.environ | {"DATABASE_URL": url, "APP_ENV": "development"},
+        check=check,
+        capture_output=True,
+        text=True,
+    )
+
+
+@pytest.fixture
+def base_vacia():
+    url = sa.engine.make_url(_assert_safe_test_database(_TEST_DATABASE_URL))
+    admin = sa.create_engine(url, isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.exec_driver_sql(f"DROP DATABASE IF EXISTS {_BASE}")
+        conn.exec_driver_sql(f"CREATE DATABASE {_BASE}")
+    destino = url.set(database=_BASE).render_as_string(hide_password=False)
+    engine = sa.create_engine(destino)
+    yield destino, engine
+    engine.dispose()
+    with admin.connect() as conn:
+        conn.exec_driver_sql(f"DROP DATABASE {_BASE}")
+    admin.dispose()
+
+
+def _sql(engine, sentencia):
+    with engine.begin() as conn:
+        resultado = conn.exec_driver_sql(sentencia)
+        return resultado.fetchall() if resultado.returns_rows else None
+
+
+def _usuario(engine, uid, oauth_id="NULL"):
+    _sql(
+        engine,
+        "INSERT INTO users (id, email, username, oauth_provider, oauth_id) "
+        f"VALUES ('{uid}', '{uid}@t.c', '{uid}', 'oauth2', {oauth_id})",
+    )
+
+
+def _favorito(engine, fid, uid):
+    _sql(
+        engine,
+        "INSERT INTO favorites (id, user_id, media_type, media_id) "
+        f"VALUES ('{fid}', '{uid}', 'movie', 'm')",
+    )
+
+
+def _episodio(engine, eid, path):
+    _sql(
+        engine,
+        "INSERT INTO episodes (id, serie_id, path, filename) "
+        f"VALUES ('{eid}', 's', '{path}', 'S01E01.mkv')",
+    )
+
+
+def test_integridad_conserva_huerfanos_y_obliga_a_las_filas_nuevas(base_vacia):
+    url, engine = base_vacia
+    _alembic(url, "upgrade", "0018_progress_unique")
+    _favorito(engine, "huerfano", "no-existe")
+    _sql(engine, "INSERT INTO series (id, name, path) VALUES ('s', 'S', '/s')")
+    _episodio(engine, "e1", "/a/S01E01.mkv")
+
+    _alembic(url, "upgrade", "head")
+
+    assert _sql(engine, "SELECT id FROM favorites") == [("huerfano",)]
+    with pytest.raises(IntegrityError):
+        _favorito(engine, "nuevo", "tampoco-existe")
+    _episodio(engine, "e2", "/b/S01E01.mkv")  # A-17: mismo nombre de archivo
+    _usuario(engine, "u1", "'sub-1'")
+    with pytest.raises(IntegrityError):
+        _usuario(engine, "u2", "'sub-1'")
+    _favorito(engine, "propio", "u1")
+    _sql(engine, "DELETE FROM users WHERE id = 'u1'")
+    assert _sql(engine, "SELECT id FROM favorites") == [("huerfano",)]
+
+
+def test_integridad_se_detiene_ante_usuarios_oauth_duplicados(base_vacia):
+    url, engine = base_vacia
+    _alembic(url, "upgrade", "0018_progress_unique")
+    _usuario(engine, "u1", "'sub-1'")
+    _usuario(engine, "u2", "'sub-1'")
+
+    resultado = _alembic(url, "upgrade", "head", check=False)
+
+    assert resultado.returncode != 0
+    assert "usuarios OAuth duplicados" in resultado.stderr
+    assert len(_sql(engine, "SELECT id FROM users")) == 2

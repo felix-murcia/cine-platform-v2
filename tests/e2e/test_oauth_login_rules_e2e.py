@@ -32,7 +32,9 @@ def _crear(oauth_id: str, **campos) -> None:
 def _rol(oauth_id: str) -> UserRole:
     session = new_session()
     try:
-        return SqlAlchemyUnitOfWork(session).users.find_by_oauth("oauth2", oauth_id).role
+        return (
+            SqlAlchemyUnitOfWork(session).users.find_by_oauth("oauth2", oauth_id).role
+        )
     finally:
         session.close()
 
@@ -40,7 +42,9 @@ def _rol(oauth_id: str) -> UserRole:
 def _login(client, oauth_id, roles, access_token="t", userinfo=None):
     client.cookies.clear()
     with patch(f"{USERS}.oauth2_client") as oauth:
-        oauth.return_value.exchange_code_for_token.return_value = {"access_token": access_token}
+        oauth.return_value.exchange_code_for_token.return_value = {
+            "access_token": access_token
+        }
         oauth.return_value.get_userinfo.return_value = {
             "sub": oauth_id,
             **(userinfo or {"roles": roles}),
@@ -111,3 +115,10 @@ def test_admin_declarado_solo_en_el_access_token_se_respeta(client):
     _login(client, "a4", [], access_token=f"h.{claims}.s", userinfo={"scope": "openid"})
 
     assert _rol("a4") == UserRole.ADMIN
+
+
+def test_alta_sin_email_del_proveedor_se_rechaza(client):
+    response = _login(client, "sin-email", ["ROLE_USER"])
+
+    assert response.status_code == 400, response.text
+    assert "email" in response.json()["detail"]
