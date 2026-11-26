@@ -16,8 +16,7 @@ from src.shared.config import (
     CORS_ALLOWED_ORIGINS,
     DEBUG,
     validate_cors_config,
-    validate_secret_key,
-    validate_stream_signing_key,
+    validate_secrets,
 )
 from src.shared.observability.metrics import (
     CONTENT_TYPE_LATEST,
@@ -67,12 +66,8 @@ app.openapi = custom_openapi
 # Fallo temprano en arranque si CORS_ALLOWED_ORIGINS esta vacio o contiene '*'.
 validate_cors_config()
 
-# Validar SECRET_KEY en produccion (no aceptar el valor por defecto).
-validate_secret_key()
-
-# Validar STREAM_SIGNING_KEY en produccion (no aceptar el valor por defecto).
-# Clave separada de SECRET_KEY para firmar tokens de stream (ADR-018).
-validate_stream_signing_key()
+# Fuera de desarrollo explicito no se arranca sin secretos propios.
+validate_secrets()
 
 # CORS middleware: origenes explicitos, credenciales, metodos y cabeceras cerradas.
 # Prohibido '*' con allow_credentials=True (validado arriba).

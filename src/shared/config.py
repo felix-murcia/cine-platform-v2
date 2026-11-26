@@ -17,8 +17,8 @@ SRC_DIR = BASE_DIR / "src"
 FRONTEND_DIR = BASE_DIR / "frontend"
 
 # Application configuration
-APP_ENV = os.getenv("APP_ENV", "development")
-DEBUG = os.getenv("DEBUG", "True") == "True"
+APP_ENV = os.getenv("APP_ENV", "production")
+DEBUG = os.getenv("DEBUG", "False") == "True"
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
 
 # Database configuration
@@ -91,17 +91,19 @@ OPENSUBTITLES_API_KEY = os.getenv("OPENSUBTITLES_API_KEY", "")
 SUBTITLE_CACHE_DIR = os.getenv("SUBTITLE_CACHE_DIR", "/tmp/cineplatform/subtitles")
 
 
-def validate_stream_signing_key() -> None:
-    """Valida que STREAM_SIGNING_KEY no sea el valor por defecto en produccion.
-
-    Fallo temprano si APP_ENV=production y STREAM_SIGNING_KEY conserva el
-    valor predeterminado de desarrollo.
-    """
-    if APP_ENV == "production" and STREAM_SIGNING_KEY == DEFAULT_STREAM_SIGNING_KEY:
+def _require_secret(name: str, value: str, insecure: str) -> None:
+    """Falla si, fuera de desarrollo, un secreto falta o es el de ejemplo."""
+    if APP_ENV != "development" and (not value or insecure in value):
         raise ValueError(
-            "STREAM_SIGNING_KEY no puede ser el valor por defecto en produccion. "
-            "Define STREAM_SIGNING_KEY en el entorno antes de arrancar."
+            f"{name} falta o usa el valor por defecto de desarrollo. "
+            f"Define {name} en el entorno antes de arrancar."
         )
+
+
+def validate_stream_signing_key() -> None:
+    _require_secret(
+        "STREAM_SIGNING_KEY", STREAM_SIGNING_KEY, DEFAULT_STREAM_SIGNING_KEY
+    )
 
 
 # CSRF configuration (double-submit cookie, Fase 6 de Sprint A)
@@ -181,16 +183,16 @@ FEATURE_ENABLE_OPTIMIZER = os.getenv("FEATURE_ENABLE_OPTIMIZER", "true") == "tru
 
 
 def validate_secret_key() -> None:
-    """Valida que SECRET_KEY no sea el valor por defecto en produccion.
+    _require_secret("SECRET_KEY", SECRET_KEY, DEFAULT_SECRET_KEY)
 
-    Fallo temprano si APP_ENV=production y SECRET_KEY conserva el valor
-    predeterminado de desarrollo.
-    """
-    if APP_ENV == "production" and SECRET_KEY == DEFAULT_SECRET_KEY:
-        raise ValueError(
-            "SECRET_KEY no puede ser el valor por defecto en produccion. "
-            "Define SECRET_KEY en el entorno antes de arrancar."
-        )
+
+def validate_secrets() -> None:
+    """Valida todos los secretos obligatorios para arrancar."""
+    validate_secret_key()
+    validate_stream_signing_key()
+    _require_secret("DATABASE_URL", DATABASE_URL, "dev_pass")
+    _require_secret("OAUTH2_CLIENT_SECRET", OAUTH2_CLIENT_SECRET, "dev-client-secret")
+
 
 # Token del scraper de Prometheus. Vacio: /metrics no se expone.
 METRICS_TOKEN = os.getenv("METRICS_TOKEN", "")

@@ -33,6 +33,9 @@ from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
 
 
+# La suite es desarrollo explicito: no exige secretos reales (A-24).
+os.environ.setdefault("APP_ENV", "development")
+
 # Set CORS_ALLOWED_ORIGINS early so validate_cors_config() doesn't fail
 # when server module is imported during test collection.
 os.environ.setdefault("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
