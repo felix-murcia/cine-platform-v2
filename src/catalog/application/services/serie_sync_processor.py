@@ -6,6 +6,7 @@ comportamiento observable, contratos ni compatibilidad.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from collections.abc import Callable
@@ -34,6 +35,7 @@ class SerieSyncProcessor:
         extract_category_from_path: Callable[[str], str | None],
         is_integrity_conflict: Callable[[BaseException], bool],
         safe_rollback: Callable[[Any], None],
+        request_delay_seconds: float = 0,
     ) -> None:
         self._serie_reader = serie_reader
         self._serie_writer = serie_writer
@@ -42,6 +44,7 @@ class SerieSyncProcessor:
         self._extract_category_from_path = extract_category_from_path
         self._is_integrity_conflict = is_integrity_conflict
         self._safe_rollback = safe_rollback
+        self._request_delay_seconds = request_delay_seconds
 
     @staticmethod
     def group_episode_files_by_serie(serie_files: list[str]) -> dict:
@@ -109,6 +112,8 @@ class SerieSyncProcessor:
             return
 
         # 3. Llamar a IMDB para obtener metadatos (async -> await)
+        # Rate limiting: el mismo ritmo que las películas para evitar baneos.
+        await asyncio.sleep(self._request_delay_seconds)
         try:
             metadata = await self._metadata.fetch_metadata(
                 title=serie_name, media_type="serie"
@@ -202,6 +207,7 @@ class SerieSyncProcessor:
         if not self._needs_backfill_serie(serie):
             return False
 
+        await asyncio.sleep(self._request_delay_seconds)
         try:
             metadata = await self._metadata.fetch_metadata(
                 title=serie.name,

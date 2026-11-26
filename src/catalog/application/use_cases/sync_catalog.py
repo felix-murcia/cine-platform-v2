@@ -160,6 +160,7 @@ class SyncCatalogUseCase:
             ),
             is_integrity_conflict=lambda exc: self._is_integrity_conflict(exc),
             safe_rollback=lambda writer: self._safe_rollback(writer),
+            request_delay_seconds=_POSTER_DOWNLOAD_DELAY_SECONDS,
         )
         self._local_metadata_backfill_processor = (
             local_metadata_backfill_processor
