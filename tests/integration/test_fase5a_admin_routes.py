@@ -21,6 +21,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import adapters.config.container as container_module
+import adapters.config.session as session_module
 from adapters.config.container import Container
 from infrastructure.database.models.base import Base
 import infrastructure.database.models  # noqa: F401
@@ -126,13 +127,13 @@ def _build_client(usuario=None):
     os.close(fd)
     db_url = f"sqlite:///{db_path}"
 
-    container_module._engine = None
-    container_module._Session = None
+    session_module._engine = None
+    session_module._Session = None
     engine = create_engine(db_url, pool_pre_ping=True,
                            connect_args={"check_same_thread": False})
     Session = sessionmaker(bind=engine, expire_on_commit=False)
-    container_module._engine = engine
-    container_module._Session = Session
+    session_module._engine = engine
+    session_module._Session = Session
     Base.metadata.create_all(engine)
 
     movie_repo = FakeMovieRepo()
