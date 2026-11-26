@@ -6,7 +6,10 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from src.catalog.application.services.catalog_orphan_cleaner import CatalogOrphanCleaner
-from src.catalog.application.use_cases.sync_catalog import SyncResult
+from src.catalog.application.use_cases.sync_catalog import (
+    SyncCatalogUseCase,
+    SyncResult,
+)
 from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.ports.out.repositories import (
     IMovieReader,
@@ -649,6 +652,7 @@ async def test_remove_orphan_series_wrapper_instance_monkeypatch():
 
 
 @pytest.mark.asyncio
+@patch.object(CatalogOrphanCleaner, "_can_delete", Mock(return_value=True))
 async def test_remove_orphan_os_path_exists_module_patch():
     """os.path.exists del módulo sync_catalog sigue siendo parcheable (via wrapper)."""
     from src.catalog.application.use_cases.sync_catalog import (
@@ -694,3 +698,84 @@ async def test_remove_orphan_os_path_exists_module_patch():
 
     assert mock_exists.call_count == 1
     assert result.deleted == 1
+
+
+# =====================================================================
+# A-07: borrado seguro por carpeta de primer nivel
+# =====================================================================
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "contenido, ruta_huerfana, se_borra",
+    [
+        # La categoría está montada y tiene vídeos: el archivo se borró.
+        (["action/otra.mkv"], "action/borrada.mkv", True),
+        # Categoría presente pero vacía (punto de montaje sin montar).
+        (["drama/otra.mkv", "action/"], "action/borrada.mkv", False),
+        # Categoría ausente.
+        (["drama/otra.mkv"], "action/borrada.mkv", False),
+        # Ruta fuera de la raíz configurada: no se puede verificar.
+        (["action/otra.mkv"], "../fuera/borrada.mkv", False),
+    ],
+)
+async def test_solo_borra_peliculas_con_la_carpeta_montada(
+    tmp_path, contenido, ruta_huerfana, se_borra
+):
+    raiz = tmp_path / "peliculas"
+    for entrada in contenido:
+        destino = raiz / entrada
+        if entrada.endswith("/"):
+            destino.mkdir(parents=True)
+        else:
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            destino.write_bytes(b"x")
+    movie = Movie(id="m-1", title="X", path=str(raiz / ruta_huerfana))
+    reader = Mock(list_all=Mock(return_value=[movie]))
+    writer = Mock(spec=IMovieWriter)
+    cleaner = CatalogOrphanCleaner(
+        reader, writer, Mock(), Mock(), movies_folder=str(raiz)
+    )
+
+    await cleaner.remove_orphan_movies(SyncResult())
+
+    assert writer.delete.called is se_borra
+
+
+@pytest.mark.asyncio
+async def test_no_borra_una_serie_cuya_carpeta_ha_desaparecido(tmp_path):
+    (tmp_path / "Otra" / "S01").mkdir(parents=True)
+    (tmp_path / "Otra" / "S01" / "e.mkv").write_bytes(b"x")
+    serie = Serie(id="s-1", name="Ausente", path=str(tmp_path / "Ausente"))
+    writer = Mock(spec=ISerieWriter)
+    cleaner = CatalogOrphanCleaner(
+        Mock(),
+        Mock(),
+        Mock(list_all=Mock(return_value=[serie])),
+        writer,
+        series_folder=str(tmp_path),
+    )
+
+    await cleaner.remove_orphan_series(SyncResult())
+
+    writer.delete.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_el_caso_de_uso_entrega_las_raices_a_la_limpieza(tmp_path):
+    movie = Movie(id="m-1", title="X", path=str(tmp_path / "action" / "x.mkv"))
+    writer = Mock(spec=IMovieWriter)
+    use_case = SyncCatalogUseCase(
+        movie_reader=Mock(list_all=Mock(return_value=[movie])),
+        movie_writer=writer,
+        serie_reader=Mock(),
+        serie_writer=Mock(),
+        metadata_provider=Mock(),
+        poster_service=Mock(),
+        filename_parser=Mock(),
+        movies_folder=str(tmp_path),
+    )
+
+    await use_case._remove_orphan_movies(SyncResult())
+
+    writer.delete.assert_not_called()

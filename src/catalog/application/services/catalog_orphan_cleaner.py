@@ -10,6 +10,7 @@ import logging
 import os
 from typing import TYPE_CHECKING
 
+from src.catalog.application.services.catalog_file_scanner import CatalogFileScanner
 from src.catalog.domain.ports.out.repositories import (
     IMovieReader,
     IMovieWriter,
@@ -32,7 +33,11 @@ class CatalogOrphanCleaner:
         movie_writer: IMovieWriter,
         serie_reader: ISerieReader,
         serie_writer: ISerieWriter,
+        movies_folder: str | None = None,
+        series_folder: str | None = None,
     ) -> None:
+        self._movies_folder = movies_folder
+        self._series_folder = series_folder
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
         self._serie_reader = serie_reader
@@ -42,7 +47,9 @@ class CatalogOrphanCleaner:
         """Elimina de BD las películas cuyo archivo ya no existe en el filesystem."""
         all_movies = self._movie_reader.list_all()
         for movie in all_movies:
-            if not os.path.exists(movie.path):
+            if not os.path.exists(movie.path) and self._can_delete(
+                movie.path, self._movies_folder
+            ):
                 self._movie_writer.delete(movie.id)
                 result.deleted += 1
                 logger.info(
@@ -55,7 +62,9 @@ class CatalogOrphanCleaner:
         """Elimina de BD las series cuyo directorio ya no existe en el filesystem."""
         all_series = self._serie_reader.list_all()
         for serie in all_series:
-            if not os.path.exists(serie.path):
+            if not os.path.exists(serie.path) and self._can_delete(
+                serie.path, self._series_folder
+            ):
                 self._serie_writer.delete(serie.id)
                 result.deleted += 1
                 logger.info(
@@ -63,3 +72,25 @@ class CatalogOrphanCleaner:
                     serie.name,
                     serie.path,
                 )
+
+    @staticmethod
+    def _can_delete(path: str, root: str | None) -> bool:
+        """Exige que la carpeta de primer nivel de la ruta esté montada.
+
+        Una carpeta ausente o sin vídeos puede ser un disco sin montar. Sin
+        raíz configurada no hay barrido y, por tanto, nada que proteger.
+        """
+        if not root:
+            return True
+        root = os.path.expanduser(root)
+        top_level = os.path.relpath(path, root).split(os.sep)[0]
+        if top_level != os.pardir and any(
+            CatalogFileScanner.is_video_file(name)
+            for _, _, names in os.walk(os.path.join(root, top_level))
+            for name in names
+        ):
+            return True
+        logger.warning(
+            "Huérfano conservado: no se puede verificar su carpeta (%s)", path
+        )
+        return False

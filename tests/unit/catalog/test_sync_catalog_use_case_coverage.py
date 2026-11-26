@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from sqlalchemy.exc import IntegrityError
+from src.catalog.application.services.catalog_orphan_cleaner import CatalogOrphanCleaner
 from src.catalog.application.use_cases.sync_catalog import (
     SyncCatalogUseCase,
     SyncResult,
@@ -55,6 +56,13 @@ METADATA_IMDB_SERIE = {
     "imdbRating": "9.0",
     "Trailer": "http://example.com/trailer",
 }
+
+
+@pytest.fixture(autouse=True)
+def _carpetas_montadas():
+    """Las rutas son ficticias: la guarda de montaje se prueba en el cleaner."""
+    with patch.object(CatalogOrphanCleaner, "_can_delete", return_value=True):
+        yield
 
 
 def _make_parser_movie(title="Test Movie", year=2024, is_optimized=False):

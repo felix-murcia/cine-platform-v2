@@ -177,6 +177,8 @@ class SyncCatalogUseCase:
             movie_writer=movie_writer,
             serie_reader=serie_reader,
             serie_writer=serie_writer,
+            movies_folder=movies_folder,
+            series_folder=series_folder,
         )
         self._episode_file_grouper = episode_file_grouper or EpisodeFileGrouper(
             filename_parser=filename_parser

@@ -3,12 +3,21 @@
 import base64
 from unittest.mock import AsyncMock, Mock, patch
 
+import pytest
+from src.catalog.application.services.catalog_orphan_cleaner import CatalogOrphanCleaner
 from src.catalog.application.use_cases.sync_catalog import (
     SyncCatalogUseCase,
     SyncResult,
 )
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
+
+
+@pytest.fixture(autouse=True)
+def _carpetas_montadas():
+    """Las rutas son ficticias: la guarda de montaje se prueba en el cleaner."""
+    with patch.object(CatalogOrphanCleaner, "_can_delete", return_value=True):
+        yield
 
 
 def test_sync_catalog_initializes():

@@ -9,12 +9,20 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from src.catalog.application.services.catalog_orphan_cleaner import CatalogOrphanCleaner
 from src.catalog.application.use_cases.sync_catalog import (
     SyncCatalogUseCase,
     SyncResult,
 )
 from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+
+
+@pytest.fixture(autouse=True)
+def _carpetas_montadas():
+    """Las rutas son ficticias: la guarda de montaje se prueba en el cleaner."""
+    with patch.object(CatalogOrphanCleaner, "_can_delete", return_value=True):
+        yield
 
 
 def _make_use_case(**overrides):
