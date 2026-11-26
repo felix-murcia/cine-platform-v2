@@ -41,6 +41,7 @@ class TestCatalogHandlersWatched:
             year=2020,
             genre="Drama",
             poster="poster.jpg",
+            has_poster=True,
             language="Spanish",
             created_at=None,
             thumbnail=None,

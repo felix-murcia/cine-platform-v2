@@ -88,7 +88,7 @@ def test_movie_out():
 
 
 def test_movie_list_out():
-    m = MovieLike(id=UUID1, title="T", year=2000, genre="g", poster="p",
+    m = MovieLike(id=UUID1, title="T", year=2000, genre="g", has_poster=True,
                   language="es", created_at=None)
     out = _movie_list_out(m)
     assert out["title"] == "T"

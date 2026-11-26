@@ -47,6 +47,12 @@ class Movie:
     metadata_source: str = "local"
     created_at: datetime | None = None
     trailer_url: str | None = None
+    # True cuando hay póster incrustado y el listado no lo ha cargado.
+    poster_omitted: bool = False
+
+    @property
+    def has_poster(self) -> bool:
+        return self.poster_omitted or bool(self.poster)
 
     # Metadatos alineados con el legacy (tabla catalog)
     rated: str | None = None

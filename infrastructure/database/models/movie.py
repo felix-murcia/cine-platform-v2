@@ -1,5 +1,8 @@
 """Modelo SQLAlchemy: Movie"""
 from sqlalchemy import (
+    case,
+    null,
+    or_,
     Column,
     String,
     Integer,
@@ -11,6 +14,7 @@ from sqlalchemy import (
     LargeBinary,
 )
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import column_property
 
 from datetime import datetime
 import uuid
@@ -75,3 +79,15 @@ class MovieModel(Base):
 
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+# Los listados difieren las columnas del póster y leen solo estas expresiones,
+# para no traer el base64 de cada película.
+_INCRUSTADO = or_(
+    MovieModel.poster_image.isnot(None), MovieModel.poster.like("data:%")
+)
+MovieModel.has_embedded_poster = column_property(_INCRUSTADO)
+MovieModel.external_poster_url = column_property(
+    case((_INCRUSTADO, null()), else_=MovieModel.poster)
+)
+

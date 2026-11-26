@@ -63,6 +63,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         self.mock_query = Mock()
         self.session.query.return_value = self.mock_query
         self.mock_query.filter.return_value = self.mock_query
+        self.mock_query.options.return_value = self.mock_query
         self.mock_query.offset.return_value = self.mock_query
         self.mock_query.limit.return_value = self.mock_query
         self.mock_query.order_by.return_value = self.mock_query
