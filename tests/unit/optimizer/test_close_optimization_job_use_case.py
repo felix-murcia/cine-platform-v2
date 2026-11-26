@@ -4,6 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.shared.exceptions import NotFoundException
 from src.download.domain.models import Torrent
 from src.download.domain.ports.out import IDownloadedFilesRemover, ITorrentClient
 from src.optimizer.application.use_cases.close_optimization_job import (
@@ -109,7 +110,7 @@ class TestCloseOptimizationJobUseCase:
         uow, job_repo, history_repo, torrent_client, remover = _mock_uow(job)
         job_repo.get_by_id.return_value = None
 
-        with pytest.raises(ValueError):
+        with pytest.raises(NotFoundException):
             CloseOptimizationJobUseCase(
                 uow=uow,
                 torrent_client=torrent_client,

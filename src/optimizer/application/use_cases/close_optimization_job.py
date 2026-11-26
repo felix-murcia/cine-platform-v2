@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 
 from src.download.domain.ports.out import IDownloadedFilesRemover, ITorrentClient
 from src.optimizer.domain.models import OptimizationHistoryEntry, OptimizationJob
-from src.shared.exceptions import ValidationException
+from src.shared.exceptions import NotFoundException, ValidationException
 from src.shared.kernel.unit_of_work import UnitOfWork
 
 ACTIVE_JOB_STATUSES = frozenset({"queued", "started", "running"})
@@ -52,7 +52,7 @@ class CloseOptimizationJobUseCase:
         # Fase 1: Operaciones de BD dentro de transacción (atómicas)
         job = self._uow.optimization_jobs.get_by_id(job_id)
         if job is None:
-            raise ValidationException(f"Trabajo de optimización no encontrado: {job_id}")
+            raise NotFoundException("OptimizationJob", job_id)
 
         if job.status in ACTIVE_JOB_STATUSES:
             raise ValidationException(

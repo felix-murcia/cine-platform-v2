@@ -405,7 +405,7 @@ class TestCloseOptimizationJobEndpoint:
         assert resp.status_code == 404
         data = resp.json()
         assert "detail" in data
-        assert "no encontrado" in data["detail"].lower()
+        assert "not found" in data["detail"].lower()
 
     def test_close_job_sin_torrent_id_no_purga(self, optimizer_test_client):
         """Verifica que si el job no tiene torrent_id, no se llama a torrent_client ni files_remover."""

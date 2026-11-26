@@ -4,6 +4,11 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
+# Estados que un cliente puede asignar a un trabajo.
+JOB_STATUSES = frozenset(
+    {"queued", "started", "running", "completed", "done", "failed", "error", "cancelled"}
+)
+
 
 @dataclass
 class OptimizationJob:

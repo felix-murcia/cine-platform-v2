@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.shared.exceptions import NotFoundException
 from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationQueue
 
@@ -41,11 +42,11 @@ class TestResumeOptimizationJobUseCase:
         assert job.status == "queued"
         assert result["id"] == str(job.id)
 
-    def test_job_inexistente_lanza_value_error(self):
+    def test_job_inexistente_lanza_not_found(self):
         queue = MagicMock(spec=IOptimizationQueue)
         queue.get_status.return_value = None
 
-        with pytest.raises(ValueError):
+        with pytest.raises(NotFoundException):
             self._uc(queue).execute("no-existe")
 
     def test_estado_no_reanudable_lanza_value_error(self):

@@ -40,3 +40,25 @@ def test_entrada_invalida_es_error_del_cliente(client, metodo, ruta, cuerpo):
     response = getattr(client, metodo)(ruta, **kwargs)
 
     assert response.status_code in (400, 422), response.text
+
+
+@pytest.mark.parametrize("accion", ["process/{}", "resume/{}", "jobs/{}/close"])
+def test_trabajo_inexistente_es_404(client, accion):
+    response = client.post(f"{OPT}/{accion.format(NADA)}")
+
+    assert response.status_code == 404, response.text
+
+
+def test_estado_desconocido_se_rechaza(client):
+    job = client.post(f"{OPT}/jobs", json={"movie_id": "peli"}).json()
+
+    response = client.put(f"{OPT}/jobs/{job['id']}/status?status=volando")
+
+    assert response.status_code == 422, response.text
+    assert client.get(f"{OPT}/jobs/{job['id']}").json()["status"] == "queued"
+
+
+def test_crear_trabajo_con_estado_desconocido_se_rechaza(client):
+    response = client.post(f"{OPT}/jobs", json={"movie_id": "p", "status": "volando"})
+
+    assert response.status_code == 422, response.text

@@ -1,11 +1,11 @@
 """Caso de uso: actualizar estado de trabajo de optimización"""
 
-from src.optimizer.domain.models import OptimizationJob
+from src.optimizer.domain.models import JOB_STATUSES, OptimizationJob
 from src.optimizer.domain.ports.out.repositories import (
     IOptimizationJobRepository,
     IOptimizationJobWriter,
 )
-from src.shared.exceptions import NotFoundException
+from src.shared.exceptions import NotFoundException, ValidationException
 
 
 class UpdateOptimizationJobStatusUseCase:
@@ -36,7 +36,10 @@ class UpdateOptimizationJobStatusUseCase:
         """
         job_id = (job_id or "").strip()
         if not job_id:
-            raise ValueError("job_id no puede estar vacío")
+            raise ValidationException("job_id no puede estar vacío")
+
+        if status not in JOB_STATUSES:
+            raise ValidationException(f"estado no valido: {status}")
 
         job = self._job_reader.get_by_id(job_id)
         if job is None:

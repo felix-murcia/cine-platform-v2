@@ -9,6 +9,7 @@ Flujo:
 """
 
 from src.optimizer.domain.ports.out import IOptimizationQueue
+from src.shared.exceptions import NotFoundException
 
 
 class ProcessOptimizationJobUseCase:
@@ -22,7 +23,7 @@ class ProcessOptimizationJobUseCase:
         """Inicia el procesamiento asíncrono del trabajo. Devuelve un dict con el resultado."""
         job = self._queue.get_status(job_id)
         if job is None:
-            raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
+            raise NotFoundException("OptimizationJob", job_id)
 
         # Iniciar procesamiento asíncrono (no bloqueante).
         # TorrentOptimizerService.start_optimization() se encarga de resolver

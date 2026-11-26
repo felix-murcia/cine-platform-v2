@@ -1,6 +1,6 @@
 """Caso de uso: crear trabajo de optimización"""
 
-from src.optimizer.domain.models import OptimizationJob
+from src.optimizer.domain.models import JOB_STATUSES, OptimizationJob
 from src.optimizer.domain.ports.out.repositories import IOptimizationJobWriter
 from src.shared.exceptions import ValidationException
 
@@ -29,6 +29,9 @@ class CreateOptimizationJobUseCase:
         movie_id = (movie_id or "").strip()
         if not movie_id:
             raise ValidationException("movie_id no puede estar vacío")
+
+        if status and status not in JOB_STATUSES:
+            raise ValidationException(f"estado no valido: {status}")
 
         job = OptimizationJob(
             movie_id=movie_id,
