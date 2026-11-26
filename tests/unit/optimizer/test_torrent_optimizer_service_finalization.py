@@ -97,3 +97,18 @@ def test_compose_output_path_sin_categoria_usa_la_raiz(monkeypatch):
     result = _service()._compose_output_path(job)
 
     assert result == "/media/movies/The-Matrix-(1999)-optimized.mp4"
+
+
+def test_move_to_final_no_toca_un_destino_que_ya_existe(tmp_path: Path):
+    """A-09: la codificación nueva y el archivo de la biblioteca se conservan."""
+    shared_dir = tmp_path / "shared"
+    shared_dir.mkdir()
+    staged = shared_dir / "peli.mp4"
+    staged.write_bytes(b"nuevo")
+    final_path = tmp_path / "movies" / "peli.mp4"
+    final_path.parent.mkdir()
+    final_path.write_bytes(b"biblioteca")
+
+    assert _service()._move_to_final(str(final_path), shared_dir=str(shared_dir)) is False
+    assert final_path.read_bytes() == b"biblioteca"
+    assert staged.read_bytes() == b"nuevo"
