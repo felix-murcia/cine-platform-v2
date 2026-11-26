@@ -28,9 +28,10 @@ import os
 import sqlalchemy as sa
 import pytest
 from sqlalchemy import create_engine
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
 
-from infrastructure.database.models.base import Base
 
 # Set CORS_ALLOWED_ORIGINS early so validate_cors_config() doesn't fail
 # when server module is imported during test collection.
@@ -41,6 +42,19 @@ os.environ.setdefault("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
 # TEST_DATABASE_URL tiene prioridad: permite apuntar a una base desechable sin
 # tocar DATABASE_URL (la base de desarrollo/produccion de la aplicacion).
 _TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL") or os.getenv("DATABASE_URL")
+
+# La aplicacion nunca usa su base real durante los tests: se fija antes de
+# importar codigo del proyecto, y load_dotenv no sobreescribe esta variable.
+os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+
+from infrastructure.database.models.base import Base  # noqa: E402
+
+
+@compiles(JSONB, "sqlite")
+def _compile_jsonb_en_sqlite(element, compiler, **kw):
+    """SQLAlchemy 2.0 no sabe crear columnas JSONB en SQLite (solo tests)."""
+    return "JSON"
+
 
 # Nombres de base permitidos para crear/destruir esquema. La suite hace
 # create_all/drop_all, asi que jamas debe ejecutarse contra la base de la app.
