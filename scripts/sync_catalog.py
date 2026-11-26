@@ -58,10 +58,10 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
     )
 
     # Configurar dependencias
-    movie_reader = PostgresMovieRepository(new_session())
-    movie_writer = PostgresMovieRepository(new_session())
-    serie_reader = PostgresSerieRepository(new_session())
-    serie_writer = PostgresSerieRepository(new_session())
+    movie_reader = PostgresMovieRepository(new_session(), auto_commit=True)
+    movie_writer = PostgresMovieRepository(new_session(), auto_commit=True)
+    serie_reader = PostgresSerieRepository(new_session(), auto_commit=True)
+    serie_writer = PostgresSerieRepository(new_session(), auto_commit=True)
     metadata = metadata_provider()
     poster = poster_service()
     parser = MediaFilenameParser()

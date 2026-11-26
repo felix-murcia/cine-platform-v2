@@ -1,9 +1,11 @@
 """Unit of Work abstracto - patrón UoW para transacciones por request.
 
-Una implementación concreta expone los repositorios y controla
-commit/rollback de la transacción. Los casos de uso no llaman a
-commit/rollback: solo invocan repositorios. El UoW es el único
-responsable de persistir o deshacer.
+Política transaccional: los repositorios no confirman. El borde de entrada
+confirma al terminar la operación y deshace si falla. Un caso de uso solo
+llama a commit cuando lo que sigue exige que los datos ya estén persistidos
+(efectos externos irreversibles o lotes confirmados elemento a elemento).
+
+Cada contexto declara como Protocol los repositorios que necesita.
 """
 
 from abc import ABC, abstractmethod

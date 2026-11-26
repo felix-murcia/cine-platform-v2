@@ -23,8 +23,8 @@ from src.optimizer.domain.ports.downloads import (
     IDownloadedFilesPurger,
     ITorrentRemoval,
 )
+from src.optimizer.domain.ports.unit_of_work import OptimizationUnitOfWork
 from src.shared.exceptions import NotFoundException, ValidationException
-from src.shared.kernel.unit_of_work import UnitOfWork
 
 ACTIVE_JOB_STATUSES = frozenset({"queued", "started", "running"})
 
@@ -42,7 +42,7 @@ class CloseOptimizationJobUseCase:
 
     def __init__(
         self,
-        uow: UnitOfWork,
+        uow: OptimizationUnitOfWork,
         torrent_client: ITorrentRemoval,
         files_remover: IDownloadedFilesPurger,
     ):

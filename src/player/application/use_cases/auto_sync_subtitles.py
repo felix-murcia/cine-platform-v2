@@ -15,6 +15,7 @@ import os
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import IMediaStorage
 from src.player.domain.ports.out.services.subtitle_service import ISubtitleService
+from src.player.domain.ports.out.unit_of_work import MediaUnitOfWork
 from src.shared.exceptions import ValidationException
 
 
@@ -23,7 +24,7 @@ class AutoSyncSubtitlesUseCase:
 
     def __init__(
         self,
-        uow,
+        uow: MediaUnitOfWork,
         storage: IMediaStorage,
         subtitle_service: ISubtitleService,
         sync_service: ISubtitleService,
