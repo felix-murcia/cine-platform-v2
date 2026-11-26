@@ -1,44 +1,41 @@
 """Caso de uso: optimizar un archivo arbitrario (sin pasar por Transmission)."""
 
+import os
+from collections.abc import Callable
 from uuid import uuid4
 
 from src.optimizer.domain.models import OptimizationJob
-from src.optimizer.domain.ports.out import IEncoderService, IOptimizationQueue
+from src.optimizer.domain.ports.out import IOptimizationQueue
+from src.shared.exceptions import ValidationException
 
 
 class OptimizeFileUseCase:
-    """Ejecuta la optimización de un archivo de video con un perfil dado."""
+    """Encola un archivo y lanza su codificación en segundo plano."""
 
-    def __init__(self, queue: IOptimizationQueue, encoder: IEncoderService):
+    def __init__(
+        self,
+        queue: IOptimizationQueue,
+        optimizer_service,
+        is_file: Callable[[str], bool],
+    ):
         self._queue = queue
-        self._encoder = encoder
+        self._optimizer_service = optimizer_service
+        self._is_file = is_file
 
     def execute(self, file_path: str, profile: str = "balanced") -> dict:
-        profile = profile or "balanced"
-        job = OptimizationJob(movie_id=str(uuid4()), status="queued", profile=profile)
-        job = self._queue.enqueue(job)
+        if not self._is_file(file_path):
+            raise ValidationException(f"El archivo no existe: {file_path}")
 
-        job.start()
-        self._queue.update_job(job)
-
-        output_path = f"{file_path}.optimized"
-        result = self._encoder.encode(file_path, output_path, profile)
-
-        if result.get("ok") is False:
-            job.set_error(result.get("error", "optimización falló"))
-            self._queue.update_job(job)
-            return {
-                "id": str(job.id),
-                "status": job.status,
-                "profile": job.profile,
-                "error": job.error_message,
-            }
-
-        job.complete(result.get("output_path", output_path))
-        self._queue.update_job(job)
-        return {
-            "id": str(job.id),
-            "status": job.status,
-            "profile": job.profile,
-            "result_file_path": job.result_file_path,
-        }
+        job = self._queue.enqueue(
+            OptimizationJob(
+                movie_id=str(uuid4()),
+                status="queued",
+                profile=profile or "balanced",
+                input_path=file_path,
+                filename=os.path.basename(file_path),
+            )
+        )
+        job_id = str(job.id)
+        self._optimizer_service.start_optimization(job_id)
+        job = self._queue.get_status(job_id)
+        return {"id": job_id, "status": job.status, "profile": job.profile}

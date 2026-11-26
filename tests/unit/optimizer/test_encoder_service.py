@@ -8,34 +8,6 @@ from adapters.outgoing.services.encoder_service import EncoderService
 class TestEncoderService:
     """EncoderService"""
 
-    def test_encode_ok(self, mock_client_class):
-        """encode 200 devuelve json del body"""
-        mock_client = Mock()
-        mock_client_class.return_value = mock_client
-        mock_resp = Mock()
-        mock_resp.json.return_value = {"ok": True, "job_id": "j1"}
-        mock_client.post.return_value = mock_resp
-
-        svc = EncoderService(base_url="http://localhost:5001/optimize", api_key="key")
-        result = svc.encode("/in.mp4", "/out.mp4", "h264")
-
-        assert result == {"ok": True, "job_id": "j1"}
-        args, kwargs = mock_client.post.call_args
-        assert args[0] == "/encode"
-        assert kwargs["json"]["input_path"] == "/in.mp4"
-        assert kwargs["headers"]["X-API-Key"] == "key"
-
-    def test_encode_error_devuelve_ok_falso(self, mock_client_class):
-        """encode fallo devuelve ok False"""
-        mock_client = Mock()
-        mock_client_class.return_value = mock_client
-        mock_client.post.side_effect = Exception("conexion caida")
-
-        svc = EncoderService(base_url="http://localhost:5001/optimize", api_key="key")
-        result = svc.encode("/in.mp4", "/out.mp4", "h264")
-
-        assert result["ok"] is False
-
     def test_estimate_size(self, mock_client_class):
         """estimate_size devuelve tamaño estimado"""
         mock_client = Mock()

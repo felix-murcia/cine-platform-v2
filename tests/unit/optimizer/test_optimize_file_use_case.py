@@ -1,44 +1,44 @@
-"""Tests unitarios para OptimizeFileUseCase (RED)."""
+"""M-08: optimizar un archivo encola el trabajo y responde sin esperar."""
+
 from unittest.mock import MagicMock
 
-from src.optimizer.domain.models import OptimizationJob
-from src.optimizer.domain.ports.out import IEncoderService, IOptimizationQueue
+import pytest
+
+from src.optimizer.application.use_cases.optimize_file import OptimizeFileUseCase
+from src.optimizer.domain.ports.out import IOptimizationQueue
+from src.shared.exceptions import ValidationException
 
 
-class TestOptimizeFileUseCase:
-    def test_optimiza_archivo_y_marca_completado(self):
-        from src.optimizer.application.use_cases.optimize_file import (
-            OptimizeFileUseCase,
-        )
-        job = OptimizationJob(movie_id="movie-1", status="queued", profile="balanced")
-        mock_queue = MagicMock(spec=IOptimizationQueue)
-        mock_queue.enqueue.return_value = job
-        mock_encoder = MagicMock(spec=IEncoderService)
-        mock_encoder.encode.return_value = {"ok": True, "output_path": "/tmp/out.mkv"}
+def _cola():
+    cola = MagicMock(spec=IOptimizationQueue)
+    cola.enqueue.side_effect = lambda job: job
+    cola.get_status.side_effect = lambda _id: cola.enqueue.call_args.args[0]
+    return cola
 
-        uc = OptimizeFileUseCase(mock_queue, mock_encoder)
-        result = uc.execute("/tmp/in.mkv", "balanced")
 
-        mock_encoder.encode.assert_called_once_with("/tmp/in.mkv", "/tmp/in.mkv.optimized", "balanced")
-        assert job.status == "completed"
-        assert result["status"] == "completed"
-        assert result["id"] == str(job.id)
-        assert mock_queue.update_job.call_count == 2  # start + complete
+def test_arranca_el_trabajo_en_segundo_plano_con_salida_en_la_biblioteca():
+    cola, optimizador = _cola(), MagicMock()
+    optimizador.start_optimization.side_effect = lambda _id: cola.enqueue.call_args.args[
+        0
+    ].start()
 
-    def test_marca_error_si_encoder_devuelve_ko(self):
-        from src.optimizer.application.use_cases.optimize_file import (
-            OptimizeFileUseCase,
-        )
-        job = OptimizationJob(movie_id="movie-1", status="queued", profile="balanced")
-        mock_queue = MagicMock(spec=IOptimizationQueue)
-        mock_queue.enqueue.return_value = job
-        mock_encoder = MagicMock(spec=IEncoderService)
-        mock_encoder.encode.return_value = {"ok": False, "error": "codec no soportado"}
+    result = OptimizeFileUseCase(cola, optimizador, is_file=lambda _p: True).execute(
+        "/downloads/Peli (2000).mkv", "fast"
+    )
 
-        uc = OptimizeFileUseCase(mock_queue, mock_encoder)
-        result = uc.execute("/tmp/in.mkv", "balanced")
+    job = cola.enqueue.call_args.args[0]
+    optimizador.start_optimization.assert_called_once_with(str(job.id))
+    assert job.input_path == "/downloads/Peli (2000).mkv"
+    assert job.filename == "Peli (2000).mkv"
+    assert job.output_path is None
+    assert result == {"id": str(job.id), "status": "started", "profile": "fast"}
 
-        assert job.status == "failed"
-        assert result["status"] == "failed"
-        assert "codec no soportado" in result["error"]
-        assert mock_queue.update_job.call_count == 2  # start + error
+
+def test_rechaza_un_archivo_que_no_existe():
+    cola, optimizador = _cola(), MagicMock()
+    caso = OptimizeFileUseCase(cola, optimizador, is_file=lambda _p: False)
+
+    with pytest.raises(ValidationException):
+        caso.execute("/downloads/nada.mkv")
+
+    cola.enqueue.assert_not_called()

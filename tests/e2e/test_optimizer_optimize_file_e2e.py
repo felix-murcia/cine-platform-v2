@@ -1,61 +1,42 @@
 """Tests E2E para POST /api/v1/optimizer/optimize-torrent/file."""
+
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 from server import app
-from src.optimizer.domain.models import OptimizationJob
-import pytest
 
 pytestmark = pytest.mark.usefixtures("sesion_admin")
 
-
-def _client():
-    return TestClient(app)
+URL = "/api/v1/optimizer/optimize-torrent/file"
 
 
-def test_post_optimize_file_encola_y_completa():
-    job = OptimizationJob(movie_id="movie-1", status="queued", profile="balanced")
+def _post(existe: bool):
     with patch(
         "adapters.incoming.api.v1.optimizer.optimization_queue"
-    ) as mock_queue, patch(
-        "adapters.incoming.api.v1.optimizer.encoder_service"
-    ) as mock_encoder:
-        mock_queue.return_value.enqueue.return_value = job
-        mock_encoder.return_value.encode.return_value = {
-            "ok": True,
-            "output_path": "/downloads/in.mkv.optimized",
-        }
-        resp = _client().post(
-            "/api/v1/optimizer/optimize-torrent/file",
-            json={"file_path": "/downloads/in.mkv", "profile": "balanced"},
+    ) as cola, patch(
+        "adapters.incoming.api.v1.optimizer.torrent_optimizer_service"
+    ) as servicio, patch(
+        "adapters.incoming.api.v1.optimizer.os.path.isfile", return_value=existe
+    ):
+        cola.return_value.enqueue.side_effect = lambda job: job
+        cola.return_value.get_status.side_effect = lambda _id: (
+            cola.return_value.enqueue.call_args.args[0]
         )
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["status"] == "completed"
-    assert data["result_file_path"] == "/downloads/in.mkv.optimized"
-    mock_encoder.return_value.encode.assert_called_once_with(
-        "/downloads/in.mkv", "/downloads/in.mkv.optimized", "balanced"
-    )
+        respuesta = TestClient(app).post(URL, json={"file_path": "/downloads/in.mkv"})
+    return respuesta, servicio.return_value
 
 
-def test_post_optimize_file_encoder_falla_marca_error():
-    job = OptimizationJob(movie_id="movie-1", status="queued", profile="balanced")
-    with patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue"
-    ) as mock_queue, patch(
-        "adapters.incoming.api.v1.optimizer.encoder_service"
-    ) as mock_encoder:
-        mock_queue.return_value.enqueue.return_value = job
-        mock_encoder.return_value.encode.return_value = {
-            "ok": False,
-            "error": "codec no soportado",
-        }
-        resp = _client().post(
-            "/api/v1/optimizer/optimize-torrent/file",
-            json={"file_path": "/downloads/in.mkv"},
-        )
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["status"] == "failed"
-    assert "codec no soportado" in data["error"]
+def test_post_optimize_file_lanza_el_trabajo():
+    respuesta, servicio = _post(existe=True)
+
+    assert respuesta.status_code == 200
+    servicio.start_optimization.assert_called_once_with(respuesta.json()["id"])
+
+
+def test_post_optimize_file_inexistente_retorna_422():
+    respuesta, servicio = _post(existe=False)
+
+    assert respuesta.status_code == 422
+    servicio.start_optimization.assert_not_called()
