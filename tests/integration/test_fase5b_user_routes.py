@@ -38,7 +38,7 @@ class FakeProgressRepo:
         self.items = {}
         self._next = 1
 
-    def find_by_user(self, user_id):
+    def find_by_user(self, user_id, limit=None, offset=None):
         return [p for p in self.items.values() if str(p.user_id) == user_id]
 
     def get_by_user_and_media(self, user_id, media_type, media_id):
@@ -67,7 +67,7 @@ class FakeWatchHistoryRepo:
     def __init__(self):
         self.items = {}
 
-    def find_by_user(self, user_id):
+    def find_by_user(self, user_id, limit=None, offset=None):
         return [h for h in self.items.values() if str(h.user_id) == user_id]
 
     def save(self, history):
@@ -79,7 +79,7 @@ class FakeFavoriteRepo:
     def __init__(self):
         self.items = {}
 
-    def find_by_user(self, user_id):
+    def find_by_user(self, user_id, limit=None, offset=None):
         return [f for f in self.items.values() if str(f.user_id) == user_id]
 
     def is_favorite(self, user_id, media_type, media_id):
