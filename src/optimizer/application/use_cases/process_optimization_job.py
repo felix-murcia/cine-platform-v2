@@ -8,7 +8,7 @@ Flujo:
   3. Retorna inmediatamente el job_id.
 """
 
-from src.optimizer.domain.ports.out import IOptimizationQueue
+from src.optimizer.domain.ports.out import IOptimizationQueue, IOptimizationStarter
 from src.shared.exceptions import NotFoundException, ValidationException
 
 PROCESSABLE_STATUSES = frozenset({"queued", "failed"})
@@ -17,7 +17,11 @@ PROCESSABLE_STATUSES = frozenset({"queued", "failed"})
 class ProcessOptimizationJobUseCase:
     """Ejecuta la optimización de un trabajo usando el servicio FFmpeg de forma asíncrona."""
 
-    def __init__(self, queue: IOptimizationQueue, optimizer_service):
+    def __init__(
+        self,
+        queue: IOptimizationQueue,
+        optimizer_service: IOptimizationStarter,
+    ):
         self._queue = queue
         self._optimizer_service = optimizer_service
 

@@ -128,3 +128,9 @@ class IOptimizationCanceller(ABC):
 
     @abstractmethod
     def cancel_optimization(self, job_id: str) -> bool: ...
+
+
+class IOptimizationStarter(ABC):
+    @abstractmethod
+    def start_optimization(self, job_id: str) -> None:
+        """Lanza en segundo plano la optimización de un trabajo."""

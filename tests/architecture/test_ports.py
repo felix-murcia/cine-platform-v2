@@ -59,3 +59,16 @@ def test_los_adaptadores_implementan_sus_puertos_completos():
         and getattr(cls, "__abstractmethods__", None)
     }
     assert missing == {}
+
+
+def test_los_servicios_inyectados_tienen_puerto():
+    expected = {
+        "StreamTokenService": "IStreamTokenService",
+        "TorrentOptimizerService": "IOptimizationStarter",
+    }
+    bases = {
+        cls.__name__: [base.__name__ for base in cls.__mro__]
+        for cls in _classes("adapters")
+        if cls.__name__ in expected
+    }
+    assert all(port in bases[name] for name, port in expected.items()), bases

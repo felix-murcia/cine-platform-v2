@@ -1,7 +1,7 @@
 """Caso de uso: reanudar un trabajo de optimización cancelado o fallido."""
 
 from src.optimizer.domain.models import OptimizationJob
-from src.optimizer.domain.ports.out import IOptimizationQueue
+from src.optimizer.domain.ports.out import IOptimizationQueue, IOptimizationStarter
 from src.shared.exceptions import NotFoundException, ValidationException
 
 RESUMABLE_STATUSES = {"queued", "cancelled", "failed"}
@@ -14,7 +14,11 @@ class ResumeOptimizationJobUseCase:
     y relanza el procesamiento asíncrono con el mismo trabajo.
     """
 
-    def __init__(self, queue: IOptimizationQueue, optimizer_service):
+    def __init__(
+        self,
+        queue: IOptimizationQueue,
+        optimizer_service: IOptimizationStarter,
+    ):
         self._queue = queue
         self._optimizer_service = optimizer_service
 
