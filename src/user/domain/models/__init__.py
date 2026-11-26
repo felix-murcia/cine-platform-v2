@@ -57,6 +57,11 @@ def extract_roles_from_userinfo(user_info: dict) -> list[str]:
     return ["ROLE_USER"]
 
 
+def has_admin_role(roles: list[str]) -> bool:
+    """ADMIN con o sin el prefijo ROLE_ (formatos soportados del proveedor)."""
+    return any(r.upper().removeprefix("ROLE_") == "ADMIN" for r in roles)
+
+
 class UserPreferences:
     """Preferencias del usuario"""
 
@@ -119,7 +124,7 @@ class User:
 
     def apply_provider_roles(self, roles: list[str]) -> bool:
         """Concede o retira ADMIN según el proveedor. True si el rol cambia."""
-        is_admin = "ROLE_ADMIN" in roles
+        is_admin = has_admin_role(roles)
         if is_admin == (self.role == UserRole.ADMIN):
             return False
         self.role = UserRole.ADMIN if is_admin else UserRole.USER

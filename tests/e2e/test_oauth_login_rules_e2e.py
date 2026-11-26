@@ -1,5 +1,6 @@
 """A-02 y A-03: reglas del login OAuth (ADR-021)."""
 
+import base64
 from unittest.mock import patch
 
 import pytest
@@ -36,11 +37,14 @@ def _rol(oauth_id: str) -> UserRole:
         session.close()
 
 
-def _login(client, oauth_id: str, roles: list[str]):
+def _login(client, oauth_id, roles, access_token="t", userinfo=None):
     client.cookies.clear()
     with patch(f"{USERS}.oauth2_client") as oauth:
-        oauth.return_value.exchange_code_for_token.return_value = {"access_token": "t"}
-        oauth.return_value.get_userinfo.return_value = {"sub": oauth_id, "roles": roles}
+        oauth.return_value.exchange_code_for_token.return_value = {"access_token": access_token}
+        oauth.return_value.get_userinfo.return_value = {
+            "sub": oauth_id,
+            **(userinfo or {"roles": roles}),
+        }
         return client.get(
             CALLBACK,
             params={"code": "c", "state": "s"},
@@ -90,3 +94,20 @@ def test_no_existe_el_intercambio_alternativo_sin_state(client):
     )
 
     assert response.status_code in (404, 405)
+
+
+def test_rol_admin_sin_prefijo_se_respeta(client):
+    _crear("a3", role=UserRole.ADMIN)
+
+    _login(client, "a3", ["admin"])
+
+    assert _rol("a3") == UserRole.ADMIN
+
+
+def test_admin_declarado_solo_en_el_access_token_se_respeta(client):
+    _crear("a4", role=UserRole.ADMIN)
+    claims = base64.urlsafe_b64encode(b'{"authorities": ["ROLE_ADMIN"]}').decode()
+
+    _login(client, "a4", [], access_token=f"h.{claims}.s", userinfo={"scope": "openid"})
+
+    assert _rol("a4") == UserRole.ADMIN
