@@ -21,6 +21,8 @@ from src.optimizer.domain.models import OptimizationJob
 from src.user.domain.models import User, UserRole
 from src.shared.kernel.unit_of_work import UnitOfWork
 
+pytestmark = pytest.mark.usefixtures("sesion_admin")
+
 
 def _mock_job(job_id=None, movie_id="movie-1", status="queued", profile="balanced",
               torrent_id="7", filename="test.mkv", input_path="/tmp/in.mkv",

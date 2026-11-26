@@ -1,4 +1,7 @@
 """Tests E2E para DELETE /api/v1/optimization-history/{id}."""
+import pytest
+
+pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 
 def test_delete_history_entrada_existente_retorna_200(client):

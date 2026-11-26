@@ -2,6 +2,8 @@
 import pytest
 from unittest.mock import MagicMock
 
+pytestmark = pytest.mark.usefixtures("sesion_admin")
+
 
 @pytest.fixture
 def search_client(client):

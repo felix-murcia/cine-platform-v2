@@ -151,3 +151,43 @@ def session_with_commit(engine):
         finally:
             cleanup_sess.close()
             cleanup_conn.close()
+
+
+@pytest.fixture
+def sesion_admin():
+    """Identidad de administrador para tests de comportamiento de rutas protegidas.
+
+    Solo sustituye al usuario autenticado (en la app real y en apps montadas
+    con un router suelto); require_admin y require_csrf siguen activos.
+    """
+    from unittest.mock import patch
+
+    from adapters.incoming.api.v1 import auth_deps, search
+    from fastapi import FastAPI
+    from src.user.domain.models import User, UserRole
+
+    admin = User(
+        id="admin-1",
+        email="admin@test.c",
+        username="admin",
+        role=UserRole.ADMIN,
+        roles=["ROLE_ADMIN"],
+        is_active=True,
+    )
+    overrides = {
+        auth_deps.get_current_user: lambda: admin,
+        search.require_admin_for_torrents: lambda: None,
+    }
+    original = FastAPI.__call__
+
+    async def con_sesion(app, scope, receive, send):
+        anadidos = [k for k in overrides if k not in app.dependency_overrides]
+        app.dependency_overrides.update({k: overrides[k] for k in anadidos})
+        try:
+            await original(app, scope, receive, send)
+        finally:
+            for k in anadidos:
+                app.dependency_overrides.pop(k, None)
+
+    with patch.object(FastAPI, "__call__", con_sesion):
+        yield admin

@@ -6,6 +6,9 @@ from unittest.mock import Mock, patch
 
 from adapters.incoming.api.v1.search import router as search_router
 from adapters.incoming.api.v1.deps import get_uow
+import pytest
+
+pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 
 def _build_app():

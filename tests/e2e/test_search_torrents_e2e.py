@@ -4,6 +4,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+pytestmark = pytest.mark.usefixtures("sesion_admin")
+
 
 @pytest.fixture
 def torrents_client():

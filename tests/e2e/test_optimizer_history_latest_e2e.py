@@ -1,4 +1,7 @@
 """Tests E2E para GET /api/v1/optimization-history/latest."""
+import pytest
+
+pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 
 def test_get_latest_devuelve_maximo_10(client):

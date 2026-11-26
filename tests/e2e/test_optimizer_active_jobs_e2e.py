@@ -5,6 +5,9 @@ from fastapi.testclient import TestClient
 
 from server import app
 from src.optimizer.domain.models import OptimizationJob
+import pytest
+
+pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 
 def _client():

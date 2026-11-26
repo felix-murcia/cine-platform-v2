@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 
 from src.download.domain.models import Torrent
 
+pytestmark = pytest.mark.usefixtures("sesion_admin")
+
 
 def _make_torrent(tid, name, hash_string, status, progress, rate_upload, rate_download):
     return Torrent(

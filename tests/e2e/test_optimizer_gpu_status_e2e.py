@@ -4,6 +4,9 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from server import app
+import pytest
+
+pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 
 def _client():

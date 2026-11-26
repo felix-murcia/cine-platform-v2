@@ -1,4 +1,7 @@
 """Tests E2E para GET /api/v1/optimization-history/ (paginado)."""
+import pytest
+
+pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 
 def test_get_history_paginado_aplica_limit_offset(client):

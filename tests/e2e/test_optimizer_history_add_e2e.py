@@ -1,4 +1,7 @@
 """Tests E2E para POST /api/v1/optimization-history/add."""
+import pytest
+
+pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 
 def test_post_add_anade_entrada_al_historial(client):

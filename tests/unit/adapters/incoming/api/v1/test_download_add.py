@@ -7,6 +7,9 @@ from fastapi.testclient import TestClient
 
 from adapters.incoming.api.v1.download import router as download_router
 from src.download.domain.models import Torrent
+import pytest
+
+pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 
 def _build_app() -> FastAPI:
