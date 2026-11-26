@@ -15,21 +15,18 @@ import os
 import tempfile
 from uuid import UUID, uuid4
 
-import pytest
-from fastapi import HTTPException, status
-from fastapi.testclient import TestClient
-
 import adapters.config.container as container_module
-from adapters.config.container import Container
-from server import app
+import pytest
 from adapters.incoming.api.v1 import auth_deps
 from adapters.incoming.api.v1.deps import get_uow
+from fastapi import HTTPException, status
+from fastapi.testclient import TestClient
+from server import app
+from src.comments.domain.models import Comment
+from src.player.domain.models import Progress
 from src.shared.kernel import MediaType
 from src.user.domain.models import User, UserRole
-from src.player.domain.models import Progress
 from src.watchlist.domain.models import Favorite, WatchHistory
-from src.comments.domain.models import Comment
-
 
 # ==================== Fake repositories ====================
 
@@ -166,7 +163,6 @@ def _build_client(usuario=None, fake_repos=None):
     try:
         yield client
     finally:
-        Container.clear()
         app.dependency_overrides.clear()
         import os as _os
         _os.unlink(db_path)
@@ -234,7 +230,6 @@ def _build_client_uow(usuario=None, fake_uow=None):
     try:
         yield client, fake_uow or FakeUoW()
     finally:
-        Container.clear()
         app.dependency_overrides.clear()
 
 

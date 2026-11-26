@@ -1,21 +1,10 @@
 """Tests de cobertura para adaptadores de configuración y servicios (Adapters ≥ 80%)."""
 
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import MagicMock, Mock, patch
+
 import pytest
 
 # ----------------------------- container.py -----------------------------
-
-
-def test_container_register_resolve_clear():
-    from adapters.config.container import Container
-
-    Container.clear()
-    obj = object()
-    Container.register("MI_PUERTO", obj)
-    assert Container.resolve("MI_PUERTO") is obj
-    assert Container.resolve("NO_EXISTE") is None
-    Container.clear()
-    assert Container.resolve("MI_PUERTO") is None
 
 
 def test_new_session_creates_engine_once(monkeypatch):
@@ -32,26 +21,6 @@ def test_new_session_creates_engine_once(monkeypatch):
         assert s is not None
         mock_create_engine.assert_called_once()
         mock_sessionmaker.assert_called_once()
-
-
-def test_container_factories_return_repositories():
-    from unittest.mock import Mock
-    from sqlalchemy.orm import Session
-    from adapters.config.container import (
-        movie_reader, movie_writer, serie_reader, serie_writer,
-        user_repository, progress_repository, watch_history_repository,
-        favorite_repository, watchlist_repository, comment_repository,
-        optimization_job_repository, refresh_token_repository,
-    )
-    mock_session = Mock(spec=Session)
-    for fn in [
-        movie_reader, movie_writer, serie_reader, serie_writer,
-        user_repository, progress_repository, watch_history_repository,
-        favorite_repository, watchlist_repository, comment_repository,
-        optimization_job_repository, refresh_token_repository,
-    ]:
-        repo = fn(mock_session)
-        assert repo is not None
 
 
 def test_container_remaining_factories():
@@ -99,9 +68,17 @@ def test_container_remaining_factories():
     container_mod._downloaded_files_remover = None
     
     from adapters.config.container import (
-        oauth2_client, jwt_service, auth_service, encoder_service,
-        optimization_queue, file_finder, media_storage, prowlarr_indexer,
-        jackett_indexer, torrent_client, metadata_provider,
+        auth_service,
+        encoder_service,
+        file_finder,
+        jackett_indexer,
+        jwt_service,
+        media_storage,
+        metadata_provider,
+        oauth2_client,
+        optimization_queue,
+        prowlarr_indexer,
+        torrent_client,
     )
     instances = [
         oauth2_client(), jwt_service(), auth_service(), encoder_service(),

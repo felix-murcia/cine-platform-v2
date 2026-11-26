@@ -91,15 +91,18 @@ def test_payload_de_access_token_ilegible(log):
     assert _registrado(log)
 
 
-def test_transmission_no_disponible(log, monkeypatch):
-    monkeypatch.setattr(container, "_torrent_optimizer_service", None)
-    monkeypatch.setattr(
-        container, "torrent_client", Mock(side_effect=RuntimeError("caído"))
-    )
+
+
+def test_transmission_sin_configurar(log, monkeypatch):
+    monkeypatch.setattr(container, "TRANSMISSION_URL", None)
     monkeypatch.setattr(container, "optimization_queue", Mock())
     monkeypatch.setattr(container, "ffmpeg_api_client", Mock())
-    monkeypatch.setattr(container, "TorrentOptimizerService", Mock())
+    service = Mock()
+    monkeypatch.setattr(container, "TorrentOptimizerService", service)
+    container.torrent_optimizer_service.cache_clear()
 
     container.torrent_optimizer_service()
+    container.torrent_optimizer_service.cache_clear()
 
+    assert service.call_args.kwargs["transmission_client"] is None
     assert _registrado(log)

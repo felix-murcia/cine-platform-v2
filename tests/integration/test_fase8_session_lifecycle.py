@@ -20,15 +20,13 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
+import adapters.config.container as container_module
 import jwt
 import pytest
 from fastapi import HTTPException, status
 from fastapi.testclient import TestClient
-
-import adapters.config.container as container_module
-from adapters.config.container import Container
-from src.shared import config as shared_config
 from server import app
+from src.shared import config as shared_config
 from src.user.domain.models import User, UserRole
 
 
@@ -168,7 +166,6 @@ def _build_client(refresh_repo, user_repo, jwt_svc, usuario=None):
     finally:
         for p in reversed(patchers):
             p.stop()
-        Container.clear()
         app.dependency_overrides.clear()
         os.unlink(db_path)
 

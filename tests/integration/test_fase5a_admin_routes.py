@@ -22,7 +22,6 @@ from sqlalchemy.orm import sessionmaker
 
 import adapters.config.container as container_module
 import adapters.config.session as session_module
-from adapters.config.container import Container
 from infrastructure.database.models.base import Base
 import infrastructure.database.models  # noqa: F401
 
@@ -167,7 +166,6 @@ def _build_client(usuario=None):
         Base.metadata.drop_all(engine)
         engine.dispose()
         os.unlink(db_path)
-        Container.clear()
         app.dependency_overrides.clear()
 
 

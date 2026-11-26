@@ -13,17 +13,14 @@ from unittest.mock import MagicMock, patch
 
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 
+import adapters.config.session as session_module  # noqa: E402
+import infrastructure.database.models  # noqa: F401  (registra modelos)
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from infrastructure.database.models.base import Base  # noqa: E402
+from server import app  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
-
-import adapters.config.session as session_module  # noqa: E402
-from adapters.config.container import Container  # noqa: E402
-from infrastructure.database.models.base import Base  # noqa: E402
-import infrastructure.database.models  # noqa: F401  (registra modelos)
-
-from server import app  # noqa: E402
 
 
 @pytest.fixture
@@ -67,7 +64,6 @@ def client():
     Base.metadata.drop_all(engine)
     engine.dispose()
     os.unlink(db_path)
-    Container.clear()
 
 
 @pytest.fixture

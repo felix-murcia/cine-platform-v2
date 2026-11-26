@@ -72,3 +72,9 @@ def test_los_servicios_inyectados_tienen_puerto():
         if cls.__name__ in expected
     }
     assert all(port in bases[name] for name, port in expected.items()), bases
+
+
+def test_el_contenedor_no_usa_estado_global_ni_oculta_errores():
+    source = (ROOT / "adapters/config/container.py").read_text(encoding="utf-8")
+    assert "global " not in source
+    assert "except " not in source

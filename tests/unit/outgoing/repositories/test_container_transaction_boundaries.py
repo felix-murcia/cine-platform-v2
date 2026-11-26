@@ -15,7 +15,6 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-
 # =====================================================================
 # FIXTURES
 # =====================================================================
@@ -36,7 +35,7 @@ def session_factory():
 
 
 def test_same_factory_different_calls_same_session(session_factory):
-    """Dos llamadas a movie_reader() con MISMA sesión crean repositorios que la COMPARTEN.
+    """Dos llamadas a PostgresMovieRepository() con MISMA sesión crean repositorios que la COMPARTEN.
 
     Comportamiento nuevo (correcto): factory recibe sesión externa → la reutiliza.
     """
@@ -51,20 +50,22 @@ def test_same_factory_different_calls_same_session(session_factory):
 
     container_mod.new_session = test_new_session
     try:
-        from adapters.config.container import movie_reader
+        from adapters.outgoing.repositories.postgresql.movie_repository import (
+            PostgresMovieRepository,
+        )
 
-        repo1 = movie_reader(shared_session)
-        repo2 = movie_reader(shared_session)
+        repo1 = PostgresMovieRepository(shared_session)
+        repo2 = PostgresMovieRepository(shared_session)
 
         # ASSERTION NUEVO: sesiones SON LA MISMA (comportamiento atómico)
         assert repo1._session is repo2._session, \
-            "NUEVO: movie_reader() con misma sesión debe compartir sesión (atómico)"
+            "NUEVO: PostgresMovieRepository() con misma sesión debe compartir sesión (atómico)"
     finally:
         container_mod.new_session = original_new_session
 
 
 def test_different_factories_same_session(session_factory):
-    """movie_reader() y serie_reader() con MISMA sesión crean repositorios que la COMPARTEN."""
+    """PostgresMovieRepository() y PostgresSerieRepository() con MISMA sesión crean repositorios que la COMPARTEN."""
     import adapters.config.container as container_mod
     original_new_session = container_mod.new_session
 
@@ -75,10 +76,15 @@ def test_different_factories_same_session(session_factory):
 
     container_mod.new_session = test_new_session
     try:
-        from adapters.config.container import movie_reader, serie_reader
+        from adapters.outgoing.repositories.postgresql.movie_repository import (
+            PostgresMovieRepository,
+        )
+        from adapters.outgoing.repositories.postgresql.serie_repository import (
+            PostgresSerieRepository,
+        )
 
-        movie_repo = movie_reader(shared_session)
-        serie_repo = serie_reader(shared_session)
+        movie_repo = PostgresMovieRepository(shared_session)
+        serie_repo = PostgresSerieRepository(shared_session)
 
         # ASSERTION NUEVO: sesiones SON LA MISMA (comportamiento atómico)
         assert movie_repo._session is serie_repo._session, \
@@ -122,9 +128,11 @@ def test_repository_flushes_instead_of_commits_when_auto_commit_false(session_fa
 
     container_mod.new_session = test_new_session
     try:
-        from adapters.config.container import movie_reader
+        from adapters.outgoing.repositories.postgresql.movie_repository import (
+            PostgresMovieRepository,
+        )
 
-        repo = movie_reader(shared_session)
+        repo = PostgresMovieRepository(shared_session)
 
         # Verificar que _auto_commit es False
         assert repo._auto_commit is False
@@ -156,10 +164,15 @@ def test_rollback_affects_all_repositories_sharing_session(session_factory):
 
     container_mod.new_session = test_new_session
     try:
-        from adapters.config.container import movie_reader, serie_reader
+        from adapters.outgoing.repositories.postgresql.movie_repository import (
+            PostgresMovieRepository,
+        )
+        from adapters.outgoing.repositories.postgresql.serie_repository import (
+            PostgresSerieRepository,
+        )
 
-        movie_repo = movie_reader(shared_session)
-        serie_repo = serie_reader(shared_session)
+        movie_repo = PostgresMovieRepository(shared_session)
+        serie_repo = PostgresSerieRepository(shared_session)
 
         # Verificar sesiones LA MISMA
         assert movie_repo._session is serie_repo._session
@@ -192,10 +205,15 @@ def test_multi_repo_operation_writes_are_atomic(session_factory):
 
     container_mod.new_session = test_new_session
     try:
-        from adapters.config.container import movie_writer, favorite_repository
+        from adapters.outgoing.repositories.postgresql.movie_repository import (
+            PostgresMovieRepository,
+        )
+        from adapters.outgoing.repositories.postgresql.watchlist_repository import (
+            PostgresFavoriteRepository,
+        )
 
-        movie_repo = movie_writer(shared_session)
-        favorite_repo = favorite_repository(shared_session)
+        movie_repo = PostgresMovieRepository(shared_session)
+        favorite_repo = PostgresFavoriteRepository(shared_session)
 
         # Verificar sesiones LA MISMA
         assert movie_repo._session is favorite_repo._session
@@ -232,20 +250,28 @@ def test_session_lifecycle_managed_by_uow(session_factory):
 
     container_mod.new_session = tracking_new_session
     try:
-        from adapters.config.container import (
-            movie_reader, movie_writer, serie_reader, serie_writer,
-            user_repository, favorite_repository
+        from adapters.outgoing.repositories.postgresql.movie_repository import (
+            PostgresMovieRepository,
+        )
+        from adapters.outgoing.repositories.postgresql.serie_repository import (
+            PostgresSerieRepository,
+        )
+        from adapters.outgoing.repositories.postgresql.user_repository import (
+            PostgresUserRepository,
+        )
+        from adapters.outgoing.repositories.postgresql.watchlist_repository import (
+            PostgresFavoriteRepository,
         )
 
         shared_session = session_factory()
         # Crear varios repositorios con MISMA sesión
         repos = [
-            movie_reader(shared_session),
-            movie_writer(shared_session),
-            serie_reader(shared_session),
-            serie_writer(shared_session),
-            user_repository(shared_session),
-            favorite_repository(shared_session),
+            PostgresMovieRepository(shared_session),
+            PostgresMovieRepository(shared_session),
+            PostgresSerieRepository(shared_session),
+            PostgresSerieRepository(shared_session),
+            PostgresUserRepository(shared_session),
+            PostgresFavoriteRepository(shared_session),
         ]
 
         # 6 repositorios, PERO solo 1 sesión creada externamente
@@ -265,10 +291,17 @@ def test_session_lifecycle_managed_by_uow(session_factory):
 
 def test_sync_catalog_use_case_with_uow_repositories_atomic(session_factory):
     """SyncCatalogUseCase instanciado con repositorios de UoW es atómico."""
+    from unittest.mock import AsyncMock, Mock
+
     import adapters.config.container as container_mod
+    from adapters.outgoing.repositories.postgresql.movie_repository import (
+        PostgresMovieRepository,
+    )
+    from adapters.outgoing.repositories.postgresql.serie_repository import (
+        PostgresSerieRepository,
+    )
     from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
     from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
-    from unittest.mock import AsyncMock, Mock
 
     original_new_session = container_mod.new_session
 
@@ -281,10 +314,10 @@ def test_sync_catalog_use_case_with_uow_repositories_atomic(session_factory):
     try:
         # Crear use case con repositorios que COMPARTEN sesión (patrón UoW)
         use_case = SyncCatalogUseCase(
-            movie_reader=container_mod.movie_reader(shared_session),
-            movie_writer=container_mod.movie_writer(shared_session),
-            serie_reader=container_mod.serie_reader(shared_session),
-            serie_writer=container_mod.serie_writer(shared_session),
+            movie_reader=PostgresMovieRepository(shared_session),
+            movie_writer=PostgresMovieRepository(shared_session),
+            serie_reader=PostgresSerieRepository(shared_session),
+            serie_writer=PostgresSerieRepository(shared_session),
             metadata_provider=AsyncMock(),
             poster_service=Mock(),
             filename_parser=MediaFilenameParser(),
@@ -299,27 +332,6 @@ def test_sync_catalog_use_case_with_uow_repositories_atomic(session_factory):
         assert use_case._movie_reader._session is shared_session
     finally:
         container_mod.new_session = original_new_session
-
-
-# =====================================================================
-# ESCENARIO 7: Container global mutable - comportamiento controlado
-# =====================================================================
-
-
-def test_container_global_registry_isolated():
-    """Container._container es mutable pero tests pueden aislarse."""
-    from adapters.config.container import Container
-
-    # Limpiar
-    Container.clear()
-
-    # Registrar algo
-    Container.register("TEST_KEY", "test_value")
-    assert Container.resolve("TEST_KEY") == "test_value"
-
-    # El estado persiste globalmente hasta clear()
-    Container.clear()
-    assert Container.resolve("TEST_KEY") is None
 
 
 # =====================================================================
