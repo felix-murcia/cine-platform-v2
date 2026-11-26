@@ -38,6 +38,7 @@ class SerieModel(Base):
     imdb_rating = Column(Float, nullable=True)
     total_seasons = Column(Integer, nullable=True)
     trailer_url = Column(Text, nullable=True)
+    metadata_source = Column(String(50), nullable=False, default="local")
 
     # Metadatos del legacy (tabla catalog) alineados en V2
     director = Column(String(255), nullable=True)

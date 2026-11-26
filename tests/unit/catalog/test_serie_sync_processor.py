@@ -92,7 +92,6 @@ async def test_sync_single_serie_creates_new_serie_with_episodes():
     assert saved.total_seasons == 2
     assert len(saved.episodes) == 3
     assert all(isinstance(e, Episode) for e in saved.episodes)
-    # NOTE: metadata_source no se pasa al constructor (bug preservado)
 
 
 @pytest.mark.asyncio

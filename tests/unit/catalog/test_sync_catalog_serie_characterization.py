@@ -215,9 +215,7 @@ async def test_serie_con_metadatos_imdb_se_crea_con_metadata_source_imdb():
     assert result.imdb_success == 1
     assert result.imdb_failures == 0
     saved = mocks["serie_writer"].save.call_args[0][0]
-    # NOTE: Current behavior (bug) - metadata_source is "local" even with IMDb data
-    # because metadata_source is computed but not passed to Serie constructor.
-    assert saved.metadata_source == "local"
+    assert saved.metadata_source == "imdb"
     assert saved.imdb_id == "tt0903747"
     assert saved.plot == "A chemistry teacher..."
     assert saved.imdb_rating == 9.5

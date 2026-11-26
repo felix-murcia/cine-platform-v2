@@ -163,7 +163,7 @@ class SerieSyncProcessor:
             total_seasons=total_seasons,
             trailer_url=metadata.get("Trailer") if metadata else None,
             episodes=episodes,
-            # NOTE: metadata_source computado pero no pasado a constructor (bug preservado)
+            metadata_source=metadata_source,
         )
 
         try:
