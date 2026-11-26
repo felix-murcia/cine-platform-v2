@@ -1,0 +1,60 @@
+"""C-06: cast solo habla con dispositivos descubiertos por el servidor."""
+
+from unittest.mock import patch
+
+import pytest
+from adapters.incoming.api.v1 import cast
+
+pytestmark = pytest.mark.usefixtures("sesion_admin")
+
+DLNA = "http://192.168.1.20:8000/AVTransport"
+STREAM = "http://cine/v.mp4"
+
+
+@pytest.fixture(autouse=True)
+def dispositivos(monkeypatch):
+    monkeypatch.setattr(cast, "_devices", [{"av_control_url": DLNA}])
+    monkeypatch.setattr(cast, "_cc_devices", [{"host": "192.168.1.30", "port": 8009}])
+
+
+def test_dlna_rechaza_destino_no_descubierto(client):
+    body = {"av_control_url": "http://postgres:5432/", "stream_url": STREAM}
+
+    with patch.object(cast.requests, "post") as post:
+        response = client.post("/api/v1/cast/play", json=body)
+
+    assert response.status_code == 403
+    post.assert_not_called()
+
+
+def test_dlna_admite_dispositivo_descubierto(client):
+    body = {"av_control_url": DLNA, "stream_url": STREAM}
+
+    with patch.object(cast.requests, "post") as post:
+        post.return_value.ok = True
+        response = client.post("/api/v1/cast/play", json=body)
+
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "host,port", [("redis", 6379), ("192.168.1.30", 22), ("127.0.0.1", 8009)]
+)
+def test_chromecast_rechaza_destino_no_descubierto(client, host, port):
+    body = {"host": host, "port": port, "stream_url": STREAM}
+
+    with patch("pychromecast.Chromecast") as chromecast:
+        response = client.post("/api/v1/cast/chromecast/play", json=body)
+
+    assert response.status_code == 403
+    chromecast.assert_not_called()
+
+
+def test_chromecast_admite_dispositivo_descubierto(client):
+    body = {"host": "192.168.1.30", "port": 8009, "stream_url": STREAM}
+
+    # _make_cast_info falla con pychromecast 13 (fallo previo, Fase 2).
+    with patch("pychromecast.Chromecast"), patch.object(cast, "_make_cast_info"):
+        response = client.post("/api/v1/cast/chromecast/play", json=body)
+
+    assert response.status_code == 200
