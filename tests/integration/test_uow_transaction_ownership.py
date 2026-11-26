@@ -67,7 +67,7 @@ def test_uow_commit_persists_chained_operations_postgres(session_with_commit):
     )
     uow.commit()
 
-    Session = sessionmaker(bind=session_with_commit.get_bind())
+    Session = sessionmaker(bind=session_with_commit.get_bind().engine)
     verify = Session()
     try:
         assert (
@@ -115,7 +115,7 @@ def test_uow_rollback_discards_uncommitted_changes_postgres(session_with_commit)
 
     uow.rollback()
 
-    Session = sessionmaker(bind=session_with_commit.get_bind())
+    Session = sessionmaker(bind=session_with_commit.get_bind().engine)
     verify = Session()
     try:
         assert (
@@ -140,7 +140,7 @@ def test_repository_standalone_auto_commit_preserves_immediate_persistence(
     repo = PostgresUserRepository(session_with_commit, auto_commit=True)
     saved = repo.save(user)
 
-    Session = sessionmaker(bind=session_with_commit.get_bind())
+    Session = sessionmaker(bind=session_with_commit.get_bind().engine)
     verify = Session()
     try:
         assert (
@@ -167,7 +167,7 @@ def test_uow_mode_repository_does_not_autocommit_without_uow_commit(
         .first()
         is not None
     )
-    Session = sessionmaker(bind=session_with_commit.get_bind())
+    Session = sessionmaker(bind=session_with_commit.get_bind().engine)
     verify = Session()
     try:
         assert (
@@ -189,7 +189,7 @@ def test_movie_repository_uow_mode_flushes_without_autonomous_commit(
     movie_repo = PostgresMovieRepository(session_with_commit, auto_commit=False)
     saved = movie_repo.save(movie)
 
-    Session = sessionmaker(bind=session_with_commit.get_bind())
+    Session = sessionmaker(bind=session_with_commit.get_bind().engine)
     verify = Session()
     try:
         assert (
