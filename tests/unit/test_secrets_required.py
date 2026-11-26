@@ -36,6 +36,10 @@ def test_con_secretos_propios_arranca(entorno):
         ("DATABASE_URL", ""),
         ("DATABASE_URL", "postgresql://cine_user:dev_pass@h/db"),
         ("OAUTH2_CLIENT_SECRET", "dev-client-secret"),
+        # Valores publicados en docker-compose.yml.
+        ("SECRET_KEY", "dev-secret-key-change-in-production"),
+        ("STREAM_SIGNING_KEY", "dev-stream-signing-key-change-in-production"),
+        ("OAUTH2_CLIENT_SECRET", "cine-platform-dev-secret"),
     ],
 )
 @pytest.mark.parametrize("app_env", ["production", "staging", ""])

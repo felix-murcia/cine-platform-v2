@@ -91,9 +91,15 @@ OPENSUBTITLES_API_KEY = os.getenv("OPENSUBTITLES_API_KEY", "")
 SUBTITLE_CACHE_DIR = os.getenv("SUBTITLE_CACHE_DIR", "/tmp/cineplatform/subtitles")
 
 
-def _require_secret(name: str, value: str, insecure: str) -> None:
+# Valores publicados en el repositorio: nunca validos fuera de desarrollo.
+_PUBLISHED_SECRETS = ("change-in-production", "dev_pass", "dev-secret", "dev-client")
+
+
+def _require_secret(name: str, value: str) -> None:
     """Falla si, fuera de desarrollo, un secreto falta o es el de ejemplo."""
-    if APP_ENV != "development" and (not value or insecure in value):
+    if APP_ENV != "development" and (
+        not value or any(published in value for published in _PUBLISHED_SECRETS)
+    ):
         raise ValueError(
             f"{name} falta o usa el valor por defecto de desarrollo. "
             f"Define {name} en el entorno antes de arrancar."
@@ -101,9 +107,7 @@ def _require_secret(name: str, value: str, insecure: str) -> None:
 
 
 def validate_stream_signing_key() -> None:
-    _require_secret(
-        "STREAM_SIGNING_KEY", STREAM_SIGNING_KEY, DEFAULT_STREAM_SIGNING_KEY
-    )
+    _require_secret("STREAM_SIGNING_KEY", STREAM_SIGNING_KEY)
 
 
 # CSRF configuration (double-submit cookie, Fase 6 de Sprint A)
@@ -183,15 +187,15 @@ FEATURE_ENABLE_OPTIMIZER = os.getenv("FEATURE_ENABLE_OPTIMIZER", "true") == "tru
 
 
 def validate_secret_key() -> None:
-    _require_secret("SECRET_KEY", SECRET_KEY, DEFAULT_SECRET_KEY)
+    _require_secret("SECRET_KEY", SECRET_KEY)
 
 
 def validate_secrets() -> None:
     """Valida todos los secretos obligatorios para arrancar."""
     validate_secret_key()
     validate_stream_signing_key()
-    _require_secret("DATABASE_URL", DATABASE_URL, "dev_pass")
-    _require_secret("OAUTH2_CLIENT_SECRET", OAUTH2_CLIENT_SECRET, "dev-client-secret")
+    _require_secret("DATABASE_URL", DATABASE_URL)
+    _require_secret("OAUTH2_CLIENT_SECRET", OAUTH2_CLIENT_SECRET)
 
 
 # Token del scraper de Prometheus. Vacio: /metrics no se expone.
