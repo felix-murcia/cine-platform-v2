@@ -2,7 +2,13 @@
 
 from typing import TYPE_CHECKING, Optional
 
-from src.catalog.domain.models import CatalogEntryRef, Episode, Movie, Serie
+from src.catalog.domain.models import (
+    CatalogEntryRef,
+    Episode,
+    Movie,
+    PosterImage,
+    Serie,
+)
 
 if TYPE_CHECKING:
     from src.catalog.domain.filters import MovieFilter
@@ -49,6 +55,16 @@ class IMovieReader:
     def filter_movies(self, genres: list[str]) -> list[Movie]: ...
 
     def list_all(self) -> list[Movie]: ...
+
+
+class IMoviePosterReader:
+    """Puerto para servir pósters sin cargar la película completa."""
+
+    def get_poster_version(self, movie_id: str) -> str | None:
+        """Cambia cuando cambia la película; None si no existe."""
+
+    def get_poster(self, movie_id: str) -> PosterImage | None:
+        """None si no hay imagen incrustada válida."""
 
 
 class IMovieWriter:

@@ -7,6 +7,14 @@ from uuid import UUID
 
 
 @dataclass(frozen=True)
+class PosterImage:
+    """Imagen de póster incrustada, lista para servir."""
+
+    content: bytes
+    mime: str
+
+
+@dataclass(frozen=True)
 class CatalogEntryRef:
     """Identifica una entrada del catálogo y su ruta, sin cargar el resto."""
 

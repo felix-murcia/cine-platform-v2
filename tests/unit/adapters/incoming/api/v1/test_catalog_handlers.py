@@ -19,7 +19,6 @@ from adapters.incoming.api.v1.catalog import (
     delete_serie,
     filter_movies,
     get_movie,
-    get_movie_poster,
     get_serie,
     list_movies,
     list_movies_by_genre,
@@ -156,8 +155,6 @@ def test_list_recent_movies_cache_set_exception():
     assert res == []
 
 
-# ---------- get_movie_poster ----------
-
 def _patch_get_movie_detail(return_value=None, side_effect=None):
     mock_uc = Mock()
     if side_effect is not None:
@@ -166,45 +163,6 @@ def _patch_get_movie_detail(return_value=None, side_effect=None):
         mock_uc.execute.return_value = return_value
     return patch("adapters.incoming.api.v1.catalog.GetMovieDetailUseCase",
                  return_value=mock_uc)
-
-
-def test_get_movie_poster_not_found():
-    uow = _make_uow()
-    request = _make_request()
-    with _patch_get_movie_detail(side_effect=NotFoundException("no")):
-        with pytest.raises(Exception) as exc:
-            get_movie_poster("1", request, uow=uow)
-    assert exc.value.status_code == 404
-
-
-def test_get_movie_poster_value_error():
-    uow = _make_uow()
-    request = _make_request()
-    with _patch_get_movie_detail(side_effect=ValueError("bad")):
-        with pytest.raises(Exception) as exc:
-            get_movie_poster("1", request, uow=uow)
-    assert exc.value.status_code == 400
-
-
-def test_get_movie_poster_sin_poster():
-    uow = _make_uow()
-    request = _make_request()
-    movie = MovieLike(poster=None)
-    with _patch_get_movie_detail(movie):
-        with pytest.raises(Exception) as exc:
-            get_movie_poster("1", request, uow=uow)
-    assert exc.value.status_code == 404
-
-
-def test_get_movie_poster_exito():
-    uow = _make_uow()
-    request = _make_request()
-    # Valid base64 data URL for a 1x1 pixel AVIF
-    valid_poster = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWYAAAABhml2ZAAAACBtb292AAAAYW1kYXQA"
-    movie = MovieLike(poster=valid_poster)
-    with _patch_get_movie_detail(movie):
-        res = get_movie_poster("1", request, uow=uow)
-    assert isinstance(res, Response)
 
 
 # ---------- list_movies_by_genre ----------
