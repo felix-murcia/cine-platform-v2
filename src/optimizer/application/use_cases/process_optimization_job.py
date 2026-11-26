@@ -9,7 +9,9 @@ Flujo:
 """
 
 from src.optimizer.domain.ports.out import IOptimizationQueue
-from src.shared.exceptions import NotFoundException
+from src.shared.exceptions import NotFoundException, ValidationException
+
+PROCESSABLE_STATUSES = frozenset({"queued", "failed"})
 
 
 class ProcessOptimizationJobUseCase:
@@ -24,6 +26,11 @@ class ProcessOptimizationJobUseCase:
         job = self._queue.get_status(job_id)
         if job is None:
             raise NotFoundException("OptimizationJob", job_id)
+        if job.status not in PROCESSABLE_STATUSES:
+            # Relanzar uno activo duplicaría ffmpeg sobre la misma salida.
+            raise ValidationException(
+                f"No se puede procesar un trabajo en estado '{job.status}'"
+            )
 
         # Iniciar procesamiento asíncrono (no bloqueante).
         # TorrentOptimizerService.start_optimization() se encarga de resolver

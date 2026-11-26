@@ -62,3 +62,15 @@ def test_crear_trabajo_con_estado_desconocido_se_rechaza(client):
     response = client.post(f"{OPT}/jobs", json={"movie_id": "p", "status": "volando"})
 
     assert response.status_code == 422, response.text
+
+
+@pytest.mark.parametrize("estado", ["started", "running", "completed", "cancelled"])
+def test_process_no_relanza_un_trabajo_no_pendiente(client, estado):
+    job = client.post(f"{OPT}/jobs", json={"movie_id": "p", "status": estado}).json()
+    servicio = "adapters.incoming.api.v1.optimizer.torrent_optimizer_service"
+
+    with patch(servicio) as optimizador:
+        response = client.post(f"{OPT}/process/{job['id']}")
+
+    assert response.status_code == 400, response.text
+    optimizador.return_value.start_optimization.assert_not_called()
