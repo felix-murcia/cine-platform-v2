@@ -5,12 +5,15 @@ import logging
 from contextlib import asynccontextmanager
 
 from adapters.config.container import torrent_optimizer_service
+from adapters.config.session import new_session
 from adapters.incoming.api.exception_handlers import register_domain_exception_handlers
 from adapters.incoming.api.v1 import router as api_v1_router
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import Response
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from src.shared import config
 from src.shared.config import (
     APP_ENV,
@@ -114,7 +117,19 @@ async def root():
 
 
 @app.get("/health")
-async def health_check():
+def health_check(response: Response):
+    """Sano solo si la base de datos responde."""
+    session = None
+    try:
+        session = new_session()
+        session.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        logger.exception("Healthcheck: base de datos inaccesible")
+        response.status_code = 503
+        return {"status": "unhealthy", "env": APP_ENV}
+    finally:
+        if session is not None:
+            session.close()
     return {"status": "healthy", "env": APP_ENV}
 
 

@@ -18,12 +18,12 @@ def test_container_register_resolve_clear():
     assert Container.resolve("MI_PUERTO") is None
 
 
-def test_new_session_creates_engine_once():
+def test_new_session_creates_engine_once(monkeypatch):
     import adapters.config.session as session_module
-    from sqlalchemy.orm import sessionmaker
 
-    session_module._engine = None
-    session_module._Session = None
+    # monkeypatch restaura el engine: el sessionmaker falso no debe filtrarse.
+    monkeypatch.setattr(session_module, "_engine", None)
+    monkeypatch.setattr(session_module, "_Session", None)
 
     with patch("adapters.config.session.create_engine", return_value=Mock()) as mock_create_engine,          patch("adapters.config.session.sessionmaker", return_value=lambda: object()) as mock_sessionmaker,          patch("adapters.config.session.install_ddl_guard"):
         from adapters.config.container import new_session

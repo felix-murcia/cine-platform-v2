@@ -173,11 +173,6 @@ DOWNLOADS_FOLDER = os.getenv("DOWNLOADS_FOLDER", "/downloads")
 # Categoría por defecto para descargas de torrents (evita string mágico duplicado).
 DOWNLOAD_CATEGORY_DEFAULT = "Películas"
 
-# Server configuration
-HOST = os.getenv("HOST", "0.0.0.0")
-PORT = int(os.getenv("PORT", "5000"))
-WORKERS = int(os.getenv("WORKERS", "1" if APP_ENV == "development" else "4"))
-
 # Feature flags
 FEATURE_ENABLE_RECOMMENDATIONS = (
     os.getenv("FEATURE_ENABLE_RECOMMENDATIONS", "true") == "true"
