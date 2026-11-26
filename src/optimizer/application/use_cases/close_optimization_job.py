@@ -84,8 +84,11 @@ class CloseOptimizationJobUseCase:
         if started and ended:
             try:
                 duration = int((ended - started).total_seconds())
-            except Exception:
-                duration = None
+            except TypeError:
+                # Fechas con y sin zona horaria no se pueden restar.
+                self._logger.warning(
+                    "Duración incalculable del trabajo %s", job.id, exc_info=True
+                )
 
         output_file = job.result_file_path or job.output_path
         output_filename = os.path.basename(output_file) if output_file else None
