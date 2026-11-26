@@ -42,3 +42,15 @@ def test_crear_trabajo_persiste_una_sola_fila_con_el_id_devuelto(client):
 
     assert creado.status_code == 201
     assert [j["id"] for j in client.get(JOBS).json()] == [creado.json()["id"]]
+
+
+def test_procesar_inicia_el_servicio_de_optimizacion(client):
+    job_id = str(_encolar().id)
+
+    with patch(
+        "adapters.incoming.api.v1.optimizer.torrent_optimizer_service"
+    ) as servicio:
+        response = client.post(f"/api/v1/optimizer/process/{job_id}")
+
+    assert response.status_code == 200
+    servicio.return_value.start_optimization.assert_called_once_with(job_id)
