@@ -48,7 +48,7 @@ async def test_admin_subtitles_auto_sync_exito():
     assert res["movie_id"] == movie_id
     assert res["media_type"] == "movie"
     assert res["language"] == "es"
-    assert res["synced_path"] == "/tmp/synced.vtt"
+    assert "synced_path" not in res
 
 
 @pytest.mark.asyncio
