@@ -7,9 +7,10 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 from adapters.outgoing.services import optimized_library as library
-from adapters.outgoing.services import torrent_optimizer_service as module
 from adapters.outgoing.services.ffmpeg_api_client import FFmpegAPIClient
+from src.optimizer.application.services import monitor_optimization as module
 from src.optimizer.domain.models import OptimizationJob
+from tests.support.optimizer_service import build_service
 
 
 class _Cola:
@@ -43,12 +44,12 @@ def _en_marcha():
 
 
 def _monitorizar(servicio, cliente):
-    with patch.object(module, "FFmpegAPIClient", return_value=cliente):
-        servicio._monitor_optimization("0")
+    servicio._monitor._new_client = lambda: cliente
+    servicio._monitor.run("0")
 
 
 def _servicio(cola, api=None):
-    return module.TorrentOptimizerService(queue=cola, api=api or MagicMock())
+    return build_service(cola, api)
 
 
 def test_el_cliente_distingue_proceso_desconocido_de_error_transitorio():
@@ -109,14 +110,14 @@ def test_mover_a_la_biblioteca_no_bloquea_ni_admite_cancelar():
     observado = {}
 
     def mover(_path):
-        libre = servicio._lock.acquire(blocking=False)
+        libre = servicio._guard.lock.acquire(blocking=False)
         if libre:
-            servicio._lock.release()
+            servicio._guard.lock.release()
         observado["lock_libre"] = libre
         observado["cancelado"] = libre and servicio.cancel_optimization("0")
         return True
 
-    servicio._library.publish = mover
+    servicio._monitor._library.publish = mover
 
     _monitorizar(servicio, cliente)
 
@@ -146,7 +147,7 @@ def test_cancelar_espera_a_que_termine_el_arranque():
     cola = _Cola(OptimizationJob())
     servicio = _servicio(cola)
 
-    with servicio._start_lock:
+    with servicio._guard.start_lock:
         hilo = threading.Thread(
             target=servicio.cancel_optimization, args=("0",), daemon=True
         )

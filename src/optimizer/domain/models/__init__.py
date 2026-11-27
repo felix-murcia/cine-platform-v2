@@ -60,7 +60,7 @@ class OptimizationJob:
         self.started_at = utcnow()
         self.status = "started"
 
-    def complete(self, result_file_path: str) -> None:
+    def complete(self, result_file_path: str | None) -> None:
         self.completed_at = utcnow()
         self.result_file_path = result_file_path
         self.status = "completed"

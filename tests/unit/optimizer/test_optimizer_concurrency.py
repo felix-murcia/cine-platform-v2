@@ -2,12 +2,13 @@
 
 import threading
 from copy import deepcopy
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
-
-from adapters.outgoing.services import torrent_optimizer_service as module
+from adapters.outgoing.services.ffmpeg_api_client import FFmpegAPIClient
+from src.optimizer.application.services import monitor_optimization as module
 from src.optimizer.domain.models import OptimizationJob
+from tests.support.optimizer_service import build_service
 
 
 class _Cola:
@@ -35,12 +36,13 @@ def _sin_esperas(monkeypatch):
 
 
 def _servicio(cola, api=None):
-    return module.TorrentOptimizerService(queue=cola, api=api or MagicMock())
+    return build_service(cola, api)
 
 
 def _monitorizar(servicio, cliente, job_id="0"):
-    with patch.object(module, "FFmpegAPIClient", return_value=cliente) as fabrica:
-        servicio._monitor_optimization(job_id)
+    fabrica = MagicMock(return_value=cliente)
+    servicio._monitor._new_client = fabrica
+    servicio._monitor.run(job_id)
     return fabrica
 
 
@@ -133,7 +135,7 @@ def test_cancelar_antes_de_tener_process_id_detiene_ffmpeg():
 
     api.start_optimization.side_effect = arrancar
 
-    _servicio(cola, api)._call_api_start("0", intento, "in", "out", [])
+    _servicio(cola, api)._starter.request_encoding("0", intento, "in", "out", [])
 
     api.cancel_optimization.assert_called_once_with("p1")
     assert cola.jobs["0"].status == "cancelled"
@@ -159,21 +161,18 @@ def test_dos_arranques_simultaneos_lanzan_una_sola_codificacion(tmp_path):
     cola.get_status = leer_a_la_vez
     lanzados = []
 
-    class _Hilo:
-        def __init__(self, target, args=(), daemon=None):
-            self.target = target
+    class _Ejecutor:
+        def run(self, task, *args):
+            lanzados.append(task.__name__)
 
-        def start(self):
-            lanzados.append(self.target.__name__)
-
+    servicio._starter._runner = _Ejecutor()
     reales = [threading.Thread(target=servicio.start_optimization, args=("0",)) for _ in "12"]
-    with patch.object(module.threading, "Thread", _Hilo):
-        for hilo in reales:
-            hilo.start()
-        for hilo in reales:
-            hilo.join()
+    for hilo in reales:
+        hilo.start()
+    for hilo in reales:
+        hilo.join()
 
-    assert lanzados.count("_call_api_start") == 1
+    assert lanzados.count("request_encoding") == 1
 
 
 def test_al_arrancar_se_reconecta_o_se_marca_fallido():
@@ -184,8 +183,10 @@ def test_al_arrancar_se_reconecta_o_se_marca_fallido():
         OptimizationJob(status="completed"),
     )
 
-    with patch.object(module.threading, "Thread") as hilo:
-        _servicio(cola).recover_interrupted()
+    ejecutor = MagicMock()
+    servicio = _servicio(cola)
+    servicio._runner = ejecutor
+    servicio.recover_interrupted()
 
     assert [job.status for job in cola.jobs.values()] == [
         "running",
@@ -193,12 +194,11 @@ def test_al_arrancar_se_reconecta_o_se_marca_fallido():
         "queued",
         "completed",
     ]
-    assert hilo.call_count == 1
-    assert hilo.call_args.kwargs["args"] == ("0",)
+    ejecutor.run.assert_called_once_with(servicio._monitor.run, "0")
 
 
 def test_el_cliente_real_de_ffmpeg_se_puede_cerrar():
-    cliente = module.FFmpegAPIClient(base_url="http://ffmpeg", api_key="k")
+    cliente = FFmpegAPIClient(base_url="http://ffmpeg", api_key="k")
 
     cliente.close()
 

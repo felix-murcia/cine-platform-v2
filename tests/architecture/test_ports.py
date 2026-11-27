@@ -68,9 +68,11 @@ def test_los_servicios_inyectados_tienen_puerto():
     }
     bases = {
         cls.__name__: [base.__name__ for base in cls.__mro__]
-        for cls in _classes("adapters")
+        for package in ("adapters", "src")
+        for cls in _classes(package)
         if cls.__name__ in expected
     }
+    assert bases.keys() == expected.keys()
     assert all(port in bases[name] for name, port in expected.items()), bases
 
 

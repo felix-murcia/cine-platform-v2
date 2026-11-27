@@ -1,22 +1,16 @@
 """Tests unitarios para TorrentOptimizerService: flujo asíncrono como legacy (RED)."""
 from unittest.mock import MagicMock, patch
 
-import pytest
-
-from adapters.outgoing.services.torrent_optimizer_service import TorrentOptimizerService
 from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationQueue, IOptimizerAPI
+from tests.support.optimizer_service import build_service
 
 
 class TestTorrentOptimizerServiceStartOptimization:
     def setup_method(self):
         self.mock_queue = MagicMock(spec=IOptimizationQueue)
         self.mock_api = MagicMock(spec=IOptimizerAPI)
-        self.service = TorrentOptimizerService(
-            queue=self.mock_queue,
-            api=self.mock_api,
-            transmission_client=None,
-        )
+        self.service = build_service(self.mock_queue, self.mock_api)
 
     def test_start_optimization_define_shared_input_y_output(self):
         """start_optimization debe computar shared_input y shared_output antes de lanzar hilos."""
@@ -31,8 +25,8 @@ class TestTorrentOptimizerServiceStartOptimization:
         self.mock_api.start_optimization.return_value = "proc-abc"
 
         with patch.object(
-            self.service._files, "is_file", return_value=True
-        ), patch.object(self.service, "_call_api_start") as mock_call_api:
+            self.service._starter._resolve_input._files, "is_file", return_value=True
+        ), patch.object(self.service._starter, "request_encoding") as mock_call_api:
             self.service.start_optimization("job-1")
 
         # Verificar que _call_api_start fue llamado con shared_input y shared_output definidos
@@ -57,8 +51,8 @@ class TestTorrentOptimizerServiceStartOptimization:
         self.mock_api.start_optimization.return_value = "proc-abc"
 
         with patch.object(
-            self.service._files, "is_file", return_value=True
-        ), patch.object(self.service, "_call_api_start") as mock_call_api:
+            self.service._starter._resolve_input._files, "is_file", return_value=True
+        ), patch.object(self.service._starter, "request_encoding") as mock_call_api:
             self.service.start_optimization("job-1")
 
         args = mock_call_api.call_args[0]
@@ -83,8 +77,8 @@ class TestTorrentOptimizerServiceStartOptimization:
         )
         self.mock_queue.get_status.return_value = job
 
-        with patch.object(self.service, "_call_api_start") as mock_call_api:
-            with patch.object(self.service, "_monitor_optimization") as mock_monitor:
+        with patch.object(self.service._starter, "request_encoding") as mock_call_api:
+            with patch.object(self.service._monitor, "run") as mock_monitor:
                 result = self.service.start_optimization("job-1")
 
         assert result == "job-1"
@@ -96,11 +90,7 @@ class TestTorrentOptimizerServiceCallApiStart:
     def setup_method(self):
         self.mock_queue = MagicMock(spec=IOptimizationQueue)
         self.mock_api = MagicMock(spec=IOptimizerAPI)
-        self.service = TorrentOptimizerService(
-            queue=self.mock_queue,
-            api=self.mock_api,
-            transmission_client=None,
-        )
+        self.service = build_service(self.mock_queue, self.mock_api)
 
     def test_call_api_start_persiste_api_process_id_en_el_job(self):
         """_call_api_start debe guardar el api_process_id devuelto por la API en el job."""
@@ -108,7 +98,7 @@ class TestTorrentOptimizerServiceCallApiStart:
         self.mock_queue.get_status.return_value = job
         self.mock_api.start_optimization.return_value = "proc-xyz"
 
-        self.service._call_api_start(
+        self.service._starter.request_encoding(
             "job-1", job.started_at, "/shared/in.mkv", "/shared/out.mkv", []
         )
 
@@ -123,7 +113,7 @@ class TestTorrentOptimizerServiceCallApiStart:
         self.mock_queue.get_status.return_value = job
         self.mock_api.start_optimization.side_effect = RuntimeError("API caída")
 
-        self.service._call_api_start(
+        self.service._starter.request_encoding(
             "job-1", job.started_at, "/shared/in.mkv", "/shared/out.mkv", []
         )
 
@@ -136,32 +126,23 @@ class TestTorrentOptimizerServiceMonitorOptimization:
     def setup_method(self):
         self.mock_queue = MagicMock(spec=IOptimizationQueue)
         self.mock_api = MagicMock(spec=IOptimizerAPI)
-        self.service = TorrentOptimizerService(
-            queue=self.mock_queue,
-            api=self.mock_api,
-            transmission_client=None,
-        )
+        self.service = build_service(self.mock_queue, self.mock_api)
 
     def test_monitor_espera_api_process_id_y_usa_get_status_con_el(self):
         """_monitor_optimization debe esperar a que haya api_process_id y usarlo en get_status."""
         job = OptimizationJob(id="job-1", api_process_id="proc-abc", status="started")
         self.mock_queue.get_status.return_value = job
-        self.mock_api._base_url = "http://ffmpeg-api"
-        self.mock_api._api_key = "key"
-        self.mock_api._timeout = 5
-        module = "adapters.outgoing.services.torrent_optimizer_service"
+        client = MagicMock()
+        client.get_status.return_value = {"status": "completed", "progress": 100.0}
+        service = build_service(
+            self.mock_queue, self.mock_api, monitor_client=lambda: client
+        )
 
-        with patch(f"{module}.time.sleep"), patch(
-            f"{module}.FFmpegAPIClient"
-        ) as monitor_client:
-            monitor_client.return_value.get_status.return_value = {
-                "status": "completed",
-                "progress": 100.0,
-            }
-            self.service._monitor_optimization("job-1")
+        with patch("time.sleep"):
+            service._monitor.run("job-1")
 
         # get_status debe llamarse con api_process_id, no con job_id
-        monitor_client.return_value.get_status.assert_called_with("proc-abc")
+        client.get_status.assert_called_with("proc-abc")
 
     def test_monitor_no_hace_nothing_si_no_hay_api_process_id_despues_de_timeout(self):
         """Si nunca llega api_process_id, el monitor pone el job en error."""
@@ -173,13 +154,13 @@ class TestTorrentOptimizerServiceMonitorOptimization:
         times = iter([0.0, 61.0, 61.0, 61.0, 61.0])
 
         with patch(
-            "adapters.outgoing.services.torrent_optimizer_service.time.sleep"
+            "time.sleep"
         ):
             with patch(
-                "adapters.outgoing.services.torrent_optimizer_service.time.time",
+                "src.optimizer.application.services.monitor_optimization.time.time",
                 side_effect=lambda: next(times),
             ):
-                self.service._monitor_optimization("job-1")
+                self.service._monitor.run("job-1")
 
         assert job.status == "failed"
         assert "Timeout" in job.error_message
@@ -190,7 +171,7 @@ class TestTorrentOptimizerServiceMonitorOptimization:
         job = OptimizationJob(id="job-1", api_process_id="proc-abc", status="cancelled")
         self.mock_queue.get_status.return_value = job
 
-        self.service._monitor_optimization("job-1")
+        self.service._monitor.run("job-1")
 
         self.mock_api.get_status.assert_not_called()
 
@@ -199,11 +180,7 @@ class TestTorrentOptimizerServiceCancelOptimization:
     def setup_method(self):
         self.mock_queue = MagicMock(spec=IOptimizationQueue)
         self.mock_api = MagicMock(spec=IOptimizerAPI)
-        self.service = TorrentOptimizerService(
-            queue=self.mock_queue,
-            api=self.mock_api,
-            transmission_client=None,
-        )
+        self.service = build_service(self.mock_queue, self.mock_api)
 
     def test_cancel_llama_a_api_cancel_si_hay_api_process_id(self):
         """cancel_optimization debe llamar a ffmpeg-api-prod cancel si el job tiene api_process_id."""
