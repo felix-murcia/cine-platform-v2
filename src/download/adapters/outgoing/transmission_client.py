@@ -4,18 +4,23 @@ Implementa el puerto ITorrentClient. Las dependencias apuntan al dominio:
 este adaptador no es conocido por el dominio.
 """
 
-import base64
 import logging
 from typing import Any, ClassVar
 
 import httpx
-
-logger = logging.getLogger(__name__)
-
+from src.download.adapters.outgoing.downloaded_video_locator import (
+    locate_video,
+)
+from src.download.adapters.outgoing.torrent_source import (
+    TorrentSourceError,
+    source_arguments,
+)
 from src.download.domain.exceptions import DownloadClientError
 from src.download.domain.models import Torrent
 from src.download.domain.ports.out import ITorrentClient
 from src.shared.config import TRANSMISSION_PASS, TRANSMISSION_URL, TRANSMISSION_USER
+
+logger = logging.getLogger(__name__)
 
 
 class TransmissionError(DownloadClientError):
@@ -37,6 +42,12 @@ class TransmissionClientAdapter(ITorrentClient):
         5: "seed_wait",
         6: "seeding",
     }
+
+    SEARCH_PATHS: ClassVar[tuple[str, ...]] = (
+        "/downloads/",
+        "/downloads/complete/",
+        "/downloads/incomplete/",
+    )
 
     def __init__(
         self,
@@ -66,93 +77,12 @@ class TransmissionClientAdapter(ITorrentClient):
         download_dir: str | None = None,
         paused: bool = False,
     ) -> dict:
-        """
-        Añade un torrent o magnet a la cola de descargas.
-
-        Estrategia (replica del legacy, mejorada):
-        - magnet: prioridad absoluta, se envía como `filename` directamente.
-        - URL http/https: no se siguen redirecciones automáticamente. Se hace
-          `allow_redirects=False` y se lee `Location`:
-            * si apunta a magnet: -> se usa como `filename`.
-            * si apunta a URL HTTP: se descarga el .torrent y se envía como
-              `metainfo` codificado en base64.
-          403 -> TransmissionError con mensaje de autenticación.
-        - Cualquier otro valor: se asume metainfo base64 o path local.
-        """
-        source = source.strip()
+        """Añade un torrent, magnet o URL a la cola de descargas."""
         arguments: dict[str, Any] = {
             "download-dir": download_dir,
             "paused": paused,
+            **self._source_arguments(source.strip()),
         }
-
-        if source.startswith("magnet:"):
-            # Prioridad magnet: enviar directamente como filename.
-            arguments["filename"] = source
-        elif source.startswith("http"):
-            # Resolución manual de redirecciones (allow_redirects=False).
-            # Prowlarr/Jackett redirigen (301) a magnet: cuando tienen el hash,
-            # y a la URL del sitio cuando solo tienen el .torrent.
-            try:
-                response = httpx.get(
-                    source,
-                    timeout=30,
-                    follow_redirects=False,
-                    headers={"User-Agent": "Mozilla/5.0"},
-                )
-
-                if response.status_code in (301, 302, 307, 308):
-                    final_url = response.headers.get("Location", "")
-                    if final_url.startswith("magnet:"):
-                        # Redirect a magnet: usar como filename.
-                        arguments["filename"] = final_url
-                    elif final_url.startswith("http"):
-                        # Redirect a URL del sitio: descargar .torrent y enviar
-                        # como metainfo base64.
-                        r2 = httpx.get(
-                            final_url,
-                            timeout=30,
-                            headers={"User-Agent": "Mozilla/5.0"},
-                        )
-                        if r2.status_code == 403:
-                            raise TransmissionError(
-                                "El sitio requiere autenticación para descargar "
-                                f"el .torrent ({final_url[:60]}). Usa un enlace "
-                                "magnet o configura las credenciales del "
-                                "indexador en Prowlarr/Jackett."
-                            )
-                        r2.raise_for_status()
-                        arguments["metainfo"] = base64.b64encode(r2.content).decode(
-                            "utf-8"
-                        )
-                    else:
-                        # Redirect sin Location útil: pasar URL original.
-                        arguments["filename"] = source
-                elif response.status_code == 200:
-                    if str(response.url).startswith("magnet:"):
-                        arguments["filename"] = str(response.url)
-                    else:
-                        arguments["metainfo"] = base64.b64encode(
-                            response.content
-                        ).decode("utf-8")
-                elif response.status_code == 403:
-                    raise TransmissionError(
-                        "El sitio requiere autenticación para descargar "
-                        f"el .torrent ({source[:60]}). Usa un enlace magnet o "
-                        "configura las credenciales del indexador en "
-                        "Prowlarr/Jackett."
-                    )
-                else:
-                    response.raise_for_status()
-                    arguments["metainfo"] = base64.b64encode(response.content).decode(
-                        "utf-8"
-                    )
-            except TransmissionError:
-                raise
-            except Exception as exc:
-                raise TransmissionError(f"Error al procesar URL del torrent: {exc!s}")
-        else:
-            # Metainfo base64 o path local.
-            arguments["metainfo"] = source
 
         if category:
             arguments["labels"] = [category]
@@ -235,194 +165,43 @@ class TransmissionClientAdapter(ITorrentClient):
         normalized = re.sub(r"[^a-z0-9]", "", name.lower())
         return normalized
 
+    @staticmethod
+    def _source_arguments(source: str) -> dict[str, str]:
+        try:
+            return source_arguments(source)
+        except TorrentSourceError as exc:
+            raise TransmissionError(str(exc)) from exc
+        except Exception as exc:
+            raise TransmissionError(
+                f"Error al procesar URL del torrent: {exc!s}"
+            ) from exc
+
     def get_torrent_file_path(
         self, torrent_id: int, filename: str | None = None
     ) -> str | None:
+        """Ruta del vídeo de un torrent, o None si no está en disco.
+
+        Ignora el downloadDir de Transmission y busca solo en SEARCH_PATHS.
         """
-        Obtiene la ruta completa del archivo de video de un torrent.
-
-        IMPORTANTE: Esta función IGNORA el downloadDir de Transmission y busca
-        ÚNICAMENTE en las rutas correctas configuradas en TORRENT_SEARCH_PATHS.
-
-        Args:
-            torrent_id: ID del torrent
-            filename: Nombre del archivo específico (opcional)
-
-        Returns:
-            Ruta completa al archivo o None si no se encuentra
-        """
-        import os
-
-        logger.info(
-            "[TransmissionClientAdapter] get_torrent_file_path: torrent_id=%s, filename=%s",
-            torrent_id,
-            filename,
-        )
-
         torrent = self.get_torrent(torrent_id)
         if not torrent:
-            logger.warning(
-                "[TransmissionClientAdapter] get_torrent_file_path: torrent %s no encontrado en Transmission",
-                torrent_id,
-            )
+            logger.warning("Torrent %s no encontrado en Transmission", torrent_id)
             return None
 
-        if not filename:
-            filename = torrent.name
-
-        logger.info(
-            "[TransmissionClientAdapter] get_torrent_file_path: buscar archivo '%s' para torrent %s (download_dir=%s)",
+        filename = filename or torrent.name
+        found = locate_video(
             filename,
-            torrent_id,
-            torrent.download_dir,
+            self._normalize_name(filename),
+            self.SEARCH_PATHS,
+            self._normalize_name,
         )
-
-        search_paths = [
-            "/downloads/",
-            "/downloads/complete/",
-            "/downloads/incomplete/",
-        ]
-
-        filename_norm = self._normalize_name(filename)
-
-        # Búsqueda directa: archivo con el nombre exacto
-        for base in search_paths:
-            candidate = os.path.join(base, filename)
-            if os.path.isfile(candidate):
-                logger.info(
-                    "[TransmissionClientAdapter] Archivo encontrado (búsqueda directa): %s",
-                    candidate,
-                )
-                return candidate
-
-        # Búsqueda con extensiones comunes
-        common_extensions = [".mkv", ".mp4", ".avi", ".mov", ".webm", ".m4v"]
-        for base in search_paths:
-            for ext in common_extensions:
-                if filename.lower().endswith(ext):
-                    continue
-                candidate = os.path.join(base, filename + ext)
-                if os.path.isfile(candidate):
-                    logger.info(
-                        "[TransmissionClientAdapter] Archivo encontrado (con extensión): %s",
-                        candidate,
-                    )
-                    return candidate
-
-        # Búsqueda en subdirectorios: cuando filename es un directorio (torrent con múltiples archivos)
-        for base in search_paths:
-            if not os.path.exists(base):
-                logger.warning(
-                    "[TransmissionClientAdapter] Ruta base no existe: %s",
-                    base,
-                )
-                continue
-            try:
-                items = os.listdir(base)
-                logger.info(
-                    "[TransmissionClientAdapter] Contenido de %s: %s",
-                    base,
-                    items[:10],
-                )
-                for item in items:
-                    item_path = os.path.join(base, item)
-                    if os.path.isdir(item_path):
-                        item_norm = self._normalize_name(item)
-                        # Coincidir si el nombre normalizado del directorio contiene el filename normalizado
-                        # o viceversa (maneja casos como "The Matrix (1999)" vs "thematrix1999")
-                        dir_matches = (
-                            filename_norm
-                            and item_norm
-                            and (
-                                filename_norm in item_norm or item_norm in filename_norm
-                            )
-                        )
-                        if dir_matches:
-                            try:
-                                sub_files = os.listdir(item_path)
-                                video_files = [
-                                    f
-                                    for f in sub_files
-                                    if f.lower().endswith(
-                                        (
-                                            ".mkv",
-                                            ".mp4",
-                                            ".avi",
-                                            ".mov",
-                                            ".webm",
-                                            ".m4v",
-                                        )
-                                    )
-                                ]
-                                if video_files:
-                                    # Devolver el archivo de video más grande
-                                    def _size(f, path=item_path):
-                                        try:
-                                            return os.path.getsize(
-                                                os.path.join(path, f)
-                                            )
-                                        except OSError:
-                                            return 0
-
-                                    video_files.sort(key=_size, reverse=True)
-                                    found = os.path.join(item_path, video_files[0])
-                                    logger.info(
-                                        "[TransmissionClientAdapter] Archivo encontrado (subdirectorio coincidente): %s (directorio='%s', archivo='%s')",
-                                        found,
-                                        item,
-                                        video_files[0],
-                                    )
-                                    return found
-                            except Exception as e:
-                                logger.warning(
-                                    "[TransmissionClientAdapter] Error listando subdirectorio %s: %s",
-                                    item_path,
-                                    e,
-                                )
-                        # También búsqueda legacy: filename contenido en nombre de archivo
-                        try:
-                            sub_files = os.listdir(item_path)
-                            for file in sub_files:
-                                if (
-                                    filename.lower() in file.lower()
-                                    and file.lower().endswith(
-                                        (
-                                            ".mkv",
-                                            ".mp4",
-                                            ".avi",
-                                            ".mov",
-                                            ".webm",
-                                            ".m4v",
-                                        )
-                                    )
-                                ):
-                                    found = os.path.join(item_path, file)
-                                    logger.info(
-                                        "[TransmissionClientAdapter] Archivo encontrado (subdirectorio legacy): %s",
-                                        found,
-                                    )
-                                    return found
-                        except Exception as e:
-                            logger.warning(
-                                "[TransmissionClientAdapter] Error listando subdirectorio %s (legacy): %s",
-                                item_path,
-                                e,
-                            )
-            except Exception as e:
-                logger.warning(
-                    "[TransmissionClientAdapter] Error listando %s: %s",
-                    base,
-                    e,
-                )
-
-        logger.warning(
-            "[TransmissionClientAdapter] Archivo '%s' no encontrado en ninguna ruta de búsqueda: %s",
-            filename,
-            search_paths,
-        )
-        return None
-
-        return None
+        if found:
+            logger.info("Archivo del torrent %s: %s", torrent_id, found)
+        else:
+            logger.warning(
+                "Archivo '%s' no encontrado en %s", filename, self.SEARCH_PATHS
+            )
+        return found
 
     def remove_torrent(self, torrent_id: int, delete_files: bool = False) -> bool:
         try:
