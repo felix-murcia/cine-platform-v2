@@ -13,6 +13,7 @@ from src.bootstrap.deps import (
     encoder_service,
     get_uow,
     optimization_queue,
+    optimized_library,
     torrent_client,
     torrent_optimizer_service,
 )
@@ -67,8 +68,15 @@ from src.shared.adapters.schemas import (
 from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.incoming.auth_deps import require_admin, require_csrf
 
+# Volumen de descargas tal y como lo monta ffmpeg-api.
+SHARED_INPUT = "/shared/input"
+
 
 def _validate_input_path(path: str) -> str:
+    """Valida la ruta y devuelve la que ve el backend."""
+    if is_within(path, [SHARED_INPUT]):
+        relative = os.path.relpath(os.path.normpath(path), SHARED_INPUT)
+        path = os.path.join(config.DOWNLOADS_FOLDER, relative)
     bases = [config.DOWNLOADS_FOLDER, config.MOVIES_FOLDER, config.SERIES_FOLDER]
     if not is_within(path, bases):
         raise ValueError("ruta fuera de las carpetas permitidas")
@@ -247,9 +255,9 @@ def estimate_optimization(request: EstimateRequest, uow: UnitOfWork = Depends(ge
                 detail="Película sin archivo",
             )
         file_path = movie.path
-    estimated = EstimateOptimizationUseCase(encoder_service()).execute(
-        file_path=file_path, profile=request.profile
-    )
+    estimated = EstimateOptimizationUseCase(
+        encoder_service(), optimized_library()
+    ).execute(file_path=file_path, profile=request.profile)
     return {
         "estimated_size": estimated,
         "profile": request.profile,

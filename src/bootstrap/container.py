@@ -200,6 +200,11 @@ def ffmpeg_api_client() -> FFmpegAPIClient:
 
 
 @cache
+def optimized_library() -> FilesystemOptimizedLibrary:
+    return FilesystemOptimizedLibrary(MOVIES_FOLDER)
+
+
+@cache
 def torrent_optimizer_service() -> TorrentOptimizerService:
     if not TRANSMISSION_URL:
         logger.warning("Transmission sin configurar para el optimizador")
@@ -207,7 +212,7 @@ def torrent_optimizer_service() -> TorrentOptimizerService:
         queue=optimization_queue(),
         api=ffmpeg_api_client(),
         files=FilesystemInputFiles(DOWNLOAD_SEARCH_PATHS),
-        library=FilesystemOptimizedLibrary(MOVIES_FOLDER),
+        library=optimized_library(),
         encode_params=build_encode_params,
         # httpx.Client no es seguro entre hilos: uno por monitor
         monitor_client=lambda: FFmpegAPIClient(

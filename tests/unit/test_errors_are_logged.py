@@ -40,7 +40,7 @@ def test_estimacion_fallida(log):
     encoder = Mock()
     encoder.estimate_size.side_effect = RuntimeError("sin encoder")
 
-    assert EstimateOptimizationUseCase(encoder).execute("/x") == 0
+    assert EstimateOptimizationUseCase(encoder, Mock()).execute("/x") == 0
     assert _registrado(log)
 
 

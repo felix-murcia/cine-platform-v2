@@ -27,13 +27,13 @@ def test_post_estimate_devuelve_tamaño(optimizer_client):
     assert resp.status_code == 200
     data = resp.json()
     assert data["estimated_size"] == 987654
-    mock_encoder.estimate_size.assert_called_once_with("/downloads/video.mkv", "balanced")
+    mock_encoder.estimate_size.assert_called_once_with("/shared/input/video.mkv", "balanced")
 
 
 def test_post_estimate_profile_predeterminado(optimizer_client):
     client, mock_encoder = optimizer_client
     client.post("/api/v1/optimizer/estimate", json={"file_path": "/downloads/video.mkv"})
-    mock_encoder.estimate_size.assert_called_once_with("/downloads/video.mkv", "balanced")
+    mock_encoder.estimate_size.assert_called_once_with("/shared/input/video.mkv", "balanced")
 
 
 def test_post_estimate_sin_file_path_retorna_400(optimizer_client):

@@ -12,7 +12,9 @@ class TestEstimateOptimizationUseCase:
         mock_encoder = MagicMock(spec=IEncoderService)
         mock_encoder.estimate_size.return_value = 1_234_567
 
-        uc = EstimateOptimizationUseCase(mock_encoder)
+        library = MagicMock()
+        library.engine_input.side_effect = lambda path: path
+        uc = EstimateOptimizationUseCase(mock_encoder, library)
         result = uc.execute(file_path="/tmp/video.mkv", profile="balanced")
 
         assert result == 1_234_567
@@ -25,7 +27,9 @@ class TestEstimateOptimizationUseCase:
         mock_encoder = MagicMock(spec=IEncoderService)
         mock_encoder.estimate_size.side_effect = Exception("encoder caído")
 
-        uc = EstimateOptimizationUseCase(mock_encoder)
+        library = MagicMock()
+        library.engine_input.side_effect = lambda path: path
+        uc = EstimateOptimizationUseCase(mock_encoder, library)
         result = uc.execute(file_path="/tmp/video.mkv", profile="balanced")
 
         assert result == 0
