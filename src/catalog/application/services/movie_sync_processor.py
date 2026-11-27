@@ -58,43 +58,53 @@ class MovieSyncProcessor:
         filename = os.path.basename(file_path)
         movie_name = self._parser.parse_movie(filename)
 
-        # 1. Verificar si ya existe en la base de datos por filename (clave de identidad)
+        # El filename es la clave de identidad.
         existing = self.find_existing_movie_by_filename(filename)
         if existing:
-            if self._relocate(existing, file_path, result):
-                return
-            # Backfill: si ya existe pero le faltan metadatos (plot) y tiene imdb_id,
-            # enriquecer desde IMDb y persistir, igual que lo hace el legacy en la
-            # tabla de catálogo. Así el detalle lee siempre de la BD.
-            if existing.imdb_id and existing.plot is None:
-                enriched = await self.try_enrich_existing_movie(existing, result)
-                if enriched:
-                    result.updated += 1
-                    logger.info(
-                        "Película '%s' re-enriquecida desde IMDb (backfill)", filename
-                    )
-                else:
-                    result.skipped += 1
-                    logger.info("Película '%s' ya existe en BD, omitiendo", filename)
-            else:
-                logger.info("Película '%s' ya existe en BD, omitiendo", filename)
-                result.skipped += 1
+            await self._refresh_movie(existing, file_path, result)
+            return
+        if self._matches_by_title(movie_name, file_path, result):
             return
 
-        # 2. Buscar por título limpio en BD (por si cambió el nombre del archivo)
+        metadata = await self._fetch_movie_metadata(movie_name, filename, result)
+        poster = await self._poster_data_url(metadata, filename)
+        # Rate limiting entre descargas de póster para evitar baneo de IMDb.
+        await asyncio.sleep(self._poster_delay_seconds)
+        self._store(self._build_movie(file_path, movie_name, metadata, poster), result)
+
+    async def _refresh_movie(
+        self, existing: Movie, file_path: str, result: Any
+    ) -> None:
+        """Reubica la película o completa sus metadatos desde IMDb."""
+        if self._relocate(existing, file_path, result):
+            return
+        filename = os.path.basename(file_path)
+        needs_plot = existing.imdb_id and existing.plot is None
+        if needs_plot and await self.try_enrich_existing_movie(existing, result):
+            result.updated += 1
+            logger.info("Película '%s' re-enriquecida desde IMDb (backfill)", filename)
+            return
+        result.skipped += 1
+        logger.info("Película '%s' ya existe en BD, omitiendo", filename)
+
+    def _matches_by_title(self, movie_name, file_path: str, result: Any) -> bool:
+        """Cubre el cambio de nombre de un archivo ya catalogado."""
         same_title = self._movie_reader.find_by_title_and_year(
             movie_name.title, movie_name.year
         )
-        if same_title:
-            if any(self._relocate(m, file_path, result) for m in same_title):
-                return
+        if not same_title:
+            return False
+        if not any(self._relocate(m, file_path, result) for m in same_title):
             logger.info(
-                "Película '%s' encontrada en BD por título, omitiendo", filename
+                "Película '%s' encontrada en BD por título, omitiendo",
+                os.path.basename(file_path),
             )
             result.skipped += 1
-            return
+        return True
 
-        # 3. Llamar a IMDB para obtener metadatos (async -> await)
+    async def _fetch_movie_metadata(
+        self, movie_name, filename: str, result: Any
+    ) -> dict | None:
         try:
             metadata = await self._metadata.fetch_metadata(
                 title=movie_name.title,
@@ -112,65 +122,53 @@ class MovieSyncProcessor:
             logger.warning(
                 "encontrado IMDB no encontró '%s', se insertará como local", filename
             )
+        return metadata
 
-        # 4. Descargar y convertir poster de IMDB a AVIF (data URL)
-        poster_data_url = None
-        if metadata and metadata.get("Poster") and metadata["Poster"] != "N/A":
-            try:
-                avif_bytes = await self._poster.download_and_convert_to_avif(
-                    metadata["Poster"]
-                )
-                if avif_bytes:
-                    b64 = base64.b64encode(avif_bytes).decode("ascii")
-                    poster_data_url = f"data:image/avif;base64,{b64}"
-                    logger.info(
-                        "Poster AVIF creado para '%s' (%d bytes)",
-                        filename,
-                        len(avif_bytes),
-                    )
-                else:
-                    logger.warning(
-                        "No se pudo convertir poster a AVIF para '%s'", filename
-                    )
-            except Exception as e:
-                logger.error(
-                    "Error convirtiendo poster a AVIF para '%s': %s", filename, e
-                )
+    async def _poster_data_url(
+        self, metadata: dict | None, filename: str
+    ) -> str | None:
+        """Descarga el póster de IMDb y lo devuelve como data URL AVIF."""
+        url = metadata.get("Poster") if metadata else None
+        if not url or url == "N/A":
+            return None
+        try:
+            avif = await self._poster.download_and_convert_to_avif(url)
+            if not avif:
+                logger.warning("No se pudo convertir poster a AVIF para '%s'", filename)
+                return None
+            encoded = base64.b64encode(avif).decode("ascii")
+            logger.info("Poster AVIF creado para '%s' (%d bytes)", filename, len(avif))
+            return f"data:image/avif;base64,{encoded}"
+        except Exception as e:
+            logger.error("Error convirtiendo poster a AVIF para '%s': %s", filename, e)
+            return None
 
-        # Rate limiting: 1s entre descargas de póster para evitar baneo de IMDb
-        await asyncio.sleep(self._poster_delay_seconds)
-
-        # 5. Crear película con metadata_source apropiado
-        metadata_source = "imdb" if metadata else "local"
-
-        # Género: prioridad IMDB; si falló IMDB, se usa la carpeta padre
-        # del filesystem (igual que organiza el legacy: action, comedia, terror...)
-        imdb_genre = metadata["Genre"] if metadata else None
+    def _build_movie(
+        self, file_path: str, movie_name, metadata: dict | None, poster: str | None
+    ) -> Movie:
+        data = metadata or {}
+        runtime = data.get("Runtime")
+        minutes = int(runtime.split()[0]) if runtime not in (None, "N/A") else None
+        rating = data.get("imdbRating")
+        # Sin género de IMDb se usa la carpeta padre, como organiza el legacy.
+        genre = metadata["Genre"] if metadata else None
         category = self._extract_category_from_path(file_path)
-        genre = imdb_genre or category
-
-        new_movie = Movie(
+        return Movie(
             title=movie_name.title,
             year=movie_name.year,
             path=file_path,
-            filename=filename,
+            filename=os.path.basename(file_path),
             thumbnail=metadata["Poster"] if metadata else None,
-            duration=int(metadata["Runtime"].split()[0])
-            if metadata and metadata.get("Runtime") not in (None, "N/A")
-            else None,
+            duration=minutes,
             size=self._files.size(file_path) if self._files.exists(file_path) else None,
             imdb_id=metadata["imdbID"] if metadata else None,
             plot=metadata["Plot"] if metadata else None,
-            genre=genre,
+            genre=genre or category,
             director=metadata["Director"] if metadata else None,
             actors=metadata["Actors"] if metadata else None,
-            poster=poster_data_url,
-            imdb_rating=float(metadata["imdbRating"])
-            if metadata and metadata.get("imdbRating") not in (None, "N/A")
-            else None,
-            runtime=int(metadata["Runtime"].split()[0])
-            if metadata and metadata.get("Runtime") not in (None, "N/A")
-            else None,
+            poster=poster,
+            imdb_rating=float(rating) if rating not in (None, "N/A") else None,
+            runtime=minutes,
             language=metadata["Language"] if metadata else None,
             country=metadata["Country"] if metadata else None,
             awards=metadata["Awards"] if metadata else None,
@@ -180,47 +178,47 @@ class MovieSyncProcessor:
             resolution=None,
             is_optimized=movie_name.is_optimized,
             optimized_profile=None,
-            metadata_source=metadata_source,
-            trailer_url=metadata.get("Trailer") if metadata else None,
+            metadata_source="imdb" if metadata else "local",
+            trailer_url=data.get("Trailer"),
         )
 
-        # Si el imdb_id ya existe en otra película (dos archivos con la misma
-        # película), actualizar la existente en lugar de insertar duplicado.
-        # Esto respeta el UNIQUE(imdb_id) de la tabla movies.
-        if new_movie.imdb_id:
-            existing_by_imdb = self._movie_reader.get_by_imdb_id(new_movie.imdb_id)
-            if existing_by_imdb is not None:
-                ImdbMetadataMapper.copy_movie_fields(existing_by_imdb, new_movie)
-                self._movie_writer.update(existing_by_imdb)
+    def _store(self, movie: Movie, result: Any) -> None:
+        # Dos archivos de la misma película: UNIQUE(imdb_id) obliga a actualizar.
+        if movie.imdb_id:
+            existing = self._movie_reader.get_by_imdb_id(movie.imdb_id)
+            if existing is not None:
+                ImdbMetadataMapper.copy_movie_fields(existing, movie)
+                self._movie_writer.update(existing)
                 result.updated += 1
                 logger.info(
                     "Película '%s' actualizada (imdb_id ya existía): %s",
-                    filename,
-                    new_movie.imdb_id,
+                    movie.filename,
+                    movie.imdb_id,
                 )
                 return
 
         try:
-            self._movie_writer.save(new_movie)
+            self._movie_writer.save(movie)
         except Exception as e:
             if not self._is_integrity_conflict(e):
                 raise
-            # Cualquier violación de constraint (UNIQUE path/filename/imdb_id,
-            # NOT NULL path/filename/title) → log WARNING, continuar.
-            # El rollback/limpieza de sesión se delega al límite transaccional
-            # correspondiente (repositorio/UoW o manejador de error superior).
+            # El rollback se delega al límite transaccional correspondiente.
             error_msg = str(getattr(e, "orig", e))
             logger.warning(
-                "Conflicto de integridad sincronizando '%s': %s", filename, error_msg
+                "Conflicto de integridad sincronizando '%s': %s",
+                movie.filename,
+                error_msg,
             )
             self._safe_rollback(self._movie_writer)
             result.skipped += 1
-            result.errors.append({"file": file_path, "error": error_msg})
+            result.errors.append({"file": movie.path, "error": error_msg})
             return
 
         result.created += 1
         logger.info(
-            "Película '%s' creada con metadata_source=%s", filename, metadata_source
+            "Película '%s' creada con metadata_source=%s",
+            movie.filename,
+            movie.metadata_source,
         )
 
     async def try_enrich_existing_movie(self, movie: Movie, result: Any) -> bool:

@@ -78,40 +78,58 @@ class SerieSyncProcessor:
         self, serie_name: str, episode_files: list[str], result: Any
     ) -> None:
         """Sincroniza una serie y sus episodios desde el filesystem."""
-        # 1. Descubrir episodios del filesystem
         episodes = self.discover_episodes(episode_files)
-        total_seasons = (
-            max((ep.season for ep in episodes), default=None) if episodes else None
-        )
+        total_seasons = max((ep.season for ep in episodes), default=None)
 
-        # 2. Verificar si ya existe en la base de datos por nombre de serie
         existing = self.find_existing_serie_by_name(serie_name)
         if existing:
-            # Backfill de metadatos si falta algo
-            if existing.imdb_id and self._needs_backfill_serie(existing):
-                await self.try_enrich_existing_serie(existing, result)
-            # (Re)poblar episodios cuando faltan en BD
-            try:
-                if not existing.episodes and episodes:
-                    existing.episodes = episodes
-                    existing.total_seasons = total_seasons
-                    self._serie_writer.update(existing)
-                    result.updated += 1
-                    logger.info(
-                        "Serie '%s' poblada con %d episodios (%d temporadas)",
-                        serie_name,
-                        len(episodes),
-                        total_seasons or 0,
-                    )
-            except Exception as e:
-                logger.warning(
-                    "No se pudieron poblar episodios para serie '%s': %s",
-                    serie_name,
-                    e,
-                )
+            await self._refresh_serie(existing, episodes, total_seasons, result)
             return
 
-        # 3. Llamar a IMDB para obtener metadatos (async -> await)
+        metadata = await self._fetch_serie_metadata(serie_name, result)
+        new_serie = self._build_serie(serie_name, episode_files, episodes, metadata)
+        self._save_new_serie(new_serie, result)
+
+    async def _refresh_serie(
+        self,
+        existing: Serie,
+        episodes: list[Episode],
+        total_seasons: int | None,
+        result: Any,
+    ) -> None:
+        """Completa metadatos y episodios de una serie ya registrada."""
+        if existing.imdb_id and self._needs_backfill_serie(existing):
+            await self.try_enrich_existing_serie(existing, result)
+        try:
+            self._add_missing_episodes(existing, episodes, total_seasons, result)
+        except Exception as e:
+            logger.warning(
+                "No se pudieron poblar episodios para serie '%s': %s",
+                existing.name,
+                e,
+            )
+
+    def _add_missing_episodes(
+        self,
+        existing: Serie,
+        episodes: list[Episode],
+        total_seasons: int | None,
+        result: Any,
+    ) -> None:
+        if existing.episodes or not episodes:
+            return
+        existing.episodes = episodes
+        existing.total_seasons = total_seasons
+        self._serie_writer.update(existing)
+        result.updated += 1
+        logger.info(
+            "Serie '%s' poblada con %d episodios (%d temporadas)",
+            existing.name,
+            len(episodes),
+            total_seasons or 0,
+        )
+
+    async def _fetch_serie_metadata(self, serie_name: str, result: Any) -> dict | None:
         # Rate limiting: el mismo ritmo que las películas para evitar baneos.
         await asyncio.sleep(self._request_delay_seconds)
         try:
@@ -129,73 +147,77 @@ class SerieSyncProcessor:
         else:
             result.imdb_failures += 1
             logger.warning("IMDb no encontró '%s', se insertará como local", serie_name)
+        return metadata
 
-        # 4. Crear serie con episodios y metadata_source apropiado
-        metadata_source = "imdb" if metadata else "local"
-        serie_path = (
-            os.path.dirname(os.path.dirname(episode_files[0])) if episode_files else ""
-        )
-
-        new_serie = Serie(
+    def _build_serie(
+        self,
+        serie_name: str,
+        episode_files: list[str],
+        episodes: list[Episode],
+        metadata: dict | None,
+    ) -> Serie:
+        data = metadata or {}
+        rating = data.get("imdbRating")
+        return Serie(
             name=serie_name,
-            year_start=int(metadata["Year"])
-            if metadata and metadata.get("Year")
-            else None,
+            year_start=int(data["Year"]) if data.get("Year") else None,
             year_end=None,
-            path=serie_path,
+            path=os.path.dirname(os.path.dirname(episode_files[0]))
+            if episode_files
+            else "",
             thumbnail=metadata["Poster"] if metadata else None,
             imdb_id=metadata["imdbID"] if metadata else None,
             plot=metadata["Plot"] if metadata else None,
             creator=None,
             actors=metadata["Actors"] if metadata else None,
             poster=metadata["Poster"] if metadata else None,
-            imdb_rating=float(metadata["imdbRating"])
-            if metadata and metadata.get("imdbRating") not in (None, "N/A")
-            else None,
-            total_seasons=total_seasons,
-            trailer_url=metadata.get("Trailer") if metadata else None,
+            imdb_rating=float(rating) if rating not in (None, "N/A") else None,
+            total_seasons=max((ep.season for ep in episodes), default=None),
+            trailer_url=data.get("Trailer"),
             episodes=episodes,
-            metadata_source=metadata_source,
+            metadata_source="imdb" if metadata else "local",
         )
 
+    def _save_new_serie(self, serie: Serie, result: Any) -> None:
         try:
-            self._serie_writer.save(new_serie)
+            self._serie_writer.save(serie)
             result.created += 1
             logger.info(
                 "Serie '%s' creada con %d episodios (%d temporadas), metadata_source=%s",
-                serie_name,
-                len(episodes),
-                total_seasons or 0,
-                metadata_source,
+                serie.name,
+                len(serie.episodes),
+                serie.total_seasons or 0,
+                serie.metadata_source,
             )
         except Exception as e:
             if not self._is_integrity_conflict(e):
                 raise
-            # Cualquier violación de constraint (UNIQUE path/name, NOT NULL) → log WARNING.
-            error_msg = str(getattr(e, "orig", e))
-            logger.warning(
-                "Conflicto de integridad sincronizando serie '%s': %s",
-                serie_name,
-                error_msg,
-            )
-            self._safe_rollback(self._serie_writer)
-            existing = self.find_existing_serie_by_name(serie_name)
-            if existing:
-                # Actualizar episodios si faltan
-                try:
-                    if not existing.episodes and episodes:
-                        existing.episodes = episodes
-                        existing.total_seasons = total_seasons
-                        self._serie_writer.update(existing)
-                        result.updated += 1
-                except Exception:
-                    logger.warning(
-                        "No se pudo actualizar serie existente '%s' tras conflicto de sincronización",
-                        serie_name,
-                        exc_info=True,
-                    )
-            result.skipped += 1
-            result.errors.append({"file": serie_name, "error": error_msg})
+            self._resolve_serie_conflict(serie, str(getattr(e, "orig", e)), result)
+
+    def _resolve_serie_conflict(
+        self, serie: Serie, error_msg: str, result: Any
+    ) -> None:
+        """Violación de constraint: aprovecha los episodios en la ya existente."""
+        logger.warning(
+            "Conflicto de integridad sincronizando serie '%s': %s",
+            serie.name,
+            error_msg,
+        )
+        self._safe_rollback(self._serie_writer)
+        existing = self.find_existing_serie_by_name(serie.name)
+        if existing:
+            try:
+                self._add_missing_episodes(
+                    existing, serie.episodes, serie.total_seasons, result
+                )
+            except Exception:
+                logger.warning(
+                    "No se pudo actualizar serie existente '%s' tras conflicto de sincronización",
+                    serie.name,
+                    exc_info=True,
+                )
+        result.skipped += 1
+        result.errors.append({"file": serie.name, "error": error_msg})
 
     async def try_enrich_existing_serie(self, serie: Serie, result: Any) -> bool:
         """Intenta enriquecer una serie existente desde IMDb por imdb_id.
