@@ -8,6 +8,9 @@ from src.user.adapters.persistence.refresh_token_model import RefreshTokenModel
 from src.user.adapters.persistence.user_model import UserModel
 from src.user.domain.ports.out.repositories.refresh_token import IRefreshTokenRepository
 
+# Margen en el que otra pestaña puede presentar un refresh recién rotado.
+_REUSE_GRACE = timedelta(seconds=10)
+
 
 def _hash_token(token: str) -> str:
     import hashlib
@@ -98,8 +101,8 @@ class PostgresRefreshTokenRepository(PostgresRepository, IRefreshTokenRepository
         - Si no existe, está revocado o está expirado: devuelve None (no rota).
         - Si es válido: lo revoca, crea uno nuevo en la misma familia con el
           mismo user_id y devuelve (nuevo_valor_plano, user_id).
-        - Si el token ya estaba revocado (reutilización): revoca toda la
-          familia antes de devolver None.
+        - Si el token se revocó hace más de `_REUSE_GRACE` (reutilización):
+          revoca toda la familia antes de devolver None.
         """
         token_hash = _hash_token(token_plain)
         # Bloqueo de fila: una rotacion simultanea espera y ve el token revocado.
@@ -109,8 +112,11 @@ class PostgresRefreshTokenRepository(PostgresRepository, IRefreshTokenRepository
         user_id, _jti, family_id, expires_at, revoked_at = found
 
         if revoked_at is not None:
-            # Reutilización de refresh ya revocado: revoca toda la familia.
-            self.revoke_family(family_id)
+            if revoked_at.tzinfo is None:
+                revoked_at = revoked_at.replace(tzinfo=UTC)
+            if datetime.now(UTC) - revoked_at > _REUSE_GRACE:
+                # Reutilización tardía: revoca toda la familia.
+                self.revoke_family(family_id)
             return None
 
         if expires_at is not None and expires_at.tzinfo is None:

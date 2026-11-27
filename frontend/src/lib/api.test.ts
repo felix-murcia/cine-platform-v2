@@ -144,6 +144,8 @@ describe('apiClient', () => {
       .mockResolvedValueOnce(new Response('', { status: 401 }))
       // POST /users/auth/refresh -> 401
       .mockResolvedValueOnce(new Response('', { status: 401 }))
+      // Reintento del refresh -> 401
+      .mockResolvedValueOnce(new Response('', { status: 401 }))
       // Segunda peticion: ya no debe intentar refresh
       .mockResolvedValueOnce(new Response('', { status: 401 }))
     globalThis.fetch = fetchMock as any
@@ -153,7 +155,30 @@ describe('apiClient', () => {
 
     expect(replace).not.toHaveBeenCalled()
     expect(document.cookie).not.toContain('cine_csrf_token')
-    // 1 GET + 1 refresh + 1 GET: no hay segundo refresh ni bucle.
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    // 1 GET + 2 intentos de refresh + 1 GET: no hay bucle.
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+  })
+
+  it('si otra pestaña ha rotado el refresh, reintenta una vez y conserva la sesion', async () => {
+    document.cookie = 'cine_csrf_token=t; path=/'
+    const replace = vi.fn()
+    vi.stubGlobal('location', { pathname: '/', search: '', replace })
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 401 }))
+      // La otra pestaña gano la rotacion
+      .mockResolvedValueOnce(new Response('', { status: 401 }))
+      // Reintento con la cookie nueva
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
+      .mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }))
+    globalThis.fetch = fetchMock as any
+    // Modulo nuevo: el estado del refresh no se hereda de otros tests.
+    vi.resetModules()
+    const { apiClient: cliente } = await import('./api')
+
+    await expect(cliente.get('/users/auth/me')).resolves.toEqual({ ok: true })
+    expect(replace).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 })

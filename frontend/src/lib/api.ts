@@ -71,16 +71,28 @@ function hasSessionHint(): boolean {
   return !!useAuthStore.getState().user || !!getCookie('cine_csrf_token')
 }
 
+const REFRESH_RETRY_MS = 500
+
+function postRefresh(): Promise<Response> {
+  return fetch(`${API_URL}/users/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+  })
+}
+
 async function refreshSession(): Promise<void> {
   if (refreshInFlight) {
     return refreshInFlight
   }
   refreshInFlight = (async () => {
     try {
-      const res = await fetch(`${API_URL}/users/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-      })
+      let res = await postRefresh()
+      if (res.status === 401) {
+        // Otra pestaña puede haber rotado el token: se reintenta con la cookie
+        // que haya dejado.
+        await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_MS))
+        res = await postRefresh()
+      }
       if (!res.ok) {
         throw new Error(`Refresh failed ${res.status}`)
       }

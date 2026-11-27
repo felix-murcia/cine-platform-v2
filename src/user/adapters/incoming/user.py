@@ -295,7 +295,8 @@ def refresh_token(
     - Rota: revoca el usado, emite uno nuevo en la misma familia.
     - Emite un nuevo JWT interno de access (15 min) con iss/aud.
     - Fija nuevas cookies `cine_access_token` y `cine_refresh_token`.
-    - Reutilización de refresh revocado -> revoca toda la familia y 401.
+    - Reutilización de refresh revocado -> 401; pasados 10 s, además revoca
+      toda la familia.
     - Refresh caducado/revocado/ausente -> 401.
     """
     refresh_plain = request.cookies.get(REFRESH_COOKIE_NAME)
