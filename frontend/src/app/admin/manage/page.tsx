@@ -21,6 +21,7 @@ import {
   MinusCircle,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
+import { apiClient } from "@/lib/api";
 import {
   useUsers,
   useCreateUser,
@@ -314,12 +315,7 @@ export default function AdminManagePage() {
 
   const updatePropuesta = async (id: string, payload: Partial<PropuestaData>) => {
     try {
-      await fetch(`/api/v1/admin/propuestas/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        credentials: 'include',
-      });
+      await apiClient.put(`/admin/propuestas/${id}`, payload);
       setPropuestas((prev) => prev.map((p) => (p.id === id ? { ...p, ...payload } : p)));
     } catch {
       console.error("Error actualizando propuesta");
@@ -329,11 +325,8 @@ export default function AdminManagePage() {
   const deletePropuesta = async (id: string) => {
     if (!confirm("¿Eliminar esta propuesta?")) return;
     try {
-      const res = await fetch(`/api/v1/admin/propuestas/${id}`, { method: "DELETE", credentials: 'include' });
-      const data = await res.json();
-      if (data.success) {
-        setPropuestas((prev) => prev.filter((p) => p.id !== id));
-      }
+      await apiClient.delete(`/admin/propuestas/${id}`);
+      setPropuestas((prev) => prev.filter((p) => p.id !== id));
     } catch {
       console.error("Error eliminando propuesta");
     }

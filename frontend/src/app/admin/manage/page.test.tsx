@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, fireEvent, waitFor, screen } from '@testing-library/react'
 import { configure } from '@testing-library/dom'
 import AdminManagePage from './page'
 import styles from './page.module.css'
@@ -145,3 +145,59 @@ describe('AdminManagePage (diseño idéntico al legacy)', () => {
     expect(usersWrap).toHaveClass(styles.tableWrap)
   })
 })
+
+describe('AdminManagePage: propuestas', () => {
+  const item = {
+    id: 'p1',
+    titulo: 'Dune',
+    username: 'ana',
+    estado: 'pendiente',
+    notas_admin: null,
+    created_at: '2026-03-02T10:00:00+00:00',
+  }
+
+  beforeEach(() => {
+    document.cookie = 'cine_csrf_token=abc'
+    mockFetch.mockReset()
+    mockFetch.mockImplementation((url: any, init?: RequestInit) => {
+      if (init?.method === 'DELETE') {
+        return Promise.resolve({ ok: true, status: 204 })
+      }
+      const items = String(url).includes('/admin/propuestas') ? [item] : []
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ success: true, items, jobs: [] }),
+      })
+    })
+  })
+
+  const llamada = (method: string) =>
+    mockFetch.mock.calls.find(([, init]) => init?.method === method)
+
+  it('cambia el estado enviando el token CSRF', async () => {
+    render(<AdminManagePage />)
+    await screen.findByText('Dune')
+
+    fireEvent.change(screen.getByDisplayValue('pendiente'), {
+      target: { value: 'revisada' },
+    })
+
+    await waitFor(() => expect(llamada('PUT')).toBeDefined())
+    const [url, init] = llamada('PUT')!
+    expect(url).toBe('/api/v1/admin/propuestas/p1')
+    expect(init.headers['X-CSRF-Token']).toBe('abc')
+  })
+
+  it('elimina con CSRF y quita la fila', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<AdminManagePage />)
+    await screen.findByText('Dune')
+
+    fireEvent.click(screen.getByTitle('Eliminar'))
+
+    await waitFor(() => expect(screen.queryByText('Dune')).toBeNull())
+    expect(llamada('DELETE')![1].headers['X-CSRF-Token']).toBe('abc')
+  })
+})
+

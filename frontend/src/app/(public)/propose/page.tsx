@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { apiClient } from '@/lib/api'
+import MyProposals from './MyProposals'
 import styles from './page.module.css'
 
 export const dynamic = 'force-dynamic'
@@ -14,6 +15,8 @@ export default function ProposePage() {
   const [titulosInput, setTitulosInput] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const [enviadas, setEnviadas] = useState(0)
 
   const handleLogout = () => {
     logout()
@@ -36,8 +39,9 @@ export default function ProposePage() {
 
     setEnviando(true)
     try {
-      await apiClient.post('/api/propuestas', { titulos })
+      await apiClient.post('/proposals', { titulos })
       setTitulosInput('')
+      setEnviadas(n => n + 1)
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Error al enviar la propuesta'
@@ -94,6 +98,7 @@ export default function ProposePage() {
               {error}
             </div>
           )}
+          {enviadas > 0 && <p role="status">¡Propuesta enviada! Gracias.</p>}
           <form onSubmit={handleSubmit}>
             <div className="space-y-3">
               <label htmlFor="propose-titles" className="block text-sm font-medium">
@@ -118,6 +123,7 @@ export default function ProposePage() {
             </div>
           </form>
         </section>
+        <MyProposals version={enviadas} />
       </div>
     </div>
   )
