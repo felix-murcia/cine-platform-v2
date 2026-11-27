@@ -48,8 +48,15 @@ query GetTitle($id: ID!) {
     ratingsSummary { aggregateRating voteCount }
     genres { genres { text } }
     runtime { seconds }
+    certificate { rating }
+    metacritic { metascore { score } }
+    lifetimeGross(boxOfficeArea: WORLDWIDE) { total { amount currency } }
+    prestigiousAwardSummary { nominations wins }
     primaryImage { url }
     directors: credits(first: 10, filter: { categories: ["director"] }) {
+      edges { node { name { nameText { text } } } }
+    }
+    writers: credits(first: 10, filter: { categories: ["writer"] }) {
       edges { node { name { nameText { text } } } }
     }
     cast: credits(first: 20, filter: { categories: ["actor", "actress"] }) {

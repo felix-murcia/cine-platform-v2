@@ -27,6 +27,11 @@ def test_campos_anidados_se_traducen_a_texto():
         "releaseDate { day month year }",
         "spokenLanguages { spokenLanguages { text } }",
         "countriesOfOrigin { countries { text } }",
+        "certificate { rating }",
+        "writers: credits(",
+        "metacritic { metascore { score } }",
+        "lifetimeGross(boxOfficeArea: WORLDWIDE) { total { amount currency } }",
+        "prestigiousAwardSummary { nominations wins }",
     ],
 )
 def test_la_consulta_pide_lo_que_se_traduce(campo):
