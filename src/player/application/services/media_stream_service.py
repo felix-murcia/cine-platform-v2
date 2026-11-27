@@ -91,7 +91,6 @@ class MediaStreamService:
             end=end,
         )
 
-    # Backward-compatible alias kept for call sites not yet migrated.
     # ------------------------------------------------------------------
     # Calculo de rango (RFC 7233)
     # ------------------------------------------------------------------

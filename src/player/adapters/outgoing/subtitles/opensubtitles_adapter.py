@@ -10,7 +10,6 @@ import hashlib
 import logging
 import os
 import re
-from collections.abc import Callable
 
 import requests
 
@@ -26,21 +25,12 @@ logger = logging.getLogger(__name__)
 _API_BASE = "https://api.opensubtitles.com/api/v1"
 _USER_AGENT = "cine-platform v2.0"
 
-# Metadatos resueltos por el caller (catálogo local) o extraídos del nombre
-# del archivo como fallback.
-MetadataResolver = Callable[[str], tuple[str | None, str | None, int | None]]
-
 
 class OpenSubtitlesAdapter(ISubtitleSource):
     """Descarga subtítulos reales de OpenSubtitles (no inventa contenido)."""
 
-    def __init__(
-        self,
-        api_key: str,
-        metadata_resolver: MetadataResolver | None = None,
-    ):
+    def __init__(self, api_key: str):
         self._api_key = api_key.strip() if api_key else ""
-        self._metadata_resolver = metadata_resolver
         self._headers = {
             "Api-Key": self._api_key,
             "User-Agent": _USER_AGENT,
@@ -188,24 +178,6 @@ class OpenSubtitlesAdapter(ISubtitleSource):
             return False
         logger.info("Subtítulo raw guardado: %s", output_path)
         return True
-
-    # ------------------------------------------------------------------
-    # Resolución de metadatos (IMDB ID, título, año)
-    # ------------------------------------------------------------------
-
-    def _extract_info_from_filename(
-        self, filename: str
-    ) -> tuple[str | None, int | None]:
-        basename = os.path.basename(filename)
-        name_without_ext = os.path.splitext(basename)[0]
-
-        match = re.search(r"-\((\d{4})\)", name_without_ext)
-        year = int(match.group(1)) if match else None
-
-        clean_name = re.sub(r"-\(.*$", "", name_without_ext)
-        title = clean_name.replace("-", " ").replace(".", " ").upper().strip()
-
-        return title if title else None, year
 
     # ------------------------------------------------------------------
     # Llamadas a la API de OpenSubtitles

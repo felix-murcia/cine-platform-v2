@@ -64,6 +64,3 @@ def install_ddl_guard(engine: Engine, db_url: str) -> None:
         logger.info("Guarda DDL instalada para BD real '%s'", db)
     else:
         logger.info("BD '%s' es de test: guarda DDL no instalada", db)
-
-
-# Para uso en tests: valida antes de crear engine
