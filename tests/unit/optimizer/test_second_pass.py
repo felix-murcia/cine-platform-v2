@@ -57,6 +57,17 @@ def test_reanudar_no_pisa_un_arranque_que_gano_la_carrera():
     runner.run.assert_not_called()
 
 
+def test_un_fallido_sin_entrada_sigue_fallido_y_explica_por_que():
+    job = OptimizationJob(status="failed", profile="p", filename="x")
+    files = MagicMock()
+    files.is_file.return_value = False
+    files.find_by_name.return_value = None
+    service, _ = _service(_queue(job), files)
+
+    service.start_optimization("j")
+
+    assert job.status == "failed"
+    assert "entrada" in job.error_message
 
 
 def _videos(tmp_path, *relative):

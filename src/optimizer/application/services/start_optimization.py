@@ -49,7 +49,8 @@ class StartOptimization:
             raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
         if job.status in IN_PROGRESS_STATUSES:
             return job_id
-        if job.status == "failed":
+        retry = job.status == "failed"
+        if retry:
             # Sin esto el monitor nuevo seguiría el proceso del intento anterior
             job.reset_for_resume()
             self._queue.update_job(job)
@@ -61,7 +62,11 @@ class StartOptimization:
             job.output_path,
             job.profile,
         )
-        if self._set_input(job) and self._set_output(job_id, job):
+        if not self._set_input(job):
+            if retry:
+                job.set_error("No se encuentra el archivo de entrada")
+                self._queue.update_job(job)
+        elif self._set_output(job_id, job):
             self._launch(job_id, job)
         return job_id
 
