@@ -3,7 +3,7 @@
 from src.optimizer.adapters.persistence.optimization_job_model import (
     OptimizationJobModel,
 )
-from src.optimizer.domain.models import OptimizationJob
+from src.optimizer.domain.models import ACTIVE_JOB_STATUSES, OptimizationJob
 from src.optimizer.domain.ports.out import (
     IOptimizationJobRepository,
     IOptimizationJobWriter,
@@ -112,7 +112,7 @@ class PostgresOptimizationJobRepository(
     def list_active(self, limit: int) -> list[OptimizationJob]:
         models = (
             self._session.query(OptimizationJobModel)
-            .filter(OptimizationJobModel.status.in_(["running", "pending"]))
+            .filter(OptimizationJobModel.status.in_(ACTIVE_JOB_STATUSES))
             .order_by(OptimizationJobModel.created_at.desc())
             .limit(limit)
             .all()

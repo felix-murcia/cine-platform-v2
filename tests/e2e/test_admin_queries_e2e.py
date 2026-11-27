@@ -18,13 +18,13 @@ def test_trabajos_activos_y_estadisticas(client):
     try:
         jobs = optimization_job_repository(session)
         before = {job.id for job in jobs.list_active(100)}
-        for status in ("pending", "completed"):
+        for status in ("running", "completed"):
             jobs.save(OptimizationJob(movie_id=f"admin-{status}", status=status))
 
         added = [j for j in jobs.list_active(100) if j.id not in before]
         source = statistics_source(session)
 
-        assert [j.status for j in added] == ["pending"]
+        assert [j.status for j in added] == ["running"]
         assert source.count_movies() >= 0
         assert source.count_series() >= 0
         assert source.count_users() >= 0
