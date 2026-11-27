@@ -12,6 +12,7 @@ from src.watchlist.adapters.persistence.watchlist_models import (
     WatchHistoryModel,
     WatchlistItemModel,
 )
+from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
 from src.catalog.application.use_cases.delete_movie import DeleteMovieUseCase
 from src.catalog.domain.models import Movie
 from src.shared.exceptions import NotFoundException
@@ -23,24 +24,46 @@ def _pelicula(repo, **campos):
     return repo.save(Movie(title="M", year=2000, path="/m.mkv", **campos))
 
 
-def test_borrar_pelicula_elimina_sus_referencias_y_respeta_las_demas(session):
-    repo = PostgresMovieRepository(session, auto_commit=False)
+def _con_referencias(session):
+    """Película a borrar, con referencias propias y de otra película."""
+    repo = SqlAlchemyUnitOfWork(session).movies
     borrada = _pelicula(repo)
     for media_id in (str(borrada.id), "otra"):
         for modelo in _REFERENCIAS:
             session.add(modelo(user_id="u", media_type="movie", media_id=media_id))
         session.add(CommentModel(user_id="u", movie_id=media_id, comment_text="c"))
     session.flush()
+    return repo, str(borrada.id)
 
-    DeleteMovieUseCase(repo).execute(str(borrada.id))
 
-    for modelo in _REFERENCIAS:
-        assert [r.media_id for r in session.query(modelo)] == ["otra"]
-    assert [c.movie_id for c in session.query(CommentModel)] == ["otra"]
+def _referenciados(session):
+    filas = [
+        sorted(r.media_id for r in session.query(modelo)) for modelo in _REFERENCIAS
+    ]
+    return [*filas, sorted(c.movie_id for c in session.query(CommentModel))]
+
+
+def test_borrar_pelicula_elimina_sus_referencias_y_respeta_las_demas(session):
+    repo, borrada = _con_referencias(session)
+
+    DeleteMovieUseCase(repo).execute(borrada)
+
+    assert _referenciados(session) == [["otra"]] * 5
+
+
+def test_deshacer_el_borrado_conserva_pelicula_y_referencias(session):
+    repo, borrada = _con_referencias(session)
+    punto = session.begin_nested()
+
+    DeleteMovieUseCase(repo).execute(borrada)
+    punto.rollback()
+
+    assert repo.get_by_id(borrada) is not None
+    assert _referenciados(session) == [sorted([borrada, "otra"])] * 5
 
 
 def test_borrar_pelicula_inexistente_falla(session):
-    repo = PostgresMovieRepository(session, auto_commit=False)
+    repo = SqlAlchemyUnitOfWork(session).movies
 
     with pytest.raises(NotFoundException):
         DeleteMovieUseCase(repo).execute("no-existe")
