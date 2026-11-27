@@ -1,5 +1,6 @@
 """Caso de uso: obtener el estado actual del optimizador."""
 
+from src.optimizer.domain.models import ACTIVE_JOB_STATUSES
 from src.optimizer.domain.ports.out import IEncoderService, IOptimizationQueue
 
 
@@ -14,8 +15,7 @@ class GetOptimizerStatusUseCase:
         """Devuelve {active, encoder_healthy, queued_jobs}."""
         encoder_healthy = bool(self._encoder.check_health())
         jobs = self._queue.list_jobs() or []
-        active_statuses = {"queued", "started"}
-        queued_jobs = sum(1 for j in jobs if j.status in active_statuses)
+        queued_jobs = sum(1 for j in jobs if j.status in ACTIVE_JOB_STATUSES)
         return {
             "active": encoder_healthy,
             "encoder_healthy": encoder_healthy,

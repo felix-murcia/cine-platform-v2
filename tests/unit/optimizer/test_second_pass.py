@@ -96,3 +96,8 @@ def test_el_monitor_espera_al_menos_lo_que_admite_el_motor():
     assert monitor_optimization.PROCESS_ID_TIMEOUT > admitted
 
 
+def test_un_trabajo_en_marcha_cuenta_como_activo():
+    queue = MagicMock()
+    queue.list_jobs.return_value = [OptimizationJob(status="running")]
+
+    assert GetOptimizerStatusUseCase(queue, MagicMock()).execute()["queued_jobs"] == 1
