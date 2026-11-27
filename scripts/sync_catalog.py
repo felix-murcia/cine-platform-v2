@@ -41,6 +41,7 @@ from src.catalog.adapters.persistence.serie_repository import (
 )
 from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
 logger = logging.getLogger("sync_catalog")
@@ -77,6 +78,7 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
         movies_folder=MOVIES_FOLDER,
         series_folder=SERIES_FOLDER,
         catalog_cache=catalog_cache(),
+        files=LocalFileSystem(),
     )
 
     # Si hay límite, monkey-patch _find_all_video_files
