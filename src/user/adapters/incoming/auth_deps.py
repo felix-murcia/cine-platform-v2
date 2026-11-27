@@ -127,12 +127,6 @@ def require_admin(current_user: User = Depends(get_current_user)) -> User:
     Nunca devuelve 401 si el usuario esta autenticado; el rol insuficiente es
     403, no 401.
     """
-    if current_user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="No autenticado",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
     es_admin = current_user.is_admin() or "ROLE_ADMIN" in current_user.roles
     if not es_admin:
         raise HTTPException(

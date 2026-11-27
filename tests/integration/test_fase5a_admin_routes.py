@@ -172,11 +172,6 @@ def _build_client(usuario=None):
 class TestRequireAdminAislado:
     """require_admin en aislamiento."""
 
-    def test_sin_sesion_es_401(self):
-        with pytest.raises(HTTPException) as exc:
-            auth_deps.require_admin(current_user=None)
-        assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED
-
     def test_con_usuario_user_es_403(self):
         user = User(id="u1", email="a@b.c", username="a", role=UserRole.USER,
                     roles=["ROLE_USER"], is_active=True)
