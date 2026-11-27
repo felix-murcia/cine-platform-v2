@@ -90,5 +90,9 @@ def test_varias_coincidencias_parciales_no_eligen_ninguna(tmp_path):
     assert files.find_by_name("alien") is None
 
 
+def test_el_monitor_espera_al_menos_lo_que_admite_el_motor():
+    admitted = inspect.signature(FFmpegAPIClient).parameters["timeout"].default
+
+    assert monitor_optimization.PROCESS_ID_TIMEOUT > admitted
 
 

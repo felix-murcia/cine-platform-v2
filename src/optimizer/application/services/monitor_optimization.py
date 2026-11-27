@@ -7,7 +7,10 @@ from collections.abc import Callable
 from src.optimizer.application.services.job_guard import JobGuard
 from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationQueue, IOptimizerAPI
-from src.optimizer.domain.ports.out.engine import EngineMonitor
+from src.optimizer.domain.ports.out.engine import (
+    ENGINE_START_TIMEOUT_SECONDS,
+    EngineMonitor,
+)
 from src.optimizer.domain.ports.out.library import IOptimizedLibrary
 
 logger = logging.getLogger(__name__)
@@ -15,7 +18,7 @@ logger = logging.getLogger(__name__)
 # Intervalo de polling (2 segundos, como legacy)
 POLL_INTERVAL = 2.0
 # Espera máxima a que el motor asigne el proceso
-PROCESS_ID_TIMEOUT = 60
+PROCESS_ID_TIMEOUT = ENGINE_START_TIMEOUT_SECONDS + 30
 # Respuestas "proceso desconocido" seguidas antes de dar el trabajo por fallido
 MAX_CONSECUTIVE_API_FAILURES = 10  # ~20 segundos
 # Errores de red o del servidor seguidos: margen para reiniciar ffmpeg-api

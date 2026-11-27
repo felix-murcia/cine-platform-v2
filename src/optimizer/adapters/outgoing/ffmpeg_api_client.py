@@ -5,6 +5,7 @@ from typing import Any
 
 import httpx
 
+from src.optimizer.domain.ports.out.engine import ENGINE_START_TIMEOUT_SECONDS
 from src.optimizer.domain.ports.out import IOptimizerAPI
 
 logger = logging.getLogger(__name__)
@@ -24,7 +25,7 @@ class FFmpegAPIClient(IOptimizerAPI):
         self,
         base_url: str,
         api_key: str,
-        timeout: float = 600.0,
+        timeout: float = ENGINE_START_TIMEOUT_SECONDS,
     ):
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
