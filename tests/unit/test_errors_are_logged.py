@@ -2,7 +2,7 @@
 
 import logging
 from datetime import UTC, datetime
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 from src.bootstrap import container
@@ -13,7 +13,6 @@ from src.catalog.adapters.persistence.movie_repository import (
     _data_url_to_bytes,
 )
 from src.user.adapters.outgoing.jwt_service import JWTService
-from src.catalog.adapters.outgoing.omdb_client import OMDBMetadataAdapter
 from src.optimizer.application.use_cases.close_optimization_job import (
     CloseOptimizationJobUseCase,
 )
@@ -62,17 +61,6 @@ def test_token_rechazado(log):
     assert JWTService(secret_key="k" * 32).decode_token("a.b.c") is None
     assert _registrado(log, logging.DEBUG)
     assert "a.b.c" not in log.text
-
-
-def test_omdb_no_registra_la_clave(log):
-    adapter = OMDBMetadataAdapter(api_key=SECRET)
-    with patch.object(
-        adapter._session, "get", side_effect=RuntimeError(f"?apikey={SECRET}")
-    ):
-        assert adapter.fetch_metadata("Alien") is None
-
-    assert _registrado(log)
-    assert SECRET not in log.text
 
 
 def test_valor_de_cache_corrupto(log):

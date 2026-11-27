@@ -145,9 +145,6 @@ def validate_cors_config() -> None:
 # IMDB LANGUAGE (used by IMDBMetadataAdapter)
 IMDB_LANGUAGE = os.getenv("IMDB_LANGUAGE", "")
 
-# OMDB API configuration
-OMDB_API_KEY = os.getenv("OMDB_API_KEY", "dev-omdb-key")
-OMDB_LANGUAGE = os.getenv("OMDB_LANGUAGE", "")
 
 # FFmpeg API configuration
 FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:8080")
@@ -172,13 +169,6 @@ DOWNLOADS_FOLDER = os.getenv("DOWNLOADS_FOLDER", "/downloads")
 
 # Categoría por defecto para descargas de torrents (evita string mágico duplicado).
 DOWNLOAD_CATEGORY_DEFAULT = "Películas"
-
-# Feature flags
-FEATURE_ENABLE_RECOMMENDATIONS = (
-    os.getenv("FEATURE_ENABLE_RECOMMENDATIONS", "true") == "true"
-)
-FEATURE_ENABLE_COMMENTS = os.getenv("FEATURE_ENABLE_COMMENTS", "true") == "true"
-FEATURE_ENABLE_OPTIMIZER = os.getenv("FEATURE_ENABLE_OPTIMIZER", "true") == "true"
 
 
 def validate_secret_key() -> None:
