@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
+from adapters.outgoing.services import optimized_library as library
 from adapters.outgoing.services import torrent_optimizer_service as module
 from adapters.outgoing.services.ffmpeg_api_client import FFmpegAPIClient
 from src.optimizer.domain.models import OptimizationJob
@@ -31,6 +32,10 @@ class _Cola:
 @pytest.fixture(autouse=True)
 def _sin_esperas(monkeypatch):
     monkeypatch.setattr(module.time, "sleep", lambda _s: None)
+
+
+def _biblioteca(staging):
+    return library.FilesystemOptimizedLibrary("/m", shared_outputs=str(staging))
 
 
 def _en_marcha():
@@ -111,7 +116,7 @@ def test_mover_a_la_biblioteca_no_bloquea_ni_admite_cancelar():
         observado["cancelado"] = libre and servicio.cancel_optimization("0")
         return True
 
-    servicio._move_to_final = mover
+    servicio._library.publish = mover
 
     _monitorizar(servicio, cliente)
 
@@ -130,8 +135,8 @@ def test_una_copia_interrumpida_no_deja_parcial_en_la_biblioteca(tmp_path):
             parcial.write(b"vi")
         raise OSError("disco lleno")
 
-    with patch.object(module.shutil, "copyfile", side_effect=copia_rota):
-        assert not _servicio(_Cola())._move_to_final(str(destino), str(staging))
+    with patch.object(library.shutil, "copyfile", side_effect=copia_rota):
+        assert not _biblioteca(staging).publish(str(destino))
 
     assert list(destino.parent.iterdir()) == []
     assert (staging / "x.mp4").read_bytes() == b"video"
@@ -161,7 +166,7 @@ def test_no_se_arranca_si_otro_trabajo_activo_usa_el_mismo_nombre(tmp_path):
     nuevo = OptimizationJob(input_path=str(video), output_path="Peli")
     cola, api = _Cola(otro, nuevo), MagicMock()
 
-    with patch.object(module, "sanitize_optimized_filename") as nombre:
+    with patch.object(library, "sanitize_optimized_filename") as nombre:
         nombre.return_value = "Peli-optimized.mp4"
         _servicio(cola, api).start_optimization("1")
 
@@ -175,7 +180,7 @@ def test_no_poder_borrar_el_staging_no_invalida_el_movimiento(tmp_path):
     (staging / "x.mp4").write_bytes(b"video")
     destino = tmp_path / "lib" / "x.mp4"
 
-    with patch.object(module.os, "remove", side_effect=OSError("solo lectura")):
-        assert _servicio(_Cola())._move_to_final(str(destino), str(staging))
+    with patch.object(library.os, "remove", side_effect=OSError("solo lectura")):
+        assert _biblioteca(staging).publish(str(destino))
 
     assert destino.read_bytes() == b"video"
