@@ -13,7 +13,7 @@ Create Date: 2026-11-26
 """
 
 import sqlalchemy as sa
-from alembic import op
+from alembic import context, op
 
 # revision identifiers, used by Alembic.
 revision = "0019_integrity"
@@ -31,7 +31,7 @@ _TABLAS_DE_USUARIO = (
 )
 
 
-def upgrade() -> None:
+def _exigir_oauth_sin_duplicados() -> None:
     duplicados = (
         op.get_bind()
         .execute(
@@ -47,6 +47,12 @@ def upgrade() -> None:
         raise RuntimeError(
             f"Hay usuarios OAuth duplicados, resuélvelos antes: {duplicados}"
         )
+
+
+def upgrade() -> None:
+    # Sin conexión no hay datos que revisar; la restricción única los rechaza.
+    if not context.is_offline_mode():
+        _exigir_oauth_sin_duplicados()
 
     op.drop_constraint("unique_episodes_filename", "episodes", type_="unique")
     op.create_unique_constraint(
