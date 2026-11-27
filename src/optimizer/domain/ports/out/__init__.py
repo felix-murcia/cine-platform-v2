@@ -25,6 +25,10 @@ class IOptimizationJobRepository(ABC):
     @abstractmethod
     def delete(self, job_id: str) -> bool: ...
 
+    @abstractmethod
+    def list_active(self, limit: int) -> list[OptimizationJob]:
+        """Trabajos pendientes o en curso, del más reciente al más antiguo."""
+
 
 class IOptimizationJobWriter(ABC):
     """Puerto para escritura de trabajos de optimización"""

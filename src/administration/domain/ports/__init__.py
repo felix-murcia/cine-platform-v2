@@ -1,0 +1,23 @@
+"""Puertos de salida del panel de administración."""
+
+from typing import Protocol
+
+
+class StatisticsSource(Protocol):
+    def count_movies(self) -> int: ...
+
+    def count_series(self) -> int: ...
+
+    def count_users(self) -> int: ...
+
+    def count_completed_optimizations(self) -> int: ...
+
+
+class ProposalRepository(Protocol):
+    def list_recent(self, limit: int) -> list[dict]: ...
+
+    def update(
+        self, proposal_id: str, status: str | None, admin_notes: str | None
+    ) -> dict | None: ...
+
+    def delete(self, proposal_id: str) -> bool: ...

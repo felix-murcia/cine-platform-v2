@@ -16,10 +16,7 @@ def test_admin_stats_cuenta_optimizaciones_desde_optimization_history():
     session = MagicMock()
     session.query.return_value.filter.return_value.scalar.return_value = 7
 
-    with patch("adapters.incoming.api.v1.admin.OptimizationHistoryModel") as mock_history, patch(
-        "adapters.incoming.api.v1.admin.OptimizationJobModel"
-    ) as mock_jobs:
-        result = admin_stats(session=session, _admin=Mock())
+    result = admin_stats(session=session, _admin=Mock())
 
     assert result["optimizations"] == 7
 
