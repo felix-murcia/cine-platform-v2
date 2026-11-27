@@ -331,7 +331,7 @@ def resume_optimization_job(job_id: str):
     except ValueError as exc:
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        )
+        ) from exc
 
 
 @router.post("/optimize-torrent", response_model=OptimizationJobOut)
@@ -389,7 +389,7 @@ def start_optimization_torrent(request: StartTorrentRequest):
     except ValueError as exc:
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        )
+        ) from exc
     return _job_out(job)
 
 
@@ -403,7 +403,7 @@ def process_optimization_job(job_id: str):
     except ValueError as exc:
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        )
+        ) from exc
     return result
 
 
@@ -449,7 +449,7 @@ def close_optimization_job(
     except ValueError as exc:
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        )
+        ) from exc
 
 
 @router.get("/optimize-torrent/gpu-status", response_model=dict)

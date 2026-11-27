@@ -96,7 +96,7 @@ class MediaStreamService:
     # Calculo de rango (RFC 7233)
     # ------------------------------------------------------------------
 
-    def _parse_range(
+    def _parse_range(  # noqa: PLR0911 - una salida por regla del RFC
         self, range_header: str | None, file_size: int
     ) -> tuple[int, int, int]:
         """Devuelve (start, end, status_code) segun el encabezado Range.

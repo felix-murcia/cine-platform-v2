@@ -198,10 +198,7 @@ class SyncCatalogUseCase:
         name = exc.__class__.__name__
         if name in {"IntegrityError", "UniqueViolation", "PersistenceConflictError"}:
             return True
-        for cls in exc.__class__.__mro__:
-            if cls.__name__ == "IntegrityError":
-                return True
-        return False
+        return any(cls.__name__ == "IntegrityError" for cls in exc.__class__.__mro__)
 
     async def execute(self) -> SyncResult:
         result = SyncResult()

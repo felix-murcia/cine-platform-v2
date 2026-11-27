@@ -59,7 +59,9 @@ class FFmpegAPIClient(IOptimizerAPI):
             return str(process_id)
         except Exception as exc:
             logger.exception("FFmpegAPI start_optimization failed")
-            raise RuntimeError(f"Error iniciando optimización en FFmpeg API: {exc}")
+            raise RuntimeError(
+                f"Error iniciando optimización en FFmpeg API: {exc}"
+            ) from exc
 
     def get_status(self, process_id: str) -> dict[str, Any] | None:
         """Obtiene el estado de una optimización en la API de FFmpeg.

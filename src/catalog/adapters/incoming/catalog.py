@@ -330,12 +330,14 @@ def filter_movies(
 def get_movie(movie_id: str, uow: UnitOfWork = Depends(get_uow)):
     try:
         movie = GetMovieDetailUseCase(uow.movies).execute(movie_id)
-    except NotFoundException:
+    except NotFoundException as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found"
-        )
+        ) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
     return _movie_out(movie)
 
 

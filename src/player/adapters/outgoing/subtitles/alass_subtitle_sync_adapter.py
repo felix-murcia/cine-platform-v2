@@ -188,5 +188,5 @@ class AlassSubtitleSyncAdapter(ISubtitleSynchronizer):
             if path and os.path.exists(path):
                 try:
                     os.remove(path)
-                except OSError:
-                    pass
+                except OSError as e:
+                    logger.debug("No se pudo borrar el temporal %s: %s", path, e)

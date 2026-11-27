@@ -78,11 +78,11 @@ def list_torrents(
     if ids:
         try:
             id_list = [int(i.strip()) for i in ids.split(",") if i.strip()]
-        except ValueError:
+        except ValueError as exc:
             raise HTTPException(
                 status_code=http_status.HTTP_400_BAD_REQUEST,
                 detail="ids debe ser una lista de enteros separados por coma",
-            )
+            ) from exc
     use_case = ListTorrentsUseCase(torrent_client())
     torrents = use_case.execute(ids=id_list or None, status=status or "all")
     return [_torrent_out(t) for t in torrents]
@@ -132,7 +132,7 @@ def add_torrent(request: AddTorrentRequest):
     except ValueError as exc:
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        )
+        ) from exc
     except DownloadClientError as exc:
         # Error de infraestructura downstream (Transmission): no es un error
         # del cliente ni de validacion de negocio. Se devuelve 502 para que el
@@ -140,7 +140,7 @@ def add_torrent(request: AddTorrentRequest):
         raise HTTPException(
             status_code=http_status.HTTP_502_BAD_GATEWAY,
             detail=f"Transmission no disponible: {exc.message}",
-        )
+        ) from exc
 
 
 @router.delete("/torrents/{torrent_id}", response_model=dict)

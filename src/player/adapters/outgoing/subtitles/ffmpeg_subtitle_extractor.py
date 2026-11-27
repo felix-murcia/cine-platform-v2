@@ -295,7 +295,12 @@ class FFmpegSubtitleExtractor(ISubtitleProvider, ISubtitleSynchronizer):
         # El primer silencio largo son los créditos iniciales: el audio real
         # empieza donde termina. Sin ninguno, vale el primer silence_end.
         offset = next(
-            (end for start, end in zip(starts, ends) if end - start > 3.0), ends[0]
+            (
+                end
+                for start, end in zip(starts, ends, strict=False)
+                if end - start > 3.0
+            ),
+            ends[0],
         )
         logger.debug("Inicio del audio real de %s: %.3fs", video_path, offset)
         return offset
