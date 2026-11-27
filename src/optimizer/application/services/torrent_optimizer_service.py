@@ -66,7 +66,7 @@ class TorrentOptimizerService(IOptimizationCanceller, IOptimizationStarter):
                 return False
             job.reset_for_resume()
             self._queue.update_job(job)
-            self._starter.execute(job_id)
+            self._starter.execute(job_id, retry=True)
         return True
 
     def cancel_optimization(self, job_id: str) -> bool:

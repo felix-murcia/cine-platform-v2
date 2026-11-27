@@ -42,5 +42,9 @@ def _to_dict(job: OptimizationJob) -> dict:
         "status": job.status,
         "progress": job.progress,
         "profile": job.profile,
-        "message": "Optimización reanudada.",
+        "message": (
+            f"No se pudo reanudar: {job.error_message}"
+            if job.status == "failed"
+            else "Optimización reanudada."
+        ),
     }

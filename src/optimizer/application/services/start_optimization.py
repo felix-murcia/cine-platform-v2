@@ -42,15 +42,15 @@ class StartOptimization:
         self._monitor = monitor
         self._guard = guard
 
-    def execute(self, job_id: str) -> str:
+    def execute(self, job_id: str, retry: bool = False) -> str:
         """Devuelve el job_id; la codificación sigue en segundo plano."""
         job = self._queue.get_status(job_id)
         if job is None:
             raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
         if job.status in IN_PROGRESS_STATUSES:
             return job_id
-        retry = job.status == "failed"
-        if retry:
+        if job.status == "failed":
+            retry = True
             # Sin esto el monitor nuevo seguiría el proceso del intento anterior
             job.reset_for_resume()
             self._queue.update_job(job)

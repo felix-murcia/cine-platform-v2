@@ -101,3 +101,17 @@ def test_un_trabajo_en_marcha_cuenta_como_activo():
     queue.list_jobs.return_value = [OptimizationJob(status="running")]
 
     assert GetOptimizerStatusUseCase(queue, MagicMock()).execute()["queued_jobs"] == 1
+
+
+def test_reanudar_sin_entrada_queda_fallido_y_no_dice_que_arranco():
+    job = OptimizationJob(status="cancelled", profile="p", filename="x")
+    files = MagicMock()
+    files.is_file.return_value = False
+    files.find_by_name.return_value = None
+    queue = _queue(job)
+    service, _ = _service(queue, files)
+
+    result = ResumeOptimizationJobUseCase(queue, service).execute("j")
+
+    assert result["status"] == "failed"
+    assert "entrada" in result["message"]
