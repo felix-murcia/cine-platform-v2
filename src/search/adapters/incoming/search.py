@@ -4,8 +4,12 @@ import logging
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
-from src.bootstrap.container import auth_service
-from src.bootstrap.deps import get_uow, jackett_indexer, prowlarr_indexer
+from src.bootstrap.deps import (
+    authenticator,
+    get_uow,
+    jackett_indexer,
+    prowlarr_indexer,
+)
 from src.catalog.application.use_cases.search import (
     SearchUseCase as CatalogSearchUseCase,
 )
@@ -14,14 +18,14 @@ from src.search.application.use_cases.parallel_search import ParallelSearchUseCa
 from src.search.application.use_cases.search_content import SearchContentUseCase
 from src.search.domain.errors import IndexerUnavailableError
 from src.search.domain.models import SearchResult as TorrentSearchResult
-from src.shared.config import JACKETT_ENABLED, PROWLARR_ENABLED
-from src.shared.kernel.unit_of_work import UnitOfWork
-from src.user.adapters.incoming.auth_deps import (
+from src.shared.adapters.incoming.auth_deps import (
     get_current_user,
     require_admin,
     require_csrf,
 )
-from src.user.domain.ports.out.services import IAuthService
+from src.shared.config import JACKETT_ENABLED, PROWLARR_ENABLED
+from src.shared.kernel.authentication import IAuthenticator
+from src.shared.kernel.unit_of_work import UnitOfWork
 
 
 class SearchTorrentsRequest(BaseModel):
@@ -76,12 +80,11 @@ def require_admin_for_torrents(
     request: Request,
     include_torrents: bool = Query(False),
     authorization: str | None = Header(None),
-    auth: IAuthService = Depends(auth_service),
-    uow: UnitOfWork = Depends(get_uow),
+    auth: IAuthenticator = Depends(authenticator),
 ) -> None:
     """La busqueda de catalogo es publica; la de torrents, solo admin."""
     if include_torrents:
-        require_admin(get_current_user(request, authorization, auth, uow))
+        require_admin(get_current_user(request, authorization, auth))
 
 
 @router.get(

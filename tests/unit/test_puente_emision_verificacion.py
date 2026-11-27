@@ -11,7 +11,8 @@ import jwt
 import pytest
 from fastapi import HTTPException, status
 
-from src.user.adapters.incoming.auth_deps import get_current_user
+from src.shared.adapters.incoming.auth_deps import get_current_user
+from src.user.application.use_cases.authenticate import AuthenticateUseCase
 from src.user.adapters.outgoing.auth_service import AuthService
 from src.user.adapters.outgoing.jwt_service import JWTService
 from src.shared.config import SECRET_KEY
@@ -85,8 +86,7 @@ class TestPuenteEmisionVerificacion:
         return get_current_user(
             request=self._request_with_cookie(token),
             authorization=None,
-            auth_service=self.auth_service,
-            uow=self.fake_uow,
+            authenticator=AuthenticateUseCase(self.auth_service, self.fake_uow.users),
         )
 
     def test_token_emitido_por_sign_token_pasa_get_current_user(self):

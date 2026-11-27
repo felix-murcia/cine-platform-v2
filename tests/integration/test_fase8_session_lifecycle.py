@@ -145,7 +145,7 @@ def _build_client(refresh_repo, user_repo, jwt_svc, usuario=None):
     _server.app.dependency_overrides = {}
 
     app.dependency_overrides = {}
-    app.dependency_overrides[__import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user] = get_current_user_fake
+    app.dependency_overrides[__import__("src.shared.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user] = get_current_user_fake
 
     # user.py consume repos a traves del UoW (R-002d-2): se inyecta un UoW
     # falso con los mismos repos en memoria que antes se parcheaban.

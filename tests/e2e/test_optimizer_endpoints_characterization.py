@@ -123,7 +123,7 @@ def optimizer_test_client():
 def admin_optimizer_client(optimizer_test_client):
     """TestClient con usuario admin para endpoints protegidos."""
     client, mock_queue, mock_encoder = optimizer_test_client
-    from src.user.adapters.incoming import auth_deps
+    from src.shared.adapters.incoming import auth_deps
 
     admin = User(
         id="admin-1",

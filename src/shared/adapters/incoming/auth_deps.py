@@ -22,11 +22,13 @@ import hmac
 
 from fastapi import Depends, Header, HTTPException, Request, status
 
-from src.bootstrap.container import auth_service
-from src.bootstrap.deps import get_uow
+from src.bootstrap.deps import authenticator
 from src.shared.config import COOKIE_NAME, CSRF_COOKIE_NAME, CSRF_HEADER_NAME
-from src.user.domain.models import User
-from src.user.domain.ports.out.services import IAuthService
+from src.shared.kernel.authentication import (
+    AuthenticationError,
+    IAuthenticator,
+    Principal,
+)
 
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -41,61 +43,34 @@ def _extraer_token(request: Request, authorization: str | None) -> str | None:
     return None
 
 
+def _no_autenticado(detail: str) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
 def get_current_user(
     request: Request,
     authorization: str | None = Header(None),
-    auth_service: IAuthService = Depends(auth_service),
-    uow=Depends(get_uow, use_cache=True),
-) -> User:
-    """Resuelve el usuario autenticado de la peticion actual.
-
-    Retorna la entidad de dominio User (id, email, roles, is_active), nunca
-    el payload crudo del JWT.
-
-    La sesion se obtiene del Unit of Work (una sesion por request), de modo
-    que el repositorio de usuarios comparte sesion con cualquier caso de uso
-    que reciba el mismo UoW en la misma request.
-    """
+    authenticator: IAuthenticator = Depends(authenticator),
+) -> Principal:
+    """Resuelve el usuario autenticado de la peticion actual."""
     token = _extraer_token(request, authorization)
     if token is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="No autenticado",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    payload = auth_service.verify_token(token)
-    if payload is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token invalido o expirado",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    user_id = str(payload.get("sub", ""))
-    user = uow.users.find_by_id(user_id)
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuario no encontrado",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    if not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuario inactivo",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    return user
+        raise _no_autenticado("No autenticado")
+    try:
+        return authenticator.authenticate(token)
+    except AuthenticationError as exc:
+        raise _no_autenticado(str(exc)) from exc
 
 
 def get_current_user_optional(
     request: Request,
     authorization: str | None = Header(None),
-    auth_service: IAuthService = Depends(auth_service),
-    uow=Depends(get_uow, use_cache=True),
-) -> User | None:
+    authenticator: IAuthenticator = Depends(authenticator),
+) -> Principal | None:
     """Resuelve el usuario autenticado si hay token válido; si no, devuelve None.
 
     No lanza 401: permite endpoints públicos que enriquecen la respuesta
@@ -104,20 +79,13 @@ def get_current_user_optional(
     token = _extraer_token(request, authorization)
     if token is None:
         return None
-
-    payload = auth_service.verify_token(token)
-    if payload is None:
+    try:
+        return authenticator.authenticate(token)
+    except AuthenticationError:
         return None
 
-    user_id = str(payload.get("sub", ""))
-    user = uow.users.find_by_id(user_id)
-    if user is None or not user.is_active:
-        return None
 
-    return user
-
-
-def require_admin(current_user: User = Depends(get_current_user)) -> User:
+def require_admin(current_user: Principal = Depends(get_current_user)) -> Principal:
     """Exige usuario autenticado con rol ROLE_ADMIN.
 
     - Sin sesion: 401 (delegado a get_current_user).

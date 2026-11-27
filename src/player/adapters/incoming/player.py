@@ -18,9 +18,9 @@ from src.player.application.use_cases.issue_stream_source import (
 )
 from src.player.application.use_cases.track_progress import TrackProgressUseCase
 from src.player.domain.models import MediaType, Progress
+from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
+from src.shared.kernel.authentication import Principal
 from src.shared.kernel.unit_of_work import UnitOfWork
-from src.user.adapters.incoming.auth_deps import get_current_user, require_csrf
-from src.user.domain.models import User
 
 router = APIRouter(prefix="/player", tags=["player"])
 
@@ -42,7 +42,7 @@ def _progress_out(p: Progress) -> ProgressOut:
 
 @router.get("/progress/me", response_model=list[ProgressOut])
 def list_progress_me(
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Progreso de reproduccion del usuario autenticado (/me)."""
@@ -55,7 +55,7 @@ def list_progress_me(
 def get_progress_me(
     media_type: str,
     media_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Progreso del usuario autenticado para un contenido (/me)."""
@@ -77,7 +77,7 @@ def get_progress_me(
 )
 def upsert_progress(
     payload: ProgressCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
@@ -108,7 +108,7 @@ def upsert_progress(
 def mark_completed_me(
     media_type: str,
     media_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
@@ -129,7 +129,7 @@ def mark_completed_me(
 
 @router.get("/continue-watching/me", response_model=list[ProgressOut])
 def continue_watching_me(
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Contenido en reproduccion del usuario autenticado (/me)."""
@@ -145,7 +145,7 @@ def stream_media(
     media_type: str,
     media_id: str,
     user_id: str = Query(default=None),
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Emite la URL firmada para reproducir un medio (ADR-018, hibrido).

@@ -16,9 +16,9 @@ from src.optimizer.application.use_cases.get_latest_optimizations import (
 from src.optimizer.application.use_cases.list_optimization_history import (
     ListOptimizationHistoryUseCase,
 )
+from src.shared.adapters.incoming.auth_deps import require_admin, require_csrf
 from src.shared.adapters.pagination import OptionalLimit, OptionalOffset
 from src.shared.kernel.unit_of_work import UnitOfWork
-from src.user.adapters.incoming.auth_deps import require_admin, require_csrf
 
 
 class HistoryEntryRequest(BaseModel):

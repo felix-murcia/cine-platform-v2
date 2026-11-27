@@ -29,7 +29,7 @@ os.environ.setdefault("OAUTH2_CLIENT_ID", "dev-client-id")
 os.environ.setdefault("OAUTH2_CLIENT_SECRET", "dev-client-secret")
 
 from server import app  # noqa: E402
-from src.user.adapters.incoming.auth_deps import get_current_user
+from src.shared.adapters.incoming.auth_deps import get_current_user
 from src.bootstrap.deps import get_uow
 from src.bootstrap.unit_of_work import (
     SqlAlchemyUnitOfWork,

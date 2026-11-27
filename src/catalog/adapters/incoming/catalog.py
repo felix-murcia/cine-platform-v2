@@ -46,14 +46,14 @@ from src.catalog.application.use_cases.update_movie import UpdateMovieUseCase
 from src.catalog.application.use_cases.update_serie import UpdateSerieUseCase
 from src.catalog.domain.filters import MovieFilter
 from src.catalog.domain.models import Movie, Serie
-from src.shared.exceptions import NotFoundException
-from src.shared.kernel.unit_of_work import UnitOfWork
-from src.user.adapters.incoming.auth_deps import (
+from src.shared.adapters.incoming.auth_deps import (
     get_current_user_optional,
     require_admin,
     require_csrf,
 )
-from src.user.domain.models import User
+from src.shared.exceptions import NotFoundException
+from src.shared.kernel.authentication import Principal
+from src.shared.kernel.unit_of_work import UnitOfWork
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 logger = logging.getLogger(__name__)
@@ -104,14 +104,14 @@ def _movie_list_out(movie: Movie, watched_ids: set[str] | None = None) -> dict:
 # ---------- Movies ----------
 
 
-def _get_watched_movie_ids(user: User | None, uow: UnitOfWork) -> set[str]:
+def _get_watched_movie_ids(user: Principal | None, uow: UnitOfWork) -> set[str]:
     """Obtiene IDs de películas vistas (completadas) para un usuario."""
     if user is None:
         return set()
     return uow.progress.get_watched_movie_ids(str(user.id))
 
 
-def _get_watched_serie_ids(user: User | None, uow: UnitOfWork) -> set[str]:
+def _get_watched_serie_ids(user: Principal | None, uow: UnitOfWork) -> set[str]:
     """Obtiene IDs de series vistas (completadas) para un usuario."""
     if user is None:
         return set()
@@ -125,7 +125,7 @@ def list_movies(
     sort: str = Query("created_at", pattern="^(title|year|created_at)$"),
     dir: str = Query("desc", pattern="^(asc|desc)$"),
     uow: UnitOfWork = Depends(get_uow),
-    current_user: User | None = Depends(get_current_user_optional),
+    current_user: Principal | None = Depends(get_current_user_optional),
 ):
     return _list_movies(limit, offset, sort, dir, uow, current_user)
 
@@ -134,7 +134,7 @@ def list_movies(
 def list_recent_movies(
     limit: int = Query(24, ge=1, le=100),
     uow: UnitOfWork = Depends(get_uow),
-    current_user: User | None = Depends(get_current_user_optional),
+    current_user: Principal | None = Depends(get_current_user_optional),
 ):
     """Devuelve las películas más recientes (sección Novedades) sin poster Base64."""
     return _list_recent_movies(limit, uow, current_user)
@@ -149,7 +149,7 @@ def _list_movies(
     sort: str = "created_at",
     dir: str = "desc",
     uow: UnitOfWork = None,
-    current_user: User | None = None,
+    current_user: Principal | None = None,
 ) -> MovieListPage:
     watched_ids = _get_watched_movie_ids(current_user, uow)
     cache = catalog_cache()
@@ -195,7 +195,7 @@ def _cached_page(cached) -> MovieListPage | None:
 def _list_recent_movies(
     limit: int,
     uow: UnitOfWork,
-    current_user: User | None = None,
+    current_user: Principal | None = None,
 ) -> list[MovieListItemOut]:
     """Devuelve las películas más recientes (sección Novedades) sin poster Base64."""
     watched_ids = _get_watched_movie_ids(current_user, uow)
@@ -406,7 +406,7 @@ def list_series(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     uow: UnitOfWork = Depends(get_uow),
-    current_user: User | None = Depends(get_current_user_optional),
+    current_user: Principal | None = Depends(get_current_user_optional),
 ):
     return _list_series(limit, offset, uow, current_user)
 
@@ -415,7 +415,7 @@ def _list_series(
     limit: int,
     offset: int,
     uow: UnitOfWork,
-    current_user: User | None = None,
+    current_user: Principal | None = None,
 ) -> SeriePage:
     watched_ids = _get_watched_serie_ids(current_user, uow)
     items, total = uow.series.list_paginated(limit=limit, offset=offset)

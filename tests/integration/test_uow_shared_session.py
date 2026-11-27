@@ -101,7 +101,7 @@ def test_uow_dependency_is_cached_within_request(client):
 def test_get_current_user_and_usecase_share_uow_session(client):
     """get_current_user real + caso de uso real en la misma request
     comparten la misma sesion SQLAlchemy a traves del UoW."""
-    from src.user.adapters.incoming.auth_deps import get_current_user
+    from src.shared.adapters.incoming.auth_deps import get_current_user
     from src.user.adapters.outgoing.jwt_service import JWTService
     from src.user.adapters.outgoing.auth_service import AuthService
     from src.user.adapters.persistence.user_model import UserModel

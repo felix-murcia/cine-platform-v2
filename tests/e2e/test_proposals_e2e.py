@@ -4,7 +4,7 @@ import pytest
 
 from server import app
 from src.shared.config import COOKIE_NAME
-from src.user.adapters.incoming import auth_deps
+from src.shared.adapters.incoming import auth_deps
 from src.user.domain.models import User, UserRole
 
 URL = "/api/v1/proposals"

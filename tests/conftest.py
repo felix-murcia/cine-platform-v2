@@ -169,7 +169,7 @@ def sesion_admin():
     """
     from unittest.mock import patch
 
-    from src.user.adapters.incoming import auth_deps
+    from src.shared.adapters.incoming import auth_deps
     from src.search.adapters.incoming import search
     from fastapi import FastAPI
     from src.user.domain.models import User, UserRole

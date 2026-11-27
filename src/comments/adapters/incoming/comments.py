@@ -24,10 +24,10 @@ from src.comments.application.use_cases.update_comment import (
     UpdateCommentUseCase,
 )
 from src.comments.domain.models import Comment
+from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
 from src.shared.exceptions import NotFoundException
+from src.shared.kernel.authentication import Principal
 from src.shared.kernel.unit_of_work import UnitOfWork
-from src.user.adapters.incoming.auth_deps import get_current_user, require_csrf
-from src.user.domain.models import User
 
 router = APIRouter(prefix="/comments", tags=["comments"])
 
@@ -53,11 +53,11 @@ def _comment_out(c: Comment) -> CommentOut:
     )
 
 
-def _usuario_id_session(current_user: User):
+def _usuario_id_session(current_user: Principal):
     return UUID(str(current_user.id))
 
 
-def _es_autor_o_admin(comment: Comment, current_user: User) -> bool:
+def _es_autor_o_admin(comment: Comment, current_user: Principal) -> bool:
     """True si el usuario de la sesión es el autor del comentario o es admin."""
     if current_user.is_admin() or "ROLE_ADMIN" in current_user.roles:
         return True
@@ -103,7 +103,7 @@ def get_comment(comment_id: str, uow: UnitOfWork = Depends(get_uow, use_cache=Tr
 @router.post("", response_model=CommentOut, status_code=status.HTTP_201_CREATED)
 def create_comment(
     payload: CommentCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
@@ -142,7 +142,7 @@ def create_comment(
 def update_comment(
     comment_id: str,
     payload: CommentCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
@@ -171,7 +171,7 @@ def update_comment(
 @router.delete("/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_comment(
     comment_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):

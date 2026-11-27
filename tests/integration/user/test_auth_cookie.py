@@ -164,18 +164,19 @@ def _build_client(cookie_secure="true"):
     user_module.COOKIE_NAME = shared_config.COOKIE_NAME
 
     from server import app
-    from src.user.adapters.incoming import auth_deps
+    from src.bootstrap import deps as bootstrap_deps
+    from src.shared.adapters.incoming import auth_deps
 
     # Sobrescribir las dependencias que usa get_current_user.
     # get_current_user usa uow = Depends(get_uow) y luego uow.users.find_by_id,
     # así que inyectamos un UoW falso con .users = user_repo (en lugar del
     # ya inexistente auth_deps.user_repository, eliminado en la refactor a UoW).
-    app.dependency_overrides[auth_deps.auth_service] = lambda: auth_service
+    app.dependency_overrides[bootstrap_deps.auth_service] = lambda: auth_service
 
     def _fake_uow():
         yield FakeUnitOfWork(user_repo, refresh_repo)
 
-    app.dependency_overrides[auth_deps.get_uow] = _fake_uow
+    app.dependency_overrides[bootstrap_deps.get_uow] = _fake_uow
 
     return TestClient(app)
 

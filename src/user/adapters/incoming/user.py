@@ -11,6 +11,11 @@ from src.bootstrap.deps import (
     jwt_service,
     oauth2_client,
 )
+from src.shared.adapters.incoming.auth_deps import (
+    get_current_user,
+    require_admin,
+    require_csrf,
+)
 from src.shared.config import (
     COOKIE_DOMAIN,
     COOKIE_NAME,
@@ -24,11 +29,6 @@ from src.shared.config import (
     REFRESH_TOKEN_TTL_DAYS,
 )
 from src.shared.kernel.unit_of_work import UnitOfWork
-from src.user.adapters.incoming.auth_deps import (
-    get_current_user,
-    require_admin,
-    require_csrf,
-)
 from src.user.adapters.incoming.schemas import (
     AuthURLResponse,
     ProfileOut,

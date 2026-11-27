@@ -32,7 +32,7 @@ from src.shared.persistence.base import Base
 import src.bootstrap.models  # noqa: F401
 
 from server import app
-from src.user.adapters.incoming import auth_deps
+from src.shared.adapters.incoming import auth_deps
 from src.user.domain.models import User, UserRole
 
 
@@ -272,7 +272,7 @@ class TestCSRFCompareDigest:
 
     def test_comparacion_usa_compare_digest(self):
         import inspect
-        import src.user.adapters.incoming.auth_deps as mod
+        import src.shared.adapters.incoming.auth_deps as mod
         source = inspect.getsource(mod.require_csrf)
         assert "hmac.compare_digest" in source
         # No debe comparar el token csrf con '==' (evitar timing attack).

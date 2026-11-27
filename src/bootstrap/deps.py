@@ -1,5 +1,6 @@
 """Dependencias de la API v1 - resuelve repositorios del contenedor DI"""
 
+from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from src.bootstrap.container import (
@@ -23,10 +24,13 @@ from src.bootstrap.container import (
 from src.bootstrap.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
+from src.shared.kernel.authentication import IAuthenticator
 from src.shared.kernel.unit_of_work import UnitOfWork
+from src.user.application.use_cases.authenticate import AuthenticateUseCase
 
 __all__ = [
     "auth_service",
+    "authenticator",
     "download_trace_repository",
     "downloaded_files_remover",
     "encoder_service",
@@ -65,6 +69,14 @@ def get_uow():
         uow.commit()
     finally:
         session.close()
+
+
+def authenticator(
+    tokens=Depends(auth_service),
+    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+) -> IAuthenticator:
+    """Autenticación de la petición, sobre la misma sesión que sus repositorios."""
+    return AuthenticateUseCase(tokens, uow.users)
 
 
 def get_session() -> Session:

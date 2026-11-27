@@ -62,11 +62,11 @@ from src.optimizer.application.use_cases.update_optimization_job_status import (
 )
 from src.optimizer.domain.models import OptimizationJob
 from src.shared import config
+from src.shared.adapters.incoming.auth_deps import require_admin, require_csrf
 from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.adapters.pagination import OptionalLimit, OptionalOffset
 from src.shared.adapters.path_containment import is_single_segment, is_within
 from src.shared.kernel.unit_of_work import UnitOfWork
-from src.user.adapters.incoming.auth_deps import require_admin, require_csrf
 
 # Volumen de descargas tal y como lo monta ffmpeg-api.
 SHARED_INPUT = "/shared/input"

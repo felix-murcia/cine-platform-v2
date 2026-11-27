@@ -13,7 +13,8 @@ from src.user.domain.models import User, UserRole
 from src.user.domain.ports.out.repositories import IUserRepository
 from src.user.domain.ports.out.services import IAuthService
 
-from src.user.adapters.incoming.auth_deps import get_current_user
+from src.shared.adapters.incoming.auth_deps import get_current_user
+from src.user.application.use_cases.authenticate import AuthenticateUseCase
 
 
 class FakeUserRepository:
@@ -118,8 +119,7 @@ class TestGetCurrentUser:
         usuario = dep(
             request=self._request_with_cookie("cookie-valida"),
             authorization=None,
-            auth_service=self.auth_service,
-            uow=self.fake_uow,
+            authenticator=AuthenticateUseCase(self.auth_service, self.fake_uow.users),
         )
 
         assert isinstance(usuario, User)
@@ -140,8 +140,7 @@ class TestGetCurrentUser:
             dep(
                 request=self._request_with_cookie("cookie-invalida"),
                 authorization=None,
-                auth_service=self.auth_service,
-                uow=self.fake_uow,
+                authenticator=AuthenticateUseCase(self.auth_service, self.fake_uow.users),
             )
 
         assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -157,8 +156,7 @@ class TestGetCurrentUser:
         usuario = dep(
             request=self._request_without_cookie(),
             authorization="Bearer bearer-valido",
-            auth_service=self.auth_service,
-            uow=self.fake_uow,
+            authenticator=AuthenticateUseCase(self.auth_service, self.fake_uow.users),
         )
 
         assert isinstance(usuario, User)
@@ -178,8 +176,7 @@ class TestGetCurrentUser:
             dep(
                 request=self._request_with_cookie("cookie-invalida"),
                 authorization="Bearer bearer-valido",
-                auth_service=self.auth_service,
-                uow=self.fake_uow,
+                authenticator=AuthenticateUseCase(self.auth_service, self.fake_uow.users),
             )
 
         assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -196,8 +193,7 @@ class TestGetCurrentUser:
             dep(
                 request=self._request_without_cookie(),
                 authorization=None,
-                auth_service=self.auth_service,
-                uow=self.fake_uow,
+                authenticator=AuthenticateUseCase(self.auth_service, self.fake_uow.users),
             )
 
         assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -215,8 +211,7 @@ class TestGetCurrentUser:
             dep(
                 request=self._request_with_cookie("cookie-valida"),
                 authorization=None,
-                auth_service=self.auth_service,
-                uow=self.fake_uow,
+                authenticator=AuthenticateUseCase(self.auth_service, self.fake_uow.users),
             )
 
         assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED
@@ -232,8 +227,7 @@ class TestGetCurrentUser:
             dep(
                 request=self._request_with_cookie("cookie-valida"),
                 authorization=None,
-                auth_service=self.auth_service,
-                uow=self.fake_uow,
+                authenticator=AuthenticateUseCase(self.auth_service, self.fake_uow.users),
             )
 
         assert exc.value.status_code == status.HTTP_401_UNAUTHORIZED

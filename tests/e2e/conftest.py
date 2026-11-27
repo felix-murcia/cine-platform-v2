@@ -69,7 +69,7 @@ def client():
 @pytest.fixture
 def admin_client(client):
     """TestClient con get_current_user sobreescrito para devolver un admin."""
-    from src.user.adapters.incoming import auth_deps
+    from src.shared.adapters.incoming import auth_deps
     from src.user.domain.models import User, UserRole
 
     admin = User(

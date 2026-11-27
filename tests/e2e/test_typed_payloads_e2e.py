@@ -5,7 +5,7 @@ from src.administration.adapters.incoming import admin
 from src.player.adapters.incoming import cast
 from src.proposals.adapters.incoming import proposals
 from src.user.adapters.incoming import user
-from src.user.adapters.incoming.auth_deps import (
+from src.shared.adapters.incoming.auth_deps import (
     get_current_user,
     require_admin,
     require_csrf,

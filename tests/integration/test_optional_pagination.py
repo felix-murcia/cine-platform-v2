@@ -6,7 +6,7 @@ import pytest
 from src.optimizer.adapters.incoming import optimizer
 from src.optimizer.adapters.incoming import optimizer_history
 from src.watchlist.adapters.incoming import watchlist
-from src.user.adapters.incoming.auth_deps import (
+from src.shared.adapters.incoming.auth_deps import (
     get_current_user,
     require_admin,
     require_csrf,

@@ -13,7 +13,7 @@ from src.player.application.use_cases.casting import (
     PlayOnChromecastUseCase,
     PlayOnDlnaUseCase,
 )
-from src.user.adapters.incoming.auth_deps import get_current_user, require_csrf
+from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
 
 router = APIRouter(
     prefix="/cast",

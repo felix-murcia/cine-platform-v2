@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 
 import src.bootstrap.container as container_module
 import pytest
-from src.user.adapters.incoming import auth_deps
+from src.shared.adapters.incoming import auth_deps
 from src.bootstrap.deps import get_uow
 from fastapi import HTTPException, status
 from fastapi.testclient import TestClient

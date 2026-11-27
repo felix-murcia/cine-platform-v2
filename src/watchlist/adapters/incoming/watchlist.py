@@ -3,11 +3,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from src.bootstrap.deps import get_uow
+from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
 from src.shared.adapters.pagination import OptionalLimit, OptionalOffset
 from src.shared.kernel import MediaType
+from src.shared.kernel.authentication import Principal
 from src.shared.kernel.unit_of_work import UnitOfWork
-from src.user.adapters.incoming.auth_deps import get_current_user, require_csrf
-from src.user.domain.models import User
 from src.watchlist.adapters.incoming.schemas import (
     FavoriteOut,
     FavoriteToggle,
@@ -56,7 +56,7 @@ def _history_out(h) -> WatchHistoryOut:
     )
 
 
-def _usuario_id_session(current_user: User):
+def _usuario_id_session(current_user: Principal):
     """Devuelve el UUID de usuario de la sesion."""
     from uuid import UUID
 
@@ -70,7 +70,7 @@ def _usuario_id_session(current_user: User):
 def list_watch_history_me(
     limit: OptionalLimit = None,
     offset: OptionalOffset = None,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Historial de reproduccion del usuario autenticado (/me).
@@ -93,7 +93,7 @@ def record_watch_history(
     media_type: str = Query("movie"),
     media_id: str = Query(...),
     duration_watched: int = Query(0, ge=0),
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
@@ -124,7 +124,7 @@ def record_watch_history(
 def list_favorites_me(
     limit: OptionalLimit = None,
     offset: OptionalOffset = None,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Favoritos del usuario autenticado (/me)."""
@@ -139,7 +139,7 @@ def list_favorites_me(
 def is_favorite_me(
     media_type: str,
     media_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Indica si el contenido es favorito del usuario autenticado (/me)."""
@@ -158,7 +158,7 @@ def is_favorite_me(
 def add_favorite(
     request: Request,
     payload: FavoriteToggle,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
@@ -191,7 +191,7 @@ def add_favorite(
 def remove_favorite_me(
     media_type: str,
     media_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
@@ -225,7 +225,7 @@ def _watchlist_item_out(item: WatchlistItem) -> dict:
 def is_in_watchlist_me(
     media_type: str,
     media_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Indica si el contenido está en el watchlist del usuario autenticado."""
@@ -242,7 +242,7 @@ def is_in_watchlist_me(
 def add_to_watchlist(
     request: Request,
     payload: FavoriteToggle,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
@@ -271,7 +271,7 @@ def add_to_watchlist(
 def remove_from_watchlist_me(
     media_type: str,
     media_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):

@@ -30,11 +30,11 @@ from src.player.application.use_cases.auto_sync_subtitles import (
 from src.player.application.use_cases.get_subtitles import GetSubtitlesUseCase
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import IMediaStorage
+from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
 from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.config import SUBTITLE_CACHE_DIR
 from src.shared.exceptions import StreamTokenError
 from src.shared.kernel.unit_of_work import UnitOfWork
-from src.user.adapters.incoming.auth_deps import get_current_user, require_csrf
 
 router = APIRouter(tags=["stream"])
 

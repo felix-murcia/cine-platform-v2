@@ -1,7 +1,7 @@
 """C-03: toda ruta es publica de forma explicita o exige autenticacion."""
 
 import pytest
-from src.user.adapters.incoming import auth_deps
+from src.shared.adapters.incoming import auth_deps
 from fastapi.routing import APIRoute
 from server import app
 

@@ -113,7 +113,7 @@ class TestStreamEmission:
 
         app.dependency_overrides[get_uow] = lambda: _FakeUoW(movie)
         app.dependency_overrides[
-            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.shared.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             resp = client.get(_emission_url("movie", MOVIE_ID))
@@ -132,7 +132,7 @@ class TestStreamEmission:
     def test_user_id_en_query_es_400(self):
         client = _build_client()
         app.dependency_overrides[
-            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.shared.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             resp = client.get(
@@ -145,7 +145,7 @@ class TestStreamEmission:
     def test_media_type_invalido_400(self):
         client = _build_client()
         app.dependency_overrides[
-            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.shared.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             resp = client.get(_emission_url("documental", MOVIE_ID))
@@ -156,7 +156,7 @@ class TestStreamEmission:
     def test_media_id_no_uuid_400(self):
         client = _build_client()
         app.dependency_overrides[
-            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.shared.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             resp = client.get(_emission_url("movie", "not-a-uuid"))
@@ -171,7 +171,7 @@ class TestStreamEmission:
 
         app.dependency_overrides[get_uow] = lambda: _FakeUoW(None)
         app.dependency_overrides[
-            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.shared.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             resp = client.get(_emission_url("movie", inexistente))
@@ -237,7 +237,7 @@ class TestStreamConsumption:
         """La cookie de sesion NO autoriza el consumo del stream."""
         client = _build_client()
         app.dependency_overrides[
-            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.shared.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             with patch(

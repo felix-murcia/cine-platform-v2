@@ -56,18 +56,6 @@ DEUDA = {
         "src.player.domain.ports.out.services",
     ),
     (
-        "administration/adapters/incoming/admin.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
-        "catalog/adapters/incoming/catalog.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
-        "catalog/adapters/incoming/catalog.py",
-        "src.user.domain.models",
-    ),
-    (
         "catalog/adapters/persistence/movie_repository.py",
         "src.comments.adapters.persistence.comment_model",
     ),
@@ -80,18 +68,6 @@ DEUDA = {
         "src.watchlist.adapters.persistence.watchlist_models",
     ),
     (
-        "comments/adapters/incoming/comments.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
-        "comments/adapters/incoming/comments.py",
-        "src.user.domain.models",
-    ),
-    (
-        "download/adapters/incoming/download.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
         "download/adapters/persistence/download_trace_repository.py",
         "src.optimizer.adapters.persistence.optimization_job_model",
     ),
@@ -100,56 +76,12 @@ DEUDA = {
         "src.optimizer.domain.ports.out",
     ),
     (
-        "optimizer/adapters/incoming/optimizer.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
-        "optimizer/adapters/incoming/optimizer_history.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
-        "player/adapters/incoming/cast.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
-        "player/adapters/incoming/player.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
-        "player/adapters/incoming/player.py",
-        "src.user.domain.models",
-    ),
-    (
-        "player/adapters/incoming/stream.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
-        "proposals/adapters/incoming/proposals.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
         "search/adapters/incoming/search.py",
         "src.catalog.application.use_cases.search",
     ),
     (
         "search/adapters/incoming/search.py",
         "src.catalog.domain.models",
-    ),
-    (
-        "search/adapters/incoming/search.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
-        "search/adapters/incoming/search.py",
-        "src.user.domain.ports.out.services",
-    ),
-    (
-        "watchlist/adapters/incoming/watchlist.py",
-        "src.user.adapters.incoming.auth_deps",
-    ),
-    (
-        "watchlist/adapters/incoming/watchlist.py",
-        "src.user.domain.models",
     ),
 }
 

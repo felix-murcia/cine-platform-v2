@@ -23,8 +23,8 @@ from src.download.application.use_cases.start_torrent import StartTorrentUseCase
 from src.download.application.use_cases.stop_torrent import StopTorrentUseCase
 from src.download.domain.exceptions import DownloadClientError
 from src.download.domain.models import Torrent
+from src.shared.adapters.incoming.auth_deps import require_admin, require_csrf
 from src.shared.config import DOWNLOAD_CATEGORY_DEFAULT, MOVIES_FOLDER
-from src.user.adapters.incoming.auth_deps import require_admin, require_csrf
 
 router = APIRouter(
     prefix="/downloads",

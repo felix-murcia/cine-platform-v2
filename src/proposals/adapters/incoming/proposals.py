@@ -17,7 +17,7 @@ from src.proposals.application.use_cases.user_proposals import (
     SubmitProposals,
 )
 from src.proposals.domain.models import Proposal
-from src.user.adapters.incoming.auth_deps import (
+from src.shared.adapters.incoming.auth_deps import (
     get_current_user,
     require_admin,
     require_csrf,

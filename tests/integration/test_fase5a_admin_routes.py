@@ -26,7 +26,7 @@ from src.shared.persistence.base import Base
 import src.bootstrap.models  # noqa: F401
 
 from server import app
-from src.user.adapters.incoming import auth_deps
+from src.shared.adapters.incoming import auth_deps
 from src.user.domain.models import User, UserRole
 
 
