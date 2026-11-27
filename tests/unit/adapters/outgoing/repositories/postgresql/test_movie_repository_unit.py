@@ -72,7 +72,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         self.mock_query.first.return_value = None
         self.session.get.return_value = None
         # Default auto_commit=True for legacy behavior tests
-        self.repo = PostgresMovieRepository(self.session, auto_commit=True)
+        self.repo = PostgresMovieRepository(self.session, auto_commit=True, purgers=())
 
     # ------------------------------------------------------------------
     # save

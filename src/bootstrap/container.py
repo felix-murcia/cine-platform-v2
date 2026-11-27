@@ -24,9 +24,6 @@ from src.catalog.adapters.outgoing.redis_catalog_cache_adapter import (
 )
 from src.download.adapters.outgoing.category_folders import FilesystemCategoryFolders
 from src.download.adapters.outgoing.transmission_client import TransmissionClientAdapter
-from src.download.adapters.persistence.download_trace_repository import (
-    PostgresDownloadTraceRepository,
-)
 from src.optimizer.adapters.outgoing.downloaded_files_remover import (
     DownloadedFilesRemover,
 )
@@ -37,6 +34,9 @@ from src.optimizer.adapters.outgoing.input_files import FilesystemInputFiles
 from src.optimizer.adapters.outgoing.optimization_queue import OptimizationQueue
 from src.optimizer.adapters.outgoing.optimized_library import FilesystemOptimizedLibrary
 from src.optimizer.adapters.outgoing.thread_runner import ThreadRunner
+from src.optimizer.adapters.persistence.download_trace_repository import (
+    PostgresDownloadTraceRepository,
+)
 from src.optimizer.adapters.persistence.optimization_history_repository import (
     PostgresOptimizationHistoryRepository,
 )

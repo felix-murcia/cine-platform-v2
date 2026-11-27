@@ -69,6 +69,16 @@ def test_borrar_pelicula_inexistente_falla(session):
         DeleteMovieUseCase(repo).execute("no-existe")
 
 
+def test_sin_purgadores_no_se_borra_para_no_dejar_huerfanos(session):
+    repo = PostgresMovieRepository(session, auto_commit=False)
+    movie = _pelicula(repo)
+
+    with pytest.raises(RuntimeError, match="purgadores"):
+        repo.delete(str(movie.id))
+
+    assert repo.get_by_id(str(movie.id)) is not None
+
+
 def test_actualizar_no_sustituye_la_url_del_poster_por_la_data_url(session):
     repo = PostgresMovieRepository(session, auto_commit=False)
     movie = _pelicula(repo, poster="https://img/p.jpg")

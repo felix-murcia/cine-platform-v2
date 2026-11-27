@@ -47,7 +47,7 @@ class TestPostgresMovieRepository:
         assert updated.title == "New"
 
     def test_delete(self, session):
-        repo = PostgresMovieRepository(session)
+        repo = PostgresMovieRepository(session, purgers=())
         movie = repo.save(Movie(title="ToDelete", year=2022))
         assert repo.delete(str(movie.id)) is True
         assert repo.get_by_id(str(movie.id)) is None

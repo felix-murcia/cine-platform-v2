@@ -17,6 +17,9 @@ from src.catalog.adapters.persistence.serie_repository import (
 from src.comments.adapters.persistence.comment_repository import (
     PostgresCommentRepository,
 )
+from src.comments.adapters.persistence.reference_purger import (
+    PostgresCommentPurger,
+)
 from src.optimizer.adapters.persistence.optimization_history_repository import (
     PostgresOptimizationHistoryRepository,
 )
@@ -26,12 +29,18 @@ from src.optimizer.adapters.persistence.optimizer_repository import (
 from src.player.adapters.persistence.progress_repository import (
     PostgresProgressRepository,
 )
+from src.player.adapters.persistence.reference_purger import (
+    PostgresProgressPurger,
+)
 from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.persistence.refresh_token_repository import (
     PostgresRefreshTokenRepository,
 )
 from src.user.adapters.persistence.user_repository import (
     PostgresUserRepository,
+)
+from src.watchlist.adapters.persistence.reference_purger import (
+    PostgresWatchlistPurger,
 )
 from src.watchlist.adapters.persistence.watchlist_repository import (
     PostgresFavoriteRepository,
@@ -54,7 +63,15 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
 
     @cached_property
     def movies(self) -> PostgresMovieRepository:
-        return PostgresMovieRepository(self._session)
+        # Los purgadores comparten sesión: el borrado es una sola transacción.
+        return PostgresMovieRepository(
+            self._session,
+            purgers=(
+                PostgresProgressPurger(self._session),
+                PostgresWatchlistPurger(self._session),
+                PostgresCommentPurger(self._session),
+            ),
+        )
 
     @cached_property
     def series(self) -> PostgresSerieRepository:

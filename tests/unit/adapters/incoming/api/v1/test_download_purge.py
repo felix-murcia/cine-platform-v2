@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 
 from src.download.adapters.incoming.download import router as download_router
 from src.download.adapters.outgoing.transmission_client import TransmissionError
-from src.download.domain.models import OptimizationTrace, Torrent
+from src.shared.kernel.download_traces import OptimizationTrace
+from src.download.domain.models import Torrent
 import pytest
 
 pytestmark = pytest.mark.usefixtures("sesion_admin")

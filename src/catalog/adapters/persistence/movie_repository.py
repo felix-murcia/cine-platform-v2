@@ -3,9 +3,10 @@
 import base64
 import binascii
 import logging
+from collections.abc import Sequence
 
 from sqlalchemy import func
-from sqlalchemy.orm import defer
+from sqlalchemy.orm import Session, defer
 
 from src.catalog.adapters.persistence.movie_model import MovieModel
 from src.catalog.domain.filters import MovieFilter
@@ -15,15 +16,9 @@ from src.catalog.domain.ports.out.repositories import (
     IMovieReader,
     IMovieWriter,
 )
-from src.comments.adapters.persistence.comment_model import CommentModel
-from src.player.adapters.persistence.progress_model import ProgressModel
+from src.shared.kernel.media_references import IMediaReferencePurger
 from src.shared.kernel.media_type import MediaType
 from src.shared.persistence.repository_base import PostgresRepository, id_value
-from src.watchlist.adapters.persistence.watchlist_models import (
-    FavoriteModel,
-    WatchHistoryModel,
-    WatchlistItemModel,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -165,6 +160,15 @@ class PostgresMovieRepository(
 ):
     """Implementación PostgreSQL de IMovieReader e IMovieWriter."""
 
+    def __init__(
+        self,
+        session: Session,
+        auto_commit: bool = False,
+        purgers: Sequence[IMediaReferencePurger] | None = None,
+    ):
+        super().__init__(session, auto_commit=auto_commit)
+        self._purgers = purgers
+
     def save(self, movie: Movie) -> Movie:
         model = _domain_to_model(movie)
         self._session.add(model)
@@ -215,28 +219,16 @@ class PostgresMovieRepository(
         model.poster_image, model.poster_mime = _data_url_to_bytes(poster)
 
     def delete(self, movie_id: str) -> bool:
+        if self._purgers is None:
+            raise RuntimeError("Borrar una película exige los purgadores")
         model = self._session.get(MovieModel, movie_id)
         if model is None:
             return False
-        self._delete_references(movie_id)
+        for purger in self._purgers:
+            purger.purge(MediaType.MOVIE, movie_id)
         self._session.delete(model)
         self._persist()
         return True
-
-    def _delete_references(self, movie_id: str) -> None:
-        """media_id es polimórfico: la base no puede borrar en cascada."""
-        for model in (
-            ProgressModel,
-            FavoriteModel,
-            WatchlistItemModel,
-            WatchHistoryModel,
-        ):
-            self._session.query(model).filter(
-                model.media_type == MediaType.MOVIE.value, model.media_id == movie_id
-            ).delete()
-        self._session.query(CommentModel).filter(
-            CommentModel.movie_id == movie_id
-        ).delete()
 
     def get_by_id(self, movie_id: str) -> Movie | None:
         model = self._session.get(MovieModel, movie_id)

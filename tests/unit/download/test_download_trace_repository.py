@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from src.download.adapters.persistence.download_trace_repository import (
+from src.optimizer.adapters.persistence.download_trace_repository import (
     PostgresDownloadTraceRepository,
 )
 from src.optimizer.adapters.persistence.optimization_job_model import OptimizationJobModel

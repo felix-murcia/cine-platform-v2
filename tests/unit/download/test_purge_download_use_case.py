@@ -1,12 +1,10 @@
 """Tests para PurgeDownloadUseCase: eliminar una descarga no deja rastros."""
 from unittest.mock import MagicMock
 
-from src.download.domain.models import OptimizationTrace, Torrent
-from src.download.domain.ports.out import (
-    IDownloadedFilesRemover,
-    IDownloadTraceRepository,
-    ITorrentClient,
-)
+from src.shared.kernel.download_traces import OptimizationTrace
+from src.download.domain.models import Torrent
+from src.shared.kernel.download_traces import IDownloadTraceRepository
+from src.download.domain.ports.out import IDownloadedFilesRemover, ITorrentClient
 
 
 def _build(torrent=None):

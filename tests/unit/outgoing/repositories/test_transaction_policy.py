@@ -3,7 +3,7 @@
 from unittest.mock import MagicMock
 
 import pytest
-from src.download.adapters.persistence.download_trace_repository import (
+from src.optimizer.adapters.persistence.download_trace_repository import (
     PostgresDownloadTraceRepository,
 )
 from src.catalog.adapters.persistence.movie_repository import (

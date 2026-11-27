@@ -9,12 +9,15 @@ from collections.abc import Sequence
 
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
-from src.download.domain.models import OptimizationTrace
-from src.download.domain.ports.out import IDownloadTraceRepository
+
 from src.optimizer.adapters.persistence.optimization_job_model import (
     OptimizationJobModel,
 )
 from src.optimizer.domain.ports.out import IOptimizationCanceller
+from src.shared.kernel.download_traces import (
+    IDownloadTraceRepository,
+    OptimizationTrace,
+)
 from src.shared.persistence.repository_base import PostgresRepository
 
 

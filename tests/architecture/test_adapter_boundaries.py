@@ -56,26 +56,6 @@ DEUDA = {
         "src.player.domain.ports.out.services",
     ),
     (
-        "catalog/adapters/persistence/movie_repository.py",
-        "src.comments.adapters.persistence.comment_model",
-    ),
-    (
-        "catalog/adapters/persistence/movie_repository.py",
-        "src.player.adapters.persistence.progress_model",
-    ),
-    (
-        "catalog/adapters/persistence/movie_repository.py",
-        "src.watchlist.adapters.persistence.watchlist_models",
-    ),
-    (
-        "download/adapters/persistence/download_trace_repository.py",
-        "src.optimizer.adapters.persistence.optimization_job_model",
-    ),
-    (
-        "download/adapters/persistence/download_trace_repository.py",
-        "src.optimizer.domain.ports.out",
-    ),
-    (
         "search/adapters/incoming/search.py",
         "src.catalog.application.use_cases.search",
     ),

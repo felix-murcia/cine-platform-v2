@@ -12,11 +12,8 @@ escribir y después borra el torrent con sus archivos.
 """
 
 from src.download.domain.models import Torrent
-from src.download.domain.ports.out import (
-    IDownloadedFilesRemover,
-    IDownloadTraceRepository,
-    ITorrentClient,
-)
+from src.download.domain.ports.out import IDownloadedFilesRemover, ITorrentClient
+from src.shared.kernel.download_traces import IDownloadTraceRepository
 
 ACTIVE_JOB_STATUSES = frozenset({"queued", "started", "running"})
 
