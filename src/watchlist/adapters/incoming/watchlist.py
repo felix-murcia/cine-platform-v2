@@ -4,15 +4,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from src.bootstrap.deps import get_uow
 from src.shared.adapters.pagination import OptionalLimit, OptionalOffset
-from src.shared.adapters.schemas import (
-    FavoriteOut,
-    FavoriteToggle,
-    WatchHistoryOut,
-)
 from src.shared.kernel import MediaType
 from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.incoming.auth_deps import get_current_user, require_csrf
 from src.user.domain.models import User
+from src.watchlist.adapters.incoming.schemas import (
+    FavoriteOut,
+    FavoriteToggle,
+    WatchHistoryOut,
+)
 from src.watchlist.application.use_cases.add_favorite import AddFavoriteUseCase
 from src.watchlist.application.use_cases.add_to_watchlist import (
     AddToWatchlistUseCase,

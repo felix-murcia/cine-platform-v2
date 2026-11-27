@@ -11,15 +11,6 @@ from src.bootstrap.deps import (
     jwt_service,
     oauth2_client,
 )
-from src.shared.adapters.schemas import (
-    AuthURLResponse,
-    ProfileOut,
-    TokenResponse,
-    UserCreate,
-    UserOut,
-    UserPage,
-    UserUpdate,
-)
 from src.shared.config import (
     COOKIE_DOMAIN,
     COOKIE_NAME,
@@ -37,6 +28,15 @@ from src.user.adapters.incoming.auth_deps import (
     get_current_user,
     require_admin,
     require_csrf,
+)
+from src.user.adapters.incoming.schemas import (
+    AuthURLResponse,
+    ProfileOut,
+    TokenResponse,
+    UserCreate,
+    UserOut,
+    UserPage,
+    UserUpdate,
 )
 from src.user.application.use_cases.close_session import CloseSessionUseCase
 from src.user.application.use_cases.complete_oauth_login import (

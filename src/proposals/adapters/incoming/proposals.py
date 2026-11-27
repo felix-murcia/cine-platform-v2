@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from src.bootstrap.container import proposal_repository
 from src.bootstrap.deps import get_session
+from src.proposals.adapters.incoming.schemas import PropuestaCreate, PropuestaUpdate
 from src.proposals.application.use_cases.admin_proposals import (
     DeleteProposal,
     ListProposals,
@@ -16,7 +17,6 @@ from src.proposals.application.use_cases.user_proposals import (
     SubmitProposals,
 )
 from src.proposals.domain.models import Proposal
-from src.shared.adapters.schemas import PropuestaCreate, PropuestaUpdate
 from src.user.adapters.incoming.auth_deps import (
     get_current_user,
     require_admin,

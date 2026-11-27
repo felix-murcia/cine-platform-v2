@@ -5,6 +5,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from src.bootstrap.container import stream_token_service
 from src.bootstrap.deps import get_uow
 from src.player.adapters.incoming.media_params import require_media
+from src.player.adapters.incoming.schemas import (
+    ProgressCreate,
+    ProgressOut,
+    StreamSourceOut,
+)
 from src.player.application.use_cases.get_continue_watching import (
     GetContinueWatchingUseCase,
 )
@@ -13,11 +18,6 @@ from src.player.application.use_cases.issue_stream_source import (
 )
 from src.player.application.use_cases.track_progress import TrackProgressUseCase
 from src.player.domain.models import MediaType, Progress
-from src.shared.adapters.schemas import (
-    ProgressCreate,
-    ProgressOut,
-    StreamSourceOut,
-)
 from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.incoming.auth_deps import get_current_user, require_csrf
 from src.user.domain.models import User

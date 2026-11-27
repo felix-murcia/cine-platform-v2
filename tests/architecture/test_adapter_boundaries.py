@@ -183,3 +183,7 @@ def test_no_aparecen_imports_nuevos_entre_contextos():
 
 def test_las_listas_no_conservan_imports_ya_eliminados():
     assert sorted((ESTADISTICAS | DEUDA) - _imports_ajenos()) == []
+
+
+def test_cada_contexto_declara_sus_esquemas_http():
+    assert not (SRC / "shared" / "adapters" / "schemas.py").exists()

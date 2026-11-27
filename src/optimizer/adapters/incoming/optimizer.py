@@ -17,6 +17,10 @@ from src.bootstrap.deps import (
     torrent_client,
     torrent_optimizer_service,
 )
+from src.optimizer.adapters.incoming.schemas import (
+    OptimizationJobCreate,
+    OptimizationJobOut,
+)
 from src.optimizer.application.use_cases.close_optimization_job import (
     CloseOptimizationJobUseCase,
 )
@@ -61,10 +65,6 @@ from src.shared import config
 from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.adapters.pagination import OptionalLimit, OptionalOffset
 from src.shared.adapters.path_containment import is_single_segment, is_within
-from src.shared.adapters.schemas import (
-    OptimizationJobCreate,
-    OptimizationJobOut,
-)
 from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.incoming.auth_deps import require_admin, require_csrf
 

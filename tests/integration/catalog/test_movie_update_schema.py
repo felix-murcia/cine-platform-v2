@@ -7,7 +7,7 @@ infraestructura (`path`, `filename`, `codec`, `resolution`, `is_optimized`,
 import pytest
 from pydantic import ValidationError
 
-from src.shared.adapters.schemas import MovieUpdate
+from src.catalog.adapters.incoming.schemas import MovieUpdate
 
 
 INFRASTRUCTURE_FIELDS = [

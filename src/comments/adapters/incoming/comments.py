@@ -5,6 +5,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from src.bootstrap.deps import get_uow
+from src.comments.adapters.incoming.schemas import (
+    CommentCreate,
+    CommentOut,
+    CommentPage,
+)
 from src.comments.application.use_cases.create_comment import (
     CreateCommentPayload,
     CreateCommentUseCase,
@@ -19,11 +24,6 @@ from src.comments.application.use_cases.update_comment import (
     UpdateCommentUseCase,
 )
 from src.comments.domain.models import Comment
-from src.shared.adapters.schemas import (
-    CommentCreate,
-    CommentOut,
-    CommentPage,
-)
 from src.shared.exceptions import NotFoundException
 from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.incoming.auth_deps import get_current_user, require_csrf

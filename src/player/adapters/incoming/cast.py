@@ -8,11 +8,11 @@ from src.bootstrap.container import (
     dlna_devices,
     dlna_renderer,
 )
+from src.player.adapters.incoming.schemas import ChromecastPlayRequest, DlnaPlayRequest
 from src.player.application.use_cases.casting import (
     PlayOnChromecastUseCase,
     PlayOnDlnaUseCase,
 )
-from src.shared.adapters.schemas import ChromecastPlayRequest, DlnaPlayRequest
 from src.user.adapters.incoming.auth_deps import get_current_user, require_csrf
 
 router = APIRouter(

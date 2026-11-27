@@ -16,6 +16,18 @@ from fastapi.encoders import jsonable_encoder
 from src.bootstrap.container import catalog_cache
 from src.bootstrap.deps import get_uow
 from src.catalog.adapters.incoming.catalog_response_cache import read_through
+from src.catalog.adapters.incoming.schemas import (
+    MovieCreate,
+    MovieListItemOut,
+    MovieListPage,
+    MovieOut,
+    MoviePage,
+    MovieUpdate,
+    SerieCreate,
+    SerieOut,
+    SeriePage,
+    SerieUpdate,
+)
 from src.catalog.application.use_cases.create_movie import CreateMovieUseCase
 from src.catalog.application.use_cases.create_serie import CreateSerieUseCase
 from src.catalog.application.use_cases.delete_movie import DeleteMovieUseCase
@@ -34,18 +46,6 @@ from src.catalog.application.use_cases.update_movie import UpdateMovieUseCase
 from src.catalog.application.use_cases.update_serie import UpdateSerieUseCase
 from src.catalog.domain.filters import MovieFilter
 from src.catalog.domain.models import Movie, Serie
-from src.shared.adapters.schemas import (
-    MovieCreate,
-    MovieListItemOut,
-    MovieListPage,
-    MovieOut,
-    MoviePage,
-    MovieUpdate,
-    SerieCreate,
-    SerieOut,
-    SeriePage,
-    SerieUpdate,
-)
 from src.shared.exceptions import NotFoundException
 from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.incoming.auth_deps import (

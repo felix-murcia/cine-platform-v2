@@ -320,7 +320,7 @@ def test_create_serie_cache_invalidate_exception():
                return_value=mock_uc), patch(
                 "src.catalog.adapters.incoming.catalog.catalog_cache") as mock_cache:
         mock_cache.return_value.invalidate_all.side_effect = Exception("boom")
-        from src.shared.adapters.schemas import SerieCreate
+        from src.catalog.adapters.incoming.schemas import SerieCreate
         payload = SerieCreate(name="S", year_start=2000, path="/p")
         res = create_serie(payload, uow=uow)
     assert res.name == "S"
@@ -337,7 +337,7 @@ def test_update_serie_cache_invalidate_exception():
                return_value=mock_uc), patch(
                 "src.catalog.adapters.incoming.catalog.catalog_cache") as mock_cache:
         mock_cache.return_value.invalidate_all.side_effect = Exception("boom")
-        from src.shared.adapters.schemas import SerieUpdate
+        from src.catalog.adapters.incoming.schemas import SerieUpdate
         payload = SerieUpdate(name="S")
         res = update_serie("1", payload, uow=uow)
     assert res.name == "S"
