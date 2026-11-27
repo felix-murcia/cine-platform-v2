@@ -98,6 +98,15 @@ class ImdbMetadataMapper:
         return changed
 
     @staticmethod
+    def without_placeholders(metadata: dict[str, Any] | None) -> dict[str, Any] | None:
+        """Los «N/A» de IMDb significan que no hay dato."""
+        if not metadata:
+            return metadata
+        return {
+            key: None if value == "N/A" else value for key, value in metadata.items()
+        }
+
+    @staticmethod
     def parse_year_range(value: Any) -> tuple[int | None, int | None]:
         """«2008», «2008–» o «2008–2013» → (inicio, fin)."""
         found = re.match(r"\s*(\d{4})(?:\s*[–-]\s*(\d{4}))?", str(value or ""))

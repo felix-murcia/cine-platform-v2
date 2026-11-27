@@ -146,6 +146,7 @@ class MovieSyncProcessor:
     def _build_movie(
         self, file_path: str, movie_name, metadata: dict | None, poster: str | None
     ) -> Movie:
+        metadata = ImdbMetadataMapper.without_placeholders(metadata)
         data = metadata or {}
         runtime = data.get("Runtime")
         minutes = int(runtime.split()[0]) if runtime not in (None, "N/A") else None

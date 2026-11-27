@@ -156,6 +156,7 @@ class SerieSyncProcessor:
         episodes: list[Episode],
         metadata: dict | None,
     ) -> Serie:
+        metadata = ImdbMetadataMapper.without_placeholders(metadata)
         data = metadata or {}
         rating = data.get("imdbRating")
         year_start, year_end = ImdbMetadataMapper.parse_year_range(data.get("Year"))
@@ -169,6 +170,7 @@ class SerieSyncProcessor:
             thumbnail=metadata["Poster"] if metadata else None,
             imdb_id=metadata["imdbID"] if metadata else None,
             plot=metadata["Plot"] if metadata else None,
+            genre=data.get("Genre"),
             creator=None,
             actors=metadata["Actors"] if metadata else None,
             poster=metadata["Poster"] if metadata else None,
