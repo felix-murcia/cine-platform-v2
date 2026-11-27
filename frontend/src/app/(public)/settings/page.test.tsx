@@ -13,6 +13,7 @@ const mockUser = {
   email: 'ana@ejemplo.com',
   username: 'ana',
   role: 'user',
+  is_active: true,
   avatar_url: null,
   last_login: null,
   created_at: null,

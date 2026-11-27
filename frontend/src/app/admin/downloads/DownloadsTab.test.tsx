@@ -23,7 +23,9 @@ function renderDownloads() {
   )
 }
 
-afterEach(() => vi.clearAllMocks())
+afterEach(() => {
+  vi.clearAllMocks()
+})
 
 describe('DownloadsTab (pestaña Descargas)', () => {
   beforeEach(() => {

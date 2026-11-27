@@ -13,7 +13,9 @@ function renderSearch() {
   return render(<SearchTab />)
 }
 
-afterEach(() => vi.clearAllMocks())
+afterEach(() => {
+  vi.clearAllMocks()
+})
 
 describe('SearchTab (pestaña Buscar)', () => {
   beforeEach(() => {

@@ -182,7 +182,7 @@ describe('MovieGrid', () => {
     
     if (observer) {
       observer.triggerIntersection([
-        { isIntersecting: true, target: sentinel } as IntersectionObserverEntry
+        { isIntersecting: true, target: sentinel } as unknown as IntersectionObserverEntry
       ])
     }
 
@@ -249,7 +249,7 @@ describe('MovieGrid', () => {
     const observer = observerInstances?.[observerInstances.length - 1]
     if (observer) {
       observer.triggerIntersection([
-        { isIntersecting: true, target: sentinel } as IntersectionObserverEntry
+        { isIntersecting: true, target: sentinel } as unknown as IntersectionObserverEntry
       ])
     }
 

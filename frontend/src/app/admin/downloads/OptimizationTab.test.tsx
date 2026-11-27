@@ -21,7 +21,9 @@ function renderOptimization() {
   )
 }
 
-afterEach(() => vi.clearAllMocks())
+afterEach(() => {
+  vi.clearAllMocks()
+})
 
 describe('OptimizationTab (pestaña Optimización)', () => {
   beforeEach(() => {
