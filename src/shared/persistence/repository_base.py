@@ -1,7 +1,5 @@
 """Clase base para repositorios PostgreSQL"""
 
-from typing import TypeVar
-
 from sqlalchemy.orm import Session
 
 ZERO_UUID = "00000000-0000-0000-0000-000000000000"
@@ -15,9 +13,6 @@ def id_value(value) -> str | None:
     if s == ZERO_UUID:
         return None
     return s
-
-
-T = TypeVar("T")
 
 
 class PostgresRepository[T]:

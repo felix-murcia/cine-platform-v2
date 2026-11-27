@@ -18,13 +18,11 @@ class OptimizationQueue(IOptimizationQueue):
     """Cola de trabajos de optimización.
 
     Persiste creando una sesión fresca por operación (thread-safe).
-    Mantiene un índice en memoria para consultas rápidas de estado.
     """
 
     def __init__(self, session_factory: Callable[[], object] = new_session):
         self._session_factory = session_factory
         self._lock = threading.Lock()
-        self._index: dict = {}
 
     def _repo(self) -> IOptimizationJobRepository:
         """Crea un repositorio fresco con sesión nueva para cada operación."""
@@ -73,7 +71,6 @@ class OptimizationQueue(IOptimizationQueue):
                     return False
                 job.update_status("cancelled")
                 repo.update(job)
-                self._index[str(job.id)] = "cancelled"
                 return True
 
             return self._with_repo(_cancel)
@@ -87,7 +84,6 @@ class OptimizationQueue(IOptimizationQueue):
                 if existing is None:
                     return False
                 repo.update(job)
-                self._index[str(job.id)] = job.status
                 return True
 
             return self._with_repo(_update)
@@ -98,7 +94,6 @@ class OptimizationQueue(IOptimizationQueue):
 
             def _delete(repo):
                 ok = repo.delete(job_id)
-                self._index.pop(job_id, None)
                 return ok
 
             return self._with_repo(_delete)
