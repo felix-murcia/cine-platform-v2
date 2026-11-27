@@ -21,3 +21,38 @@ class MediaUnitOfWork(Protocol):
 
     @property
     def series(self) -> EpisodeLookup: ...
+
+
+class MovieCard(Protocol):
+    title: str
+    poster: str | None
+
+
+class EpisodeCard(Protocol):
+    title: str
+    serie_id: str
+
+
+class SerieCard(Protocol):
+    name: str
+    poster: str | None
+
+
+class MovieCards(Protocol):
+    def get_by_id(self, movie_id: str) -> MovieCard | None: ...
+
+
+class EpisodeCards(Protocol):
+    def get_episode_by_id(self, episode_id: str) -> EpisodeCard | None: ...
+
+    def get_by_id(self, serie_id: str) -> SerieCard | None: ...
+
+
+class CardUnitOfWork(Protocol):
+    """Datos de presentación del medio que se va a reproducir."""
+
+    @property
+    def movies(self) -> MovieCards: ...
+
+    @property
+    def series(self) -> EpisodeCards: ...
