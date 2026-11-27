@@ -12,6 +12,7 @@ const movie: Movie = {
   path: '/media/dune.mkv',
   is_optimized: false,
   metadata_source: 'local',
+  has_poster: false,
 }
 
 const comment: Comment = {

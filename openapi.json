@@ -95,6 +95,36 @@
         "title": "CheckAvailabilityRequest",
         "type": "object"
       },
+      "ChromecastPlayRequest": {
+        "properties": {
+          "host": {
+            "minLength": 1,
+            "title": "Host",
+            "type": "string"
+          },
+          "port": {
+            "default": 8009,
+            "title": "Port",
+            "type": "integer"
+          },
+          "stream_url": {
+            "minLength": 1,
+            "title": "Stream Url",
+            "type": "string"
+          },
+          "title": {
+            "default": "Película",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "stream_url"
+        ],
+        "title": "ChromecastPlayRequest",
+        "type": "object"
+      },
       "CommentCreate": {
         "description": "Entrada de comentario: user_id se toma de la sesión, no del cliente.\n\nuser_id es opcional solo para detectar envío indebido (-> 400).\nusername se ignora; se toma del perfil de la sesión.",
         "properties": {
@@ -326,6 +356,31 @@
           "offset"
         ],
         "title": "CommentPage",
+        "type": "object"
+      },
+      "DlnaPlayRequest": {
+        "properties": {
+          "av_control_url": {
+            "minLength": 1,
+            "title": "Av Control Url",
+            "type": "string"
+          },
+          "stream_url": {
+            "minLength": 1,
+            "title": "Stream Url",
+            "type": "string"
+          },
+          "title": {
+            "default": "Película",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "av_control_url",
+          "stream_url"
+        ],
+        "title": "DlnaPlayRequest",
         "type": "object"
       },
       "EpisodeBase": {
@@ -1256,6 +1311,11 @@
             ],
             "title": "Genre"
           },
+          "has_poster": {
+            "default": false,
+            "title": "Has Poster",
+            "type": "boolean"
+          },
           "id": {
             "anyOf": [
               {
@@ -1857,6 +1917,17 @@
             "default": "queued",
             "title": "Status",
             "type": "string"
+          },
+          "torrent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Torrent Id"
           }
         },
         "required": [
@@ -1884,6 +1955,114 @@
           "file_path"
         ],
         "title": "OptimizeFileRequest",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "description": "Perfil propio, con los roles que el frontend usa para autorizar.",
+        "properties": {
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "last_login": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login"
+          },
+          "oauth_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Id"
+          },
+          "oauth_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oauth Provider"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "username",
+          "role",
+          "is_active"
+        ],
+        "title": "ProfileOut",
         "type": "object"
       },
       "ProgressCreate": {
@@ -1989,6 +2168,34 @@
           "media_id"
         ],
         "title": "ProgressOut",
+        "type": "object"
+      },
+      "PropuestaUpdate": {
+        "properties": {
+          "estado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          },
+          "notas_admin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas Admin"
+          }
+        },
+        "title": "PropuestaUpdate",
         "type": "object"
       },
       "SearchTorrentsRequest": {
@@ -3379,9 +3586,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "title": "Payload",
-                "type": "object"
+                "$ref": "#/components/schemas/PropuestaUpdate"
               }
             }
           },
@@ -3710,9 +3915,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "title": "Payload",
-                "type": "object"
+                "$ref": "#/components/schemas/ChromecastPlayRequest"
               }
             }
           },
@@ -3826,9 +4029,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "title": "Payload",
-                "type": "object"
+                "$ref": "#/components/schemas/DlnaPlayRequest"
               }
             }
           },
@@ -4444,7 +4645,7 @@
     },
     "/api/v1/catalog/movies/{movie_id}/poster": {
       "get": {
-        "description": "Sirve el póster de una película como imagen AVIF con caché agresiva.\n\nDevuelve la imagen binaria (no JSON con Base64) para que el navegador\npueda cachearla eficientemente:\n\n- Cache-Control: public, max-age=31536000, immutable\n  (pública, se guarda un año y nunca se revalida)\n- ETag: \"<sha256 del contenido>\"\n  (peticiones condicionales If-None-Match responden 304 Not Modified)\n\nSi el póster no cambia, el ETag no cambia y el navegador no vuelve a\ndescargar la imagen.",
+        "description": "Sirve el póster incrustado de una película con caché agresiva.\n\nEl ETag se deriva de la versión de la película, de modo que una petición\ncondicional responde 304 sin leer la imagen.",
         "operationId": "get_movie_poster_api_v1_catalog_movies__movie_id__poster_get",
         "parameters": [
           {
@@ -5639,6 +5840,8 @@
             "schema": {
               "anyOf": [
                 {
+                  "maximum": 100,
+                  "minimum": 1,
                   "type": "integer"
                 },
                 {
@@ -5655,6 +5858,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "minimum": 0,
                   "type": "integer"
                 },
                 {
@@ -6019,6 +6223,41 @@
       "get": {
         "operationId": "list_jobs_api_v1_optimizer_jobs_get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Offset"
+            }
+          },
           {
             "in": "header",
             "name": "authorization",
@@ -8015,7 +8254,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -8382,6 +8623,41 @@
         "operationId": "list_favorites_me_api_v1_watchlist_favorites_me_get",
         "parameters": [
           {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Offset"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -8641,6 +8917,41 @@
         "operationId": "list_watch_history_me_api_v1_watchlist_history_me_get",
         "parameters": [
           {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Offset"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -8816,6 +9127,7 @@
     },
     "/health": {
       "get": {
+        "description": "Sano solo si la base de datos responde.",
         "operationId": "health_check_health_get",
         "responses": {
           "200": {

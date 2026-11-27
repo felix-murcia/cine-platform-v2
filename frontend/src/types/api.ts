@@ -377,18 +377,10 @@ export interface paths {
         };
         /**
          * Get Movie Poster
-         * @description Sirve el póster de una película como imagen AVIF con caché agresiva.
+         * @description Sirve el póster incrustado de una película con caché agresiva.
          *
-         *     Devuelve la imagen binaria (no JSON con Base64) para que el navegador
-         *     pueda cachearla eficientemente:
-         *
-         *     - Cache-Control: public, max-age=31536000, immutable
-         *       (pública, se guarda un año y nunca se revalida)
-         *     - ETag: "<sha256 del contenido>"
-         *       (peticiones condicionales If-None-Match responden 304 Not Modified)
-         *
-         *     Si el póster no cambia, el ETag no cambia y el navegador no vuelve a
-         *     descargar la imagen.
+         *     El ETag se deriva de la versión de la película, de modo que una petición
+         *     condicional responde 304 sin leer la imagen.
          */
         get: operations["get_movie_poster_api_v1_catalog_movies__movie_id__poster_get"];
         put?: never;
@@ -1659,7 +1651,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health Check */
+        /**
+         * Health Check
+         * @description Sano solo si la base de datos responde.
+         */
         get: operations["health_check_health_get"];
         put?: never;
         post?: never;
@@ -1720,6 +1715,23 @@ export interface components {
              * @description Lista de hashes de torrent a verificar
              */
             hashes: string[];
+        };
+        /** ChromecastPlayRequest */
+        ChromecastPlayRequest: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 8009
+             */
+            port: number;
+            /** Stream Url */
+            stream_url: string;
+            /**
+             * Title
+             * @default Película
+             */
+            title: string;
         };
         /**
          * CommentCreate
@@ -1818,6 +1830,18 @@ export interface components {
             offset: number;
             /** Total */
             total: number;
+        };
+        /** DlnaPlayRequest */
+        DlnaPlayRequest: {
+            /** Av Control Url */
+            av_control_url: string;
+            /** Stream Url */
+            stream_url: string;
+            /**
+             * Title
+             * @default Película
+             */
+            title: string;
         };
         /** EpisodeBase */
         EpisodeBase: {
@@ -2141,6 +2165,11 @@ export interface components {
             filename: string;
             /** Genre */
             genre?: string | null;
+            /**
+             * Has Poster
+             * @default false
+             */
+            has_poster: boolean;
             /** Id */
             id?: string | null;
             /** Imdb Id */
@@ -2302,6 +2331,8 @@ export interface components {
              * @default queued
              */
             status: string;
+            /** Torrent Id */
+            torrent_id?: string | null;
         };
         /**
          * OptimizeFileRequest
@@ -2319,6 +2350,34 @@ export interface components {
              * @default balanced
              */
             profile: string;
+        };
+        /**
+         * ProfileOut
+         * @description Perfil propio, con los roles que el frontend usa para autorizar.
+         */
+        ProfileOut: {
+            /** Avatar Url */
+            avatar_url?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Email */
+            email: string;
+            /** Id */
+            id?: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Login */
+            last_login?: string | null;
+            /** Oauth Id */
+            oauth_id?: string | null;
+            /** Oauth Provider */
+            oauth_provider?: string | null;
+            /** Role */
+            role: string;
+            /** Roles */
+            roles?: string[];
+            /** Username */
+            username: string;
         };
         /**
          * ProgressCreate
@@ -2390,6 +2449,13 @@ export interface components {
              * @default 0
              */
             watch_count: number;
+        };
+        /** PropuestaUpdate */
+        PropuestaUpdate: {
+            /** Estado */
+            estado?: string | null;
+            /** Notas Admin */
+            notas_admin?: string | null;
         };
         /**
          * SearchTorrentsRequest
@@ -2882,9 +2948,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["PropuestaUpdate"];
             };
         };
         responses: {
@@ -3115,9 +3179,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["ChromecastPlayRequest"];
             };
         };
         responses: {
@@ -3185,9 +3247,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["DlnaPlayRequest"];
             };
         };
         responses: {
@@ -4394,7 +4454,10 @@ export interface operations {
     };
     list_jobs_api_v1_optimizer_jobs_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number | null;
+                offset?: number | null;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -5482,7 +5545,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ProfileOut"];
                 };
             };
             /** @description Validation Error */
@@ -5691,7 +5754,10 @@ export interface operations {
     };
     list_favorites_me_api_v1_watchlist_favorites_me_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number | null;
+                offset?: number | null;
+            };
             header?: {
                 authorization?: string | null;
             };
@@ -5823,7 +5889,10 @@ export interface operations {
     };
     list_watch_history_me_api_v1_watchlist_history_me_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number | null;
+                offset?: number | null;
+            };
             header?: {
                 authorization?: string | null;
             };
