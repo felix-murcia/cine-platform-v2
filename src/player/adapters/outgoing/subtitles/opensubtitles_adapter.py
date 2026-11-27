@@ -14,6 +14,9 @@ from collections.abc import Callable
 
 import requests
 
+from src.player.adapters.outgoing.subtitles.subtitle_archive import (
+    unpack_subtitle,
+)
 from src.player.domain.ports.out.services.subtitle_service import (
     ISubtitleSource,
 )
@@ -126,84 +129,65 @@ class OpenSubtitlesAdapter(ISubtitleSource):
             logger.warning("OPENSUBTITLES_API_KEY no configurada, omitiendo descarga")
             return False
 
-        # Usar el imdb_id proporcionado; si no hay, intentar extraer del nombre
-        # de archivo como fallback (patrón legacy).
+        # Sin imdb_id se intenta leer del nombre de archivo (patrón legacy).
         if not imdb_id:
-            basename = os.path.basename(file_path)
-            match = re.search(r"(tt\d+)", basename)
-            if match:
-                imdb_id = match.group(1)
-
+            match = re.search(r"(tt\d+)", os.path.basename(file_path))
+            imdb_id = match.group(1) if match else None
         if not imdb_id:
             logger.warning(
-                f"Sin IMDB ID para {os.path.basename(file_path)}: no se puede "
-                "descargar subtítulo raw de OpenSubtitles de forma unívoca."
+                "Sin IMDB ID para %s: no se puede descargar subtítulo raw de "
+                "OpenSubtitles de forma unívoca.",
+                os.path.basename(file_path),
             )
             return False
 
-        subtitle_file_id = self._search_subtitles_by_imdb(imdb_id, lang_code)
-        if not subtitle_file_id:
-            logger.warning(
-                f"Sin resultados en OpenSubtitles para IMDB {imdb_id}, lang {lang_code}"
-            )
-            return False
-
-        download_url = self._get_download_url(subtitle_file_id)
+        download_url = self._find_download_url(imdb_id, lang_code)
         if not download_url:
+            return False
+        raw = self._fetch_raw(download_url)
+        if raw is None:
+            return False
+        return self._save_text(unpack_subtitle(raw), output_path)
+
+    def _find_download_url(self, imdb_id: str, lang_code: str) -> str | None:
+        file_id = self._search_subtitles_by_imdb(imdb_id, lang_code)
+        if not file_id:
             logger.warning(
-                f"No se obtuvo URL de descarga para file_id={subtitle_file_id}"
+                "Sin resultados en OpenSubtitles para IMDB %s, lang %s",
+                imdb_id,
+                lang_code,
             )
-            return False
+            return None
+        url = self._get_download_url(file_id)
+        if not url:
+            logger.warning("No se obtuvo URL de descarga para file_id=%s", file_id)
+        return url
 
+    @staticmethod
+    def _fetch_raw(url: str) -> bytes | None:
         try:
-            resp = requests.get(
-                download_url, headers={"User-Agent": _USER_AGENT}, timeout=30
-            )
-            if resp.status_code != 200:
-                logger.warning(
-                    f"Error descargando subtítulo raw, status_code={resp.status_code}"
-                )
-                return False
-            raw = resp.content
+            resp = requests.get(url, headers={"User-Agent": _USER_AGENT}, timeout=30)
         except requests.RequestException as e:
-            logger.warning(f"Error descargando subtítulo raw: {e}")
-            return False
+            logger.warning("Error descargando subtítulo raw: %s", e)
+            return None
+        if resp.status_code != 200:
+            logger.warning(
+                "Error descargando subtítulo raw, status_code=%s", resp.status_code
+            )
+            return None
+        return resp.content
 
-        # Descomprimir gzip si es necesario
-        if raw[:2] == b"\x1f\x8b":
-            try:
-                import gzip
-
-                raw = gzip.decompress(raw)
-            except (OSError, EOFError) as e:
-                logger.debug("No se pudo descomprimir subtítulo gzip: %s", e)
-
-        # Extraer de ZIP si es necesario
-        if raw[:2] == b"PK":
-            try:
-                import io
-                import zipfile
-
-                with zipfile.ZipFile(io.BytesIO(raw)) as zf:
-                    names = [
-                        n for n in zf.namelist() if n.endswith((".srt", ".vtt", ".ass"))
-                    ]
-                    if names:
-                        raw = zf.read(names[0])
-            except (OSError, zipfile.BadZipFile, KeyError, IndexError) as e:
-                logger.debug("No se pudo extraer subtítulo de ZIP: %s", e)
-
-        content = raw.decode("utf-8-sig", errors="replace")
-
+    @staticmethod
+    def _save_text(content: str, output_path: str) -> bool:
         try:
             os.makedirs(os.path.dirname(output_path), exist_ok=True)
             with open(output_path, "w", encoding="utf-8") as f:
                 f.write(content)
-            logger.info("Subtítulo raw guardado: %s", output_path)
-            return True
         except OSError as e:
-            logger.warning(f"Error guardando subtítulo raw: {e}")
+            logger.warning("Error guardando subtítulo raw: %s", e)
             return False
+        logger.info("Subtítulo raw guardado: %s", output_path)
+        return True
 
     # ------------------------------------------------------------------
     # Resolución de metadatos (IMDB ID, título, año)

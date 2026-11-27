@@ -112,50 +112,30 @@ class MediaStreamService:
         if file_size <= 0:
             return 0, 0, 416
 
+        full = 0, file_size - 1, 200
         if not range_header or not range_header.lower().startswith("bytes="):
-            return 0, file_size - 1, 200
-
+            return full
         rng = range_header[len("bytes=") :].strip()
-
-        # Multi-range: B1 no lo soporta, se devuelve 200 completo.
-        if "," in rng:
-            return 0, file_size - 1, 200
-
-        if rng.startswith("-"):
-            # Sufijo: bytes=-N
-            try:
-                suffix = int(rng[1:])
-            except ValueError:
-                return 0, file_size - 1, 200
-            if suffix <= 0:
-                return 0, file_size - 1, 200
-            start = max(0, file_size - suffix)
-            return start, file_size - 1, 206
-
-        if "-" not in rng:
-            return 0, file_size - 1, 200
-
-        start_str, end_str = rng.split("-", 1)
+        if "," in rng or "-" not in rng:
+            return full
         try:
+            if rng.startswith("-"):
+                return self._suffix_range(int(rng[1:]), file_size)
+            start_str, end_str = rng.split("-", 1)
             start = int(start_str) if start_str else 0
+            end = int(end_str) if end_str else file_size - 1
         except ValueError:
-            return 0, file_size - 1, 200
+            return full
 
-        if end_str:
-            try:
-                end = int(end_str)
-            except ValueError:
-                return 0, file_size - 1, 200
-        else:
-            end = file_size - 1
-
-        # 416: el inicio esta mas alla o igual al tamanio del fichero.
         if start >= file_size:
             return 0, file_size - 1, 416
+        return start, min(end, file_size - 1), 206
 
-        # Clampeo: si el fin excede el tamanio, se clampe al ultimo byte.
-        end = min(end, file_size - 1)
-        return start, end, 206
+    @staticmethod
+    def _suffix_range(suffix: int, file_size: int) -> tuple[int, int, int]:
+        if suffix <= 0:
+            return 0, file_size - 1, 200
+        return max(0, file_size - suffix), file_size - 1, 206
 
     # ------------------------------------------------------------------
     # Lectura por chunks del fichero

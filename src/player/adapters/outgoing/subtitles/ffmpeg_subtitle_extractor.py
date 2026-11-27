@@ -282,77 +282,54 @@ class FFmpegSubtitleExtractor(ISubtitleProvider, ISubtitleSynchronizer):
             "null",
             "-",
         ]
+        output = self._run_silencedetect(cmd, video_path)
+        if output is None:
+            return 0.0
+
+        starts = self._silence_marks(output, "silence_start:")
+        ends = self._silence_marks(output, "silence_end:")
+        if not starts or not ends:
+            logger.debug("No se detectaron segmentos de silencio en %s", video_path)
+            return 0.0
+
+        # El primer silencio largo son los créditos iniciales: el audio real
+        # empieza donde termina. Sin ninguno, vale el primer silence_end.
+        offset = next(
+            (end for start, end in zip(starts, ends) if end - start > 3.0), ends[0]
+        )
+        logger.debug("Inicio del audio real de %s: %.3fs", video_path, offset)
+        return offset
+
+    @staticmethod
+    def _run_silencedetect(cmd: list[str], video_path: str) -> str | None:
         try:
             result = subprocess.run(
                 cmd, capture_output=True, text=True, timeout=300, check=False
             )
         except (FileNotFoundError, subprocess.TimeoutExpired) as e:
             logger.warning("ffmpeg silencedetect no disponible o timeout: %s", e)
-            return 0.0
-
+            return None
         if result.returncode != 0:
             logger.debug(
                 "ffmpeg silencedetect falló para %s: %s",
                 video_path,
                 result.stderr[:200],
             )
-            return 0.0
+            return None
+        return result.stderr
 
-        # Parsear líneas de silencedetect
-        silence_ends: list[float] = []
-        silence_starts: list[float] = []
-        for line in result.stderr.splitlines():
-            line = line.strip()
-            if "silence_start:" in line:
-                try:
-                    val = float(line.split("silence_start:")[1].strip())
-                    silence_starts.append(val)
-                except ValueError:
-                    pass
-            elif "silence_end:" in line:
-                try:
-                    parte = line.split("silence_end:")[1].strip()
-                    val = float(parte.split("|")[0].strip())
-                    silence_ends.append(val)
-                except ValueError:
-                    pass
-
-        if not silence_starts or not silence_ends:
-            logger.debug("No se detectaron segmentos de silencio en %s", video_path)
-            return 0.0
-
-        # Emparejar starts con ends (cada silence_start tiene su silence_end)
-        segments = []
-        for i in range(min(len(silence_starts), len(silence_ends))):
-            start = silence_starts[i]
-            end = silence_ends[i]
-            duration = end - start
-            segments.append((start, end, duration))
-
-        logger.debug(
-            "Segmentos de silencio detectados en %s: %s",
-            video_path,
-            segments[:10],
-        )
-
-        # Buscar el primer silencio prolongado (> 3s) = créditos iniciales
-        for start, end, duration in segments:
-            if duration > 3.0:
-                logger.info(
-                    "Silencio inicial (créditos) detectado: %.3fs - %.3fs (dur=%.3fs)",
-                    start,
-                    end,
-                    duration,
-                )
-                return end  # El audio real empieza aquí
-
-        # Si no hay silencio prolongado, usar el primer silence_end
-        first_end = silence_ends[0]
-        logger.debug(
-            "Sin silencio prolongado; usando primer silence_end: %.3fs",
-            first_end,
-        )
-        return first_end
+    @staticmethod
+    def _silence_marks(output: str, label: str) -> list[float]:
+        """Valores de las líneas «silence_start: 1.0» o «silence_end: 2.0 | …»."""
+        marks = []
+        for line in output.splitlines():
+            if label not in line:
+                continue
+            try:
+                marks.append(float(line.split(label)[1].split("|")[0].strip()))
+            except ValueError:
+                logger.debug("Marca de silencio ilegible: %s", line)
+        return marks
 
     @staticmethod
     def _apply_offset(content: str, offset_seconds: float) -> str:
