@@ -33,13 +33,9 @@ class TestResumeOptimizationJobUseCase:
 
         result = self._uc(queue, service).execute(str(job.id))
 
-        service.start_optimization.assert_called_once_with(str(job.id))
-        queue.update_job.assert_called_once()
-        assert job.api_process_id is None
-        assert job.progress == 0.0
-        assert job.error_message is None
-        assert job.result_file_path is None
-        assert job.status == "queued"
+        service.restart_optimization.assert_called_once_with(
+            str(job.id), frozenset({"queued", "cancelled", "failed"})
+        )
         assert result["id"] == str(job.id)
 
     def test_job_inexistente_lanza_not_found(self):
@@ -54,5 +50,8 @@ class TestResumeOptimizationJobUseCase:
         queue = MagicMock(spec=IOptimizationQueue)
         queue.get_status.return_value = job
 
+        service = MagicMock()
+        service.restart_optimization.return_value = False
+
         with pytest.raises(ValueError):
-            self._uc(queue).execute(str(job.id))
+            self._uc(queue, service).execute(str(job.id))

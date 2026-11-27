@@ -14,7 +14,7 @@ from src.administration.adapters.persistence.admin_repository import (
     PostgresProposalRepository,
     PostgresStatisticsSource,
 )
-from src.bootstrap.session import discarded_session as discarded_session
+from src.bootstrap.session import discarded_session  # noqa: F401 - lo usa scripts/
 from src.bootstrap.session import new_session
 from src.catalog.adapters.outgoing.imdb_client import IMDBMetadataAdapter
 from src.catalog.adapters.outgoing.poster_service import PosterServiceAdapter

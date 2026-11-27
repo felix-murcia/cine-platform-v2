@@ -4,7 +4,7 @@ from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationQueue, IOptimizationStarter
 from src.shared.exceptions import NotFoundException, ValidationException
 
-RESUMABLE_STATUSES = {"queued", "cancelled", "failed"}
+RESUMABLE_STATUSES = frozenset({"queued", "cancelled", "failed"})
 
 
 class ResumeOptimizationJobUseCase:
@@ -26,15 +26,11 @@ class ResumeOptimizationJobUseCase:
         job = self._queue.get_status(job_id)
         if job is None:
             raise NotFoundException("OptimizationJob", job_id)
-        if job.status not in RESUMABLE_STATUSES:
+        restart = self._optimizer_service.restart_optimization
+        if not restart(job_id, RESUMABLE_STATUSES):
             raise ValidationException(
                 f"No se puede reanudar un trabajo en estado '{job.status}'"
             )
-
-        job.reset_for_resume()
-        self._queue.update_job(job)
-
-        self._optimizer_service.start_optimization(job_id)
 
         resumed = self._queue.get_status(job_id) or job
         return _to_dict(resumed)

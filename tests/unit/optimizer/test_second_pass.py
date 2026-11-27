@@ -1,0 +1,75 @@
+"""Hallazgos 9, 13, 14, 16 y 31 de la segunda pasada."""
+
+import copy
+import inspect
+from unittest.mock import MagicMock
+
+import pytest
+from src.optimizer.adapters.outgoing.ffmpeg_api_client import FFmpegAPIClient
+from src.optimizer.adapters.outgoing.input_files import FilesystemInputFiles
+from src.optimizer.application.services import monitor_optimization
+from src.optimizer.application.services.torrent_optimizer_service import (
+    TorrentOptimizerService,
+)
+from src.optimizer.application.use_cases.get_optimizer_status import (
+    GetOptimizerStatusUseCase,
+)
+from src.optimizer.application.use_cases.resume_optimization_job import (
+    ResumeOptimizationJobUseCase,
+)
+from src.optimizer.domain.models import OptimizationJob
+from src.shared.exceptions import ValidationException
+
+
+def _service(queue, files=None):
+    files = files or MagicMock()
+    library = MagicMock()
+    library.destination.return_value = "/lib/out.mp4"
+    library.exists.return_value = False
+    runner = MagicMock()
+    service = TorrentOptimizerService(
+        queue, MagicMock(), files, library, lambda p: [], MagicMock(), runner
+    )
+    return service, runner
+
+
+def _queue(job):
+    queue = MagicMock()
+    queue.get_status.side_effect = lambda _id: copy.copy(job)
+    queue.update_job.side_effect = lambda new: job.__dict__.update(new.__dict__)
+    queue.list_jobs.return_value = []
+    return queue
+
+
+def test_reanudar_no_pisa_un_arranque_que_gano_la_carrera():
+    job = OptimizationJob(status="started", profile="p", input_path="/in.mkv")
+    queue = _queue(job)
+    stale = copy.copy(job)
+    stale.status = "cancelled"
+    reads = iter([stale])
+    queue.get_status.side_effect = lambda _id: next(reads, copy.copy(job))
+    service, runner = _service(queue)
+
+    with pytest.raises(ValidationException):
+        ResumeOptimizationJobUseCase(queue, service).execute("j")
+
+    assert job.status == "started"
+    runner.run.assert_not_called()
+
+
+
+
+def _videos(tmp_path, *relative):
+    for name in relative:
+        path = tmp_path / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(b"x")
+    return FilesystemInputFiles([str(tmp_path)])
+
+
+
+
+
+
+
+

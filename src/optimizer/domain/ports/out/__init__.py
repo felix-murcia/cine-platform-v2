@@ -138,3 +138,7 @@ class IOptimizationStarter(ABC):
     @abstractmethod
     def start_optimization(self, job_id: str) -> str:
         """Lanza en segundo plano la optimización de un trabajo."""
+
+    @abstractmethod
+    def restart_optimization(self, job_id: str, allowed: frozenset[str]) -> bool:
+        """Reinicia y lanza el trabajo si su estado está en `allowed`."""

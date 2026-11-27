@@ -58,6 +58,17 @@ class TorrentOptimizerService(IOptimizationCanceller, IOptimizationStarter):
         with self._guard.start_lock:
             return self._starter.execute(job_id)
 
+    def restart_optimization(self, job_id: str, allowed: frozenset[str]) -> bool:
+        # Comprobar y reiniciar bajo el mismo lock: no se pisa otro arranque.
+        with self._guard.start_lock:
+            job = self._queue.get_status(job_id)
+            if job is None or job.status not in allowed:
+                return False
+            job.reset_for_resume()
+            self._queue.update_job(job)
+            self._starter.execute(job_id)
+        return True
+
     def cancel_optimization(self, job_id: str) -> bool:
         # start_lock: un arranque en curso escribiría encima de la cancelación.
         with self._guard.start_lock, self._guard.lock:
