@@ -71,3 +71,11 @@ class IDownloadedFilesRemover(ABC):
     @abstractmethod
     def remove(self, download_dir: str, files: list[dict]) -> list[str]:
         """Borra los archivos indicados y devuelve las rutas eliminadas."""
+
+
+class ICategoryFolders(ABC):
+    """Puerto para consultar las categorías disponibles."""
+
+    @abstractmethod
+    def list_categories(self) -> list[str]:
+        """Nombres de las categorías existentes."""
