@@ -98,7 +98,9 @@ def _make_use_case():
 
     mock_parser = _make_parser_movie()
 
+    unit_of_work = Mock()
     use_case = SyncCatalogUseCase(
+        unit_of_work=unit_of_work,
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -116,6 +118,7 @@ def _make_use_case():
         "metadata": mock_metadata,
         "poster": mock_poster,
         "parser": mock_parser,
+        "uow": unit_of_work,
     }
 
 
@@ -153,6 +156,7 @@ def test_use_case_initializa_con_puertos():
     mock_parser = Mock()
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -337,7 +341,7 @@ async def test_execute_integrity_error_skipped_error_registrado():
     assert len(result.errors) == 1
     assert result.errors[0]["file"] == "/test/movies/movie3.mp4"
     # Se limpia la sesión/repositorio tras conflicto para permitir continuar.
-    mocks["movie_writer"].rollback.assert_called_once()
+    mocks["uow"].rollback.assert_called_once()
 
 
 @pytest.mark.asyncio
@@ -357,7 +361,7 @@ async def test_excepcion_generica_rollback_error_registrado():
 
     assert len(result.errors) == 1
     assert result.errors[0]["file"] == "/test/movies/movie4.mp4"
-    mocks["movie_writer"].rollback.assert_called_once()
+    mocks["uow"].rollback.assert_called_once()
     assert result.created == 0
 
 

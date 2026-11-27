@@ -33,6 +33,7 @@ def test_sync_catalog_initializes():
     mock_parser = Mock()
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -96,6 +97,7 @@ def test_sync_skips_existing_movie():
     mock_parser.parse_movie.return_value.title = "Test Movie"
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -144,6 +146,7 @@ def test_sync_idempotent_double_run():
     from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -204,6 +207,7 @@ def test_sync_elimina_pelicula_huerfana_de_bbdd():
     mock_parser.parse_movie.return_value.is_optimized = False
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -273,6 +277,7 @@ def test_sync_serie_puebla_episodios_y_total_seasons():
     from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -341,6 +346,7 @@ def test_sync_serie_existente_puebla_episodios_si_faltan():
     from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -396,6 +402,7 @@ def test_sync_elimina_serie_huerfana_de_bbdd():
     from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -453,6 +460,7 @@ def test_sync_no_elimina_peliculas_vigentes():
     mock_parser.parse_movie.return_value.is_optimized = False
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -520,6 +528,7 @@ def test_backfill_local_metadata_sin_imdb_id_busca_por_titulo_y_anio():
     mock_parser.parse_movie.return_value.title = "Test Movie"
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -605,6 +614,7 @@ def test_backfill_local_metadata_con_imdb_id_tambien_funciona():
     mock_parser.parse_movie.return_value.title = "Test Movie"
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -668,6 +678,7 @@ def test_backfill_local_metadata_sin_resultados_mantiene_local():
     mock_parser.parse_movie.return_value.title = "Película Desconocida"
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -741,6 +752,7 @@ def test_sync_nueva_pelicula_pasa_anio_a_imdb_y_guarda_el_del_anio_correcto():
     mock_parser.parse_movie.return_value.is_optimized = False
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,

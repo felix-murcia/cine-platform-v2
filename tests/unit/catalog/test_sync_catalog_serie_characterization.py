@@ -57,7 +57,9 @@ def _make_use_case(**overrides):
         parser.parse_movie.return_value.year = None
         parser.parse_movie.return_value.is_optimized = False
 
+    unit_of_work = Mock()
     use_case = SyncCatalogUseCase(
+        unit_of_work=unit_of_work,
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,
@@ -83,6 +85,7 @@ def _make_use_case(**overrides):
         "metadata": metadata,
         "poster": poster,
         "parser": parser,
+        "uow": unit_of_work,
     }
     return use_case, mocks
 
@@ -411,7 +414,7 @@ async def test_conflicto_integridad_serie_rollback_y_skip():
     assert result.skipped == 0
     assert len(result.errors) == 1
     assert result.errors[0]["file"] == "ConflictSerie"
-    mocks["serie_writer"].rollback.assert_called_once()
+    mocks["uow"].rollback.assert_called_once()
 
 
 @pytest.mark.asyncio
@@ -713,6 +716,7 @@ async def test_grupo_episode_files_by_serie_instance_method():
 
     # Create a minimal use case instance
     uc = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=lector_peliculas([]),
         movie_writer=Mock(),
         serie_reader=lector_series([]),

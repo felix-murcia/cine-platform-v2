@@ -34,14 +34,3 @@ class PostgresRepository[T]:
             self._session.commit()
         else:
             self._session.flush()
-
-    def rollback(self) -> None:
-        """Hace rollback de la sesión para recuperar de un error de flush.
-
-        Tras una excepción de SQLAlchemy (ej. NumericValueOutOfRange,
-        IntegrityError no capturada), la sesión queda en estado de rollback
-        pendiente y cualquier operación posterior falla con
-        PendingRollbackError. Este método limpia el estado para poder
-        continuar con la siguiente operación.
-        """
-        self._session.rollback()

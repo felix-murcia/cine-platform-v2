@@ -508,6 +508,7 @@ async def test_injected_cleaner_used_in_use_case():
     poster.download_and_convert_to_avif = AsyncMock(return_value=None)
 
     uc = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,
@@ -569,6 +570,7 @@ async def test_remove_orphan_movies_wrapper_instance_monkeypatch():
     poster.download_and_convert_to_avif = AsyncMock(return_value=None)
 
     uc = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,
@@ -619,6 +621,7 @@ async def test_remove_orphan_series_wrapper_instance_monkeypatch():
     poster.download_and_convert_to_avif = AsyncMock(return_value=None)
 
     uc = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,
@@ -671,6 +674,7 @@ async def test_remove_orphan_os_path_exists_module_patch():
     parser.parse_movie.return_value.title = "x"
 
     uc = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,
@@ -757,6 +761,7 @@ async def test_el_caso_de_uso_entrega_las_raices_a_la_limpieza(tmp_path):
     movie = Movie(id="m-1", title="X", path=str(tmp_path / "action" / "x.mkv"))
     writer = Mock(spec=IMovieWriter)
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=lector_peliculas([movie]),
         movie_writer=writer,
         serie_reader=Mock(),

@@ -33,6 +33,7 @@ def _make_use_case(*, movie_reader=None, movie_writer=None, metadata=None, poste
     poster.download_and_convert_to_avif = AsyncMock(return_value=None)
     parser = MediaFilenameParser()
     uc = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,
@@ -381,6 +382,7 @@ async def test_injected_movie_sync_processor_is_used():
     cargar(serie_reader, [])
     cargar(serie_reader, [])
     uc = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mocks["movie_reader"],
         movie_writer=mocks["movie_writer"],
         serie_reader=serie_reader,

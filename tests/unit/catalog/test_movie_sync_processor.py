@@ -39,7 +39,7 @@ def _make_processor(**overrides):
             "extract_category_from_path", lambda p: "action"
         ),
         is_integrity_conflict=overrides.get("is_integrity_conflict", lambda e: False),
-        safe_rollback=overrides.get("safe_rollback", lambda w: None),
+        safe_rollback=overrides.get("safe_rollback", lambda: None),
         poster_delay_seconds=0, files=LocalFileSystem())
     return processor, {
         "movie_reader": movie_reader,
@@ -225,7 +225,7 @@ async def test_sync_single_movie_integrity_conflict_rolls_back_and_skips():
 
     assert result.skipped == 1
     assert len(result.errors) == 1
-    rollback.assert_called_once_with(movie_writer)
+    rollback.assert_called_once_with()
 
 
 @pytest.mark.asyncio

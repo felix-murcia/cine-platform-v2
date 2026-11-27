@@ -71,6 +71,7 @@ async def test_sync_single_movie_updates_when_imdb_id_already_exists():
     mock_poster = Mock(spec=["download_and_convert_to_avif"])
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,

@@ -56,6 +56,7 @@ async def test_sync_single_movie_passes_clean_title_to_fetch_metadata():
     mock_poster = Mock(spec=["download_and_convert_to_avif"])
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,
@@ -132,6 +133,7 @@ async def test_sync_single_movie_backfills_existing_movie_without_plot():
     mock_poster = Mock(spec=["download_and_convert_to_avif"])
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=mock_movie_reader,
         movie_writer=mock_movie_writer,
         serie_reader=mock_serie_reader,

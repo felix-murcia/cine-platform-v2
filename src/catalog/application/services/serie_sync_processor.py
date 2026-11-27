@@ -10,7 +10,7 @@ import asyncio
 import logging
 import os
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING
 
 from src.catalog.application.services.imdb_metadata_mapper import (
     ImdbMetadataMapper,
@@ -19,6 +19,9 @@ from src.catalog.domain.models import Episode, Serie
 from src.catalog.domain.ports.out.repositories import ISerieReader, ISerieWriter
 from src.catalog.domain.ports.out.services import IMetadataProvider
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+
+if TYPE_CHECKING:
+    from src.catalog.application.use_cases.sync_catalog import SyncResult
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +37,7 @@ class SerieSyncProcessor:
         filename_parser: MediaFilenameParser,
         extract_category_from_path: Callable[[str], str | None],
         is_integrity_conflict: Callable[[BaseException], bool],
-        safe_rollback: Callable[[Any], None],
+        safe_rollback: Callable[[], None],
         request_delay_seconds: float = 0,
     ) -> None:
         self._serie_reader = serie_reader
@@ -75,7 +78,7 @@ class SerieSyncProcessor:
         return episodes
 
     async def sync_single_serie(
-        self, serie_name: str, episode_files: list[str], result: Any
+        self, serie_name: str, episode_files: list[str], result: SyncResult
     ) -> None:
         """Sincroniza una serie y sus episodios desde el filesystem."""
         episodes = self.discover_episodes(episode_files)
@@ -95,7 +98,7 @@ class SerieSyncProcessor:
         existing: Serie,
         episodes: list[Episode],
         total_seasons: int | None,
-        result: Any,
+        result: SyncResult,
     ) -> None:
         """Completa metadatos y episodios de una serie ya registrada."""
         if existing.imdb_id and self._needs_backfill_serie(existing):
@@ -114,7 +117,7 @@ class SerieSyncProcessor:
         existing: Serie,
         episodes: list[Episode],
         total_seasons: int | None,
-        result: Any,
+        result: SyncResult,
     ) -> None:
         if existing.episodes or not episodes:
             return
@@ -129,7 +132,9 @@ class SerieSyncProcessor:
             total_seasons or 0,
         )
 
-    async def _fetch_serie_metadata(self, serie_name: str, result: Any) -> dict | None:
+    async def _fetch_serie_metadata(
+        self, serie_name: str, result: SyncResult
+    ) -> dict | None:
         # Rate limiting: el mismo ritmo que las películas para evitar baneos.
         await asyncio.sleep(self._request_delay_seconds)
         try:
@@ -181,7 +186,7 @@ class SerieSyncProcessor:
             metadata_source="imdb" if metadata else "local",
         )
 
-    def _save_new_serie(self, serie: Serie, result: Any) -> None:
+    def _save_new_serie(self, serie: Serie, result: SyncResult) -> None:
         try:
             self._serie_writer.save(serie)
             result.created += 1
@@ -198,7 +203,7 @@ class SerieSyncProcessor:
             self._resolve_serie_conflict(serie, str(getattr(e, "orig", e)), result)
 
     def _resolve_serie_conflict(
-        self, serie: Serie, error_msg: str, result: Any
+        self, serie: Serie, error_msg: str, result: SyncResult
     ) -> None:
         """Violación de constraint: aprovecha los episodios en la ya existente."""
         logger.warning(
@@ -206,7 +211,7 @@ class SerieSyncProcessor:
             serie.name,
             error_msg,
         )
-        self._safe_rollback(self._serie_writer)
+        self._safe_rollback()
         existing = self.find_existing_serie_by_name(serie.name)
         if existing:
             try:
@@ -222,7 +227,7 @@ class SerieSyncProcessor:
         result.skipped += 1
         result.errors.append({"file": serie.name, "error": error_msg})
 
-    async def try_enrich_existing_serie(self, serie: Serie, result: Any) -> bool:
+    async def try_enrich_existing_serie(self, serie: Serie, result: SyncResult) -> bool:
         """Intenta enriquecer una serie existente desde IMDb por imdb_id.
 
         Se activa cuando falta al menos un campo clave (plot, género, creador,

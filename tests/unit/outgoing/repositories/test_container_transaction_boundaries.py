@@ -149,47 +149,6 @@ def test_repository_flushes_instead_of_commits_when_auto_commit_false(session_fa
 
 
 # =====================================================================
-# ESCENARIO 3: Rollback SÍ afecta a todos los repositorios (misma sesión)
-# =====================================================================
-
-
-def test_rollback_affects_all_repositories_sharing_session(session_factory):
-    """Rollback en un repositorio AFECTA a todos los que comparten la sesión."""
-    import src.bootstrap.container as container_mod
-    original_new_session = container_mod.new_session
-
-    shared_session = session_factory()
-
-    def test_new_session():
-        return shared_session
-
-    container_mod.new_session = test_new_session
-    try:
-        from src.catalog.adapters.persistence.movie_repository import (
-            PostgresMovieRepository,
-        )
-        from src.catalog.adapters.persistence.serie_repository import (
-            PostgresSerieRepository,
-        )
-
-        movie_repo = PostgresMovieRepository(shared_session)
-        serie_repo = PostgresSerieRepository(shared_session)
-
-        # Verificar sesiones LA MISMA
-        assert movie_repo._session is serie_repo._session
-
-        # Rollback en movie_repo
-        with patch.object(movie_repo._session, 'rollback') as mock_rollback:
-            movie_repo.rollback()
-            mock_rollback.assert_called_once()
-
-        # serie_repo usa la misma sesión, así que rollback ya ocurrió
-        # (no hay necesidad de llamar rollback dos veces en la misma sesión)
-    finally:
-        container_mod.new_session = original_new_session
-
-
-# =====================================================================
 # ESCENARIO 4: Operación multi-repositorio - escrituras ATÓMICAS
 # =====================================================================
 
@@ -315,6 +274,7 @@ def test_sync_catalog_use_case_with_uow_repositories_atomic(session_factory):
     try:
         # Crear use case con repositorios que COMPARTEN sesión (patrón UoW)
         use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
             movie_reader=PostgresMovieRepository(shared_session),
             movie_writer=PostgresMovieRepository(shared_session),
             serie_reader=PostgresSerieRepository(shared_session),

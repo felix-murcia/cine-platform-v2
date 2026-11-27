@@ -643,6 +643,7 @@ async def test_injected_processor_used_in_use_case():
     poster.download_and_convert_to_avif = AsyncMock(return_value=None)
 
     uc = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,
@@ -692,6 +693,7 @@ async def test_backfill_wrapper_instance_monkeypatch_seam():
     poster.download_and_convert_to_avif = AsyncMock(return_value=None)
 
     uc = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,

@@ -34,6 +34,7 @@ from contextlib import contextmanager
 # Asegura que la raíz del repo esté en el path al ejecutarse directamente.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from sqlalchemy.orm import Session
 from src.bootstrap.container import (
     catalog_cache,
     discarded_session,
@@ -41,12 +42,7 @@ from src.bootstrap.container import (
     new_session,
     poster_service,
 )
-from src.catalog.adapters.persistence.movie_repository import (
-    PostgresMovieRepository,
-)
-from src.catalog.adapters.persistence.serie_repository import (
-    PostgresSerieRepository,
-)
+from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
 from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.adapters.local_file_system import LocalFileSystem
@@ -61,35 +57,31 @@ logging.basicConfig(
 
 
 @contextmanager
-def _sync_sessions(dry_run: bool) -> Iterator[list]:
-    """Cuatro sesiones propias, o una sola descartable en la simulación."""
+def _sync_session(dry_run: bool) -> Iterator[Session]:
+    """Una sesión propia, descartable en la simulación."""
     if dry_run:
         with discarded_session() as session:
-            yield [session] * 4
+            yield session
         return
-    sessions = [new_session() for _ in range(4)]
+    session = new_session()
     try:
-        yield sessions
+        yield session
     finally:
-        for session in sessions:
-            session.close()
+        session.close()
 
 
-def _build_use_case(sessions: list, cache, limit: int | None) -> SyncCatalogUseCase:
+def _build_use_case(session: Session, cache, limit: int | None) -> SyncCatalogUseCase:
     # Configurar dependencias
-    movie_reader = PostgresMovieRepository(sessions[0], auto_commit=True)
-    movie_writer = PostgresMovieRepository(sessions[1], auto_commit=True)
-    serie_reader = PostgresSerieRepository(sessions[2], auto_commit=True)
-    serie_writer = PostgresSerieRepository(sessions[3], auto_commit=True)
+    unit_of_work = SqlAlchemyUnitOfWork(session)
     metadata = metadata_provider()
     poster = poster_service()
     parser = MediaFilenameParser()
 
     use_case = SyncCatalogUseCase(
-        movie_reader=movie_reader,
-        movie_writer=movie_writer,
-        serie_reader=serie_reader,
-        serie_writer=serie_writer,
+        movie_reader=unit_of_work.movies,
+        movie_writer=unit_of_work.movies,
+        serie_reader=unit_of_work.series,
+        serie_writer=unit_of_work.series,
         metadata_provider=metadata,
         poster_service=poster,
         filename_parser=parser,
@@ -97,6 +89,7 @@ def _build_use_case(sessions: list, cache, limit: int | None) -> SyncCatalogUseC
         series_folder=SERIES_FOLDER,
         catalog_cache=cache,
         files=LocalFileSystem(),
+        unit_of_work=unit_of_work,
     )
 
     # Si hay límite, monkey-patch _find_all_video_files
@@ -125,9 +118,9 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
             "no la ejecutes con la aplicación en uso"
         )
 
-    with _sync_sessions(dry_run) as sessions:
+    with _sync_session(dry_run) as session:
         cache = None if dry_run else catalog_cache()
-        use_case = _build_use_case(sessions, cache, limit)
+        use_case = _build_use_case(session, cache, limit)
         result = await use_case.execute()
 
     logger.info("=" * 60)

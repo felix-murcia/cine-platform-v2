@@ -38,6 +38,8 @@ def _make_use_case(**overrides):
         spec=["save", "update", "delete", "rollback"]
     )
 
+    unit_of_work = overrides.get("unit_of_work") or Mock()
+
     metadata = overrides.get("metadata_provider") or AsyncMock()
 
     poster = overrides.get("poster_service") or Mock(
@@ -55,6 +57,7 @@ def _make_use_case(**overrides):
         )
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=unit_of_work,
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,
@@ -77,6 +80,7 @@ def _make_use_case(**overrides):
         "metadata": metadata,
         "poster": poster,
         "parser": parser,
+        "uow": unit_of_work,
     }
     return use_case, mocks
 
@@ -362,7 +366,7 @@ async def test_execute_error_en_pelicula_no_rompe_bucle():
     assert len(result.errors) == 1
     assert result.errors[0]["file"] == "/movies/m1.mp4"
     assert "Error movie 1" in result.errors[0]["error"]
-    mocks["movie_writer"].rollback.assert_called_once()
+    mocks["uow"].rollback.assert_called_once()
 
 
 @pytest.mark.asyncio
@@ -395,7 +399,7 @@ async def test_execute_error_integridad_pelicula_rollback():
         result = await uc.execute()
 
     assert len(result.errors) == 1
-    mocks["movie_writer"].rollback.assert_called_once()
+    mocks["uow"].rollback.assert_called_once()
 
 
 @pytest.mark.asyncio
@@ -423,7 +427,7 @@ async def test_execute_error_no_integridad_tambien_rollback():
     result = await uc.execute()
 
     assert len(result.errors) == 1
-    mocks["movie_writer"].rollback.assert_called_once()
+    mocks["uow"].rollback.assert_called_once()
 
 
 # =====================================================================
@@ -469,12 +473,12 @@ async def test_execute_error_en_serie_no_rompe_bucle():
     assert len(result.errors) == 1
     assert result.errors[0]["file"] == "s1"
     assert "Error serie 1" in result.errors[0]["error"]
-    mocks["serie_writer"].rollback.assert_called_once()
+    mocks["uow"].rollback.assert_called_once()
 
 
 @pytest.mark.asyncio
 async def test_execute_error_integridad_serie_rollback():
-    """Error de integridad en serie: rollback en serie_writer."""
+    """Error de integridad en serie: rollback de la unidad de trabajo."""
     uc, mocks = _make_use_case()
 
     from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
@@ -501,7 +505,7 @@ async def test_execute_error_integridad_serie_rollback():
         result = await uc.execute()
 
     assert len(result.errors) == 1
-    mocks["serie_writer"].rollback.assert_called_once()
+    mocks["uow"].rollback.assert_called_once()
 
 
 # =====================================================================

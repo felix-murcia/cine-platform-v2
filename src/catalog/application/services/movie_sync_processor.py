@@ -11,7 +11,7 @@ import base64
 import logging
 import os
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING
 
 from src.catalog.application.services.imdb_metadata_mapper import (
     ImdbMetadataMapper,
@@ -21,6 +21,9 @@ from src.catalog.domain.ports.out.repositories import IMovieReader, IMovieWriter
 from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterService
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.kernel.files import IFileSystem
+
+if TYPE_CHECKING:
+    from src.catalog.application.use_cases.sync_catalog import SyncResult
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +40,7 @@ class MovieSyncProcessor:
         filename_parser: MediaFilenameParser,
         extract_category_from_path: Callable[[str], str | None],
         is_integrity_conflict: Callable[[BaseException], bool],
-        safe_rollback: Callable[[Any], None],
+        safe_rollback: Callable[[], None],
         poster_delay_seconds: float = 1.0,
         *,
         files: IFileSystem,
@@ -53,7 +56,7 @@ class MovieSyncProcessor:
         self._safe_rollback = safe_rollback
         self._poster_delay_seconds = poster_delay_seconds
 
-    async def sync_single_movie(self, file_path: str, result: Any) -> None:
+    async def sync_single_movie(self, file_path: str, result: SyncResult) -> None:
         """Sincroniza una sola película desde el filesystem."""
         filename = os.path.basename(file_path)
         movie_name = self._parser.parse_movie(filename)
@@ -73,7 +76,7 @@ class MovieSyncProcessor:
         self._store(self._build_movie(file_path, movie_name, metadata, poster), result)
 
     async def _refresh_movie(
-        self, existing: Movie, file_path: str, result: Any
+        self, existing: Movie, file_path: str, result: SyncResult
     ) -> None:
         """Reubica la película o completa sus metadatos desde IMDb."""
         if self._relocate(existing, file_path, result):
@@ -87,7 +90,7 @@ class MovieSyncProcessor:
         result.skipped += 1
         logger.info("Película '%s' ya existe en BD, omitiendo", filename)
 
-    def _matches_by_title(self, movie_name, file_path: str, result: Any) -> bool:
+    def _matches_by_title(self, movie_name, file_path: str, result: SyncResult) -> bool:
         """Cubre el cambio de nombre de un archivo ya catalogado."""
         same_title = self._movie_reader.find_by_title_and_year(
             movie_name.title, movie_name.year
@@ -103,7 +106,7 @@ class MovieSyncProcessor:
         return True
 
     async def _fetch_movie_metadata(
-        self, movie_name, filename: str, result: Any
+        self, movie_name, filename: str, result: SyncResult
     ) -> dict | None:
         try:
             metadata = await self._metadata.fetch_metadata(
@@ -183,7 +186,7 @@ class MovieSyncProcessor:
             trailer_url=data.get("Trailer"),
         )
 
-    def _store(self, movie: Movie, result: Any) -> None:
+    def _store(self, movie: Movie, result: SyncResult) -> None:
         # Dos archivos de la misma película: UNIQUE(imdb_id) obliga a actualizar.
         if movie.imdb_id:
             existing = self._movie_reader.get_by_imdb_id(movie.imdb_id)
@@ -210,7 +213,7 @@ class MovieSyncProcessor:
                 movie.filename,
                 error_msg,
             )
-            self._safe_rollback(self._movie_writer)
+            self._safe_rollback()
             result.skipped += 1
             result.errors.append({"file": movie.path, "error": error_msg})
             return
@@ -222,7 +225,7 @@ class MovieSyncProcessor:
             movie.metadata_source,
         )
 
-    async def try_enrich_existing_movie(self, movie: Movie, result: Any) -> bool:
+    async def try_enrich_existing_movie(self, movie: Movie, result: SyncResult) -> bool:
         """Intenta enriquecer una película existente desde IMDb por imdb_id.
 
         Se activa cuando falta al menos un campo clave (plot, género, director,
@@ -266,7 +269,7 @@ class MovieSyncProcessor:
         result.imdb_failures += 1
         return False
 
-    def _relocate(self, movie: Movie, file_path: str, result: Any) -> bool:
+    def _relocate(self, movie: Movie, file_path: str, result: SyncResult) -> bool:
         """Archivo movido o renombrado: la fila conserva su id y sus datos.
 
         Sin esto la limpieza de huérfanos borraría la película y, con ella,

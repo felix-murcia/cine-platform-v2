@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio  # noqa: F401 - required for monkeypatch seam in tests
 import logging
-from typing import Any
 
 from src.catalog.application.services.cache_invalidator import (
     CacheInvalidator,
@@ -120,11 +119,11 @@ class SyncCatalogUseCase:
         catalog_orphan_cleaner: CatalogOrphanCleaner | None = None,
         episode_file_grouper: EpisodeFileGrouper | None = None,
         cache_invalidator: CacheInvalidator | None = None,
-        unit_of_work: UnitOfWork | None = None,
         *,
         files: IFileSystem,
+        unit_of_work: UnitOfWork,
     ):
-        # Con UoW se confirma cada elemento: un fallo solo deshace el suyo.
+        # Se confirma cada elemento: un fallo solo deshace el suyo.
         self._unit_of_work = unit_of_work
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
@@ -150,7 +149,7 @@ class SyncCatalogUseCase:
                 path
             ),
             is_integrity_conflict=lambda exc: self._is_integrity_conflict(exc),
-            safe_rollback=lambda writer: self._safe_rollback(writer),
+            safe_rollback=self._safe_rollback,
             poster_delay_seconds=_POSTER_DOWNLOAD_DELAY_SECONDS,
         )
         self._serie_sync_processor = serie_sync_processor or SerieSyncProcessor(
@@ -162,7 +161,7 @@ class SyncCatalogUseCase:
                 path
             ),
             is_integrity_conflict=lambda exc: self._is_integrity_conflict(exc),
-            safe_rollback=lambda writer: self._safe_rollback(writer),
+            safe_rollback=self._safe_rollback,
             request_delay_seconds=_POSTER_DOWNLOAD_DELAY_SECONDS,
         )
         self._local_metadata_backfill_processor = (
@@ -218,7 +217,7 @@ class SyncCatalogUseCase:
             except Exception as e:
                 logger.error("Error sincronizando %s: %s", file_path, e)
                 result.errors.append({"file": file_path, "error": str(e)})
-                self._safe_rollback(self._movie_writer)
+                self._safe_rollback()
 
         # 2. Barrido de archivos de series (agrupados por serie, con episodios)
         serie_files = self._find_all_video_files(self._series_folder)
@@ -231,7 +230,7 @@ class SyncCatalogUseCase:
             except Exception as e:
                 logger.error("Error sincronizando serie %s: %s", serie_name, e)
                 result.errors.append({"file": serie_name, "error": str(e)})
-                self._safe_rollback(self._serie_writer)
+                self._safe_rollback()
 
         # 3. Limpieza de huérfanos: eliminar de BD registros cuyo archivo
         #    ya no existe en el filesystem (películas y series).
@@ -253,6 +252,8 @@ class SyncCatalogUseCase:
                 self._series_folder,
             )
 
+        # La limpieza se confirma antes de invalidar la caché.
+        self._commit()
         self._invalidate_catalog_cache()
         return result
 
@@ -264,13 +265,12 @@ class SyncCatalogUseCase:
         except Exception as e:
             logger.error("Error persistiendo %s: %s", label, e)
             result.errors.append({"file": label, "error": str(e)})
-            self._safe_rollback(self._movie_writer)
+            self._safe_rollback()
             return False
         return True
 
     def _commit(self) -> None:
-        if self._unit_of_work is not None:
-            self._unit_of_work.commit()
+        self._unit_of_work.commit()
 
     def _invalidate_catalog_cache(self) -> None:
         """Invalida la caché de catálogo delegando a CacheInvalidator.
@@ -279,17 +279,14 @@ class SyncCatalogUseCase:
         """
         self._cache_invalidator.invalidate_all()
 
-    @staticmethod
-    def _safe_rollback(writer: Any) -> None:
-        rollback = getattr(writer, "rollback", None)
-        if callable(rollback):
-            try:
-                rollback()
-            except Exception:
-                logger.warning(
-                    "No se pudo ejecutar rollback del repositorio de sincronización",
-                    exc_info=True,
-                )
+    def _safe_rollback(self) -> None:
+        try:
+            self._unit_of_work.rollback()
+        except Exception:
+            logger.warning(
+                "No se pudo deshacer la transacción de sincronización",
+                exc_info=True,
+            )
 
     async def _backfill_local_metadata(self, result: SyncResult) -> None:
         """Backfill de metadatos desde IMDb para registros locales existentes.

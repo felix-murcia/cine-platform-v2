@@ -36,7 +36,7 @@ def _make_processor(**overrides):
             "extract_category_from_path", lambda p: "series"
         ),
         is_integrity_conflict=overrides.get("is_integrity_conflict", lambda e: False),
-        safe_rollback=overrides.get("safe_rollback", lambda w: None),
+        safe_rollback=overrides.get("safe_rollback", lambda: None),
     )
     return processor, {
         "serie_reader": serie_reader,
@@ -377,7 +377,7 @@ async def test_conflicto_integridad_rollback_y_skip():
 
     assert result.skipped == 1
     assert len(result.errors) == 1
-    rollback_mock.assert_called_once_with(serie_writer)
+    rollback_mock.assert_called_once_with()
 
 
 @pytest.mark.asyncio
@@ -408,6 +408,7 @@ async def test_injected_processor_is_used():
     poster.download_and_convert_to_avif = AsyncMock(return_value=None)
 
     uc = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,

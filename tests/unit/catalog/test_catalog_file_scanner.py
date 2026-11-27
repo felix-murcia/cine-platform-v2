@@ -12,6 +12,7 @@ from src.shared.adapters.local_file_system import LocalFileSystem
 
 def _make_use_case(movies_folder="/test/movies", series_folder="/test/series"):
     return SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=Mock(),
         movie_writer=Mock(),
         serie_reader=Mock(),

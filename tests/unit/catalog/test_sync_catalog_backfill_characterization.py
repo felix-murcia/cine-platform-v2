@@ -55,6 +55,7 @@ def _make_use_case(**overrides):
         )
 
     use_case = SyncCatalogUseCase(
+        unit_of_work=Mock(),
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,
