@@ -49,7 +49,6 @@ from src.player.adapters.outgoing.cast.chromecast import (
     discover_chromecasts,
 )
 from src.player.adapters.outgoing.cast.dlna import DlnaRenderer, discover_renderers
-from src.player.adapters.outgoing.file_finder import FileFinder
 from src.player.adapters.outgoing.media_storage import FilesystemMediaStorage
 from src.player.adapters.outgoing.stream_token_service import StreamTokenService
 from src.player.adapters.outgoing.subtitles import (
@@ -222,11 +221,6 @@ def torrent_optimizer_service() -> TorrentOptimizerService:
 @cache
 def optimization_queue() -> OptimizationQueue:
     return OptimizationQueue(new_session)
-
-
-@cache
-def file_finder() -> FileFinder:
-    return FileFinder(base_path=MOVIES_FOLDER)
 
 
 @cache

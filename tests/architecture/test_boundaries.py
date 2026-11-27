@@ -1,7 +1,6 @@
 """Límites de capas y de contextos (ADR-024).
 
-Solo se inspeccionan domain y application. KNOWN es la deuda existente: no
-admite altas, y al resolver una entrada hay que borrarla.
+Solo se inspeccionan domain y application.
 """
 
 import ast
@@ -10,18 +9,6 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[2] / "src"
 OUTER = ("adapters", "infrastructure", "fastapi", "sqlalchemy", "pydantic")
 OUTER += ("httpx", "redis", "starlette")
-
-_CATALOG_MODELS = "src.catalog.domain.models"
-KNOWN: set[tuple[str, str]] = {
-    # Código sin consumidor en producción (Fase 6).
-    ("player/application/dtos/__init__.py", _CATALOG_MODELS),
-    ("player/application/use_cases/stream_movie.py", _CATALOG_MODELS),
-    (
-        "player/application/use_cases/get_home_continue_watching.py",
-        "src.catalog.domain.ports.out.repositories",
-    ),
-    ("recommendations/domain/models/__init__.py", _CATALOG_MODELS),
-}
 
 
 def _imports(path: Path):
@@ -63,12 +50,8 @@ def _violations() -> set[tuple[str, str]]:
     return found
 
 
-def test_no_hay_violaciones_nuevas():
-    assert sorted(_violations() - KNOWN) == []
-
-
-def test_la_deuda_resuelta_se_borra_de_la_lista():
-    assert sorted(KNOWN - _violations()) == []
+def test_no_hay_violaciones():
+    assert sorted(_violations()) == []
 
 
 _IO_CALLS = ("os.path.exists", "os.path.isfile", "os.path.isdir", "os.path.getsize")

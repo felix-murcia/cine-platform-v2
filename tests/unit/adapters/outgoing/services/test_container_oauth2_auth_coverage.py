@@ -58,7 +58,6 @@ def test_container_remaining_factories():
     container_mod._ffmpeg_api_client = None
     container_mod._optimization_queue = None
     container_mod._torrent_optimizer_service = None
-    container_mod._file_finder = None
     container_mod._media_storage = None
     container_mod._prowlarr_indexer = None
     container_mod._jackett_indexer = None
@@ -70,7 +69,6 @@ def test_container_remaining_factories():
     from src.bootstrap.container import (
         auth_service,
         encoder_service,
-        file_finder,
         jackett_indexer,
         jwt_service,
         media_storage,
@@ -82,7 +80,7 @@ def test_container_remaining_factories():
     )
     instances = [
         oauth2_client(), jwt_service(), auth_service(), encoder_service(),
-        optimization_queue(), file_finder(), media_storage(), prowlarr_indexer(),
+        optimization_queue(), media_storage(), prowlarr_indexer(),
         jackett_indexer(), torrent_client(), metadata_provider(),
     ]
     assert all(inst is not None for inst in instances)
