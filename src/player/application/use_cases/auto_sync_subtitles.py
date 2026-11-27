@@ -10,6 +10,7 @@ Estrategia (idéntica a legacy):
 Devuelve None si no hay subtítulos disponibles o si la sincronización falla.
 """
 
+import logging
 import os
 
 from src.player.domain.models import MediaType
@@ -19,8 +20,10 @@ from src.player.domain.ports.out.services.subtitle_service import (
     ISubtitleSynchronizer,
 )
 from src.player.domain.ports.out.unit_of_work import MediaUnitOfWork
-from src.shared.exceptions import ValidationException
+from src.shared.exceptions import NotFoundException, ValidationException
 from src.shared.kernel.files import IFileSystem
+
+logger = logging.getLogger(__name__)
 
 
 class AutoSyncSubtitlesUseCase:
@@ -47,15 +50,15 @@ class AutoSyncSubtitlesUseCase:
         media_type: str,
         media_id: str,
         language: str | None = "es",
-    ) -> str:
+    ) -> str | None:
         """
         Descarga y sincroniza los subtítulos del medio indicado.
 
         Returns:
-            Ruta absoluta al fichero .vtt sincronizado.
+            Ruta del .vtt sincronizado, o None si no hay subtítulos.
 
         Raises:
-            RuntimeError: si no se puede descargar o sincronizar los subtítulos.
+            NotFoundException: si no existe el contenido o su archivo.
         """
         media_type = (media_type or "").strip()
         media_id = (media_id or "").strip()
@@ -65,13 +68,11 @@ class AutoSyncSubtitlesUseCase:
         # Obtener entidad del catálogo y su ruta de archivo
         entity = self._get_entity(media_type, media_id)
         if entity is None:
-            raise RuntimeError(f"Contenido no encontrado en catálogo: {media_id}")
+            raise NotFoundException("Contenido", media_id)
 
         media_file = self._storage.resolve(entity.path)
         if media_file is None:
-            raise RuntimeError(
-                f"Archivo no encontrado en almacenamiento: {entity.path}"
-            )
+            raise NotFoundException("Archivo multimedia", media_id)
 
         # Metadatos del catálogo para búsqueda precisa en OpenSubtitles
         imdb_id = getattr(entity, "imdb_id", None)
@@ -103,8 +104,8 @@ class AutoSyncSubtitlesUseCase:
         try:
             if self._files.exists(raw_srt_path):
                 self._files.remove(raw_srt_path)
-        except OSError:
-            pass
+        except OSError as error:
+            logger.warning("No se pudo borrar %s: %s", raw_srt_path, error)
 
         return result
 
