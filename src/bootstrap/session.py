@@ -1,5 +1,8 @@
 """Factory de sesiones SQLAlchemy."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -28,3 +31,24 @@ def _init_engine() -> None:
 def new_session() -> Session:
     _init_engine()
     return _Session()
+
+
+@contextmanager
+def discarded_session() -> Iterator[Session]:
+    """Sesión cuyo trabajo se revierte siempre, aunque se confirme dentro.
+
+    Cada commit o rollback interno opera sobre un savepoint de la transacción
+    externa, que nunca se confirma.
+    """
+    _init_engine()
+    with _engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            with Session(
+                bind=connection,
+                join_transaction_mode="create_savepoint",
+                expire_on_commit=False,
+            ) as session:
+                yield session
+        finally:
+            transaction.rollback()

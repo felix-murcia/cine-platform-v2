@@ -13,7 +13,10 @@ Uso (con variables de entorno cargadas):
 
 Opciones:
   --limit N   Procesa como máximo N archivos (útil para pruebas).
-  --dry-run   No persiste cambios; solo imprime lo que haría.
+  --dry-run   Ejecuta la sincronización en una transacción que se revierte:
+              informa de lo que haría sin persistir ni tocar la caché. Consulta
+              IMDb igual que una ejecución real y retiene los bloqueos de las
+              filas afectadas hasta que termina.
 """
 
 from __future__ import annotations
@@ -23,12 +26,15 @@ import asyncio
 import logging
 import os
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 # Asegura que la raíz del repo esté en el path al ejecutarse directamente.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.bootstrap.container import (
     catalog_cache,
+    discarded_session,
     metadata_provider,
     new_session,
     poster_service,
@@ -52,17 +58,27 @@ logging.basicConfig(
 )
 
 
-async def main(limit: int | None = None, dry_run: bool = False) -> None:
-    """Ejecuta la sincronización completa del catálogo."""
-    logger.info(
-        "Iniciando sincronización del catálogo (limit=%s, dry_run=%s)", limit, dry_run
-    )
+@contextmanager
+def _sync_sessions(dry_run: bool) -> Iterator[list]:
+    """Cuatro sesiones propias, o una sola descartable en la simulación."""
+    if dry_run:
+        with discarded_session() as session:
+            yield [session] * 4
+        return
+    sessions = [new_session() for _ in range(4)]
+    try:
+        yield sessions
+    finally:
+        for session in sessions:
+            session.close()
 
+
+def _build_use_case(sessions: list, cache, limit: int | None) -> SyncCatalogUseCase:
     # Configurar dependencias
-    movie_reader = PostgresMovieRepository(new_session(), auto_commit=True)
-    movie_writer = PostgresMovieRepository(new_session(), auto_commit=True)
-    serie_reader = PostgresSerieRepository(new_session(), auto_commit=True)
-    serie_writer = PostgresSerieRepository(new_session(), auto_commit=True)
+    movie_reader = PostgresMovieRepository(sessions[0], auto_commit=True)
+    movie_writer = PostgresMovieRepository(sessions[1], auto_commit=True)
+    serie_reader = PostgresSerieRepository(sessions[2], auto_commit=True)
+    serie_writer = PostgresSerieRepository(sessions[3], auto_commit=True)
     metadata = metadata_provider()
     poster = poster_service()
     parser = MediaFilenameParser()
@@ -77,7 +93,7 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
         filename_parser=parser,
         movies_folder=MOVIES_FOLDER,
         series_folder=SERIES_FOLDER,
-        catalog_cache=catalog_cache(),
+        catalog_cache=cache,
         files=LocalFileSystem(),
     )
 
@@ -91,11 +107,22 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
 
         use_case._find_all_video_files = limited_find
 
+    return use_case
+
+
+async def main(limit: int | None = None, dry_run: bool = False) -> None:
+    """Ejecuta la sincronización completa del catálogo."""
+    logger.info(
+        "Iniciando sincronización del catálogo (limit=%s, dry_run=%s)", limit, dry_run
+    )
+
     if dry_run:
         logger.info("DRY RUN: no se persistirán cambios")
-        # TODO: implementar dry-run real si se necesita
 
-    result = await use_case.execute()
+    with _sync_sessions(dry_run) as sessions:
+        cache = None if dry_run else catalog_cache()
+        use_case = _build_use_case(sessions, cache, limit)
+        result = await use_case.execute()
 
     logger.info("=" * 60)
     logger.info("RESULTADO DE SINCRONIZACIÓN")
