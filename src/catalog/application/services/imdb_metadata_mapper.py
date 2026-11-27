@@ -5,6 +5,7 @@ Pure application helper: no repositories, containers, framework, or infrastructu
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from src.catalog.domain.models import Movie, Serie
@@ -97,6 +98,15 @@ class ImdbMetadataMapper:
         return changed
 
     @staticmethod
+    def parse_year_range(value: Any) -> tuple[int | None, int | None]:
+        """«2008», «2008–» o «2008–2013» → (inicio, fin)."""
+        found = re.match(r"\s*(\d{4})(?:\s*[–-]\s*(\d{4}))?", str(value or ""))
+        if not found:
+            return None, None
+        start, end = found.groups()
+        return int(start), int(end) if end else None
+
+    @staticmethod
     def apply_imdb_serie(serie: Serie, metadata: dict[str, Any]) -> bool:
         """Aplica los campos de texto de IMDb a una serie existente."""
         mapping = {
@@ -109,13 +119,10 @@ class ImdbMetadataMapper:
         }
         changed = ImdbMetadataMapper.apply_fields(serie, mapping)
 
-        year = metadata.get("Year")
-        if year not in (None, "", "N/A") and serie.year_start is None:
-            try:
-                serie.year_start = int(str(year).split("–")[0].strip())
-                changed = True
-            except (TypeError, ValueError):
-                pass
+        start, end = ImdbMetadataMapper.parse_year_range(metadata.get("Year"))
+        if serie.year_start in (None, start):
+            years = {"year_start": start, "year_end": end}
+            changed = ImdbMetadataMapper.apply_fields(serie, years) or changed
 
         rating = metadata.get("imdbRating")
         if rating not in (None, "", "N/A") and serie.imdb_rating is None:

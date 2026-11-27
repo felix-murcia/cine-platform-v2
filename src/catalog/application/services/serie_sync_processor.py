@@ -158,10 +158,11 @@ class SerieSyncProcessor:
     ) -> Serie:
         data = metadata or {}
         rating = data.get("imdbRating")
+        year_start, year_end = ImdbMetadataMapper.parse_year_range(data.get("Year"))
         return Serie(
             name=serie_name,
-            year_start=int(data["Year"]) if data.get("Year") else None,
-            year_end=None,
+            year_start=year_start,
+            year_end=year_end,
             path=os.path.dirname(os.path.dirname(episode_files[0]))
             if episode_files
             else "",
