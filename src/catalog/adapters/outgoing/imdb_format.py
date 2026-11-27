@@ -29,13 +29,13 @@ def to_omdb_format(raw: dict, imdb_id: str) -> dict:
         "Rated": _section(raw, "certificate").get("rating", _NA),
         "Released": _released(raw),
         "Runtime": _runtime(raw),
-        "Genre": _joined(raw, "genres"),
+        "Genre": _joined(raw, "genres", "genres"),
         "Director": _credits(raw, "directors"),
         "Writer": _credits(raw, "writers"),
         "Actors": _credits(raw, "cast"),
         "Plot": (_section(raw, "plot").get("plotText") or {}).get("plainText", _NA),
-        "Language": _joined(raw, "spokenLanguages"),
-        "Country": _joined(raw, "countriesOfOrigin"),
+        "Language": _joined(raw, "spokenLanguages", "spokenLanguages"),
+        "Country": _joined(raw, "countriesOfOrigin", "countries"),
         "Awards": _awards(raw),
         "Poster": _poster(raw),
         "Trailer": _section(raw, "trailer").get("embedUrl") or None,
@@ -65,9 +65,11 @@ def _credits(raw: dict, key: str) -> str:
     return ", ".join(name for name in names if name) or _NA
 
 
-def _joined(raw: dict, key: str) -> str:
-    """Los elementos llegan como {"text": ...} o como cadenas."""
+def _joined(raw: dict, key: str, nested: str) -> str:
+    """La lista llega sola o bajo `nested`; sus elementos, como {"text"} o cadena."""
     items = raw.get(key) or []
+    if isinstance(items, dict):
+        items = items.get(nested) or []
     values = (
         item.get("text") if isinstance(item, dict) else item
         for item in items

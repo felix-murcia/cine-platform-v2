@@ -39,7 +39,11 @@ query GetTitle($id: ID!) {
   title(id: $id) {
     titleText { text }
     originalTitleText { text }
-    releaseYear { year }
+    releaseYear { year endYear }
+    releaseDate { day month year }
+    titleType { text }
+    spokenLanguages { spokenLanguages { text } }
+    countriesOfOrigin { countries { text } }
     plot { plotText { plainText } }
     ratingsSummary { aggregateRating voteCount }
     genres { genres { text } }
