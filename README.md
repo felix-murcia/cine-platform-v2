@@ -10,50 +10,22 @@ Plataforma multimedia con arquitectura hexagonal.
 
 ---
 
+## Arranque con Docker
+
+| Entorno | Comando | Compose | Variables |
+|---------|---------|---------|-----------|
+| Desarrollo | `./run_dev.sh` | `docker-compose.yml` | `.env.dev` |
+| Producción | `./run_prod.sh` | `docker-compose.prod.yml` | `.env.prod` |
+
+Ambos usan el mismo proyecto, el puerto `3003` y el mismo volumen de PostgreSQL:
+arrancar uno sustituye al otro. **Nunca `docker compose down -v`.**
+
+Producción usa el rol `cine_prod`, que `run_prod.sh` crea o actualiza con la
+contraseña de `DATABASE_URL`. `.env.prod` necesita secretos propios
+(`SECRET_KEY`, `JWT_SECRET_KEY`, `STREAM_SIGNING_KEY`, `OAUTH2_CLIENT_SECRET`) y
+`CORS_ALLOWED_ORIGINS`.
+
 ## 🔧 Troubleshooting — Development Frontend
-
-### Solo puede correr un frontend a la vez
-
-El `docker-compose.yml` define dos servicios de frontend que comparten el puerto
-del host `3003` y son **mutuamente excluyentes**:
-
-- `frontend-dev` (perfil `dev`) — `next dev`, hot reload, monta `./frontend:/app`
-- `frontend` (perfil `prod`) — build de producción, `next start`
-
-El `.env` local fija `COMPOSE_PROFILES=dev`, así que el comando estándar arranca
-únicamente `frontend-dev`:
-
-```bash
-docker compose up -d --build
-```
-
-Para el frontend de producción, activa su perfil explícitamente (y para el de
-desarrollo antes):
-
-```bash
-docker compose --profile prod up -d --build frontend
-```
-
-### Error `port is already allocated` en 3003
-
-**Causa**: hay dos contenedores de frontend del proyecto intentando publicar el
-mismo puerto (por ejemplo, `cine-platform-v2-frontend-1` y
-`cine-platform-v2-frontend-dev-1`). `docker compose up` sin perfil deja los
-contenedores existentes intactos, de modo que un frontend antiguo puede quedar
-vivo ocupando el puerto.
-
-**Comprobación**:
-
-```bash
-docker ps --format '{{.Names}}\t{{.Ports}}' | grep frontend
-```
-
-**Solución**: elimina el contenedor duplicado y recrea solo el que toca:
-
-```bash
-docker compose --profile prod rm -sf frontend
-docker compose up -d --force-recreate frontend-dev
-```
 
 ### Frontend changes not visible after edit
 

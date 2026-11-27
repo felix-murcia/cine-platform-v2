@@ -1,3 +1,4 @@
+# Desarrollo. Se arranca con ./run_dev.sh.
 services:
   # PostgreSQL - base de datos del backend (DATABASE_URL).
   # Puerto de host 5440: libres 5432-5436 (otros proyectos los usan).
@@ -97,35 +98,8 @@ services:
       - ffmpeg-network
       - torrent-manager-net
 
-  # Frontend Next.js — PROD (build estático, next start)
-  # IMPORTANTE: `frontend` (prod) y `frontend-dev` (dev) comparten el puerto
-  # 3003 del host y son mutuamente excluyentes. Activar SIEMPRE uno solo:
-  #   dev  -> COMPOSE_PROFILES=dev  (perfil por defecto en el .env local)
-  #   prod -> COMPOSE_PROFILES=prod
-  # Levantar ambos a la vez provoca "port is already allocated".
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      target: prod
-      args:
-        - NEXT_PUBLIC_API_URL=
-    ports:
-      - "3003:3001"
-    environment:
-      - NEXT_PUBLIC_API_URL=
-      - BACKEND_URL=http://backend:5000
-    restart: unless-stopped
-    depends_on:
-      backend:
-        condition: service_healthy
-    networks:
-      - app-network
-    profiles:
-      - prod
-
   # Frontend Next.js — DEV (hot reload, next dev)
-  # Excluyente con `frontend` (ver nota arriba).
+  # Producción se define en docker-compose.prod.yml.
   frontend-dev:
     build:
       context: ./frontend
