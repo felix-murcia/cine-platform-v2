@@ -39,25 +39,37 @@ class FilesystemInputFiles(IInputFiles):
         return next(filter(os.path.isfile, candidates), None)
 
     def _in_subfolders(self, filename: str) -> str | None:
+        """Nombre exacto; si no, la única coincidencia parcial."""
         wanted = filename.lower()
-        for base in filter(os.path.exists, self._search_paths):
-            try:
-                found = self._scan(base, wanted)
-            except OSError as error:
-                logger.warning("Error listando %s: %s", base, error)
-                continue
-            if found:
-                return found
+        videos = [
+            path
+            for base in filter(os.path.exists, self._search_paths)
+            for path in self._videos(base)
+            if wanted in os.path.basename(path).lower()
+        ]
+        exact = (path for path in videos if self._is_named(path, wanted))
+        found = next(exact, None)
+        if found or len(videos) < 2:
+            return found or next(iter(videos), None)
+        logger.warning("Varios vídeos coinciden con %s: no se elige ninguno", filename)
         return None
 
     @staticmethod
-    def _scan(base: str, wanted: str) -> str | None:
-        for item in os.listdir(base):
-            folder = os.path.join(base, item)
-            if not os.path.isdir(folder):
-                continue
-            for name in os.listdir(folder):
-                lower = name.lower()
-                if wanted in lower and lower.endswith(VIDEO_EXTENSIONS):
-                    return os.path.join(folder, name)
-        return None
+    def _is_named(path: str, wanted: str) -> bool:
+        name = os.path.basename(path).lower()
+        return wanted in (name, os.path.splitext(name)[0])
+
+    @staticmethod
+    def _videos(base: str) -> list[str]:
+        """Vídeos de las subcarpetas inmediatas."""
+        try:
+            return [
+                os.path.join(base, item, name)
+                for item in sorted(os.listdir(base))
+                if os.path.isdir(os.path.join(base, item))
+                for name in sorted(os.listdir(os.path.join(base, item)))
+                if name.lower().endswith(VIDEO_EXTENSIONS)
+            ]
+        except OSError as error:
+            logger.warning("Error listando %s: %s", base, error)
+            return []

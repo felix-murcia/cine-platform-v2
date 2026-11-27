@@ -78,8 +78,16 @@ def _videos(tmp_path, *relative):
     return FilesystemInputFiles([str(tmp_path)])
 
 
+def test_el_nombre_exacto_gana_a_la_coincidencia_parcial(tmp_path):
+    files = _videos(tmp_path, "a/Alien 3.mkv", "b/Alien.mkv")
+
+    assert files.find_by_name("alien") == str(tmp_path / "b/Alien.mkv")
 
 
+def test_varias_coincidencias_parciales_no_eligen_ninguna(tmp_path):
+    files = _videos(tmp_path, "a/Alien 3.mkv", "b/Aliens.mkv")
+
+    assert files.find_by_name("alien") is None
 
 
 
