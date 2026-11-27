@@ -1,0 +1,19 @@
+"""Puertos de salida de las propuestas."""
+
+from typing import Protocol
+
+from src.proposals.domain.models import Proposal
+
+
+class ProposalRepository(Protocol):
+    def add(self, proposal: Proposal) -> None: ...
+
+    def save(self, proposal: Proposal) -> None: ...
+
+    def get(self, proposal_id: str) -> Proposal | None: ...
+
+    def list_by_user(self, user_id: str) -> list[Proposal]: ...
+
+    def list_recent(self, limit: int) -> list[Proposal]: ...
+
+    def delete(self, proposal_id: str) -> bool: ...
