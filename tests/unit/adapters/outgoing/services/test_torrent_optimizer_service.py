@@ -151,7 +151,11 @@ class TestTorrentOptimizerServiceMonitorOptimization:
         self.mock_api.get_status.return_value = None
 
         # time.time se llama: en el bucle de espera, en logger.error, y en set_error
-        times = iter([0.0, 61.0, 61.0, 61.0, 61.0])
+        from src.optimizer.application.services.monitor_optimization import (
+            PROCESS_ID_TIMEOUT,
+        )
+
+        times = iter([0.0] + [PROCESS_ID_TIMEOUT + 1.0] * 4)
 
         with patch(
             "time.sleep"
