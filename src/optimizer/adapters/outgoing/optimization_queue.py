@@ -59,6 +59,10 @@ class OptimizationQueue(IOptimizationQueue):
                 lambda repo: repo.list_jobs(limit=limit, offset=offset)
             )
 
+    def list_active(self) -> list[OptimizationJob]:
+        with self._lock:
+            return self._with_repo(lambda repo: repo.list_active(limit=None))
+
     def cancel_job(self, job_id: str) -> bool:
         """Cancela un trabajo en estado activo (queued/started/running)."""
         with self._lock:

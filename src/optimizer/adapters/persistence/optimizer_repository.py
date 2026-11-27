@@ -109,7 +109,7 @@ class PostgresOptimizationJobRepository(
         models = query.all()
         return [_job_model_to_domain(m) for m in models]
 
-    def list_active(self, limit: int) -> list[OptimizationJob]:
+    def list_active(self, limit: int | None) -> list[OptimizationJob]:
         models = (
             self._session.query(OptimizationJobModel)
             .filter(OptimizationJobModel.status.in_(ACTIVE_JOB_STATUSES))

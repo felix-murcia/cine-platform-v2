@@ -26,7 +26,7 @@ class IOptimizationJobRepository(ABC):
     def delete(self, job_id: str) -> bool: ...
 
     @abstractmethod
-    def list_active(self, limit: int) -> list[OptimizationJob]:
+    def list_active(self, limit: int | None) -> list[OptimizationJob]:
         """Trabajos pendientes o en curso, del más reciente al más antiguo."""
 
 
@@ -79,6 +79,10 @@ class IOptimizationQueue(ABC):
 
     @abstractmethod
     def cancel_job(self, job_id: str) -> bool: ...
+
+    @abstractmethod
+    def list_active(self) -> list[OptimizationJob]:
+        """Todos los trabajos pendientes o en curso."""
 
     @abstractmethod
     def update_job(self, job: OptimizationJob) -> bool: ...

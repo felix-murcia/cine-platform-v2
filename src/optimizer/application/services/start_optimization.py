@@ -152,5 +152,5 @@ class StartOptimization:
             str(other.id) != job_id
             and other.status in IN_PROGRESS_STATUSES
             and os.path.basename(other.output_path or "") == name
-            for other in self._queue.list_jobs()
+            for other in self._queue.list_active()
         )

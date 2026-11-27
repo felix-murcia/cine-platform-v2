@@ -37,7 +37,7 @@ def _queue(job):
     queue = MagicMock()
     queue.get_status.side_effect = lambda _id: copy.copy(job)
     queue.update_job.side_effect = lambda new: job.__dict__.update(new.__dict__)
-    queue.list_jobs.return_value = []
+    queue.list_active.return_value = []
     return queue
 
 

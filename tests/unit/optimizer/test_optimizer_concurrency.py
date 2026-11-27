@@ -26,7 +26,7 @@ class _Cola:
         self.jobs[str(job.id)] = deepcopy(job)
         return True
 
-    def list_jobs(self, limit=None, offset=None):
+    def list_active(self, limit=None):
         return [deepcopy(job) for job in self.jobs.values()]
 
 

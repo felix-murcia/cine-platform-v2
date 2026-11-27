@@ -17,7 +17,7 @@ class _Queue:
     def update_job(self, job):
         return True
 
-    def list_jobs(self, limit=None, offset=None):
+    def list_active(self, limit=None):
         return [self.job]
 
 

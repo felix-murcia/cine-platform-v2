@@ -89,7 +89,7 @@ class TorrentOptimizerService(IOptimizationCanceller, IOptimizationStarter):
 
     def recover_interrupted(self) -> None:
         """Tras un reinicio, reanuda la monitorización o marca el fallo."""
-        for job in self._queue.list_jobs():
+        for job in self._queue.list_active():
             if job.status not in IN_PROGRESS_STATUSES:
                 continue
             if job.api_process_id:
