@@ -31,7 +31,7 @@ class TestTorrentOptimizerServiceStartOptimization:
         self.mock_api.start_optimization.return_value = "proc-abc"
 
         with patch.object(
-            self.service, "_is_usable_input_file", return_value=True
+            self.service._files, "is_file", return_value=True
         ), patch.object(self.service, "_call_api_start") as mock_call_api:
             self.service.start_optimization("job-1")
 
@@ -57,7 +57,7 @@ class TestTorrentOptimizerServiceStartOptimization:
         self.mock_api.start_optimization.return_value = "proc-abc"
 
         with patch.object(
-            self.service, "_is_usable_input_file", return_value=True
+            self.service._files, "is_file", return_value=True
         ), patch.object(self.service, "_call_api_start") as mock_call_api:
             self.service.start_optimization("job-1")
 

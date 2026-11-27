@@ -60,16 +60,16 @@ def test_is_usable_input_file_rechaza_directorios(tmp_path: Path):
     directory = tmp_path / "The Matrix (1999) [1080p]"
     directory.mkdir()
 
-    assert _service()._is_usable_input_file(str(directory)) is False
-    assert _service()._is_usable_input_file(str(directory / "no-existe.mp4")) is False
-    assert _service()._is_usable_input_file(None) is False
+    assert _service()._files.is_file(str(directory)) is False
+    assert _service()._files.is_file(str(directory / "no-existe.mp4")) is False
+    assert _service()._files.is_file(None) is False
 
 
 def test_is_usable_input_file_acepta_ficheros(tmp_path: Path):
     video = tmp_path / "pelicula.mp4"
     video.write_bytes(b"video")
 
-    assert _service()._is_usable_input_file(str(video)) is True
+    assert _service()._files.is_file(str(video)) is True
 
 
 def test_compose_output_path_usa_categoria_y_nombre_sanitizado(monkeypatch):

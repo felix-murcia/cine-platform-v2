@@ -195,3 +195,10 @@ def validate_secrets() -> None:
 
 # Token del scraper de Prometheus. Vacio: /metrics no se expone.
 METRICS_TOKEN = os.getenv("METRICS_TOKEN", "")
+
+# Carpetas donde se busca por nombre el vídeo que Transmission no sitúa.
+DOWNLOAD_SEARCH_PATHS = (
+    "/downloads/",
+    "/downloads/complete/",
+    "/downloads/incomplete/",
+)
