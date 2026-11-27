@@ -8,7 +8,8 @@ class FakeFavoriteRepository:
         self._items = items
         self.calls = []
 
-    def find_by_user(self, user_id):
+    def find_by_user(self, user_id, limit=None, offset=None):
+        self.page = (limit, offset)
         self.calls.append(user_id)
         return self._items
 
@@ -53,3 +54,10 @@ class TestUS017GetFavorites:
             assert False, "Debe rechazar user_id vacío"
         except ValueError:
             pass
+
+    def test_forwards_pagination(self):
+        repo = FakeFavoriteRepository([])
+
+        GetFavoritesUseCase(repo).execute("user-1", limit=5, offset=10)
+
+        assert repo.page == (5, 10)

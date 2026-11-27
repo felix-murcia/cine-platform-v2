@@ -5,6 +5,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from src.bootstrap.container import stream_token_service
 from src.bootstrap.deps import get_uow
 from src.player.adapters.incoming.media_params import require_media
+from src.player.application.use_cases.get_continue_watching import (
+    GetContinueWatchingUseCase,
+)
 from src.player.application.use_cases.issue_stream_source import (
     IssueStreamSourceUseCase,
 )
@@ -131,7 +134,7 @@ def continue_watching_me(
 ):
     """Contenido en reproduccion del usuario autenticado (/me)."""
     user_id = str(current_user.id)
-    items = uow.progress.find_in_progress(user_id)
+    items = GetContinueWatchingUseCase(uow.progress).execute(user_id)
     return [_progress_out(p) for p in items]
 
 

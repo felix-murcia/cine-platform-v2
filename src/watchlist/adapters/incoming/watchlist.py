@@ -17,6 +17,10 @@ from src.watchlist.application.use_cases.add_favorite import AddFavoriteUseCase
 from src.watchlist.application.use_cases.add_to_watchlist import (
     AddToWatchlistUseCase,
 )
+from src.watchlist.application.use_cases.get_favorites import GetFavoritesUseCase
+from src.watchlist.application.use_cases.get_watch_history import (
+    GetWatchHistoryUseCase,
+)
 from src.watchlist.application.use_cases.record_watch_history import (
     RecordWatchHistoryUseCase,
 )
@@ -75,7 +79,9 @@ def list_watch_history_me(
     si la peticion toca watch_history y usuarios, usan la misma transaccion.
     """
     user_id = _usuario_id_session(current_user)
-    items = uow.watch_history.find_by_user(str(user_id), limit=limit, offset=offset)
+    items = GetWatchHistoryUseCase(uow.watch_history).execute(
+        str(user_id), limit=limit, offset=offset
+    )
     return [_history_out(h) for h in items]
 
 
@@ -123,7 +129,9 @@ def list_favorites_me(
 ):
     """Favoritos del usuario autenticado (/me)."""
     user_id = _usuario_id_session(current_user)
-    items = uow.favorites.find_by_user(str(user_id), limit=limit, offset=offset)
+    items = GetFavoritesUseCase(uow.favorites).execute(
+        str(user_id), limit=limit, offset=offset
+    )
     return [_favorite_out(f) for f in items]
 
 
