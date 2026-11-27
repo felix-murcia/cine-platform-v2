@@ -2170,6 +2170,22 @@
         "title": "ProgressOut",
         "type": "object"
       },
+      "PropuestaCreate": {
+        "properties": {
+          "titulos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Titulos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "titulos"
+        ],
+        "title": "PropuestaCreate",
+        "type": "object"
+      },
       "PropuestaUpdate": {
         "properties": {
           "estado": {
@@ -3443,8 +3459,8 @@
     },
     "/api/v1/admin/propuestas": {
       "get": {
-        "description": "Lista de propuestas de usuarios",
-        "operationId": "admin_propuestas_api_v1_admin_propuestas_get",
+        "description": "Lista de propuestas de usuarios.",
+        "operationId": "admin_list_proposals_api_v1_admin_propuestas_get",
         "parameters": [
           {
             "in": "query",
@@ -3495,16 +3511,16 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Admin Propuestas",
+        "summary": "Admin List Proposals",
         "tags": [
-          "admin"
+          "proposals"
         ]
       }
     },
     "/api/v1/admin/propuestas/{propuesta_id}": {
       "delete": {
-        "description": "Eliminar una propuesta",
-        "operationId": "admin_delete_propuesta_api_v1_admin_propuestas__propuesta_id__delete",
+        "description": "Eliminar una propuesta.",
+        "operationId": "admin_delete_proposal_api_v1_admin_propuestas__propuesta_id__delete",
         "parameters": [
           {
             "in": "path",
@@ -3547,14 +3563,14 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Admin Delete Propuesta",
+        "summary": "Admin Delete Proposal",
         "tags": [
-          "admin"
+          "proposals"
         ]
       },
       "put": {
-        "description": "Actualizar estado o notas de una propuesta",
-        "operationId": "admin_update_propuesta_api_v1_admin_propuestas__propuesta_id__put",
+        "description": "Actualizar estado o notas de una propuesta.",
+        "operationId": "admin_update_proposal_api_v1_admin_propuestas__propuesta_id__put",
         "parameters": [
           {
             "in": "path",
@@ -3612,9 +3628,9 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Admin Update Propuesta",
+        "summary": "Admin Update Proposal",
         "tags": [
-          "admin"
+          "proposals"
         ]
       }
     },
@@ -7522,6 +7538,162 @@
         ]
       }
     },
+    "/api/v1/proposals": {
+      "get": {
+        "description": "Propuestas del usuario autenticado.",
+        "operationId": "list_own_proposals_api_v1_proposals_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Own Proposals",
+        "tags": [
+          "proposals"
+        ]
+      },
+      "post": {
+        "description": "Proponer uno o varios títulos.",
+        "operationId": "submit_proposals_api_v1_proposals_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropuestaCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Proposals",
+        "tags": [
+          "proposals"
+        ]
+      }
+    },
+    "/api/v1/proposals/{proposal_id}": {
+      "delete": {
+        "description": "Eliminar una propuesta propia ya cerrada.",
+        "operationId": "delete_own_proposal_api_v1_proposals__proposal_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Own Proposal",
+        "tags": [
+          "proposals"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "description": "Busca contenido en el catálogo local y opcionalmente en indexadores de torrents.",
@@ -8214,7 +8386,7 @@
     },
     "/api/v1/users/auth/logout": {
       "post": {
-        "description": "Cierra la sesion del navegador.\n\n- Borra cookies `cine_access_token`, `cine_csrf_token` y\n  `cine_refresh_token` (expiracion pasada, mismos atributos).\n- Revoca el refresh token de la sesion en PostgreSQL.\n- Exige CSRF si hay cookie de sesion valida (Fase 6).\n- Devuelve 204.",
+        "description": "Cierra la sesion del navegador.\n\n- Borra cookies `cine_access_token`, `cine_csrf_token` y\n  `cine_refresh_token` (expiracion pasada, mismos atributos).\n- Revoca el refresh token de la sesion en PostgreSQL.\n- Revoca el token del proveedor OAuth2 (si falla, se registra).\n- Exige CSRF si hay cookie de sesion valida (Fase 6).\n- Devuelve 204.",
         "operationId": "logout_api_v1_users_auth_logout_post",
         "responses": {
           "204": {
@@ -8281,7 +8453,7 @@
     },
     "/api/v1/users/auth/refresh": {
       "post": {
-        "description": "Renueva la sesión usando el refresh token opaco (cookie httpOnly).\n\n- Lee la cookie `cine_refresh_token`.\n- Rota: revoca el usado, emite uno nuevo en la misma familia.\n- Emite un nuevo JWT interno de access (15 min) con iss/aud.\n- Fija nuevas cookies `cine_access_token` y `cine_refresh_token`.\n- Reutilización de refresh revocado -> revoca toda la familia y 401.\n- Refresh caducado/revocado/ausente -> 401.",
+        "description": "Renueva la sesión usando el refresh token opaco (cookie httpOnly).\n\n- Lee la cookie `cine_refresh_token`.\n- Rota: revoca el usado, emite uno nuevo en la misma familia.\n- Emite un nuevo JWT interno de access (15 min) con iss/aud.\n- Fija nuevas cookies `cine_access_token` y `cine_refresh_token`.\n- Reutilización de refresh revocado -> 401; pasados 10 s, además revoca\n  toda la familia.\n- Refresh caducado/revocado/ausente -> 401.",
         "operationId": "refresh_token_api_v1_users_auth_refresh_post",
         "responses": {
           "200": {

@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 
 # ---- Session factory ----
 from src.administration.adapters.persistence.admin_repository import (
-    PostgresProposalRepository,
     PostgresStatisticsSource,
 )
 from src.bootstrap.session import (
@@ -61,6 +60,9 @@ from src.player.adapters.outgoing.subtitles import (
     OpenSubtitlesAdapter,
 )
 from src.player.application.use_cases.casting import DeviceRegistry
+from src.proposals.adapters.persistence.proposal_repository import (
+    PostgresProposalRepository,
+)
 from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
 from src.search.adapters.outgoing.prowlarr_client import ProwlarrIndexerAdapter
 from src.shared.config import (
@@ -105,7 +107,7 @@ def statistics_source(session: Session) -> PostgresStatisticsSource:
 
 
 def proposal_repository(session: Session) -> PostgresProposalRepository:
-    return PostgresProposalRepository(session)
+    return PostgresProposalRepository(session, auto_commit=False)
 
 
 def optimization_job_repository(

@@ -3,6 +3,7 @@
 import pytest
 from src.administration.adapters.incoming import admin
 from src.player.adapters.incoming import cast
+from src.proposals.adapters.incoming import proposals
 from src.user.adapters.incoming import user
 from src.user.adapters.incoming.auth_deps import (
     get_current_user,
@@ -18,7 +19,7 @@ from src.user.domain.models import User, UserRole
 @pytest.fixture
 def app():
     application = FastAPI()
-    for module in (cast, admin, user):
+    for module in (cast, admin, proposals, user):
         application.include_router(module.router)
     application.dependency_overrides = {
         require_admin: lambda: None,

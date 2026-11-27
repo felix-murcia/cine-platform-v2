@@ -17,13 +17,9 @@ from src.administration.application.use_cases.check_services import (
 from src.administration.application.use_cases.get_admin_stats import (
     GetAdminStatsUseCase,
 )
-from src.administration.application.use_cases.manage_proposals import (
-    ProposalsUseCase,
-)
 from src.bootstrap.container import (
     optimization_history_repository,
     optimization_job_repository,
-    proposal_repository,
     statistics_source,
     subtitle_service,
     subtitle_synchronizer,
@@ -47,9 +43,7 @@ from src.player.application.use_cases.auto_sync_subtitles import (
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import IMediaStorage
 from src.shared.adapters.local_file_system import LocalFileSystem
-from src.shared.adapters.schemas import PropuestaUpdate
 from src.shared.config import SUBTITLE_CACHE_DIR
-from src.shared.exceptions import NotFoundException
 from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.incoming.auth_deps import require_admin, require_csrf
 
@@ -141,50 +135,6 @@ def admin_jobs(
         "success": True,
         "jobs": active_jobs if active else history_jobs,
     }
-
-
-@router.get("/admin/propuestas")
-def admin_propuestas(
-    limit: int = Query(50, ge=1, le=200),
-    session: Session = Depends(get_session),
-    _admin=Depends(require_admin),
-):
-    """Lista de propuestas de usuarios"""
-    items = ProposalsUseCase(proposal_repository(session)).list_recent(limit)
-    return {"success": True, "items": items}
-
-
-@router.put("/admin/propuestas/{propuesta_id}")
-def admin_update_propuesta(
-    propuesta_id: str,
-    payload: PropuestaUpdate,
-    session: Session = Depends(get_session),
-    _admin=Depends(require_admin),
-    _csrf=Depends(require_csrf),
-):
-    """Actualizar estado o notas de una propuesta"""
-    try:
-        return ProposalsUseCase(proposal_repository(session)).update(
-            propuesta_id, payload.estado, payload.notas_admin
-        )
-    except NotFoundException:
-        raise HTTPException(status_code=404, detail="Propuesta no encontrada") from None
-
-
-@router.delete(
-    "/admin/propuestas/{propuesta_id}", status_code=http_status.HTTP_204_NO_CONTENT
-)
-def admin_delete_propuesta(
-    propuesta_id: str,
-    session: Session = Depends(get_session),
-    _admin=Depends(require_admin),
-    _csrf=Depends(require_csrf),
-):
-    """Eliminar una propuesta"""
-    try:
-        ProposalsUseCase(proposal_repository(session)).delete(propuesta_id)
-    except NotFoundException:
-        raise HTTPException(status_code=404, detail="Propuesta no encontrada") from None
 
 
 # El endpoint corre en el threadpool: impide sincronizaciones simultáneas.

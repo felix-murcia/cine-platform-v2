@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from src.player.domain.exceptions import CastFailedError, DeviceNotDiscoveredError
+from src.proposals.domain.exceptions import ProposalNotDeletableError
 from src.search.domain.errors import IndexerUnavailableError
 from src.shared.exceptions import (
     ContentNotPlayableException,
@@ -71,6 +72,10 @@ async def _handle_indexer_unavailable(
     return JSONResponse(status_code=503, content=_payload(exc))
 
 
+async def _handle_forbidden(_: Request, exc: DomainException) -> JSONResponse:
+    return JSONResponse(status_code=403, content=_payload(exc))
+
+
 async def _handle_conflict(_: Request, exc: DomainException) -> JSONResponse:
     return JSONResponse(status_code=409, content=_payload(exc))
 
@@ -92,4 +97,5 @@ def register_domain_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(IndexerUnavailableError, _handle_indexer_unavailable)
     app.add_exception_handler(FavoriteAlreadyExistsException, _handle_conflict)
     app.add_exception_handler(WatchlistItemAlreadyExistsException, _handle_conflict)
+    app.add_exception_handler(ProposalNotDeletableError, _handle_forbidden)
     app.add_exception_handler(DomainException, _handle_domain)

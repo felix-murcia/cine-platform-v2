@@ -1,6 +1,6 @@
 """Persistencia del panel de administración."""
 
-from sqlalchemy import func, text
+from sqlalchemy import func
 from sqlalchemy.orm import Query, Session
 
 from src.catalog.adapters.persistence.movie_model import MovieModel
@@ -35,53 +35,3 @@ class PostgresStatisticsSource:
             # Sin rollback, el resto de consultas de la sesión fallarían.
             self._session.rollback()
             raise
-
-
-def _proposal(row) -> dict:
-    return {
-        "id": str(row[0]),
-        "titulo": row[1],
-        "username": row[2],
-        "estado": row[3],
-        "notas_admin": row[4],
-        "created_at": row[5].isoformat() if row[5] else None,
-    }
-
-
-class PostgresProposalRepository:
-    def __init__(self, session: Session):
-        self._session = session
-
-    def list_recent(self, limit: int) -> list[dict]:
-        rows = self._session.execute(
-            text("""
-            SELECT id, titulo, username, estado, notas_admin, created_at
-            FROM propuestas
-            ORDER BY created_at DESC
-            LIMIT :limit
-        """),
-            {"limit": limit},
-        ).fetchall()
-        return [_proposal(row) for row in rows]
-
-    def update(
-        self, proposal_id: str, status: str | None, admin_notes: str | None
-    ) -> dict | None:
-        row = self._session.execute(
-            text("""
-            UPDATE propuestas
-            SET estado = COALESCE(:estado, estado),
-                notas_admin = COALESCE(:notas_admin, notas_admin),
-                updated_at = CURRENT_TIMESTAMP
-            WHERE id = :id
-            RETURNING id, titulo, username, estado, notas_admin, created_at
-        """),
-            {"id": proposal_id, "estado": status, "notas_admin": admin_notes},
-        ).fetchone()
-        return _proposal(row) if row else None
-
-    def delete(self, proposal_id: str) -> bool:
-        result = self._session.execute(
-            text("DELETE FROM propuestas WHERE id = :id"), {"id": proposal_id}
-        )
-        return result.rowcount != 0

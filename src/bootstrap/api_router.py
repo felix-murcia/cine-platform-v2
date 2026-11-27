@@ -13,6 +13,7 @@ from src.optimizer.adapters.incoming.optimizer_history import (
 from src.player.adapters.incoming.cast import router as cast_router
 from src.player.adapters.incoming.player import router as player_router
 from src.player.adapters.incoming.stream import router as stream_router
+from src.proposals.adapters.incoming.proposals import router as proposals_router
 from src.search.adapters.incoming.search import router as search_router
 from src.user.adapters.incoming.user import router as user_router
 from src.watchlist.adapters.incoming.watchlist import router as watchlist_router
@@ -28,6 +29,7 @@ router.include_router(comments_router)
 router.include_router(optimizer_router)
 router.include_router(optimizer_history_router)
 router.include_router(admin_router)
+router.include_router(proposals_router)
 router.include_router(search_router)
 router.include_router(download_router)
 router.include_router(cast_router)

@@ -9,11 +9,7 @@ from src.administration.application.use_cases.check_services import (
 from src.administration.application.use_cases.get_admin_stats import (
     GetAdminStatsUseCase,
 )
-from src.administration.application.use_cases.manage_proposals import (
-    ProposalsUseCase,
-)
 from src.administration.domain.models import DiskSpace, ServiceStatus
-from src.shared.exceptions import NotFoundException
 
 
 def test_un_servicio_que_falla_no_impide_comprobar_los_demas(caplog):
@@ -59,25 +55,3 @@ def test_una_metrica_que_falla_conserva_su_valor_por_defecto():
 
     assert (stats["movies"], stats["series"]) == (0, 3)
     assert (stats["storage_used"], stats["storage_status"]) == ("0 B", "ok")
-
-
-def test_propuestas_sin_tabla_devuelve_lista_vacia(caplog):
-    proposals = Mock()
-    proposals.list_recent.side_effect = RuntimeError("relation does not exist")
-
-    assert ProposalsUseCase(proposals).list_recent(10) == []
-    assert "propuestas" in caplog.text
-
-
-@pytest.mark.parametrize("method", ["update", "delete"])
-def test_propuesta_inexistente(method):
-    proposals = Mock()
-    proposals.update.return_value = None
-    proposals.delete.return_value = False
-    use_case = ProposalsUseCase(proposals)
-
-    with pytest.raises(NotFoundException):
-        if method == "update":
-            use_case.update("1", "aprobada", None)
-        else:
-            use_case.delete("1")

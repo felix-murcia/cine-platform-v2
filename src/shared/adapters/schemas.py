@@ -442,6 +442,10 @@ class ChromecastPlayRequest(BaseModel):
 # ---------- Propuestas ----------
 
 
+class PropuestaCreate(BaseModel):
+    titulos: list[str]
+
+
 class PropuestaUpdate(BaseModel):
     estado: str | None = None
     notas_admin: str | None = None

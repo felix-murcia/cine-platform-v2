@@ -69,10 +69,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Admin Propuestas
-         * @description Lista de propuestas de usuarios
+         * Admin List Proposals
+         * @description Lista de propuestas de usuarios.
          */
-        get: operations["admin_propuestas_api_v1_admin_propuestas_get"];
+        get: operations["admin_list_proposals_api_v1_admin_propuestas_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -90,16 +90,16 @@ export interface paths {
         };
         get?: never;
         /**
-         * Admin Update Propuesta
-         * @description Actualizar estado o notas de una propuesta
+         * Admin Update Proposal
+         * @description Actualizar estado o notas de una propuesta.
          */
-        put: operations["admin_update_propuesta_api_v1_admin_propuestas__propuesta_id__put"];
+        put: operations["admin_update_proposal_api_v1_admin_propuestas__propuesta_id__put"];
         post?: never;
         /**
-         * Admin Delete Propuesta
-         * @description Eliminar una propuesta
+         * Admin Delete Proposal
+         * @description Eliminar una propuesta.
          */
-        delete: operations["admin_delete_propuesta_api_v1_admin_propuestas__propuesta_id__delete"];
+        delete: operations["admin_delete_proposal_api_v1_admin_propuestas__propuesta_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1194,6 +1194,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Own Proposals
+         * @description Propuestas del usuario autenticado.
+         */
+        get: operations["list_own_proposals_api_v1_proposals_get"];
+        put?: never;
+        /**
+         * Submit Proposals
+         * @description Proponer uno o varios títulos.
+         */
+        post: operations["submit_proposals_api_v1_proposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Own Proposal
+         * @description Eliminar una propuesta propia ya cerrada.
+         */
+        delete: operations["delete_own_proposal_api_v1_proposals__proposal_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -1397,6 +1441,7 @@ export interface paths {
          *     - Borra cookies `cine_access_token`, `cine_csrf_token` y
          *       `cine_refresh_token` (expiracion pasada, mismos atributos).
          *     - Revoca el refresh token de la sesion en PostgreSQL.
+         *     - Revoca el token del proveedor OAuth2 (si falla, se registra).
          *     - Exige CSRF si hay cookie de sesion valida (Fase 6).
          *     - Devuelve 204.
          */
@@ -1444,7 +1489,8 @@ export interface paths {
          *     - Rota: revoca el usado, emite uno nuevo en la misma familia.
          *     - Emite un nuevo JWT interno de access (15 min) con iss/aud.
          *     - Fija nuevas cookies `cine_access_token` y `cine_refresh_token`.
-         *     - Reutilización de refresh revocado -> revoca toda la familia y 401.
+         *     - Reutilización de refresh revocado -> 401; pasados 10 s, además revoca
+         *       toda la familia.
          *     - Refresh caducado/revocado/ausente -> 401.
          */
         post: operations["refresh_token_api_v1_users_auth_refresh_post"];
@@ -2450,6 +2496,11 @@ export interface components {
              */
             watch_count: number;
         };
+        /** PropuestaCreate */
+        PropuestaCreate: {
+            /** Titulos */
+            titulos: string[];
+        };
         /** PropuestaUpdate */
         PropuestaUpdate: {
             /** Estado */
@@ -2902,7 +2953,7 @@ export interface operations {
             };
         };
     };
-    admin_propuestas_api_v1_admin_propuestas_get: {
+    admin_list_proposals_api_v1_admin_propuestas_get: {
         parameters: {
             query?: {
                 limit?: number;
@@ -2935,7 +2986,7 @@ export interface operations {
             };
         };
     };
-    admin_update_propuesta_api_v1_admin_propuestas__propuesta_id__put: {
+    admin_update_proposal_api_v1_admin_propuestas__propuesta_id__put: {
         parameters: {
             query?: never;
             header?: {
@@ -2972,7 +3023,7 @@ export interface operations {
             };
         };
     };
-    admin_delete_propuesta_api_v1_admin_propuestas__propuesta_id__delete: {
+    admin_delete_proposal_api_v1_admin_propuestas__propuesta_id__delete: {
         parameters: {
             query?: never;
             header?: {
@@ -5157,6 +5208,103 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StreamSourceOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_own_proposals_api_v1_proposals_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_proposals_api_v1_proposals_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropuestaCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_own_proposal_api_v1_proposals__proposal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
