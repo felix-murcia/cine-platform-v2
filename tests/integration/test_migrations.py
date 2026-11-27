@@ -7,6 +7,7 @@ import sys
 import pytest
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
+from src.proposals.adapters.persistence.proposal_model import ProposalModel
 from tests.conftest import _TEST_DATABASE_URL, _assert_safe_test_database
 
 _BASE = "cine_migraciones_test"
@@ -148,3 +149,23 @@ def test_se_recalcula_el_numero_de_respuestas_existente(base_vacia):
         ("c1", 1),
         ("c2", 0),
     ]
+
+
+def test_propuestas_coincide_con_el_modelo_y_conserva_las_de_un_usuario_borrado(
+    base_vacia,
+):
+    url, engine = base_vacia
+    _alembic(url, "upgrade", "head")
+    columnas = {c["name"] for c in sa.inspect(engine).get_columns("propuestas")}
+    assert columnas == set(ProposalModel.__table__.columns.keys())
+
+    _usuario(engine, "u1")
+    _sql(
+        engine,
+        "INSERT INTO propuestas (id, titulo, user_id) VALUES ('p1', 'Dune', 'u1')",
+    )
+    assert _sql(engine, "SELECT estado FROM propuestas") == [("pendiente",)]
+    _sql(engine, "DELETE FROM users WHERE id = 'u1'")
+    assert _sql(engine, "SELECT user_id FROM propuestas") == [(None,)]
+    _alembic(url, "downgrade", "0021_replies_count")
+    assert not sa.inspect(engine).has_table("propuestas")

@@ -10,6 +10,7 @@ from src.optimizer.adapters.persistence.optimization_job_model import (
     OptimizationJobModel,
 )
 from src.player.adapters.persistence.progress_model import ProgressModel
+from src.proposals.adapters.persistence.proposal_model import ProposalModel
 from src.shared.persistence.base import Base
 from src.user.adapters.persistence.refresh_token_model import RefreshTokenModel
 from src.user.adapters.persistence.user_model import UserModel
@@ -27,6 +28,7 @@ __all__ = [
     "OptimizationHistoryModel",
     "OptimizationJobModel",
     "ProgressModel",
+    "ProposalModel",
     "RefreshTokenModel",
     "SerieModel",
     "UserModel",
