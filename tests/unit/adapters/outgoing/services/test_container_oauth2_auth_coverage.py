@@ -261,3 +261,15 @@ def test_auth_service_extract_roles_sin_campos():
     sub, roles = svc.extract_roles_from_token("tok")
     assert sub == ""
     assert roles == []
+
+
+def test_oauth2_revoke_autentica_al_cliente_como_el_resto_de_llamadas():
+    client = _make_client()
+    client._client = Mock()
+    client._client.post.return_value = Mock(status_code=200)
+
+    client.revoke_token("tok123")
+
+    kwargs = client._client.post.call_args.kwargs
+    assert kwargs["data"] == {"token": "tok123"}
+    assert kwargs["auth"] == (client._client_id, client._client_secret)

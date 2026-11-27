@@ -116,6 +116,6 @@ def test_renovacion_de_usuario_no_valido(user):
 def test_cerrar_sesion_revoca_el_hash_del_token():
     refresh = Mock()
 
-    CloseSessionUseCase(refresh).execute("plano")
+    CloseSessionUseCase(refresh, Mock()).execute("plano", None)
 
     refresh.mark_revoked.assert_called_once_with(hashlib.sha256(b"plano").hexdigest())

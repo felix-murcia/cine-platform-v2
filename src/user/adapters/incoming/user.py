@@ -26,6 +26,7 @@ from src.shared.config import (
     COOKIE_SAMESITE,
     COOKIE_SECURE,
     CSRF_COOKIE_NAME,
+    PROVIDER_COOKIE_NAME,
     PUBLIC_FRONTEND_URL,
     REFRESH_COOKIE_NAME,
     REFRESH_COOKIE_PATH,
@@ -257,6 +258,9 @@ def oauth2_callback(
     _session_cookie(
         response, REFRESH_COOKIE_NAME, tokens.refresh_token, path=REFRESH_COOKIE_PATH
     )
+    _session_cookie(
+        response, PROVIDER_COOKIE_NAME, tokens.provider_token, path=REFRESH_COOKIE_PATH
+    )
     # Borrar cookie PKCE
     _session_cookie(response, cv_cookie_name, "", path="/api/v1/users/auth", expires=0)
 
@@ -338,16 +342,21 @@ def logout(
     - Borra cookies `cine_access_token`, `cine_csrf_token` y
       `cine_refresh_token` (expiracion pasada, mismos atributos).
     - Revoca el refresh token de la sesion en PostgreSQL.
+    - Revoca el token del proveedor OAuth2 (si falla, se registra).
     - Exige CSRF si hay cookie de sesion valida (Fase 6).
     - Devuelve 204.
     """
-    refresh_plain = request.cookies.get(REFRESH_COOKIE_NAME)
-    if refresh_plain:
-        CloseSessionUseCase(uow.refresh_tokens).execute(refresh_plain)
+    CloseSessionUseCase(uow.refresh_tokens, oauth2_client()).execute(
+        request.cookies.get(REFRESH_COOKIE_NAME),
+        request.cookies.get(PROVIDER_COOKIE_NAME),
+    )
 
     # Borrar cookies con expiracion pasada y mismos atributos.
     _session_cookie(response, COOKIE_NAME, "", expires=0)
     _session_cookie(response, CSRF_COOKIE_NAME, "", httponly=False, expires=0)
     _session_cookie(
         response, REFRESH_COOKIE_NAME, "", path=REFRESH_COOKIE_PATH, expires=0
+    )
+    _session_cookie(
+        response, PROVIDER_COOKIE_NAME, "", path=REFRESH_COOKIE_PATH, expires=0
     )

@@ -75,7 +75,8 @@ class CompleteOAuthLoginUseCase:
         self._refresh_ttl_days = refresh_ttl_days
 
     def execute(self, code: str, code_verifier: str) -> SessionTokens:
-        access_token = self._exchange(code, code_verifier)
+        oauth_token = self._exchange(code, code_verifier)
+        access_token = oauth_token["access_token"]
         user_info = self._oauth2_client.get_userinfo(access_token)
         if not user_info:
             raise OAuthLoginError("Failed to get user info from OAuth2 server")
@@ -89,16 +90,16 @@ class CompleteOAuthLoginUseCase:
         return SessionTokens(
             access_token=sign_access_token(self._signer, user, roles),
             refresh_token=self._new_refresh_token(user),
+            provider_token=oauth_token.get("refresh_token") or access_token,
         )
 
-    def _exchange(self, code: str, code_verifier: str) -> str:
+    def _exchange(self, code: str, code_verifier: str) -> dict:
         oauth_token = self._oauth2_client.exchange_code_for_token(code, code_verifier)
         if not oauth_token:
             raise OAuthLoginError("Failed to exchange code for token")
-        access_token = oauth_token.get("access_token", "")
-        if not access_token:
+        if not oauth_token.get("access_token"):
             raise OAuthLoginError("No access token from OAuth2 server")
-        return access_token
+        return oauth_token
 
     def _linked_user(self, user_info: dict) -> User:
         """Usuario local vinculado al proveedor; se crea en el primer acceso."""

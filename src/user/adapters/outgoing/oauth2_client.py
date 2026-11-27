@@ -98,11 +98,8 @@ class OAuth2Client(IOAuth2Client):
         try:
             resp = self._client.post(
                 f"/{self._revoke_endpoint}",
-                data={
-                    "token": token,
-                    "client_id": self._client_id,
-                    "client_secret": self._client_secret,
-                },
+                data={"token": token},
+                auth=(self._client_id, self._client_secret),
             )
             return resp.status_code == 200
         except Exception:

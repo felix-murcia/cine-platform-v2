@@ -74,6 +74,8 @@ PUBLIC_FRONTEND_URL = os.getenv("PUBLIC_FRONTEND_URL", "http://localhost:3003")
 REFRESH_TOKEN_TTL_DAYS = int(os.getenv("REFRESH_TOKEN_TTL_DAYS", "7"))
 REFRESH_COOKIE_NAME = "cine_refresh_token"
 REFRESH_COOKIE_PATH = "/api/v1/users/auth"
+# Token del proveedor OAuth2, solo para revocarlo al cerrar sesión.
+PROVIDER_COOKIE_NAME = "cine_provider_token"
 
 # Valor por defecto de desarrollo (no para produccion).
 DEFAULT_SECRET_KEY = "dev-secret-key-change-in-production"
