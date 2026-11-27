@@ -8,11 +8,15 @@ compatibilidad con el resto de la aplicación.
 import asyncio
 import json
 import logging
-import re
 import urllib.parse
 
 import httpx
 
+from src.catalog.adapters.outgoing.imdb_format import to_omdb_format
+from src.catalog.adapters.outgoing.imdb_suggestions import (
+    best_suggestion,
+    parse_suggestions,
+)
 from src.catalog.domain.ports.out.services import IMetadataProvider
 from src.shared.config import IMDB_LANGUAGE
 
@@ -51,21 +55,6 @@ query GetTitle($id: ID!) {
 }
 """
 
-_MONTH_NAMES = [
-    "",
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-]
 
 # Reintentos con backoff exponencial ante bloqueo de IMDb (403/429).
 # Espera 5s, 10s, 20s entre reintentos (configurable en tests).
@@ -195,87 +184,12 @@ class IMDBMetadataAdapter(IMetadataProvider):
         if resp is None:
             return None
 
-        # IMDb suggestions API returns JSON-P format: imdb$Titulo({...})
-        text = resp.text.strip()
-        text = text.removeprefix("imdb$")
-        # Find the opening { of the JSON object
-        open_idx = text.find("{")
-        close_idx = text.rfind("}")
-        if open_idx >= 0 and close_idx > open_idx:
-            text = text[open_idx : close_idx + 1]
-
         try:
-            data = json.loads(text)
+            results = parse_suggestions(resp.text)
         except json.JSONDecodeError:
             logger.warning("[IMDB] JSON-P parse error for '%s'", title)
             return None
-
-        results = data.get("d", [])
-        if not results:
-            return None
-
-        def _normalize(s: str) -> str:
-            return re.sub(r"[^a-z0-9]", "", s.lower())
-
-        def _title_matches(candidate: str, searched: str) -> bool:
-            c, s = _normalize(candidate), _normalize(searched)
-            if c == s:
-                return True
-            for article in ("the", "a", "an", "el", "la", "los", "las"):
-                if c.startswith(article) and c[len(article) :] == s:
-                    return True
-                if s.startswith(article) and s[len(article) :] == c:
-                    return True
-            return False
-
-        def _qid_allowed(qid: str, media_type: str | None) -> bool:
-            """Devuelve True si el qid de IMDb corresponde al tipo de medio buscado.
-
-            IMDb usa qid como identificador de tipo: "movie" (película), "tvMovie"
-            (telepelícula), "tvSeries" (serie), "tvMiniSeries" (miniserie), etc.
-            Sin media_type se conserva el comportamiento original (solo películas).
-            """
-            if media_type == "movie":
-                return qid in {"movie", "tvMovie"}
-            if media_type == "serie":
-                return qid in {"tvSeries", "tvMiniSeries", "tvSpecial"}
-            # media_type None: comportamiento original (solo películas/telepelículas)
-            return qid in {"movie", "tvMovie"}
-
-        def _year_matches(item_year: str | None, wanted: int | None) -> bool:
-            """Devuelve True si el año del ítem coincide con el año buscado (tolerante).
-
-            - Si wanted es None: acepta cualquier año.
-            - Si wanted es absurdo (< 1900 o > 2030): ignora el filtro de año.
-            - Si wanted es razonable: tolerancia ±1 año.
-            """
-            if wanted is None:
-                return True
-            # Año absurdo en BD (parser error) → no filtrar por año
-            if wanted < 1900 or wanted > 2030:
-                return True
-            if not item_year:
-                return False
-            try:
-                item_y = int(str(item_year).split("–")[0].strip())
-                return abs(item_y - wanted) <= 1
-            except (TypeError, ValueError):
-                return False
-
-        best_match = None
-        for item in results:
-            qid = item.get("qid", "")
-            if not _qid_allowed(qid, media_type):
-                continue
-            if not _year_matches(item.get("y"), year):
-                continue
-            item_title = item.get("l", "")
-            if _title_matches(item_title, title):
-                return item
-            if best_match is None:
-                best_match = item
-
-        return best_match
+        return best_suggestion(results, title, media_type, year)
 
     @staticmethod
     def _build_metadata_from_suggestion(item: dict, imdb_id: str) -> dict:
@@ -319,129 +233,4 @@ class IMDBMetadataAdapter(IMetadataProvider):
             "Response": "True",
         }
 
-    def _to_omdb_format(self, raw: dict, imdb_id: str) -> dict:
-        def _join_credits(key):
-            return (
-                ", ".join(
-                    e["node"]["name"]["nameText"]["text"]
-                    for e in (raw.get(key) or {}).get("edges") or []
-                    if e.get("node", {}).get("name", {}).get("nameText", {}).get("text")
-                )
-                or "N/A"
-            )
-
-        def _join_list(obj, list_key, item_key):
-            items = (obj or {}).get(list_key) or []
-            valores = []
-            for i in items:
-                if isinstance(i, dict):
-                    v = i.get(item_key)
-                elif isinstance(i, str):
-                    v = i
-                else:
-                    continue
-                if v:
-                    valores.append(v)
-            return ", ".join(valores) or "N/A"
-
-        title_type = (raw.get("titleType") or {}).get("text", "")
-        omdb_type = "series" if "Series" in title_type else "movie"
-
-        ry = raw.get("releaseYear") or {}
-        year = ry.get("year")
-        year_str = str(year) if year else "N/A"
-        if ry.get("endYear"):
-            year_str = f"{year}–{ry['endYear']}"
-
-        rd = raw.get("releaseDate") or {}
-        released = "N/A"
-        if rd.get("year") and rd.get("month") and rd.get("day"):
-            month_name = (
-                _MONTH_NAMES[rd["month"]]
-                if 1 <= rd["month"] <= 12
-                else str(rd["month"])
-            )
-            released = f"{rd['day']:02d} {month_name} {rd['year']}"
-
-        rt = raw.get("runtime") or {}
-        runtime = (
-            (rt.get("displayableProperty") or {})
-            .get("value", {})
-            .get("plainText", "N/A")
-        )
-        if runtime == "N/A" and rt.get("seconds"):
-            mins = rt["seconds"] // 60
-            runtime = f"{mins} min"
-
-        rating_summary = raw.get("ratingsSummary") or {}
-        imdb_rating = rating_summary.get("aggregateRating")
-        imdb_votes = rating_summary.get("voteCount")
-
-        mc = (raw.get("metacritic") or {}).get("metascore") or {}
-        metascore = mc.get("score")
-
-        ratings = []
-        if imdb_rating:
-            ratings.append(
-                {"Source": "Internet Movie Database", "Value": f"{imdb_rating}/10"}
-            )
-        if metascore:
-            ratings.append({"Source": "Metacritic", "Value": f"{metascore}/100"})
-
-        poster_url = (raw.get("primaryImage") or {}).get("url", "N/A")
-        if poster_url != "N/A" and "._V1_." in poster_url:
-            poster_url = poster_url.replace("._V1_.", "._V1_SX500.")
-
-        gross = (raw.get("lifetimeGross") or {}).get("total") or {}
-        box_office = "N/A"
-        if gross.get("amount"):
-            box_office = f"${gross['amount']:,.0f}"
-
-        awards_data = raw.get("prestigiousAwardSummary") or {}
-        awards = "N/A"
-        wins = awards_data.get("wins", 0)
-        noms = awards_data.get("nominations", 0)
-        if wins or noms:
-            parts = []
-            if wins:
-                parts.append(f"{wins} win{'s' if wins != 1 else ''}")
-            if noms:
-                parts.append(f"{noms} nomination{'s' if noms != 1 else ''}")
-            awards = " & ".join(parts)
-
-        seasons = (raw.get("episodes") or {}).get("seasons") or []
-        if seasons:
-            len(seasons)
-
-        trailer_url = (raw.get("trailer") or {}).get("embedUrl") or None
-
-        return {
-            "Title": (raw.get("titleText") or {}).get("text", "N/A"),
-            "Year": year_str,
-            "Rated": (raw.get("certificate") or {}).get("rating", "N/A"),
-            "Released": released,
-            "Runtime": runtime,
-            "Genre": _join_list(raw, "genres", "text"),
-            "Director": _join_credits("directors"),
-            "Writer": _join_credits("writers"),
-            "Actors": _join_credits("cast"),
-            "Plot": ((raw.get("plot") or {}).get("plotText") or {}).get(
-                "plainText", "N/A"
-            ),
-            "Language": _join_list(raw, "spokenLanguages", "text"),
-            "Country": _join_list(raw, "countriesOfOrigin", "text"),
-            "Awards": awards,
-            "Poster": poster_url,
-            "Trailer": trailer_url,
-            "Ratings": ratings,
-            "Metascore": str(metascore) if metascore else "N/A",
-            "imdbRating": str(imdb_rating) if imdb_rating else "N/A",
-            "imdbVotes": str(imdb_votes) if imdb_votes else "N/A",
-            "imdbID": imdb_id,
-            "Type": omdb_type,
-            "DVD": "N/A",
-            "BoxOffice": box_office,
-            "Production": "N/A",
-            "Website": "N/A",
-            "Response": "True",
-        }
+    _to_omdb_format = staticmethod(to_omdb_format)
