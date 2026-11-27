@@ -15,6 +15,7 @@ from fastapi.responses import Response
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from src.shared import config
+from src.shared.adapters.observability_middleware import ObservabilityMiddleware
 from src.shared.config import (
     APP_ENV,
     CORS_ALLOWED_HEADERS,
@@ -28,7 +29,6 @@ from src.shared.observability.metrics import (
     CONTENT_TYPE_LATEST,
     generate_latest,
 )
-from src.shared.observability.middleware import ObservabilityMiddleware
 
 logger = logging.getLogger(__name__)
 

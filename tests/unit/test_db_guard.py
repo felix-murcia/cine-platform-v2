@@ -3,7 +3,7 @@
 import os
 import pytest
 
-from src.shared.db_guard import (
+from src.shared.persistence.db_guard import (
     assert_safe_database,
     validate_test_database_url,
     _db_name_from_url,

@@ -51,7 +51,7 @@ def _violations() -> set[tuple[str, str]]:
     for path in SRC.rglob("*.py"):
         parts = path.relative_to(SRC).parts
         layer = next((p for p in ("domain", "application") if p in parts), None)
-        if parts[0] == "shared" and "kernel" in parts:
+        if parts[0] == "shared" and not {"adapters", "persistence"} & set(parts):
             layer = "domain"
         if layer is None:
             continue

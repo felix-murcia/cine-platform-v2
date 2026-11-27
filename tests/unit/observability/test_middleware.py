@@ -4,7 +4,7 @@ import re
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.shared.observability.middleware import ObservabilityMiddleware
+from src.shared.adapters.observability_middleware import ObservabilityMiddleware
 from src.shared.observability.metrics import generate_latest
 
 
