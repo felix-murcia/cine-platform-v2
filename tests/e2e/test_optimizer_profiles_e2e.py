@@ -9,8 +9,8 @@ pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 @pytest.fixture
 def optimizer_client():
-    with patch("adapters.incoming.api.v1.optimizer.encoder_service"), patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue"
+    with patch("src.optimizer.adapters.incoming.optimizer.encoder_service"), patch(
+        "src.optimizer.adapters.incoming.optimizer.optimization_queue"
     ):
         from server import app
         yield TestClient(app)

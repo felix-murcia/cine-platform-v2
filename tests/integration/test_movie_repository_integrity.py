@@ -1,13 +1,13 @@
 """M-02 y A-16: borrado sin huérfanos y póster original conservado."""
 
 import pytest
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
 )
-from infrastructure.database.models.comments import CommentModel
-from infrastructure.database.models.movie import MovieModel
-from infrastructure.database.models.progress import ProgressModel
-from infrastructure.database.models.watchlist import (
+from src.comments.adapters.persistence.comment_model import CommentModel
+from src.catalog.adapters.persistence.movie_model import MovieModel
+from src.player.adapters.persistence.progress_model import ProgressModel
+from src.watchlist.adapters.persistence.watchlist_models import (
     FavoriteModel,
     WatchHistoryModel,
     WatchlistItemModel,

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from fastapi import HTTPException
 
-from adapters.incoming.api.v1.admin import admin_downloads_health
+from src.administration.adapters.incoming.admin import admin_downloads_health
 
 
 class TestAdminDownloadsHealth:
@@ -24,9 +24,9 @@ class TestAdminDownloadsHealth:
         mock_torrent = Mock()
         mock_torrent.get_torrents.return_value = [Mock(), Mock()]  # 2 torrents
 
-        with patch("adapters.config.container.prowlarr_indexer", return_value=mock_prowlarr), \
-             patch("adapters.config.container.jackett_indexer", return_value=mock_jackett), \
-             patch("adapters.config.container.torrent_client", return_value=mock_torrent):
+        with patch("src.bootstrap.container.prowlarr_indexer", return_value=mock_prowlarr), \
+             patch("src.bootstrap.container.jackett_indexer", return_value=mock_jackett), \
+             patch("src.bootstrap.container.torrent_client", return_value=mock_torrent):
             result = admin_downloads_health(session=mock_session, _admin=mock_admin)
 
         assert result["success"] is True
@@ -49,9 +49,9 @@ class TestAdminDownloadsHealth:
         mock_torrent = Mock()
         mock_torrent.get_torrents.return_value = []
 
-        with patch("adapters.config.container.prowlarr_indexer", return_value=mock_prowlarr), \
-             patch("adapters.config.container.jackett_indexer", return_value=mock_jackett), \
-             patch("adapters.config.container.torrent_client", return_value=mock_torrent):
+        with patch("src.bootstrap.container.prowlarr_indexer", return_value=mock_prowlarr), \
+             patch("src.bootstrap.container.jackett_indexer", return_value=mock_jackett), \
+             patch("src.bootstrap.container.torrent_client", return_value=mock_torrent):
             result = admin_downloads_health(session=mock_session, _admin=mock_admin)
 
         assert result["success"] is False
@@ -70,9 +70,9 @@ class TestAdminDownloadsHealth:
         mock_torrent = Mock()
         mock_torrent.get_torrents.return_value = []
 
-        with patch("adapters.config.container.prowlarr_indexer", return_value=mock_prowlarr), \
-             patch("adapters.config.container.jackett_indexer", side_effect=Exception("Connection refused")), \
-             patch("adapters.config.container.torrent_client", return_value=mock_torrent):
+        with patch("src.bootstrap.container.prowlarr_indexer", return_value=mock_prowlarr), \
+             patch("src.bootstrap.container.jackett_indexer", side_effect=Exception("Connection refused")), \
+             patch("src.bootstrap.container.torrent_client", return_value=mock_torrent):
             result = admin_downloads_health(session=mock_session, _admin=mock_admin)
 
         assert result["success"] is False
@@ -91,9 +91,9 @@ class TestAdminDownloadsHealth:
         mock_jackett = Mock()
         mock_jackett.health.return_value = True
 
-        with patch("adapters.config.container.prowlarr_indexer", return_value=mock_prowlarr), \
-             patch("adapters.config.container.jackett_indexer", return_value=mock_jackett), \
-             patch("adapters.config.container.torrent_client", side_effect=Exception("RPC error")):
+        with patch("src.bootstrap.container.prowlarr_indexer", return_value=mock_prowlarr), \
+             patch("src.bootstrap.container.jackett_indexer", return_value=mock_jackett), \
+             patch("src.bootstrap.container.torrent_client", side_effect=Exception("RPC error")):
             result = admin_downloads_health(session=mock_session, _admin=mock_admin)
 
         assert result["success"] is False

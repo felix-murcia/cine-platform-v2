@@ -1,7 +1,7 @@
 """Tests para el campo is_watched en los schemas del catálogo (TDD RED)."""
 import pytest
 from uuid import uuid4
-from adapters.incoming.api.v1.schemas import MovieListItemOut, SerieOut
+from src.shared.adapters.schemas import MovieListItemOut, SerieOut
 
 
 TEST_UUID = str(uuid4())

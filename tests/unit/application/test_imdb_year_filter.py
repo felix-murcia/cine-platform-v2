@@ -21,7 +21,7 @@ async def test_find_imdb_id_filters_by_exact_year():
     Al buscar con título 'Kick-Ass' y año esperado 2024, debe devolver el ID de 2024,
     no el de 2010.
     """
-    from adapters.outgoing.services.imdb_client import IMDBMetadataAdapter
+    from src.catalog.adapters.outgoing.imdb_client import IMDBMetadataAdapter
 
     # --- Datos de prueba: resultados de la API ---
     results = [
@@ -70,7 +70,7 @@ async def test_find_imdb_id_filters_by_exact_year():
 @pytest.mark.asyncio
 async def test_find_imdb_id_returns_id_when_results_exist():
     """Casos base: _find_imdb_id debe retornar un ID cuando la API devuelve resultados."""
-    from adapters.outgoing.services.imdb_client import IMDBMetadataAdapter
+    from src.catalog.adapters.outgoing.imdb_client import IMDBMetadataAdapter
 
     adapter = IMDBMetadataAdapter(api_key=None)
 
@@ -89,7 +89,7 @@ async def test_find_imdb_id_returns_id_when_results_exist():
 @pytest.mark.asyncio
 async def test_find_imdb_id_returns_none_when_no_results():
     """Casos base: _find_imdb_id debe retornar None cuando no hay resultados."""
-    from adapters.outgoing.services.imdb_client import IMDBMetadataAdapter
+    from src.catalog.adapters.outgoing.imdb_client import IMDBMetadataAdapter
 
     adapter = IMDBMetadataAdapter(api_key=None)
 

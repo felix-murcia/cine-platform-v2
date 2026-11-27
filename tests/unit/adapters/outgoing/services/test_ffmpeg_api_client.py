@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 
-from adapters.outgoing.services.ffmpeg_api_client import FFmpegAPIClient
+from src.optimizer.adapters.outgoing.ffmpeg_api_client import FFmpegAPIClient
 
 
 class TestFFmpegApiClientEndpoint:
@@ -29,7 +29,7 @@ class TestFFmpegApiClientEndpoint:
 
     def test_timeout_es_600_segundos(self):
         """El httpx.Client debe construirse con timeout=600 (legacy usa 10 min)."""
-        with patch("adapters.outgoing.services.ffmpeg_api_client.httpx.Client") as m:
+        with patch("src.optimizer.adapters.outgoing.ffmpeg_api_client.httpx.Client") as m:
             FFmpegAPIClient(base_url="http://ffmpeg-api:8080", api_key="key")
             _, kw = m.call_args
             assert kw["timeout"] == 600.0

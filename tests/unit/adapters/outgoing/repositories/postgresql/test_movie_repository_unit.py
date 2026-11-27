@@ -7,7 +7,7 @@ from datetime import datetime
 from unittest.mock import ANY, Mock, patch
 from uuid import UUID, uuid4
 
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
     _data_url_to_bytes,
     _domain_to_model,
@@ -17,7 +17,7 @@ from adapters.outgoing.repositories.postgresql.movie_repository import (
 from src.catalog.domain.filters import MovieFilter
 from src.catalog.domain.models import Movie
 
-MODULE = "adapters.outgoing.repositories.postgresql.movie_repository"
+MODULE = "src.catalog.adapters.persistence.movie_repository"
 
 
 def _build_movie(movie_id=None, **overrides):

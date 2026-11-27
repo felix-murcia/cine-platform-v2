@@ -7,10 +7,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from adapters.outgoing.repositories.postgresql.download_trace_repository import (
+from src.download.adapters.persistence.download_trace_repository import (
     PostgresDownloadTraceRepository,
 )
-from infrastructure.database.models.comments import OptimizationJobModel
+from src.optimizer.adapters.persistence.optimization_job_model import OptimizationJobModel
 
 
 @pytest.fixture

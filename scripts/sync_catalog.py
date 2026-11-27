@@ -27,16 +27,16 @@ import sys
 # Asegura que la raíz del repo esté en el path al ejecutarse directamente.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from adapters.config.container import (
+from src.bootstrap.container import (
     catalog_cache,
     metadata_provider,
     new_session,
     poster_service,
 )
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
 )
-from adapters.outgoing.repositories.postgresql.serie_repository import (
+from src.catalog.adapters.persistence.serie_repository import (
     PostgresSerieRepository,
 )
 from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase

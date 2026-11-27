@@ -20,13 +20,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import adapters.config.container as container_module
-import adapters.config.session as session_module
-from infrastructure.database.models.base import Base
-import infrastructure.database.models  # noqa: F401
+import src.bootstrap.container as container_module
+import src.bootstrap.session as session_module
+from src.shared.persistence.base import Base
+import src.bootstrap.models  # noqa: F401
 
 from server import app
-from adapters.incoming.api.v1 import auth_deps
+from src.user.adapters.incoming import auth_deps
 from src.user.domain.models import User, UserRole
 
 

@@ -18,7 +18,7 @@ def test_get_status_devuelve_estado_y_progreso():
     job = OptimizationJob(movie_id="movie-1", status="started", profile="balanced")
     job.update_progress(60.0)
     with patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue"
+        "src.optimizer.adapters.incoming.optimizer.optimization_queue"
     ) as mock_queue:
         mock_queue.return_value.get_status.return_value = job
         resp = _client().get(
@@ -33,7 +33,7 @@ def test_get_status_devuelve_estado_y_progreso():
 
 def test_get_status_job_inexistente_retorna_404():
     with patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue"
+        "src.optimizer.adapters.incoming.optimizer.optimization_queue"
     ) as mock_queue:
         mock_queue.return_value.get_status.return_value = None
         resp = _client().get(

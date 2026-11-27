@@ -14,15 +14,15 @@ class TestJackettIndexerAdapter:
 
     def test_implements_port(self):
         """JackettIndexerAdapter implementa IIndexerService."""
-        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+        from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
 
         assert issubclass(JackettIndexerAdapter, IIndexerService)
 
     def test_search_returns_mapped_list(self):
         """search mapea Results de Jackett a lista de SearchResult."""
-        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+        from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
 
-        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_client_cls:
+        with patch("src.search.adapters.outgoing.jackett_client.httpx.Client") as mock_client_cls:
             mock_client = mock_client_cls.return_value
             mock_response = mock_client.get.return_value
             mock_response.status_code = 200
@@ -72,9 +72,9 @@ class TestJackettIndexerAdapter:
 
     def test_search_empty_query_returns_empty_without_request(self):
         """query vacia -> [] sin consultar a Jackett."""
-        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+        from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
 
-        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_client_cls:
+        with patch("src.search.adapters.outgoing.jackett_client.httpx.Client") as mock_client_cls:
             mock_client = mock_client_cls.return_value
 
             adapter = JackettIndexerAdapter(api_key="test-key")
@@ -84,9 +84,9 @@ class TestJackettIndexerAdapter:
 
     def test_health_true(self):
         """health devuelve True cuando Jackett responde 200."""
-        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+        from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
 
-        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_client_cls:
+        with patch("src.search.adapters.outgoing.jackett_client.httpx.Client") as mock_client_cls:
             mock_client = mock_client_cls.return_value
             mock_response = mock_client.get.return_value
             mock_response.status_code = 200
@@ -98,9 +98,9 @@ class TestJackettIndexerAdapter:
 
     def test_health_false(self):
         """health devuelve False cuando Jackett no responde 200."""
-        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+        from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
 
-        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_client_cls:
+        with patch("src.search.adapters.outgoing.jackett_client.httpx.Client") as mock_client_cls:
             mock_client = mock_client_cls.return_value
             mock_response = mock_client.get.return_value
             mock_response.status_code = 500
@@ -110,19 +110,19 @@ class TestJackettIndexerAdapter:
 
     def test_search_without_api_key_raises_value_error(self):
         """sin api_key, search lanza ValueError."""
-        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+        from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
 
-        with patch("adapters.outgoing.services.jackett_client.httpx.Client"):
+        with patch("src.search.adapters.outgoing.jackett_client.httpx.Client"):
             adapter = JackettIndexerAdapter(api_key=None)
             with pytest.raises(ValueError):
                 adapter.search("inception")
 
     def test_search_error_raises_indexer_unavailable(self):
         """Un fallo del indexador debe propagarse, no disfrazarse de cero resultados."""
-        from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+        from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
         from src.search.domain.errors import IndexerUnavailableError
 
-        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_client_cls:
+        with patch("src.search.adapters.outgoing.jackett_client.httpx.Client") as mock_client_cls:
             mock_client = mock_client_cls.return_value
             mock_client.get.side_effect = httpx.RequestError("caida")
 
@@ -132,10 +132,10 @@ class TestJackettIndexerAdapter:
 
     def test_constructor_usa_config_defaults(self):
         """Si no se pasan args, usa valores de src.shared.config (solo URL)."""
-        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_httpx, \
-             patch("adapters.outgoing.services.jackett_client.JACKETT_URL", "http://torrent-jackett:9117"):
+        with patch("src.search.adapters.outgoing.jackett_client.httpx.Client") as mock_httpx, \
+             patch("src.search.adapters.outgoing.jackett_client.JACKETT_URL", "http://torrent-jackett:9117"):
             mock_client = mock_httpx.return_value
-            from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+            from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
 
             adapter = JackettIndexerAdapter(api_key="test-key")
 
@@ -144,10 +144,10 @@ class TestJackettIndexerAdapter:
 
     def test_constructor_prioriza_args_sobre_config(self):
         """Args explícitos tienen prioridad sobre config."""
-        with patch("adapters.outgoing.services.jackett_client.httpx.Client") as mock_httpx, \
-             patch("adapters.outgoing.services.jackett_client.JACKETT_URL", "http://config-url:9117"):
+        with patch("src.search.adapters.outgoing.jackett_client.httpx.Client") as mock_httpx, \
+             patch("src.search.adapters.outgoing.jackett_client.JACKETT_URL", "http://config-url:9117"):
             mock_client = mock_httpx.return_value
-            from adapters.outgoing.services.jackett_client import JackettIndexerAdapter
+            from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
 
             adapter = JackettIndexerAdapter(
                 base_url="http://explicit:9117",

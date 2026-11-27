@@ -4,7 +4,7 @@ from unittest.mock import Mock, AsyncMock, patch
 
 import pytest
 
-from adapters.incoming.api.v1.admin import admin_subtitles_auto_sync
+from src.administration.adapters.incoming.admin import admin_subtitles_auto_sync
 from fastapi import HTTPException
 
 
@@ -30,7 +30,7 @@ def test_admin_subtitles_auto_sync_exito():
     storage = Mock()
 
     with patch(
-        "adapters.incoming.api.v1.admin.AutoSyncSubtitlesUseCase",
+        "src.administration.adapters.incoming.admin.AutoSyncSubtitlesUseCase",
         return_value=Mock(execute=Mock(return_value="/tmp/synced.vtt")),
     ) as mock_uc:
         res = admin_subtitles_auto_sync(
@@ -72,7 +72,7 @@ def test_admin_subtitles_auto_sync_sync_fallo():
     uow = _make_uow(entity=_make_entity())
 
     with patch(
-        "adapters.incoming.api.v1.admin.AutoSyncSubtitlesUseCase",
+        "src.administration.adapters.incoming.admin.AutoSyncSubtitlesUseCase",
         return_value=Mock(execute=Mock(side_effect=RuntimeError("no subtitles"))),
     ):
         with pytest.raises(HTTPException) as exc:

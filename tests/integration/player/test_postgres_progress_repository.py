@@ -4,7 +4,7 @@ Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
 """
 from uuid import UUID
 
-from adapters.outgoing.repositories.postgresql.progress_repository import (
+from src.player.adapters.persistence.progress_repository import (
     PostgresProgressRepository,
 )
 from src.player.domain.models import Progress, MediaType

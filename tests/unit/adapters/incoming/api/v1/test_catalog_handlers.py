@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 import pytest
 from fastapi import Request, Response
 
-from adapters.incoming.api.v1.catalog import (
+from src.catalog.adapters.incoming.catalog import (
     _episode_out,
     _list_movies,
     _list_recent_movies,
@@ -117,8 +117,8 @@ def test_serie_out():
 def test_list_movies_cache_hit_exception_branch():
     uow = _make_uow()
     cache = _make_cache(hit={"items": [], "total": 0, "limit": 10, "offset": 0})
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache), patch(
-        "adapters.incoming.api.v1.catalog.MovieListPage.model_validate",
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache), patch(
+        "src.catalog.adapters.incoming.catalog.MovieListPage.model_validate",
         side_effect=Exception("boom"),
     ):
         res = _list_movies(limit=10, offset=0, uow=uow, current_user=None)
@@ -129,7 +129,7 @@ def test_list_movies_cache_set_exception():
     uow = _make_uow()
     cache = _make_cache(hit=None)
     cache.set_movies_list.side_effect = Exception("boom")
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         res = _list_movies(limit=10, offset=0, uow=uow, current_user=None)
     assert res.total == 0
 
@@ -141,7 +141,7 @@ def test_list_recent_movies_cache_hit():
     cached = [{"title": "T"}]
     cache = _make_cache()
     cache.get_movies_recent.return_value = cached
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         res = _list_recent_movies(limit=5, uow=uow, current_user=None)
     assert res == [{"title": "T", "is_watched": False}]
 
@@ -150,7 +150,7 @@ def test_list_recent_movies_cache_set_exception():
     uow = _make_uow()
     cache = _make_cache()
     cache.set_movies_recent.side_effect = Exception("boom")
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         res = _list_recent_movies(limit=5, uow=uow, current_user=None)
     assert res == []
 
@@ -161,7 +161,7 @@ def _patch_get_movie_detail(return_value=None, side_effect=None):
         mock_uc.execute.side_effect = side_effect
     else:
         mock_uc.execute.return_value = return_value
-    return patch("adapters.incoming.api.v1.catalog.GetMovieDetailUseCase",
+    return patch("src.catalog.adapters.incoming.catalog.GetMovieDetailUseCase",
                  return_value=mock_uc)
 
 
@@ -171,7 +171,7 @@ def test_list_movies_by_genre_cache_hit():
     uow = _make_uow()
     cache = _make_cache()
     cache.get_movies_by_genre.return_value = {"Acción": []}
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         res = list_movies_by_genre(uow=uow)
     assert res == {"Acción": []}
 
@@ -180,7 +180,7 @@ def test_list_movies_by_genre_cache_set_exception():
     uow = _make_uow()
     cache = _make_cache()
     cache.set_movies_by_genre.side_effect = Exception("boom")
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         res = list_movies_by_genre(uow=uow)
     assert res == {}
 
@@ -191,7 +191,7 @@ def test_list_series_by_genre_cache_hit():
     uow = _make_uow()
     cache = _make_cache()
     cache.get_series_by_genre.return_value = {"Drama": []}
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         res = list_series_by_genre(uow=uow)
     assert res == {"Drama": []}
 
@@ -200,8 +200,8 @@ def test_list_series_by_genre_cache_set_exception():
     uow = _make_uow()
     cache = _make_cache()
     cache.set_series_by_genre.side_effect = Exception("boom")
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache), patch(
-        "adapters.incoming.api.v1.catalog.ListSeriesByGenreUseCase",
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache), patch(
+        "src.catalog.adapters.incoming.catalog.ListSeriesByGenreUseCase",
         return_value=Mock(execute=Mock(return_value={})),
     ):
         res = list_series_by_genre(uow=uow)
@@ -233,9 +233,9 @@ def test_create_movie_cache_invalidate_exception():
     movie = MovieLike(title="T", path="/p")
     mock_uc = Mock()
     mock_uc.execute.return_value = movie
-    with patch("adapters.incoming.api.v1.catalog.CreateMovieUseCase",
+    with patch("src.catalog.adapters.incoming.catalog.CreateMovieUseCase",
                return_value=mock_uc), patch(
-                "adapters.incoming.api.v1.catalog.catalog_cache") as mock_cache:
+                "src.catalog.adapters.incoming.catalog.catalog_cache") as mock_cache:
         mock_cache.return_value.invalidate_all.side_effect = Exception("boom")
         res = create_movie(Mock(), uow=uow)
     assert res.title == "T"
@@ -248,9 +248,9 @@ def test_update_movie_cache_invalidate_exception():
     movie = MovieLike(title="T", path="/p")
     mock_uc = Mock()
     mock_uc.execute.return_value = movie
-    with patch("adapters.incoming.api.v1.catalog.UpdateMovieUseCase",
+    with patch("src.catalog.adapters.incoming.catalog.UpdateMovieUseCase",
                return_value=mock_uc), patch(
-                "adapters.incoming.api.v1.catalog.catalog_cache") as mock_cache:
+                "src.catalog.adapters.incoming.catalog.catalog_cache") as mock_cache:
         mock_cache.return_value.invalidate_all.side_effect = Exception("boom")
         res = update_movie("1", Mock(), uow=uow)
     assert res.title == "T"
@@ -268,7 +268,7 @@ def test_delete_movie_not_found():
 
 def test_delete_movie_cache_invalidate_exception():
     uow = _make_uow()
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache") as mock_cache:
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache") as mock_cache:
         mock_cache.return_value.invalidate_all.side_effect = Exception("boom")
         res = delete_movie("1", uow=uow)
     assert res is None
@@ -326,11 +326,11 @@ def test_create_serie_cache_invalidate_exception():
     serie = _make_serie()
     mock_uc = Mock()
     mock_uc.execute.return_value = serie
-    with patch("adapters.incoming.api.v1.catalog.CreateSerieUseCase",
+    with patch("src.catalog.adapters.incoming.catalog.CreateSerieUseCase",
                return_value=mock_uc), patch(
-                "adapters.incoming.api.v1.catalog.catalog_cache") as mock_cache:
+                "src.catalog.adapters.incoming.catalog.catalog_cache") as mock_cache:
         mock_cache.return_value.invalidate_all.side_effect = Exception("boom")
-        from adapters.incoming.api.v1.schemas import SerieCreate
+        from src.shared.adapters.schemas import SerieCreate
         payload = SerieCreate(name="S", year_start=2000, path="/p")
         res = create_serie(payload, uow=uow)
     assert res.name == "S"
@@ -343,11 +343,11 @@ def test_update_serie_cache_invalidate_exception():
     serie = _make_serie()
     mock_uc = Mock()
     mock_uc.execute.return_value = serie
-    with patch("adapters.incoming.api.v1.catalog.UpdateSerieUseCase",
+    with patch("src.catalog.adapters.incoming.catalog.UpdateSerieUseCase",
                return_value=mock_uc), patch(
-                "adapters.incoming.api.v1.catalog.catalog_cache") as mock_cache:
+                "src.catalog.adapters.incoming.catalog.catalog_cache") as mock_cache:
         mock_cache.return_value.invalidate_all.side_effect = Exception("boom")
-        from adapters.incoming.api.v1.schemas import SerieUpdate
+        from src.shared.adapters.schemas import SerieUpdate
         payload = SerieUpdate(name="S")
         res = update_serie("1", payload, uow=uow)
     assert res.name == "S"
@@ -365,7 +365,7 @@ def test_delete_serie_not_found():
 
 def test_delete_serie_cache_invalidate_exception():
     uow = _make_uow()
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache") as mock_cache:
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache") as mock_cache:
         mock_cache.return_value.invalidate_all.side_effect = Exception("boom")
         res = delete_serie("1", uow=uow)
     assert res is None

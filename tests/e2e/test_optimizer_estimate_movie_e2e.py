@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from adapters.incoming.api.v1.deps import get_uow
+from src.bootstrap.deps import get_uow
 from server import app
 
 pytestmark = pytest.mark.usefixtures("sesion_admin")
@@ -19,7 +19,7 @@ def _estimar(movie):
     app.dependency_overrides[get_uow] = lambda: uow
     try:
         with patch(
-            "adapters.incoming.api.v1.optimizer.encoder_service", return_value=encoder
+            "src.optimizer.adapters.incoming.optimizer.encoder_service", return_value=encoder
         ):
             respuesta = TestClient(app).post(
                 "/api/v1/optimizer/estimate", json={"movie_id": "m1"}

@@ -13,11 +13,11 @@ from unittest.mock import MagicMock, patch
 
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 
-import adapters.config.session as session_module  # noqa: E402
-import infrastructure.database.models  # noqa: F401  (registra modelos)
+import src.bootstrap.session as session_module  # noqa: E402
+import src.bootstrap.models  # noqa: F401  (registra modelos)
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from infrastructure.database.models.base import Base  # noqa: E402
+from src.shared.persistence.base import Base  # noqa: E402
 from server import app  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
@@ -25,25 +25,25 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 
 @pytest.fixture
 def mock_prowlarr_indexer():
-    with patch("adapters.incoming.api.v1.deps.prowlarr_indexer") as mock:
+    with patch("src.bootstrap.deps.prowlarr_indexer") as mock:
         yield mock
 
 
 @pytest.fixture
 def mock_jackett_indexer():
-    with patch("adapters.incoming.api.v1.deps.jackett_indexer") as mock:
+    with patch("src.bootstrap.deps.jackett_indexer") as mock:
         yield mock
 
 
 @pytest.fixture
 def mock_torrent_client():
-    with patch("adapters.incoming.api.v1.deps.torrent_client") as mock:
+    with patch("src.bootstrap.deps.torrent_client") as mock:
         yield mock
 
 
 @pytest.fixture
 def mock_metadata_provider():
-    with patch("adapters.incoming.api.v1.deps.metadata_provider") as mock:
+    with patch("src.bootstrap.deps.metadata_provider") as mock:
         yield mock
 
 
@@ -69,7 +69,7 @@ def client():
 @pytest.fixture
 def admin_client(client):
     """TestClient con get_current_user sobreescrito para devolver un admin."""
-    from adapters.incoming.api.v1 import auth_deps
+    from src.user.adapters.incoming import auth_deps
     from src.user.domain.models import User, UserRole
 
     admin = User(

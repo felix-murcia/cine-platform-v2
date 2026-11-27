@@ -5,10 +5,9 @@ from pathlib import Path
 
 import pytest
 
-INCOMING = Path("adapters/incoming")
-FORBIDDEN = ("adapters.outgoing", "infrastructure")
-# deps.py es parte de la composición: construye la unidad de trabajo por petición.
-COMPOSITION = {INCOMING / "api/v1/deps.py"}
+SRC = Path(__file__).resolve().parents[2] / "src"
+INCOMING = sorted(SRC.glob("*/adapters/incoming/**/*.py"))
+FORBIDDEN = ("adapters.outgoing", "adapters.persistence")
 
 
 def _imports(path: Path):
@@ -19,8 +18,10 @@ def _imports(path: Path):
             yield from (alias.name for alias in node.names)
 
 
-@pytest.mark.parametrize(
-    "path", sorted(set(INCOMING.rglob("*.py")) - COMPOSITION), ids=str
-)
+def test_hay_adaptadores_de_entrada():
+    assert INCOMING
+
+
+@pytest.mark.parametrize("path", INCOMING, ids=lambda p: str(p.relative_to(SRC)))
 def test_sin_adaptadores_de_salida(path):
-    assert [m for m in _imports(path) if m.startswith(FORBIDDEN)] == []
+    assert [m for m in _imports(path) if any(f in m for f in FORBIDDEN)] == []

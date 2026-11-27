@@ -11,7 +11,7 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.orm import sessionmaker
 
-from adapters.outgoing.repositories.postgresql.watchlist_repository import (
+from src.watchlist.adapters.persistence.watchlist_repository import (
     PostgresFavoriteRepository,
 )
 from src.watchlist.domain.exceptions import FavoriteAlreadyExistsException

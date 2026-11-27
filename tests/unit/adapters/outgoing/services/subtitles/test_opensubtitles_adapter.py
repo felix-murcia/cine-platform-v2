@@ -1,7 +1,7 @@
 """Tests TDD - OpenSubtitlesAdapter (adaptador de salida para subtítulos de OpenSubtitles)."""
 from unittest.mock import patch, MagicMock
 
-from adapters.outgoing.services.subtitles.opensubtitles_adapter import (
+from src.player.adapters.outgoing.subtitles.opensubtitles_adapter import (
     OpenSubtitlesAdapter,
 )
 

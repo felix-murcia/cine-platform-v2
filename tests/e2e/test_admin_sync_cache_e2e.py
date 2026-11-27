@@ -15,9 +15,9 @@ def test_sync_invalida_la_cache_despues_del_commit(client):
     caso.return_value.execute = AsyncMock(return_value=resultado)
 
     with (
-        patch("adapters.incoming.api.v1.admin.SyncCatalogUseCase", caso),
+        patch("src.administration.adapters.incoming.admin.SyncCatalogUseCase", caso),
         patch("sqlalchemy.orm.Session.commit", orden.commit),
-        patch("adapters.config.container.catalog_cache", return_value=orden.cache),
+        patch("src.bootstrap.container.catalog_cache", return_value=orden.cache),
     ):
         response = client.post("/api/v1/admin/sync")
 

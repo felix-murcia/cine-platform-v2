@@ -4,13 +4,13 @@ import fnmatch
 from unittest.mock import patch
 
 import pytest
-from adapters.config.session import new_session
-from adapters.incoming.api.v1.catalog import get_current_user_optional
-from adapters.outgoing.cache.redis_catalog_cache_adapter import (
+from src.bootstrap.session import new_session
+from src.catalog.adapters.incoming.catalog import get_current_user_optional
+from src.catalog.adapters.outgoing.redis_catalog_cache_adapter import (
     RedisCatalogCacheAdapter,
 )
-from infrastructure.database.models.movie import MovieModel
-from infrastructure.database.models.progress import ProgressModel
+from src.catalog.adapters.persistence.movie_model import MovieModel
+from src.player.adapters.persistence.progress_model import ProgressModel
 from src.user.domain.models import User, UserRole
 
 MOVIES = "/api/v1/catalog/movies"
@@ -43,7 +43,7 @@ def cache():
     adaptador._client = _RedisEnMemoria()
     adaptador._enabled = True
     with patch(
-        "adapters.incoming.api.v1.catalog.catalog_cache", return_value=adaptador
+        "src.catalog.adapters.incoming.catalog.catalog_cache", return_value=adaptador
     ):
         yield adaptador
 

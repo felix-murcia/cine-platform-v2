@@ -10,11 +10,11 @@ import pytest
 from sqlalchemy.orm import Session
 from unittest.mock import MagicMock
 
-from adapters.outgoing.repositories.postgresql.unit_of_work import SqlAlchemyUnitOfWork
-from adapters.outgoing.repositories.postgresql.optimizer_repository import (
+from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
+from src.optimizer.adapters.persistence.optimizer_repository import (
     PostgresOptimizationJobRepository,
 )
-from adapters.outgoing.repositories.postgresql.optimization_history_repository import (
+from src.optimizer.adapters.persistence.optimization_history_repository import (
     PostgresOptimizationHistoryRepository,
 )
 from src.optimizer.application.use_cases.close_optimization_job import (

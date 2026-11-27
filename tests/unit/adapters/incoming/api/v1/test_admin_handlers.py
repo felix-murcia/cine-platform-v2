@@ -3,17 +3,16 @@
 import asyncio
 import importlib
 import inspect
-import pkgutil
+from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from fastapi import HTTPException
 from fastapi.routing import APIRoute
+from src.administration.adapters.incoming import admin
 
-from adapters.incoming.api import v1
-from adapters.incoming.api.v1 import admin
-
-_ADMIN = "adapters.incoming.api.v1.admin"
+_ADMIN = "src.administration.adapters.incoming.admin"
+_SRC = Path(__file__).resolve().parents[6] / "src"
 
 
 def _sincronizar(execute=None):
@@ -25,15 +24,16 @@ def _sincronizar(execute=None):
     with (
         patch(f"{_ADMIN}.SyncCatalogUseCase", return_value=caso),
         patch(f"{_ADMIN}.sync_clients", return_value=(metadata, posters)),
-        patch("adapters.config.container.catalog_cache", return_value=Mock()),
+        patch("src.bootstrap.container.catalog_cache", return_value=Mock()),
     ):
         return admin.admin_sync_endpoint(uow=Mock()), metadata, posters
 
 
 def _todas_las_rutas():
     rutas = []
-    for modulo in pkgutil.iter_modules(v1.__path__):
-        importado = importlib.import_module(f"{v1.__name__}.{modulo.name}")
+    for fichero in sorted(_SRC.glob("*/adapters/incoming/*.py")):
+        nombre = ".".join(fichero.relative_to(_SRC.parent).with_suffix("").parts)
+        importado = importlib.import_module(nombre)
         router = getattr(importado, "router", None)
         rutas += [r for r in getattr(router, "routes", []) if isinstance(r, APIRoute)]
     return rutas

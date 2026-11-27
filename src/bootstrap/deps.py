@@ -1,0 +1,85 @@
+"""Dependencias de la API v1 - resuelve repositorios del contenedor DI"""
+
+from sqlalchemy.orm import Session
+
+from src.bootstrap.container import (
+    auth_service,
+    download_trace_repository,
+    downloaded_files_remover,
+    encoder_service,
+    ffmpeg_api_client,
+    file_finder,
+    jackett_indexer,
+    jwt_service,
+    media_storage,
+    metadata_provider,
+    new_session,
+    oauth2_client,
+    optimization_queue,
+    prowlarr_indexer,
+    torrent_client,
+    torrent_optimizer_service,
+)
+from src.bootstrap.unit_of_work import (
+    SqlAlchemyUnitOfWork,
+)
+from src.shared.kernel.unit_of_work import UnitOfWork
+
+__all__ = [
+    "auth_service",
+    "download_trace_repository",
+    "downloaded_files_remover",
+    "encoder_service",
+    "ffmpeg_api_client",
+    "file_finder",
+    "get_session",
+    "get_uow",
+    "jackett_indexer",
+    "jwt_service",
+    "media_storage",
+    "metadata_provider",
+    "new_session",
+    "oauth2_client",
+    "optimization_queue",
+    "prowlarr_indexer",
+    "torrent_client",
+    "torrent_optimizer_service",
+]
+
+
+def get_uow():
+    """Unit of Work por request: una sesion SQLAlchemy compartida por todos
+    los repositorios. commit al final si no hay excepcion, rollback si la hay.
+
+    Las dependencias de repositorio que reciban `uow` comparten la misma
+    sesion, garantizando atomicidad entre operaciones de una misma request.
+    """
+    session = new_session()
+    uow: UnitOfWork = SqlAlchemyUnitOfWork(session)
+    try:
+        yield uow
+    except Exception:
+        uow.rollback()
+        raise
+    else:
+        uow.commit()
+    finally:
+        session.close()
+
+
+def get_session() -> Session:
+    """Sesion SQLAlchemy por request (legacy/compatibilidad).
+
+    NOTA: Con auto_commit=False por defecto en repositorios, el caller
+    es responsable de commit/rollback. Preferir get_uow para atomicidad.
+    """
+    session = new_session()
+    try:
+        yield session
+    except Exception:
+        session.rollback()
+        raise
+    else:
+        session.commit()
+    finally:
+        session.close()

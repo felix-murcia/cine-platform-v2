@@ -20,7 +20,7 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
-import adapters.config.container as container_module
+import src.bootstrap.container as container_module
 import jwt
 import pytest
 from fastapi import HTTPException, status
@@ -118,7 +118,7 @@ class FakeUoW:
 
 class RealJWT:
     def __init__(self):
-        from adapters.outgoing.services.jwt_service import JWTService
+        from src.user.adapters.outgoing.jwt_service import JWTService
         self._svc = JWTService(secret_key="test-secret-cine-platform", expire_minutes=15)
 
     def sign_token(self, payload):
@@ -145,17 +145,17 @@ def _build_client(refresh_repo, user_repo, jwt_svc, usuario=None):
     _server.app.dependency_overrides = {}
 
     app.dependency_overrides = {}
-    app.dependency_overrides[__import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user] = get_current_user_fake
+    app.dependency_overrides[__import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user] = get_current_user_fake
 
     # user.py consume repos a traves del UoW (R-002d-2): se inyecta un UoW
     # falso con los mismos repos en memoria que antes se parcheaban.
-    from adapters.incoming.api.v1.deps import get_uow
+    from src.bootstrap.deps import get_uow
 
     fake_uow = FakeUoW(users=user_repo, refresh_tokens=refresh_repo)
     app.dependency_overrides[get_uow] = lambda: fake_uow
 
     patchers = [
-        patch("adapters.incoming.api.v1.user.jwt_service", new=lambda: jwt_svc),
+        patch("src.user.adapters.incoming.user.jwt_service", new=lambda: jwt_svc),
     ]
     for p in patchers:
         p.start()
@@ -192,7 +192,7 @@ class TestAuthTokenEmiteRefresh:
             "roles": ["ROLE_USER"],
         }
 
-        with patch("adapters.incoming.api.v1.user.oauth2_client", new=lambda: mock_oauth):
+        with patch("src.user.adapters.incoming.user.oauth2_client", new=lambda: mock_oauth):
             with _build_client(refresh_repo, user_repo, jwt_svc, usuario=USER) as client:
                 resp = client.get(
                     "/api/v1/users/auth/callback",

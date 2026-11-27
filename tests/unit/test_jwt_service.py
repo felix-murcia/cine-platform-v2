@@ -8,7 +8,7 @@ import time
 import jwt
 import pytest
 
-from adapters.outgoing.services.jwt_service import JWTService
+from src.user.adapters.outgoing.jwt_service import JWTService
 from src.shared.config import SECRET_KEY
 
 

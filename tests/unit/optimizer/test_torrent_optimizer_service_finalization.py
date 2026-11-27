@@ -2,8 +2,8 @@
 from pathlib import Path
 
 import pytest
-from adapters.outgoing.services.input_files import FilesystemInputFiles
-from adapters.outgoing.services.optimized_library import FilesystemOptimizedLibrary
+from src.optimizer.adapters.outgoing.input_files import FilesystemInputFiles
+from src.optimizer.adapters.outgoing.optimized_library import FilesystemOptimizedLibrary
 from src.optimizer.domain.models import OptimizationJob
 
 

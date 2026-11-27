@@ -1,6 +1,6 @@
 """«Reintentar» necesita el torrent_id del trabajo."""
 
-from adapters.incoming.api.v1.optimizer import _job_out
+from src.optimizer.adapters.incoming.optimizer import _job_out
 from src.optimizer.domain.models import OptimizationJob
 
 

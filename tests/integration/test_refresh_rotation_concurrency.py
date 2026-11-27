@@ -4,10 +4,10 @@ import threading
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from adapters.outgoing.repositories.postgresql.refresh_token_repository import (
+from src.user.adapters.persistence.refresh_token_repository import (
     PostgresRefreshTokenRepository,
 )
-from infrastructure.database.models.user import UserModel
+from src.user.adapters.persistence.user_model import UserModel
 from sqlalchemy.orm import Session
 
 

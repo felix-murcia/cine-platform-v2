@@ -4,7 +4,7 @@ Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
 """
 from uuid import UUID
 
-from adapters.outgoing.repositories.postgresql.comment_repository import (
+from src.comments.adapters.persistence.comment_repository import (
     PostgresCommentRepository,
 )
 from src.comments.domain.models import Comment

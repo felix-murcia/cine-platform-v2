@@ -1,10 +1,10 @@
 """Tests TDD para adaptador saliente EncoderService (FFmpeg)."""
 from unittest.mock import Mock, patch
 
-from adapters.outgoing.services.encoder_service import EncoderService
+from src.optimizer.adapters.outgoing.encoder_service import EncoderService
 
 
-@patch("adapters.outgoing.services.encoder_service.httpx.Client")
+@patch("src.optimizer.adapters.outgoing.encoder_service.httpx.Client")
 class TestEncoderService:
     """EncoderService"""
 

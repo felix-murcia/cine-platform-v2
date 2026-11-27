@@ -4,8 +4,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from unittest.mock import Mock, patch
 
-from adapters.incoming.api.v1.catalog import router as catalog_router
-from adapters.incoming.api.v1.deps import get_uow
+from src.catalog.adapters.incoming.catalog import router as catalog_router
+from src.bootstrap.deps import get_uow
 
 
 def _build_app():
@@ -56,7 +56,7 @@ def test_catalog_list_movies():
     cache = _mock_cache()
     app.dependency_overrides[get_uow] = lambda: uow
 
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         client = TestClient(app)
         resp = client.get("/catalog/movies?limit=10&offset=0")
         assert resp.status_code == 200
@@ -68,7 +68,7 @@ def test_catalog_list_recent_movies():
     cache = _mock_cache()
     app.dependency_overrides[get_uow] = lambda: uow
 
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         client = TestClient(app)
         resp = client.get("/catalog/movies/recent?limit=5")
         assert resp.status_code == 200
@@ -80,7 +80,7 @@ def test_catalog_movies_by_genre():
     cache = _mock_cache()
     app.dependency_overrides[get_uow] = lambda: uow
 
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         client = TestClient(app)
         resp = client.get("/catalog/movies/by-genre")
         assert resp.status_code == 200
@@ -92,7 +92,7 @@ def test_catalog_series_by_genre():
     cache = _mock_cache()
     app.dependency_overrides[get_uow] = lambda: uow
 
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         client = TestClient(app)
         resp = client.get("/catalog/series/by-genre")
         assert resp.status_code == 200
@@ -104,7 +104,7 @@ def test_catalog_search_movies():
     cache = _mock_cache()
     app.dependency_overrides[get_uow] = lambda: uow
 
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         client = TestClient(app)
         resp = client.get("/catalog/movies/search?q=matrix")
         assert resp.status_code == 200
@@ -116,7 +116,7 @@ def test_catalog_filter_movies():
     cache = _mock_cache()
     app.dependency_overrides[get_uow] = lambda: uow
 
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         client = TestClient(app)
         resp = client.get("/catalog/movies/filter?genre=accion")
         assert resp.status_code == 200
@@ -128,7 +128,7 @@ def test_catalog_list_series():
     cache = _mock_cache()
     app.dependency_overrides[get_uow] = lambda: uow
 
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         client = TestClient(app)
         resp = client.get("/catalog/series?limit=10")
         assert resp.status_code == 200
@@ -140,7 +140,7 @@ def test_catalog_search_series():
     cache = _mock_cache()
     app.dependency_overrides[get_uow] = lambda: uow
 
-    with patch("adapters.incoming.api.v1.catalog.catalog_cache", return_value=cache):
+    with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         client = TestClient(app)
         resp = client.get("/catalog/series/search?q=matrix")
         assert resp.status_code == 200

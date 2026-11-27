@@ -8,14 +8,14 @@ import pytest
 
 
 def test_get_uow_yield_rollback_commit():
-    from adapters.incoming.api.v1.deps import get_uow
+    from src.bootstrap.deps import get_uow
 
     mock_session = Mock()
     mock_uow = Mock()
     with patch(
-        "adapters.incoming.api.v1.deps.new_session", return_value=mock_session
+        "src.bootstrap.deps.new_session", return_value=mock_session
     ), patch(
-        "adapters.incoming.api.v1.deps.SqlAlchemyUnitOfWork", return_value=mock_uow
+        "src.bootstrap.deps.SqlAlchemyUnitOfWork", return_value=mock_uow
     ):
         gen = get_uow()
         uow = next(gen)
@@ -28,14 +28,14 @@ def test_get_uow_yield_rollback_commit():
 
 
 def test_get_uow_rollback_on_exception():
-    from adapters.incoming.api.v1.deps import get_uow
+    from src.bootstrap.deps import get_uow
 
     mock_session = Mock()
     mock_uow = Mock()
     with patch(
-        "adapters.incoming.api.v1.deps.new_session", return_value=mock_session
+        "src.bootstrap.deps.new_session", return_value=mock_session
     ), patch(
-        "adapters.incoming.api.v1.deps.SqlAlchemyUnitOfWork", return_value=mock_uow
+        "src.bootstrap.deps.SqlAlchemyUnitOfWork", return_value=mock_uow
     ):
         gen = get_uow()
         next(gen)
@@ -47,11 +47,11 @@ def test_get_uow_rollback_on_exception():
 
 
 def test_get_session_yield_commit():
-    from adapters.incoming.api.v1.deps import get_session
+    from src.bootstrap.deps import get_session
 
     mock_session = Mock()
     with patch(
-        "adapters.incoming.api.v1.deps.new_session", return_value=mock_session
+        "src.bootstrap.deps.new_session", return_value=mock_session
     ):
         gen = get_session()
         s = next(gen)
@@ -64,11 +64,11 @@ def test_get_session_yield_commit():
 
 
 def test_get_session_rollback_on_exception():
-    from adapters.incoming.api.v1.deps import get_session
+    from src.bootstrap.deps import get_session
 
     mock_session = Mock()
     with patch(
-        "adapters.incoming.api.v1.deps.new_session", return_value=mock_session
+        "src.bootstrap.deps.new_session", return_value=mock_session
     ):
         gen = get_session()
         next(gen)
@@ -83,5 +83,5 @@ def test_get_session_rollback_on_exception():
 
 
 def test_admin_router_exists():
-    from adapters.incoming.api.v1.admin import router
+    from src.administration.adapters.incoming.admin import router
     assert router is not None

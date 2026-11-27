@@ -5,7 +5,7 @@ Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
 from datetime import datetime, timezone
 from uuid import UUID
 
-from adapters.outgoing.repositories.postgresql.watchlist_repository import (
+from src.watchlist.adapters.persistence.watchlist_repository import (
     PostgresWatchHistoryRepository,
     PostgresFavoriteRepository,
 )

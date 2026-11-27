@@ -4,8 +4,8 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
 import pytest
-from adapters.outgoing.services.category_folders import FilesystemCategoryFolders
-from adapters.outgoing.services.transmission_client import TransmissionError
+from src.download.adapters.outgoing.category_folders import FilesystemCategoryFolders
+from src.download.adapters.outgoing.transmission_client import TransmissionError
 from src.download.application.use_cases.list_torrents import ListTorrentsUseCase
 from src.download.domain.exceptions import DownloadClientError
 

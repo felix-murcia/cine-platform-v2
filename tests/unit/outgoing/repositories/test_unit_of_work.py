@@ -11,10 +11,10 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from adapters.outgoing.repositories.postgresql.unit_of_work import (
+from src.bootstrap.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
-from infrastructure.database.models import Base
+from src.shared.persistence.base import Base
 from src.shared.kernel.unit_of_work import UnitOfWork
 
 
@@ -77,7 +77,7 @@ def test_uow_commit_persists(session: Session):
     SessionLocal = sessionmaker(bind=session.get_bind())
     new_session = SessionLocal()
     try:
-        from infrastructure.database.models.user import UserModel
+        from src.user.adapters.persistence.user_model import UserModel
         found = (
             new_session.query(UserModel)
             .filter(UserModel.email == "uow-test@example.com")
@@ -95,7 +95,7 @@ def test_uow_rollback_discards(session: Session):
 
     # Agregar un usuario directamente a la sesion (sin pasar por el repositorio
     # de PostgreSQL, que hace commit propio para backward compat).
-    from infrastructure.database.models.user import UserModel
+    from src.user.adapters.persistence.user_model import UserModel
     from uuid import uuid4
 
     model = UserModel(
@@ -125,7 +125,7 @@ def test_uow_flush_without_commit(session: Session):
     """flush() envia cambios a la DB pero no persiste sin commit."""
     uow = SqlAlchemyUnitOfWork(session)
 
-    from infrastructure.database.models.user import UserModel
+    from src.user.adapters.persistence.user_model import UserModel
     from uuid import uuid4
 
     model = UserModel(

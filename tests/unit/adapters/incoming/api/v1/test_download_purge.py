@@ -4,8 +4,8 @@ from unittest.mock import MagicMock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.incoming.api.v1.download import router as download_router
-from adapters.outgoing.services.transmission_client import TransmissionError
+from src.download.adapters.incoming.download import router as download_router
+from src.download.adapters.outgoing.transmission_client import TransmissionError
 from src.download.domain.models import OptimizationTrace, Torrent
 import pytest
 
@@ -51,12 +51,12 @@ def test_delete_torrent_purga_torrent_y_rastros():
     ), _remover()
 
     with patch(
-        "adapters.incoming.api.v1.download.torrent_client", return_value=client
+        "src.download.adapters.incoming.download.torrent_client", return_value=client
     ), patch(
-        "adapters.incoming.api.v1.download.download_trace_repository",
+        "src.download.adapters.incoming.download.download_trace_repository",
         return_value=traces,
     ), patch(
-        "adapters.incoming.api.v1.download.downloaded_files_remover",
+        "src.download.adapters.incoming.download.downloaded_files_remover",
         return_value=remover,
     ):
         resp = TestClient(_build_app()).delete("/downloads/torrents/7")
@@ -78,12 +78,12 @@ def test_delete_torrent_con_transmission_caido_devuelve_502():
     client.get_torrent.side_effect = TransmissionError("connection refused")
 
     with patch(
-        "adapters.incoming.api.v1.download.torrent_client", return_value=client
+        "src.download.adapters.incoming.download.torrent_client", return_value=client
     ), patch(
-        "adapters.incoming.api.v1.download.download_trace_repository",
+        "src.download.adapters.incoming.download.download_trace_repository",
         return_value=_traces(),
     ), patch(
-        "adapters.incoming.api.v1.download.downloaded_files_remover",
+        "src.download.adapters.incoming.download.downloaded_files_remover",
         return_value=_remover(),
     ):
         resp = TestClient(_build_app()).delete("/downloads/torrents/7")

@@ -1,7 +1,7 @@
 """M-05: hilos de comentarios coherentes."""
 
 import pytest
-from adapters.outgoing.repositories.postgresql.comment_repository import (
+from src.comments.adapters.persistence.comment_repository import (
     PostgresCommentRepository,
 )
 from src.comments.application.use_cases.create_comment import (

@@ -12,7 +12,7 @@ SECRETO = "/srv/interno: password=x"
 def test_categorias_no_incluyen_la_ruta_del_servidor(client, tmp_path):
     (tmp_path / "accion").mkdir()
 
-    with patch("adapters.incoming.api.v1.download.MOVIES_FOLDER", str(tmp_path)):
+    with patch("src.download.adapters.incoming.download.MOVIES_FOLDER", str(tmp_path)):
         response = client.get("/api/v1/downloads/categories")
 
     assert response.json() == [{"name": "accion"}]
@@ -20,10 +20,10 @@ def test_categorias_no_incluyen_la_ruta_del_servidor(client, tmp_path):
 
 def test_error_al_reintentar_no_expone_la_excepcion(client):
     with (
-        patch("adapters.incoming.api.v1.optimizer.optimization_queue") as queue,
-        patch("adapters.incoming.api.v1.optimizer.torrent_optimizer_service"),
+        patch("src.optimizer.adapters.incoming.optimizer.optimization_queue") as queue,
+        patch("src.optimizer.adapters.incoming.optimizer.torrent_optimizer_service"),
         patch(
-            "adapters.incoming.api.v1.optimizer.ProcessOptimizationJobUseCase"
+            "src.optimizer.adapters.incoming.optimizer.ProcessOptimizationJobUseCase"
         ) as use_case,
     ):
         queue.return_value.get_status.return_value.status = "failed"
@@ -35,7 +35,7 @@ def test_error_al_reintentar_no_expone_la_excepcion(client):
 
 
 def test_error_de_chromecast_no_expone_la_excepcion(client, monkeypatch):
-    from adapters.incoming.api.v1 import cast
+    from src.player.adapters.incoming import cast
     from src.player.application.use_cases.casting import DeviceRegistry
 
     registry = DeviceRegistry(lambda: [{"host": "h", "port": 8009}])

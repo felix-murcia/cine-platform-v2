@@ -13,13 +13,13 @@ class TestOMDBMetadataAdapter:
 
     def test_implements_port(self):
         """OMDBMetadataAdapter implementa IMetadataProvider."""
-        from adapters.outgoing.services.omdb_client import OMDBMetadataAdapter
+        from src.catalog.adapters.outgoing.omdb_client import OMDBMetadataAdapter
 
         assert issubclass(OMDBMetadataAdapter, IMetadataProvider)
 
     def test_fetch_metadata_by_title_returns_dict(self):
         """fetch_metadata por título devuelve el dict completo de OMDB."""
-        from adapters.outgoing.services.omdb_client import OMDBMetadataAdapter
+        from src.catalog.adapters.outgoing.omdb_client import OMDBMetadataAdapter
 
         expected: Dict = {
             "Title": "Inception",
@@ -28,7 +28,7 @@ class TestOMDBMetadataAdapter:
             "Response": "True",
         }
 
-        with patch("adapters.outgoing.services.omdb_client.httpx.Client") as mock_client_cls:
+        with patch("src.catalog.adapters.outgoing.omdb_client.httpx.Client") as mock_client_cls:
             mock_client = mock_client_cls.return_value
             mock_response = mock_client.get.return_value
             mock_response.json.return_value = expected
@@ -50,7 +50,7 @@ class TestOMDBMetadataAdapter:
 
     def test_fetch_metadata_by_imdb_id_returns_dict(self):
         """fetch_metadata por imdb_id devuelve el dict completo de OMDB."""
-        from adapters.outgoing.services.omdb_client import OMDBMetadataAdapter
+        from src.catalog.adapters.outgoing.omdb_client import OMDBMetadataAdapter
 
         expected: Dict = {
             "Title": "Inception",
@@ -59,7 +59,7 @@ class TestOMDBMetadataAdapter:
             "Response": "True",
         }
 
-        with patch("adapters.outgoing.services.omdb_client.httpx.Client") as mock_client_cls:
+        with patch("src.catalog.adapters.outgoing.omdb_client.httpx.Client") as mock_client_cls:
             mock_client = mock_client_cls.return_value
             mock_response = mock_client.get.return_value
             mock_response.json.return_value = expected
@@ -77,9 +77,9 @@ class TestOMDBMetadataAdapter:
 
     def test_fetch_metadata_response_false_returns_none(self):
         """Response False -> None."""
-        from adapters.outgoing.services.omdb_client import OMDBMetadataAdapter
+        from src.catalog.adapters.outgoing.omdb_client import OMDBMetadataAdapter
 
-        with patch("adapters.outgoing.services.omdb_client.httpx.Client") as mock_client_cls:
+        with patch("src.catalog.adapters.outgoing.omdb_client.httpx.Client") as mock_client_cls:
             mock_client = mock_client_cls.return_value
             mock_response = mock_client.get.return_value
             mock_response.json.return_value = {
@@ -95,7 +95,7 @@ class TestOMDBMetadataAdapter:
 
     def test_fetch_metadata_without_api_key_returns_none(self):
         """Sin api_key -> None."""
-        from adapters.outgoing.services.omdb_client import OMDBMetadataAdapter
+        from src.catalog.adapters.outgoing.omdb_client import OMDBMetadataAdapter
 
         adapter = OMDBMetadataAdapter(api_key=None, language="en")
         result = adapter.fetch_metadata("Inception")
@@ -104,14 +104,14 @@ class TestOMDBMetadataAdapter:
 
     def test_is_available_true_with_key(self):
         """is_available devuelve True cuando hay api_key."""
-        from adapters.outgoing.services.omdb_client import OMDBMetadataAdapter
+        from src.catalog.adapters.outgoing.omdb_client import OMDBMetadataAdapter
 
         adapter = OMDBMetadataAdapter(api_key="test-key", language="en")
         assert adapter.is_available() is True
 
     def test_is_available_false_without_key(self):
         """is_available devuelve False sin api_key."""
-        from adapters.outgoing.services.omdb_client import OMDBMetadataAdapter
+        from src.catalog.adapters.outgoing.omdb_client import OMDBMetadataAdapter
 
         adapter = OMDBMetadataAdapter(api_key=None, language="en")
         assert adapter.is_available() is False

@@ -4,16 +4,16 @@ import hmac
 import logging
 from contextlib import asynccontextmanager
 
-from adapters.config.container import torrent_optimizer_service
-from adapters.config.session import new_session
-from adapters.incoming.api.exception_handlers import register_domain_exception_handlers
-from adapters.incoming.api.v1 import router as api_v1_router
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import Response
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from src.bootstrap.api_router import router as api_v1_router
+from src.bootstrap.container import torrent_optimizer_service
+from src.bootstrap.exception_handlers import register_domain_exception_handlers
+from src.bootstrap.session import new_session
 from src.shared import config
 from src.shared.adapters.observability_middleware import ObservabilityMiddleware
 from src.shared.config import (

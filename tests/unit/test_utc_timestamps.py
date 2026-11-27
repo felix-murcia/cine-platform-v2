@@ -2,8 +2,8 @@
 
 from datetime import UTC, timedelta
 
-import infrastructure.database.models  # noqa: F401  (registra las tablas)
-from infrastructure.database.models.base import Base
+import src.bootstrap.models  # noqa: F401  (registra las tablas)
+from src.shared.persistence.base import Base
 from sqlalchemy import DateTime
 from src.comments.domain.models import Comment
 from src.optimizer.domain.models import OptimizationJob

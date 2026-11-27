@@ -20,9 +20,18 @@ def _classes(package: str):
         )
 
 
+def _adapter_classes():
+    return (cls for cls in _classes("src") if ".adapters." in cls.__module__)
+
+
 def _is_port(cls: type) -> bool:
     name = cls.__name__
-    return cls.__module__.startswith("src.") and name[0] == "I" and name[1].isupper()
+    return (
+        cls.__module__.startswith("src.")
+        and ".adapters." not in cls.__module__
+        and name[0] == "I"
+        and name[1].isupper()
+    )
 
 
 PORTS = [cls for cls in _classes("src") if _is_port(cls)]
@@ -54,7 +63,7 @@ def test_cada_puerto_se_declara_una_sola_vez():
 def test_los_adaptadores_implementan_sus_puertos_completos():
     missing = {
         cls.__name__: sorted(cls.__abstractmethods__)
-        for cls in _classes("adapters")
+        for cls in _adapter_classes()
         if any(_is_port(base) for base in cls.__mro__[1:])
         and getattr(cls, "__abstractmethods__", None)
     }
@@ -68,8 +77,7 @@ def test_los_servicios_inyectados_tienen_puerto():
     }
     bases = {
         cls.__name__: [base.__name__ for base in cls.__mro__]
-        for package in ("adapters", "src")
-        for cls in _classes(package)
+        for cls in _classes("src")
         if cls.__name__ in expected
     }
     assert bases.keys() == expected.keys()
@@ -77,7 +85,7 @@ def test_los_servicios_inyectados_tienen_puerto():
 
 
 def test_el_contenedor_no_usa_estado_global_ni_oculta_errores():
-    source = (ROOT / "adapters/config/container.py").read_text(encoding="utf-8")
+    source = (ROOT / "src/bootstrap/container.py").read_text(encoding="utf-8")
     assert "global " not in source
     assert "except " not in source
 
@@ -92,7 +100,7 @@ def test_cada_adaptador_de_subtitulos_implementa_solo_lo_que_sabe_hacer():
     methods = {"get_or_extract", "download_raw_subtitle", "sync_subtitle"}
     actual = {
         cls.__name__: {name for name in methods if hasattr(cls, name)}
-        for cls in _classes("adapters")
+        for cls in _adapter_classes()
         if cls.__name__ in capabilities
     }
     assert actual == capabilities

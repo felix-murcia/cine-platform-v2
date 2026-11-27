@@ -3,8 +3,8 @@
 from unittest.mock import patch
 
 import pytest
-from adapters.config.session import new_session
-from adapters.outgoing.services.optimization_queue import OptimizationQueue
+from src.bootstrap.session import new_session
+from src.optimizer.adapters.outgoing.optimization_queue import OptimizationQueue
 from src.optimizer.domain.models import OptimizationJob
 
 pytestmark = pytest.mark.usefixtures("sesion_admin")
@@ -48,7 +48,7 @@ def test_procesar_inicia_el_servicio_de_optimizacion(client):
     job_id = str(_encolar().id)
 
     with patch(
-        "adapters.incoming.api.v1.optimizer.torrent_optimizer_service"
+        "src.optimizer.adapters.incoming.optimizer.torrent_optimizer_service"
     ) as servicio:
         response = client.post(f"/api/v1/optimizer/process/{job_id}")
 

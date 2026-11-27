@@ -1,7 +1,7 @@
 """Tests del mapper de OptimizationJob <-> OptimizationJobModel."""
 from datetime import datetime
 
-from adapters.outgoing.repositories.postgresql.optimizer_repository import (
+from src.optimizer.adapters.persistence.optimizer_repository import (
     _job_domain_to_model,
     _job_model_to_domain,
 )

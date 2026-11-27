@@ -11,7 +11,7 @@ from unittest.mock import patch, AsyncMock
 
 import pytest
 
-from adapters.outgoing.services.imdb_client import IMDBMetadataAdapter
+from src.catalog.adapters.outgoing.imdb_client import IMDBMetadataAdapter
 
 _SUGGESTIONS_12_MONKEYS = (
     "imdb$12Monkeys({\"d\":["
@@ -30,7 +30,7 @@ def _make_adapter(suggestions_text: str) -> IMDBMetadataAdapter:
     mock_client.get.return_value = mock_response
 
     with patch(
-        "adapters.outgoing.services.imdb_client.httpx.AsyncClient", return_value=mock_client
+        "src.catalog.adapters.outgoing.imdb_client.httpx.AsyncClient", return_value=mock_client
     ):
         return IMDBMetadataAdapter()
 
@@ -110,7 +110,7 @@ class TestIMDBMetadataAdapterBackoff:
     async def test_backoff_reintenta_403_y_entonces_exito(self, monkeypatch):
         """HTTP 403 en el primer intento, 200 en el segundo: retorna la respuesta."""
         monkeypatch.setattr(
-            "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+            "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
         )
         adapter = IMDBMetadataAdapter()
         calls = {"n": 0}
@@ -133,7 +133,7 @@ class TestIMDBMetadataAdapterBackoff:
     async def test_backoff_agota_403_retorna_none(self, monkeypatch):
         """Tres HTTP 403 seguidos: retorna None tras agotar reintentos."""
         monkeypatch.setattr(
-            "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+            "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
         )
         adapter = IMDBMetadataAdapter()
         calls = {"n": 0}
@@ -153,7 +153,7 @@ class TestIMDBMetadataAdapterBackoff:
     async def test_backoff_agota_429_retorna_none(self, monkeypatch):
         """HTTP 429 también se considera bloqueo y se reintenta."""
         monkeypatch.setattr(
-            "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+            "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
         )
         adapter = IMDBMetadataAdapter()
         calls = {"n": 0}
@@ -173,7 +173,7 @@ class TestIMDBMetadataAdapterBackoff:
     async def test_backoff_401_no_reintenta(self, monkeypatch):
         """HTTP 401 no es un código de bloqueo: no se reintenta, retorna None."""
         monkeypatch.setattr(
-            "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+            "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
         )
         adapter = IMDBMetadataAdapter()
         calls = {"n": 0}
@@ -193,7 +193,7 @@ class TestIMDBMetadataAdapterBackoff:
     async def test_fetch_metadata_retorna_none_cuando_imdb_bloqueado(self, monkeypatch):
         """fetch_metadata retorna None (fallback local) cuando IMDb está bloqueado."""
         monkeypatch.setattr(
-            "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+            "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
         )
         adapter = IMDBMetadataAdapter()
 

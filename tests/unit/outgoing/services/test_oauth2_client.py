@@ -5,7 +5,7 @@ llamadas servidor-servidor (`/token`, `/userinfo`, `/revoke`) usan la URL
 interna de la red de contenedores. Antes solo existía una: en Docker el
 navegador recibía `http://oauth2-mock:9999/...`, que no resuelve.
 """
-from adapters.outgoing.services.oauth2_client import OAuth2Client
+from src.user.adapters.outgoing.oauth2_client import OAuth2Client
 from urllib.parse import parse_qs, urlparse
 
 INTERNAL_URL = "http://oauth2-mock:9999/oauth2"

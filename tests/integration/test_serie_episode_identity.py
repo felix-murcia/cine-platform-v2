@@ -1,6 +1,6 @@
 """C-09: actualizar una serie conserva el id de sus episodios."""
 
-from adapters.outgoing.repositories.postgresql.serie_repository import (
+from src.catalog.adapters.persistence.serie_repository import (
     PostgresSerieRepository,
 )
 from src.catalog.domain.models import Episode, Serie

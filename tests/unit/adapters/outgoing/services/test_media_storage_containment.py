@@ -1,7 +1,7 @@
 """M-15: las rutas de la base de datos no salen de peliculas ni series."""
 
 import pytest
-from adapters.outgoing.services.media_storage import FilesystemMediaStorage
+from src.player.adapters.outgoing.media_storage import FilesystemMediaStorage
 
 
 @pytest.fixture

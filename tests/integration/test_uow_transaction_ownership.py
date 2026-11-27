@@ -10,16 +10,16 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
 )
-from adapters.outgoing.repositories.postgresql.unit_of_work import SqlAlchemyUnitOfWork
-from adapters.outgoing.repositories.postgresql.user_repository import (
+from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
+from src.user.adapters.persistence.user_repository import (
     PostgresUserRepository,
 )
-from infrastructure.database.models.movie import MovieModel
-from infrastructure.database.models.user import UserModel
-from infrastructure.database.models.watchlist import FavoriteModel
+from src.catalog.adapters.persistence.movie_model import MovieModel
+from src.user.adapters.persistence.user_model import UserModel
+from src.watchlist.adapters.persistence.watchlist_models import FavoriteModel
 from sqlalchemy.orm import sessionmaker
 from src.catalog.domain.models import Movie
 from src.user.domain.models import User, UserRole

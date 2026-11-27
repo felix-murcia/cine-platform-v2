@@ -54,7 +54,7 @@ _TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL") or os.getenv("DATABASE_URL")
 # importar codigo del proyecto, y load_dotenv no sobreescribe esta variable.
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
 
-from infrastructure.database.models.base import Base  # noqa: E402
+from src.shared.persistence.base import Base  # noqa: E402
 
 
 @compiles(JSONB, "sqlite")
@@ -169,7 +169,8 @@ def sesion_admin():
     """
     from unittest.mock import patch
 
-    from adapters.incoming.api.v1 import auth_deps, search
+    from src.user.adapters.incoming import auth_deps
+    from src.search.adapters.incoming import search
     from fastapi import FastAPI
     from src.user.domain.models import User, UserRole
 

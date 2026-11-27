@@ -1,13 +1,15 @@
 """Payloads con esquema y respuesta explícita del perfil (M-13, M-17)."""
 
 import pytest
-from adapters.incoming.api.v1 import admin, cast, user
-from adapters.incoming.api.v1.auth_deps import (
+from src.administration.adapters.incoming import admin
+from src.player.adapters.incoming import cast
+from src.user.adapters.incoming import user
+from src.user.adapters.incoming.auth_deps import (
     get_current_user,
     require_admin,
     require_csrf,
 )
-from adapters.incoming.api.v1.deps import get_session
+from src.bootstrap.deps import get_session
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from src.user.domain.models import User, UserRole

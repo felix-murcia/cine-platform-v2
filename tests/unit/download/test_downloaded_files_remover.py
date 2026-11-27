@@ -1,7 +1,7 @@
 """Tests del removedor de archivos descargados y sus raíces protegidas."""
 from pathlib import Path
 
-from adapters.outgoing.services.downloaded_files_remover import (
+from src.optimizer.adapters.outgoing.downloaded_files_remover import (
     DownloadedFilesRemover,
 )
 

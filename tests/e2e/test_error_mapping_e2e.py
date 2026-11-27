@@ -15,10 +15,12 @@ NADA = "00000000-0000-0000-0000-0000000000ff"
 def entorno():
     """Usuario con id UUID y Transmission sustituido."""
     usuario = UUID(NADA)
-    v1 = "adapters.incoming.api.v1"
     with (
-        patch(f"{v1}.watchlist._usuario_id_session", return_value=usuario),
-        patch(f"{v1}.optimizer.torrent_client"),
+        patch(
+            "src.watchlist.adapters.incoming.watchlist._usuario_id_session",
+            return_value=usuario,
+        ),
+        patch("src.optimizer.adapters.incoming.optimizer.torrent_client"),
     ):
         yield
 
@@ -66,7 +68,7 @@ def test_crear_trabajo_con_estado_desconocido_se_rechaza(client):
 @pytest.mark.parametrize("estado", ["started", "running", "completed", "cancelled"])
 def test_process_no_relanza_un_trabajo_no_pendiente(client, estado):
     job = client.post(f"{OPT}/jobs", json={"movie_id": "p", "status": estado}).json()
-    servicio = "adapters.incoming.api.v1.optimizer.torrent_optimizer_service"
+    servicio = "src.optimizer.adapters.incoming.optimizer.torrent_optimizer_service"
 
     with patch(servicio) as optimizador:
         response = client.post(f"{OPT}/process/{job['id']}")

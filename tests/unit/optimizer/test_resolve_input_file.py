@@ -4,7 +4,7 @@ from types import SimpleNamespace as NS
 from unittest.mock import Mock
 
 import pytest
-from adapters.outgoing.services.input_files import FilesystemInputFiles
+from src.optimizer.adapters.outgoing.input_files import FilesystemInputFiles
 from src.optimizer.application.services.resolve_input_file import ResolveInputFile
 from src.optimizer.domain.models import OptimizationJob
 

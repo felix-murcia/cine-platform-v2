@@ -3,8 +3,8 @@
 from contextlib import contextmanager
 
 import pytest
-from adapters.incoming.api.v1.catalog import _movie_list_out, _movie_out
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.incoming.catalog import _movie_list_out, _movie_out
+from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
 )
 from sqlalchemy import event

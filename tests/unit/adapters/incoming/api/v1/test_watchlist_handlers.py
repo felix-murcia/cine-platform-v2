@@ -5,7 +5,7 @@ from uuid import UUID
 
 import pytest
 
-from adapters.incoming.api.v1.watchlist import (
+from src.watchlist.adapters.incoming.watchlist import (
     _history_out,
     _watchlist_item_out,
     add_favorite,
@@ -63,7 +63,7 @@ def test_record_watch_history_exito():
     saved.media_id = "m1"
     saved.duration_watched = 10
     saved.watch_date = None
-    with patch("adapters.incoming.api.v1.watchlist.RecordWatchHistoryUseCase",
+    with patch("src.watchlist.adapters.incoming.watchlist.RecordWatchHistoryUseCase",
                return_value=Mock(execute=Mock(return_value=saved))):
         res = record_watch_history(request=_Req(), media_type="movie", media_id="m1",
                                    duration_watched=10, current_user=_make_user(), uow=uow)
@@ -94,7 +94,7 @@ def test_is_favorite_me():
 
 def test_add_favorite_conflicto():
     uow = _make_uow()
-    with patch("adapters.incoming.api.v1.watchlist.AddFavoriteUseCase",
+    with patch("src.watchlist.adapters.incoming.watchlist.AddFavoriteUseCase",
                return_value=Mock(execute=Mock(return_value=None))):
         with pytest.raises(Exception) as exc:
             add_favorite(request=_Req(), payload=Mock(media_type="movie", media_id="m1"),
@@ -105,7 +105,7 @@ def test_add_favorite_conflicto():
 def test_add_favorite_exito():
     uow = _make_uow()
     fav = Mock(id=UUID1, user_id=UUID1, media_type=MediaType.MOVIE, media_id="m1", created_at=None)
-    with patch("adapters.incoming.api.v1.watchlist.AddFavoriteUseCase",
+    with patch("src.watchlist.adapters.incoming.watchlist.AddFavoriteUseCase",
                return_value=Mock(execute=Mock(return_value=fav))):
         res = add_favorite(request=_Req(), payload=Mock(media_type="movie", media_id="m1"),
                            current_user=_make_user(), uow=uow)
@@ -114,7 +114,7 @@ def test_add_favorite_exito():
 
 def test_remove_favorite_me_not_found():
     uow = _make_uow()
-    with patch("adapters.incoming.api.v1.watchlist.RemoveFavoriteUseCase",
+    with patch("src.watchlist.adapters.incoming.watchlist.RemoveFavoriteUseCase",
                return_value=Mock(execute=Mock(return_value=False))):
         with pytest.raises(Exception) as exc:
             remove_favorite_me(media_type="movie", media_id="m1",
@@ -124,7 +124,7 @@ def test_remove_favorite_me_not_found():
 
 def test_remove_favorite_me_exito():
     uow = _make_uow()
-    with patch("adapters.incoming.api.v1.watchlist.RemoveFavoriteUseCase",
+    with patch("src.watchlist.adapters.incoming.watchlist.RemoveFavoriteUseCase",
                return_value=Mock(execute=Mock(return_value=True))):
         res = remove_favorite_me(media_type="movie", media_id="m1",
                                  current_user=_make_user(), uow=uow)
@@ -142,7 +142,7 @@ def test_is_in_watchlist_me():
 
 def test_add_to_watchlist_conflicto():
     uow = _make_uow()
-    with patch("adapters.incoming.api.v1.watchlist.AddToWatchlistUseCase",
+    with patch("src.watchlist.adapters.incoming.watchlist.AddToWatchlistUseCase",
                return_value=Mock(execute=Mock(return_value=None))):
         with pytest.raises(Exception) as exc:
             add_to_watchlist(request=_Req(), payload=Mock(media_type="movie", media_id="m1"),
@@ -153,7 +153,7 @@ def test_add_to_watchlist_conflicto():
 def test_add_to_watchlist_exito():
     uow = _make_uow()
     item = Mock(id=UUID1, user_id=UUID1, media_type=MediaType.MOVIE, media_id="m1", created_at=None)
-    with patch("adapters.incoming.api.v1.watchlist.AddToWatchlistUseCase",
+    with patch("src.watchlist.adapters.incoming.watchlist.AddToWatchlistUseCase",
                return_value=Mock(execute=Mock(return_value=item))):
         res = add_to_watchlist(request=_Req(), payload=Mock(media_type="movie", media_id="m1"),
                                current_user=_make_user(), uow=uow)
@@ -162,7 +162,7 @@ def test_add_to_watchlist_exito():
 
 def test_remove_from_watchlist_me_not_found():
     uow = _make_uow()
-    with patch("adapters.incoming.api.v1.watchlist.RemoveFromWatchlistUseCase",
+    with patch("src.watchlist.adapters.incoming.watchlist.RemoveFromWatchlistUseCase",
                return_value=Mock(execute=Mock(return_value=False))):
         with pytest.raises(Exception) as exc:
             remove_from_watchlist_me(media_type="movie", media_id="m1",
@@ -172,7 +172,7 @@ def test_remove_from_watchlist_me_not_found():
 
 def test_remove_from_watchlist_me_exito():
     uow = _make_uow()
-    with patch("adapters.incoming.api.v1.watchlist.RemoveFromWatchlistUseCase",
+    with patch("src.watchlist.adapters.incoming.watchlist.RemoveFromWatchlistUseCase",
                return_value=Mock(execute=Mock(return_value=True))):
         res = remove_from_watchlist_me(media_type="movie", media_id="m1",
                                        current_user=_make_user(), uow=uow)

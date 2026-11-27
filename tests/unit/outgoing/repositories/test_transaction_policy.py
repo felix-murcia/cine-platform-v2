@@ -3,16 +3,16 @@
 from unittest.mock import MagicMock
 
 import pytest
-from adapters.outgoing.repositories.postgresql.download_trace_repository import (
+from src.download.adapters.persistence.download_trace_repository import (
     PostgresDownloadTraceRepository,
 )
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
 )
-from adapters.outgoing.repositories.postgresql.serie_repository import (
+from src.catalog.adapters.persistence.serie_repository import (
     PostgresSerieRepository,
 )
-from adapters.outgoing.repositories.postgresql.unit_of_work import (
+from src.bootstrap.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
 

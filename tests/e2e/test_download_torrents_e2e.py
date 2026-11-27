@@ -32,7 +32,7 @@ def downloads_client():
         _make_torrent(4, "Detenido", "hash_stopped", "stopped", 0.3, 0, 0),
     ]
 
-    with patch("adapters.incoming.api.v1.download.torrent_client", return_value=mock_client):
+    with patch("src.download.adapters.incoming.download.torrent_client", return_value=mock_client):
         from server import app
         yield TestClient(app), mock_client
 

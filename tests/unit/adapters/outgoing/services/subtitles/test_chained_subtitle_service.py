@@ -3,7 +3,7 @@ import hashlib
 import os
 import pytest
 
-from adapters.outgoing.services.subtitles.chained_subtitle_service import (
+from src.player.adapters.outgoing.subtitles.chained_subtitle_service import (
     ChainedSubtitleService,
 )
 from src.player.domain.ports.out.services.subtitle_service import SubtitleTrack

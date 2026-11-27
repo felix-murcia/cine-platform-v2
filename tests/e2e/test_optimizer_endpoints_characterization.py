@@ -109,12 +109,12 @@ def optimizer_test_client():
     mock_encoder = MagicMock()
     mock_encoder.estimate_size.return_value = 987654
 
-    with patch("adapters.incoming.api.v1.optimizer.encoder_service", return_value=mock_encoder), \
-         patch("adapters.incoming.api.v1.optimizer.optimization_queue", return_value=mock_queue), \
-         patch("adapters.incoming.api.v1.optimizer.torrent_optimizer_service"), \
-         patch("adapters.incoming.api.v1.optimizer.torrent_client"), \
-         patch("adapters.incoming.api.v1.optimizer.downloaded_files_remover"), \
-         patch("adapters.incoming.api.v1.optimizer.encoder_service", return_value=mock_encoder):
+    with patch("src.optimizer.adapters.incoming.optimizer.encoder_service", return_value=mock_encoder), \
+         patch("src.optimizer.adapters.incoming.optimizer.optimization_queue", return_value=mock_queue), \
+         patch("src.optimizer.adapters.incoming.optimizer.torrent_optimizer_service"), \
+         patch("src.optimizer.adapters.incoming.optimizer.torrent_client"), \
+         patch("src.optimizer.adapters.incoming.optimizer.downloaded_files_remover"), \
+         patch("src.optimizer.adapters.incoming.optimizer.encoder_service", return_value=mock_encoder):
         from server import app
         yield TestClient(app), mock_queue, mock_encoder
 
@@ -123,7 +123,7 @@ def optimizer_test_client():
 def admin_optimizer_client(optimizer_test_client):
     """TestClient con usuario admin para endpoints protegidos."""
     client, mock_queue, mock_encoder = optimizer_test_client
-    from adapters.incoming.api.v1 import auth_deps
+    from src.user.adapters.incoming import auth_deps
 
     admin = User(
         id="admin-1",
@@ -147,7 +147,7 @@ class TestListJobsEndpoint:
     def test_list_jobs_retorna_lista_vacia(self, optimizer_test_client):
         client, mock_queue, _ = optimizer_test_client
         mock_uow = _mock_uow(optimization_jobs_repo=_mock_optimizer_repo([]))
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
             resp = client.get("/api/v1/optimizer/jobs")
         finally:
@@ -164,7 +164,7 @@ class TestListJobsEndpoint:
         job2 = _mock_job(job_id=str(uuid4()), movie_id="movie-2", status="completed", profile="1080p", progress=100.0)
 
         mock_uow = _mock_uow(optimization_jobs_repo=_mock_optimizer_repo([job1, job2]))
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
             resp = client.get("/api/v1/optimizer/jobs")
         finally:
@@ -190,7 +190,7 @@ class TestGetJobEndpoint:
         mock_repo.get_by_id.return_value = job
         mock_uow = _mock_uow(optimization_jobs_repo=mock_repo)
 
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
             resp = client.get(f"/api/v1/optimizer/jobs/{job_id}")
         finally:
@@ -209,7 +209,7 @@ class TestGetJobEndpoint:
         mock_repo.get_by_id.return_value = None
         mock_uow = _mock_uow(optimization_jobs_repo=mock_repo)
 
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
             resp = client.get(f"/api/v1/optimizer/jobs/{job_id}")
         finally:
@@ -232,9 +232,9 @@ class TestCreateJobEndpoint:
         mock_repo.save.return_value = created_job
         mock_uow = _mock_uow(optimization_jobs_repo=mock_repo)
 
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
-            with patch("adapters.incoming.api.v1.optimizer.optimization_queue") as mock_queue:
+            with patch("src.optimizer.adapters.incoming.optimizer.optimization_queue") as mock_queue:
                 mock_queue.return_value.enqueue.return_value = created_job
 
                 resp = client.post(
@@ -254,9 +254,9 @@ class TestCreateJobEndpoint:
         client = admin_optimizer_client
         mock_uow = _mock_uow()
 
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
-            with patch("adapters.incoming.api.v1.optimizer.optimization_queue"):
+            with patch("src.optimizer.adapters.incoming.optimizer.optimization_queue"):
                 resp = client.post(
                     "/api/v1/optimizer/jobs",
                     json={"status": "queued", "profile": "balanced"},
@@ -280,7 +280,7 @@ class TestUpdateJobStatusEndpoint:
         mock_repo.update.return_value = updated_job
         mock_uow = _mock_uow(optimization_jobs_repo=mock_repo)
 
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
             resp = client.put(
                 f"/api/v1/optimizer/jobs/{job_id}/status",
@@ -302,7 +302,7 @@ class TestUpdateJobStatusEndpoint:
         mock_repo.get_by_id.return_value = None
         mock_uow = _mock_uow(optimization_jobs_repo=mock_repo)
 
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
             resp = client.put(
                 f"/api/v1/optimizer/jobs/{job_id}/status",
@@ -342,10 +342,10 @@ class TestCloseOptimizationJobEndpoint:
             optimization_history_repo=mock_history_repo,
         )
 
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
-            with patch("adapters.incoming.api.v1.optimizer.torrent_client") as mock_torrent_client, \
-                 patch("adapters.incoming.api.v1.optimizer.downloaded_files_remover") as mock_files_remover:
+            with patch("src.optimizer.adapters.incoming.optimizer.torrent_client") as mock_torrent_client, \
+                 patch("src.optimizer.adapters.incoming.optimizer.downloaded_files_remover") as mock_files_remover:
 
                 mock_torrent_client.return_value = _mock_torrent_client()
                 mock_files_remover.return_value = _mock_files_remover()
@@ -370,10 +370,10 @@ class TestCloseOptimizationJobEndpoint:
 
         mock_uow = _mock_uow(optimization_jobs_repo=mock_job_repo)
 
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
-            with patch("adapters.incoming.api.v1.optimizer.torrent_client"), \
-                 patch("adapters.incoming.api.v1.optimizer.downloaded_files_remover"):
+            with patch("src.optimizer.adapters.incoming.optimizer.torrent_client"), \
+                 patch("src.optimizer.adapters.incoming.optimizer.downloaded_files_remover"):
 
                 resp = client.post(f"/api/v1/optimizer/jobs/{job_id}/close")
         finally:
@@ -393,10 +393,10 @@ class TestCloseOptimizationJobEndpoint:
 
         mock_uow = _mock_uow(optimization_jobs_repo=mock_job_repo)
 
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
-            with patch("adapters.incoming.api.v1.optimizer.torrent_client"), \
-                 patch("adapters.incoming.api.v1.optimizer.downloaded_files_remover"):
+            with patch("src.optimizer.adapters.incoming.optimizer.torrent_client"), \
+                 patch("src.optimizer.adapters.incoming.optimizer.downloaded_files_remover"):
 
                 resp = client.post(f"/api/v1/optimizer/jobs/{job_id}/close")
         finally:
@@ -433,10 +433,10 @@ class TestCloseOptimizationJobEndpoint:
             optimization_history_repo=mock_history_repo,
         )
 
-        client.app.dependency_overrides[__import__("adapters.incoming.api.v1.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
+        client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
         try:
-            with patch("adapters.incoming.api.v1.optimizer.torrent_client") as mock_torrent_client, \
-                 patch("adapters.incoming.api.v1.optimizer.downloaded_files_remover") as mock_files_remover:
+            with patch("src.optimizer.adapters.incoming.optimizer.torrent_client") as mock_torrent_client, \
+                 patch("src.optimizer.adapters.incoming.optimizer.downloaded_files_remover") as mock_files_remover:
 
                 mock_torrent_client.return_value = _mock_torrent_client()
                 mock_files_remover.return_value = _mock_files_remover()

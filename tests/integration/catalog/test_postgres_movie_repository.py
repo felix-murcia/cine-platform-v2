@@ -2,10 +2,10 @@
 
 Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
 """
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
 )
-from infrastructure.database.models.movie import MovieModel
+from src.catalog.adapters.persistence.movie_model import MovieModel
 from src.catalog.domain.models import Movie
 
 

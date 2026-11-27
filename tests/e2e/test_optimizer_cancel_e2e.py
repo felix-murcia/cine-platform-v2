@@ -12,10 +12,10 @@ def optimizer_client():
     mock_service = MagicMock()
     mock_queue = MagicMock()
     with patch(
-        "adapters.incoming.api.v1.optimizer.torrent_optimizer_service",
+        "src.optimizer.adapters.incoming.optimizer.torrent_optimizer_service",
         return_value=mock_service,
     ), patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue", return_value=mock_queue
+        "src.optimizer.adapters.incoming.optimizer.optimization_queue", return_value=mock_queue
     ):
         from server import app
         yield TestClient(app), mock_service, mock_queue

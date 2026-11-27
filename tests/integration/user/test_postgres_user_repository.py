@@ -2,7 +2,7 @@
 
 Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
 """
-from adapters.outgoing.repositories.postgresql.user_repository import (
+from src.user.adapters.persistence.user_repository import (
     PostgresUserRepository,
 )
 from src.user.domain.models import User, UserRole

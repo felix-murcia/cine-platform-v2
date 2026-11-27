@@ -2,7 +2,7 @@
 
 import pytest
 
-from adapters.outgoing.services.ffmpeg_params import build_encode_params
+from src.optimizer.adapters.outgoing.ffmpeg_params import build_encode_params
 
 
 def _opciones(profile: str) -> dict:

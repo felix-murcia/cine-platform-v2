@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from adapters.incoming.api.v1.download import router as download_router
+from src.download.adapters.incoming.download import router as download_router
 from src.download.domain.models import Torrent
 import pytest
 
@@ -34,7 +34,7 @@ def test_post_add_torrent_con_torrent_content():
     """torrent_content (base64 metainfo) permite añadir .torrent por contenido."""
 
     with patch(
-        "adapters.incoming.api.v1.download.torrent_client", return_value=_client()
+        "src.download.adapters.incoming.download.torrent_client", return_value=_client()
     ):
         resp = TestClient(_build_app()).post(
             "/downloads/torrents", json={"torrent_content": "BASE64==", "category": "Películas"}
@@ -49,7 +49,7 @@ def test_post_add_torrent_source_magnet():
     """source magnet sigue funcionando."""
 
     with patch(
-        "adapters.incoming.api.v1.download.torrent_client", return_value=_client()
+        "src.download.adapters.incoming.download.torrent_client", return_value=_client()
     ):
         resp = TestClient(_build_app()).post(
             "/downloads/torrents", json={"source": "magnet:?xt=urn:btih:abc", "category": "Películas"}
@@ -61,7 +61,7 @@ def test_post_add_torrent_source_magnet():
 def test_post_add_torrent_source_invalido():
     """source vacio o sin esquema magnet:/http devuelve 422."""
 
-    with patch("adapters.incoming.api.v1.download.torrent_client", return_value=_client()):
+    with patch("src.download.adapters.incoming.download.torrent_client", return_value=_client()):
         resp = TestClient(_build_app()).post("/downloads/torrents", json={"source": "ftp://invalid"})
 
     assert resp.status_code == 422

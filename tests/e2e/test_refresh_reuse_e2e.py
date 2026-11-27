@@ -2,8 +2,8 @@
 
 from datetime import UTC, datetime, timedelta
 
-from adapters.config.container import new_session
-from adapters.outgoing.repositories.postgresql.unit_of_work import SqlAlchemyUnitOfWork
+from src.bootstrap.container import new_session
+from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
 from src.shared.config import REFRESH_COOKIE_NAME
 from src.user.domain.models import User
 

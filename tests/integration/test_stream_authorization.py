@@ -15,7 +15,7 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-from adapters.outgoing.services.stream_token_service import StreamTokenService
+from src.player.adapters.outgoing.stream_token_service import StreamTokenService
 from src.player.application.services.media_stream_service import MediaStreamService
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import MediaFile
@@ -91,7 +91,7 @@ def _expired_stream_token():
 
 def _session_token():
     """JWT de sesion (SECRET_KEY, iss=cine-platform). No sirve como token de stream."""
-    from adapters.outgoing.services.jwt_service import JWTService
+    from src.user.adapters.outgoing.jwt_service import JWTService
 
     return JWTService(secret_key=DEFAULT_SECRET_KEY).sign_token(
         {"sub": "u1", "role": "user"}
@@ -109,11 +109,11 @@ class TestStreamEmission:
     def test_con_cookie_devuelve_stream_url_y_expires_at(self):
         client = _build_client()
         movie = type("Movie", (), {"id": MOVIE_ID, "title": "Dune", "poster": "dune.jpg"})()
-        from adapters.incoming.api.v1.deps import get_uow
+        from src.bootstrap.deps import get_uow
 
         app.dependency_overrides[get_uow] = lambda: _FakeUoW(movie)
         app.dependency_overrides[
-            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             resp = client.get(_emission_url("movie", MOVIE_ID))
@@ -132,7 +132,7 @@ class TestStreamEmission:
     def test_user_id_en_query_es_400(self):
         client = _build_client()
         app.dependency_overrides[
-            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             resp = client.get(
@@ -145,7 +145,7 @@ class TestStreamEmission:
     def test_media_type_invalido_400(self):
         client = _build_client()
         app.dependency_overrides[
-            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             resp = client.get(_emission_url("documental", MOVIE_ID))
@@ -156,7 +156,7 @@ class TestStreamEmission:
     def test_media_id_no_uuid_400(self):
         client = _build_client()
         app.dependency_overrides[
-            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             resp = client.get(_emission_url("movie", "not-a-uuid"))
@@ -167,11 +167,11 @@ class TestStreamEmission:
     def test_medio_inexistente_404(self):
         client = _build_client()
         inexistente = "00000000-0000-0000-0000-000000000000"
-        from adapters.incoming.api.v1.deps import get_uow
+        from src.bootstrap.deps import get_uow
 
         app.dependency_overrides[get_uow] = lambda: _FakeUoW(None)
         app.dependency_overrides[
-            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             resp = client.get(_emission_url("movie", inexistente))
@@ -196,7 +196,7 @@ class TestStreamConsumption:
     def _setup_overrides(self, media_file, is_episode=False):
         """Configura dependency_overrides para mockear UoW y media_storage."""
         from unittest.mock import MagicMock
-        from adapters.incoming.api.v1.deps import get_uow, media_storage
+        from src.bootstrap.deps import get_uow, media_storage
 
         # Mock UoW que devuelve una entidad con path que resuelve al fixture
         entity_mock = MagicMock()
@@ -227,7 +227,7 @@ class TestStreamConsumption:
     def test_sin_token_401(self):
         client = _build_client()
         with patch(
-            "adapters.incoming.api.v1.stream._stream_service",
+            "src.player.adapters.incoming.stream._stream_service",
             new=self._real_stream_service,
         ):
             resp = client.get(_consumption_url("movie", MOVIE_ID))
@@ -237,11 +237,11 @@ class TestStreamConsumption:
         """La cookie de sesion NO autoriza el consumo del stream."""
         client = _build_client()
         app.dependency_overrides[
-            __import__("adapters.incoming.api.v1.auth_deps", fromlist=["get_current_user"]).get_current_user
+            __import__("src.user.adapters.incoming.auth_deps", fromlist=["get_current_user"]).get_current_user
         ] = lambda: USER
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(_consumption_url("movie", MOVIE_ID))
@@ -255,7 +255,7 @@ class TestStreamConsumption:
         self._setup_overrides(self._movie_media_file)
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(
@@ -274,7 +274,7 @@ class TestStreamConsumption:
         self._setup_overrides(self._movie_media_file)
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(
@@ -295,7 +295,7 @@ class TestStreamConsumption:
         self._setup_overrides(self._movie_media_file)
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(
@@ -312,7 +312,7 @@ class TestStreamConsumption:
         self._setup_overrides(self._movie_media_file)
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(
@@ -328,7 +328,7 @@ class TestStreamConsumption:
         self._setup_overrides(self._movie_media_file)
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(
@@ -344,7 +344,7 @@ class TestStreamConsumption:
         self._setup_overrides(self._movie_media_file)
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(
@@ -360,7 +360,7 @@ class TestStreamConsumption:
         self._setup_overrides(self._movie_media_file)
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(
@@ -376,7 +376,7 @@ class TestStreamConsumption:
         self._setup_overrides(self._movie_media_file)
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(
@@ -391,7 +391,7 @@ class TestStreamConsumption:
         token = _valid_stream_token(media_id="00000000-0000-0000-0000-000000000000")
         # Mock que devuelve None (archivo no encontrado en storage)
         from unittest.mock import MagicMock
-        from adapters.incoming.api.v1.deps import get_uow, media_storage
+        from src.bootstrap.deps import get_uow, media_storage
 
         entity_mock = MagicMock()
         entity_mock.path = "movies/test.mp4"
@@ -411,7 +411,7 @@ class TestStreamConsumption:
 
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(
@@ -434,7 +434,7 @@ class TestStreamConsumption:
         self._setup_overrides(episode_media_file, is_episode=True)
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(
@@ -458,7 +458,7 @@ class TestStreamCross:
 
     def _setup_overrides(self, media_file):
         from unittest.mock import MagicMock
-        from adapters.incoming.api.v1.deps import get_uow, media_storage
+        from src.bootstrap.deps import get_uow, media_storage
 
         entity_mock = MagicMock()
         entity_mock.path = "movies/test.mp4"
@@ -493,7 +493,7 @@ class TestStreamCross:
         self._setup_overrides(self._movie_media_file)
         try:
             with patch(
-                "adapters.incoming.api.v1.stream._stream_service",
+                "src.player.adapters.incoming.stream._stream_service",
                 new=self._real_stream_service,
             ):
                 resp = client.get(

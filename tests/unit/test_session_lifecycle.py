@@ -3,7 +3,7 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-from adapters.incoming.api.v1 import deps
+from src.bootstrap import deps
 
 
 @pytest.mark.parametrize("dependencia", [deps.get_uow, deps.get_session])

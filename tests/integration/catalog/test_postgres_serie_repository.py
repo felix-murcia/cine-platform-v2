@@ -2,7 +2,7 @@
 
 Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
 """
-from adapters.outgoing.repositories.postgresql.serie_repository import (
+from src.catalog.adapters.persistence.serie_repository import (
     PostgresSerieRepository,
 )
 from src.catalog.domain.models import Serie, Episode

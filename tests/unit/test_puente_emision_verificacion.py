@@ -11,9 +11,9 @@ import jwt
 import pytest
 from fastapi import HTTPException, status
 
-from adapters.incoming.api.v1.auth_deps import get_current_user
-from adapters.outgoing.services.auth_service import AuthService
-from adapters.outgoing.services.jwt_service import JWTService
+from src.user.adapters.incoming.auth_deps import get_current_user
+from src.user.adapters.outgoing.auth_service import AuthService
+from src.user.adapters.outgoing.jwt_service import JWTService
 from src.shared.config import SECRET_KEY
 from src.user.domain.models import User, UserRole
 

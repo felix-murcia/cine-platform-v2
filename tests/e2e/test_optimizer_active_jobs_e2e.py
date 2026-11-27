@@ -21,7 +21,7 @@ def test_get_active_devuelve_jobs_activos():
     j3 = OptimizationJob(movie_id="m3", status="completed", profile="balanced")
     j3.update_progress(100.0)
     with patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue"
+        "src.optimizer.adapters.incoming.optimizer.optimization_queue"
     ) as mock_queue:
         mock_queue.return_value.list_jobs.return_value = [j1, j2, j3]
         resp = _client().get("/api/v1/optimizer/optimize-torrent/active")

@@ -44,7 +44,7 @@ def main() -> None:
     conn = psycopg2.connect(database_url)
     try:
         with conn.cursor() as cur:
-            # Tabla de usuarios (infrastructure.database.models.user.UserModel)
+            # Tabla de usuarios (src.user.adapters.persistence.user_model.UserModel)
             cur.execute(
                 """
                 INSERT INTO users (id, email, username, role, oauth_provider, oauth_id, is_active)
@@ -87,7 +87,7 @@ def main() -> None:
                     True,
                 ),
             )
-            # Tabla de peliculas (infrastructure.database.models.movie.MovieModel)
+            # Tabla de peliculas (src.catalog.adapters.persistence.movie_model.MovieModel)
             cur.execute(
                 """
                 INSERT INTO movies (id, title, path, filename, genre, year, poster)

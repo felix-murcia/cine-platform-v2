@@ -11,7 +11,7 @@ import httpx
 import pytest
 from PIL import Image
 
-from adapters.outgoing.services.poster_service import PosterServiceAdapter
+from src.catalog.adapters.outgoing.poster_service import PosterServiceAdapter
 
 
 def _jpeg_bytes(width: int = 32, height: int = 48) -> bytes:
@@ -79,7 +79,7 @@ class TestPosterServiceAdapter:
 
 def test_registra_avif_opener_cuando_la_version_lo_expone() -> None:
     """Regresión: pillow-heif 0.22 exige register_avif_opener para guardar AVIF."""
-    from adapters.outgoing.services.poster_service import _register_openers
+    from src.catalog.adapters.outgoing.poster_service import _register_openers
 
     calls: list[str] = []
 
@@ -96,7 +96,7 @@ def test_registra_avif_opener_cuando_la_version_lo_expone() -> None:
 
 
 def test_registra_heif_opener_sin_register_avif_opener() -> None:
-    from adapters.outgoing.services.poster_service import _register_openers
+    from src.catalog.adapters.outgoing.poster_service import _register_openers
 
     calls: list[str] = []
 

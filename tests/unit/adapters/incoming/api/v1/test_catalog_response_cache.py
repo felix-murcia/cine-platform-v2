@@ -1,6 +1,6 @@
 from unittest.mock import Mock
 
-from adapters.incoming.api.v1.catalog_response_cache import read_through
+from src.catalog.adapters.incoming.catalog_response_cache import read_through
 
 
 def test_acierto_no_recalcula():

@@ -5,15 +5,15 @@ from datetime import UTC, datetime
 from unittest.mock import Mock, patch
 
 import pytest
-from adapters.config import container
-from adapters.outgoing.cache.redis_catalog_cache_adapter import (
+from src.bootstrap import container
+from src.catalog.adapters.outgoing.redis_catalog_cache_adapter import (
     RedisCatalogCacheAdapter,
 )
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.persistence.movie_repository import (
     _data_url_to_bytes,
 )
-from adapters.outgoing.services.jwt_service import JWTService
-from adapters.outgoing.services.omdb_client import OMDBMetadataAdapter
+from src.user.adapters.outgoing.jwt_service import JWTService
+from src.catalog.adapters.outgoing.omdb_client import OMDBMetadataAdapter
 from src.optimizer.application.use_cases.close_optimization_job import (
     CloseOptimizationJobUseCase,
 )

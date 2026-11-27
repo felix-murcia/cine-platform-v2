@@ -3,12 +3,12 @@
 from unittest.mock import Mock, patch
 
 import pytest
-from adapters.incoming.api.v1.stream import (
+from src.player.adapters.incoming.stream import (
     auto_sync_subtitles,
     stream_media,
     stream_subtitles,
 )
-from adapters.outgoing.services.stream_token_service import StreamTokenError
+from src.player.adapters.outgoing.stream_token_service import StreamTokenError
 from src.player.application.services.media_stream_service import PreparedStream
 
 UUID_OK = "00000000-0000-0000-0000-000000000001"
@@ -76,7 +76,7 @@ def test_stream_media_sin_token():
 def test_stream_media_token_invalido():
     with (
         patch(
-            "adapters.incoming.api.v1.stream._token_service.verify",
+            "src.player.adapters.incoming.stream._token_service.verify",
             side_effect=StreamTokenError("bad"),
         ),
         pytest.raises(Exception) as exc,
@@ -94,7 +94,7 @@ def test_stream_media_token_invalido():
 def test_stream_media_token_no_coincide():
     with (
         patch(
-            "adapters.incoming.api.v1.stream._token_service.verify",
+            "src.player.adapters.incoming.stream._token_service.verify",
             return_value=_claims(media_id="otro", media_type="movie"),
         ),
         pytest.raises(Exception) as exc,
@@ -112,7 +112,7 @@ def test_stream_media_token_no_coincide():
 def test_stream_media_entidad_no_encontrada():
     with (
         patch(
-            "adapters.incoming.api.v1.stream._token_service.verify",
+            "src.player.adapters.incoming.stream._token_service.verify",
             return_value=_claims(),
         ),
         pytest.raises(Exception) as exc,
@@ -130,7 +130,7 @@ def test_stream_media_entidad_no_encontrada():
 def test_stream_media_archivo_no_encontrado():
     with (
         patch(
-            "adapters.incoming.api.v1.stream._token_service.verify",
+            "src.player.adapters.incoming.stream._token_service.verify",
             return_value=_claims(),
         ),
         pytest.raises(Exception) as exc,
@@ -157,11 +157,11 @@ def test_stream_media_exito():
     )
     with (
         patch(
-            "adapters.incoming.api.v1.stream._token_service.verify",
+            "src.player.adapters.incoming.stream._token_service.verify",
             return_value=_claims(),
         ),
         patch(
-            "adapters.incoming.api.v1.stream._stream_service.prepare_stream",
+            "src.player.adapters.incoming.stream._stream_service.prepare_stream",
             return_value=prepared,
         ),
     ):
@@ -188,11 +188,11 @@ def test_stream_media_exito():
 def test_stream_subtitles_sin_subtitulos():
     with (
         patch(
-            "adapters.incoming.api.v1.stream._token_service.verify",
+            "src.player.adapters.incoming.stream._token_service.verify",
             return_value=_claims(),
         ),
         patch(
-            "adapters.incoming.api.v1.stream.GetSubtitlesUseCase",
+            "src.player.adapters.incoming.stream.GetSubtitlesUseCase",
             return_value=Mock(execute=Mock(return_value=None)),
         ),
         pytest.raises(Exception) as exc,
@@ -213,11 +213,11 @@ def test_stream_subtitles_sin_subtitulos():
 def test_auto_sync_no_se_pudo():
     with (
         patch(
-            "adapters.incoming.api.v1.stream._token_service.verify",
+            "src.player.adapters.incoming.stream._token_service.verify",
             return_value=_claims(),
         ),
         patch(
-            "adapters.incoming.api.v1.stream.AutoSyncSubtitlesUseCase",
+            "src.player.adapters.incoming.stream.AutoSyncSubtitlesUseCase",
             return_value=Mock(execute=Mock(return_value=None)),
         ),
         pytest.raises(Exception) as exc,
@@ -235,11 +235,11 @@ def test_auto_sync_no_se_pudo():
 def test_auto_sync_exito():
     with (
         patch(
-            "adapters.incoming.api.v1.stream._token_service.verify",
+            "src.player.adapters.incoming.stream._token_service.verify",
             return_value=_claims(),
         ),
         patch(
-            "adapters.incoming.api.v1.stream.AutoSyncSubtitlesUseCase",
+            "src.player.adapters.incoming.stream.AutoSyncSubtitlesUseCase",
             return_value=Mock(execute=Mock(return_value="/tmp/synced.vtt")),
         ),
     ):

@@ -3,23 +3,25 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from adapters.incoming.api.v1 import optimizer, optimizer_history, watchlist
-from adapters.incoming.api.v1.auth_deps import (
+from src.optimizer.adapters.incoming import optimizer
+from src.optimizer.adapters.incoming import optimizer_history
+from src.watchlist.adapters.incoming import watchlist
+from src.user.adapters.incoming.auth_deps import (
     get_current_user,
     require_admin,
     require_csrf,
 )
-from adapters.incoming.api.v1.deps import get_uow
-from adapters.outgoing.repositories.postgresql.unit_of_work import (
+from src.bootstrap.deps import get_uow
+from src.bootstrap.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
-from adapters.outgoing.repositories.postgresql.watchlist_repository import (
+from src.watchlist.adapters.persistence.watchlist_repository import (
     PostgresFavoriteRepository,
     PostgresWatchHistoryRepository,
 )
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from infrastructure.database.models.watchlist import FavoriteModel
+from src.watchlist.adapters.persistence.watchlist_models import FavoriteModel
 from src.shared.kernel import MediaType
 from src.user.domain.models import User
 from src.watchlist.domain.models import WatchHistory

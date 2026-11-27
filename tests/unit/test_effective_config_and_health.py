@@ -3,7 +3,7 @@
 from unittest.mock import MagicMock, Mock
 
 import server
-from adapters.config import session as db_session
+from src.bootstrap import session as db_session
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 from src.shared import config

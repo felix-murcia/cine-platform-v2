@@ -4,13 +4,13 @@ import base64
 from unittest.mock import patch
 
 import pytest
-from adapters.config.container import new_session
-from adapters.outgoing.repositories.postgresql.unit_of_work import SqlAlchemyUnitOfWork
+from src.bootstrap.container import new_session
+from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
 from src.shared.config import COOKIE_NAME
 from src.user.domain.models import User, UserRole
 
 CALLBACK = "/api/v1/users/auth/callback"
-USERS = "adapters.incoming.api.v1.user"
+USERS = "src.user.adapters.incoming.user"
 
 
 def _crear(oauth_id: str, **campos) -> None:

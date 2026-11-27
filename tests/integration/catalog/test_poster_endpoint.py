@@ -4,12 +4,12 @@ import base64
 from contextlib import contextmanager
 
 import pytest
-from adapters.incoming.api.v1 import catalog
-from adapters.incoming.api.v1.deps import get_uow
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.incoming import catalog
+from src.bootstrap.deps import get_uow
+from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
 )
-from adapters.outgoing.repositories.postgresql.unit_of_work import (
+from src.bootstrap.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
 from fastapi import FastAPI

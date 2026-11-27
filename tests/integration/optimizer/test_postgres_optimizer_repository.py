@@ -4,7 +4,7 @@ Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
 """
 from uuid import UUID
 
-from adapters.outgoing.repositories.postgresql.optimizer_repository import (
+from src.optimizer.adapters.persistence.optimizer_repository import (
     PostgresOptimizationJobRepository,
 )
 from src.optimizer.domain.models import OptimizationJob

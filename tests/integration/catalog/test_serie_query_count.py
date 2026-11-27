@@ -1,7 +1,7 @@
 """Los listados de series no deben lanzar una consulta por serie (A-13)."""
 
 import pytest
-from adapters.outgoing.repositories.postgresql.serie_repository import (
+from src.catalog.adapters.persistence.serie_repository import (
     PostgresSerieRepository,
 )
 from sqlalchemy import event

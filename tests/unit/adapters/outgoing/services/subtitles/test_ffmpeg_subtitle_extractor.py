@@ -1,7 +1,7 @@
 """Tests TDD - FFmpegSubtitleExtractor (adaptador de salida para subtítulos embebidos)."""
 from unittest.mock import patch, MagicMock
 
-from adapters.outgoing.services.subtitles.ffmpeg_subtitle_extractor import (
+from src.player.adapters.outgoing.subtitles.ffmpeg_subtitle_extractor import (
     FFmpegSubtitleExtractor,
 )
 from src.player.domain.ports.out.services.subtitle_service import SubtitleTrack

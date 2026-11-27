@@ -56,7 +56,7 @@ def test_ruta_de_entrada_fuera_de_las_bases_se_rechaza(
 
 def test_ruta_dentro_de_las_bases_se_admite(client, carpetas):
     with patch(
-        "adapters.incoming.api.v1.optimizer.EstimateOptimizationUseCase"
+        "src.optimizer.adapters.incoming.optimizer.EstimateOptimizationUseCase"
     ) as use_case:
         use_case.return_value.execute.return_value = MagicMock(to_dict=lambda: {})
         response = client.post(

@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
-from adapters.outgoing.services import optimized_library as library
-from adapters.outgoing.services.ffmpeg_api_client import FFmpegAPIClient
+from src.optimizer.adapters.outgoing import optimized_library as library
+from src.optimizer.adapters.outgoing.ffmpeg_api_client import FFmpegAPIClient
 from src.optimizer.application.services import monitor_optimization as module
 from src.optimizer.domain.models import OptimizationJob
 from tests.support.optimizer_service import build_service

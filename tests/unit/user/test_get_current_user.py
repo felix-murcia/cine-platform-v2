@@ -13,7 +13,7 @@ from src.user.domain.models import User, UserRole
 from src.user.domain.ports.out.repositories import IUserRepository
 from src.user.domain.ports.out.services import IAuthService
 
-from adapters.incoming.api.v1.auth_deps import get_current_user
+from src.user.adapters.incoming.auth_deps import get_current_user
 
 
 class FakeUserRepository:

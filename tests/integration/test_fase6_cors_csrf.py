@@ -25,14 +25,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-import adapters.config.container as container_module
-import adapters.config.session as session_module
+import src.bootstrap.container as container_module
+import src.bootstrap.session as session_module
 from src.shared import config as shared_config
-from infrastructure.database.models.base import Base
-import infrastructure.database.models  # noqa: F401
+from src.shared.persistence.base import Base
+import src.bootstrap.models  # noqa: F401
 
 from server import app
-from adapters.incoming.api.v1 import auth_deps
+from src.user.adapters.incoming import auth_deps
 from src.user.domain.models import User, UserRole
 
 
@@ -272,7 +272,7 @@ class TestCSRFCompareDigest:
 
     def test_comparacion_usa_compare_digest(self):
         import inspect
-        import adapters.incoming.api.v1.auth_deps as mod
+        import src.user.adapters.incoming.auth_deps as mod
         source = inspect.getsource(mod.require_csrf)
         assert "hmac.compare_digest" in source
         # No debe comparar el token csrf con '==' (evitar timing attack).

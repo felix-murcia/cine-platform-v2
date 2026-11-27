@@ -26,11 +26,11 @@ os.environ.setdefault("OAUTH2_CLIENT_ID", "dev-client-id")
 os.environ.setdefault("OAUTH2_CLIENT_SECRET", "dev-client-secret")
 
 from server import app  # noqa: E402
-from adapters.incoming.api.v1.deps import get_uow
-from adapters.outgoing.repositories.postgresql.unit_of_work import (
+from src.bootstrap.deps import get_uow
+from src.bootstrap.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
-from infrastructure.database.models import Base
+from src.shared.persistence.base import Base
 
 
 @pytest.fixture
@@ -101,10 +101,10 @@ def test_uow_dependency_is_cached_within_request(client):
 def test_get_current_user_and_usecase_share_uow_session(client):
     """get_current_user real + caso de uso real en la misma request
     comparten la misma sesion SQLAlchemy a traves del UoW."""
-    from adapters.incoming.api.v1.auth_deps import get_current_user
-    from adapters.outgoing.services.jwt_service import JWTService
-    from adapters.outgoing.services.auth_service import AuthService
-    from infrastructure.database.models.user import UserModel
+    from src.user.adapters.incoming.auth_deps import get_current_user
+    from src.user.adapters.outgoing.jwt_service import JWTService
+    from src.user.adapters.outgoing.auth_service import AuthService
+    from src.user.adapters.persistence.user_model import UserModel
     from src.shared.config import SECRET_KEY
     from src.user.domain.models import User as DomainUser
 

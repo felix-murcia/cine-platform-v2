@@ -41,11 +41,11 @@ class TestTransmissionClientAdapter:
     @pytest.fixture
     def adapter(self) -> tuple:
         with patch(
-            "adapters.outgoing.services.transmission_client.httpx.Client"
+            "src.download.adapters.outgoing.transmission_client.httpx.Client"
         ) as mock_httpx:
             mock_client = MagicMock()
             mock_httpx.return_value = mock_client
-            from adapters.outgoing.services.transmission_client import (
+            from src.download.adapters.outgoing.transmission_client import (
                 TransmissionClientAdapter,
             )
 
@@ -261,7 +261,7 @@ class TestTransmissionClientAdapter:
         assert mock_client.post.call_args.kwargs["json"]["method"] == "torrent-start"
 
     def test_result_no_success_lanza_TransmissionError(self, adapter: tuple) -> None:
-        from adapters.outgoing.services.transmission_client import TransmissionError
+        from src.download.adapters.outgoing.transmission_client import TransmissionError
 
         sut, mock_client = adapter
         mock_client.post.return_value = _make_response(json_data={"result": "client-error"})
@@ -291,13 +291,13 @@ class TestTransmissionClientAdapter:
 
     def test_constructor_usa_config_defaults(self):
         """Si no se pasan args, usa valores de src.shared.config."""
-        with patch("adapters.outgoing.services.transmission_client.httpx.Client") as mock_httpx, \
-             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_URL", "http://torrent-transmission:9091"), \
-             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_PASS", "secret-from-config"), \
-             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_USER", "transmission"):
+        with patch("src.download.adapters.outgoing.transmission_client.httpx.Client") as mock_httpx, \
+             patch("src.download.adapters.outgoing.transmission_client.TRANSMISSION_URL", "http://torrent-transmission:9091"), \
+             patch("src.download.adapters.outgoing.transmission_client.TRANSMISSION_PASS", "secret-from-config"), \
+             patch("src.download.adapters.outgoing.transmission_client.TRANSMISSION_USER", "transmission"):
             mock_client = MagicMock()
             mock_httpx.return_value = mock_client
-            from adapters.outgoing.services.transmission_client import TransmissionClientAdapter
+            from src.download.adapters.outgoing.transmission_client import TransmissionClientAdapter
 
             sut = TransmissionClientAdapter()
 
@@ -307,13 +307,13 @@ class TestTransmissionClientAdapter:
 
     def test_constructor_prioriza_args_sobre_config(self):
         """Args explícitos tienen prioridad sobre config."""
-        with patch("adapters.outgoing.services.transmission_client.httpx.Client") as mock_httpx, \
-             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_URL", "http://config-url:9091"), \
-             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_PASS", "config-pass"), \
-             patch("adapters.outgoing.services.transmission_client.TRANSMISSION_USER", "config-user"):
+        with patch("src.download.adapters.outgoing.transmission_client.httpx.Client") as mock_httpx, \
+             patch("src.download.adapters.outgoing.transmission_client.TRANSMISSION_URL", "http://config-url:9091"), \
+             patch("src.download.adapters.outgoing.transmission_client.TRANSMISSION_PASS", "config-pass"), \
+             patch("src.download.adapters.outgoing.transmission_client.TRANSMISSION_USER", "config-user"):
             mock_client = MagicMock()
             mock_httpx.return_value = mock_client
-            from adapters.outgoing.services.transmission_client import TransmissionClientAdapter
+            from src.download.adapters.outgoing.transmission_client import TransmissionClientAdapter
 
             sut = TransmissionClientAdapter(
                 url="http://explicit:9091",
@@ -332,11 +332,11 @@ class TestAddTorrentRedirect:
     @pytest.fixture
     def adapter(self) -> tuple:
         with patch(
-            "adapters.outgoing.services.transmission_client.httpx.Client"
+            "src.download.adapters.outgoing.transmission_client.httpx.Client"
         ) as mock_httpx:
             mock_client = MagicMock()
             mock_httpx.return_value = mock_client
-            from adapters.outgoing.services.transmission_client import (
+            from src.download.adapters.outgoing.transmission_client import (
                 TransmissionClientAdapter,
             )
             adapter_instance = TransmissionClientAdapter()
@@ -356,7 +356,7 @@ class TestAddTorrentRedirect:
         magnet = "magnet:?xt=urn:btih:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 
         with patch(
-            "adapters.outgoing.services.transmission_client.httpx.get"
+            "src.download.adapters.outgoing.transmission_client.httpx.get"
         ) as mock_get:
             result = sut.add_torrent(magnet, category="Películas")
 
@@ -381,7 +381,7 @@ class TestAddTorrentRedirect:
         magnet_final = "magnet:?xt=urn:btih:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
 
         with patch(
-            "adapters.outgoing.services.transmission_client.httpx.get"
+            "src.download.adapters.outgoing.transmission_client.httpx.get"
         ) as mock_get:
             mock_get.return_value = _make_httpx_response(
                 status_code=301, headers={"Location": magnet_final}
@@ -409,7 +409,7 @@ class TestAddTorrentRedirect:
         torrent_content = b"d8:announce12:http://tracker/13:announceee"
 
         with patch(
-            "adapters.outgoing.services.transmission_client.httpx.get"
+            "src.download.adapters.outgoing.transmission_client.httpx.get"
         ) as mock_get:
             mock_get.side_effect = [
                 _make_httpx_response(
@@ -430,7 +430,7 @@ class TestAddTorrentRedirect:
         sut, _ = adapter
 
         with patch(
-            "adapters.outgoing.services.transmission_client.httpx.get"
+            "src.download.adapters.outgoing.transmission_client.httpx.get"
         ) as mock_get:
             mock_get.side_effect = [
                 _make_httpx_response(
@@ -438,7 +438,7 @@ class TestAddTorrentRedirect:
                 ),
                 _make_httpx_response(status_code=403),
             ]
-            from adapters.outgoing.services.transmission_client import TransmissionError
+            from src.download.adapters.outgoing.transmission_client import TransmissionError
 
             with pytest.raises(TransmissionError) as exc:
                 sut.add_torrent("http://prowlarr/download/123")
@@ -458,7 +458,7 @@ class TestAddTorrentRedirect:
         torrent_content = b"d10:pieces5:...."
 
         with patch(
-            "adapters.outgoing.services.transmission_client.httpx.get"
+            "src.download.adapters.outgoing.transmission_client.httpx.get"
         ) as mock_get:
             mock_get.return_value = _make_httpx_response(
                 status_code=200, content=torrent_content

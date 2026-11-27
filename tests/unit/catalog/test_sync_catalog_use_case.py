@@ -537,7 +537,7 @@ def test_backfill_local_metadata_sin_imdb_id_busca_por_titulo_y_anio():
             new=AsyncMock(),
         ),
         patch("os.path.exists", return_value=True),
-        patch("adapters.config.container.catalog_cache"),
+        patch("src.bootstrap.container.catalog_cache"),
     ):
         result = asyncio.run(use_case.execute())
 
@@ -621,7 +621,7 @@ def test_backfill_local_metadata_con_imdb_id_tambien_funciona():
             new=AsyncMock(),
         ),
         patch("os.path.exists", return_value=True),
-        patch("adapters.config.container.catalog_cache"),
+        patch("src.bootstrap.container.catalog_cache"),
     ):
         result = asyncio.run(use_case.execute())
 
@@ -684,7 +684,7 @@ def test_backfill_local_metadata_sin_resultados_mantiene_local():
             new=AsyncMock(),
         ),
         patch("os.path.exists", return_value=True),
-        patch("adapters.config.container.catalog_cache"),
+        patch("src.bootstrap.container.catalog_cache"),
     ):
         result = asyncio.run(use_case.execute())
 

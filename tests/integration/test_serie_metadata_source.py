@@ -1,7 +1,7 @@
 """C-10: metadata_source de las series se persiste."""
 
 import pytest
-from adapters.outgoing.repositories.postgresql.serie_repository import (
+from src.catalog.adapters.persistence.serie_repository import (
     PostgresSerieRepository,
 )
 from src.catalog.domain.models import Serie

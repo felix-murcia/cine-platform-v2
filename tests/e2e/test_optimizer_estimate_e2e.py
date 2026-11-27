@@ -12,8 +12,8 @@ def optimizer_client():
     mock_encoder = MagicMock()
     mock_encoder.estimate_size.return_value = 987654
     with patch(
-        "adapters.incoming.api.v1.optimizer.encoder_service", return_value=mock_encoder
-    ), patch("adapters.incoming.api.v1.optimizer.optimization_queue"):
+        "src.optimizer.adapters.incoming.optimizer.encoder_service", return_value=mock_encoder
+    ), patch("src.optimizer.adapters.incoming.optimizer.optimization_queue"):
         from server import app
         yield TestClient(app), mock_encoder
 

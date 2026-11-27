@@ -13,7 +13,7 @@ import httpx
 import pytest
 from unittest.mock import MagicMock, patch
 
-from adapters.outgoing.services.transmission_client import TransmissionClientAdapter
+from src.download.adapters.outgoing.transmission_client import TransmissionClientAdapter
 
 
 def _make_transmission_response() -> MagicMock:
@@ -99,7 +99,7 @@ def test_redirect_301_con_torrent_url_real_envia_metainfo_o_filename():
     # 2. Procesar con el adaptador. Transmission mockeado; httpx.get REAL
     #    (petición auténtica a Prowlarr/Jackett para seguir el redirect).
     with patch(
-        "adapters.outgoing.services.transmission_client.httpx.Client"
+        "src.download.adapters.outgoing.transmission_client.httpx.Client"
     ) as mock_httpx:
         mock_client = MagicMock()
         mock_httpx.return_value = mock_client

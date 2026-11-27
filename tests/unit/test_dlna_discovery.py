@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from adapters.outgoing.services.cast import dlna
+from src.player.adapters.outgoing.cast import dlna
 
 
 def test_descubrimiento_dlna_usa_la_multicast_ssdp():

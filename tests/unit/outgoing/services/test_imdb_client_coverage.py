@@ -4,7 +4,7 @@ from unittest.mock import patch, AsyncMock
 import httpx
 import pytest
 
-from adapters.outgoing.services.imdb_client import IMDBMetadataAdapter
+from src.catalog.adapters.outgoing.imdb_client import IMDBMetadataAdapter
 
 
 def _resp(text="ok", status=200):
@@ -45,7 +45,7 @@ def _patch_backoff(adapter, resp):
 async def test_fetch_metadata_con_imdb_id_llama_fetch_by_imdb_id(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     called = {}
 
@@ -68,7 +68,7 @@ async def test_fetch_metadata_con_imdb_id_llama_fetch_by_imdb_id(monkeypatch):
 async def test_fetch_metadata_sin_imdb_id_llama_fetch_by_title(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     called = {}
 
@@ -93,7 +93,7 @@ async def test_fetch_metadata_sin_imdb_id_llama_fetch_by_title(monkeypatch):
 async def test_fetch_by_imdb_id_exito(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     body = {"data": {"title": {"titleText": {"text": "Matrix"}}}}
     with _patch_backoff(adapter, _json_resp(body)), patch.object(
@@ -108,7 +108,7 @@ async def test_fetch_by_imdb_id_exito(monkeypatch):
 async def test_fetch_by_imdb_id_con_errores_graphql_retorna_none(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     with _patch_backoff(adapter, _json_resp({"errors": []})):
         res = await adapter._fetch_by_imdb_id("tt1")
@@ -119,7 +119,7 @@ async def test_fetch_by_imdb_id_con_errores_graphql_retorna_none(monkeypatch):
 async def test_fetch_by_imdb_id_sin_data_retorna_none(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     with _patch_backoff(adapter, _json_resp({})):
         res = await adapter._fetch_by_imdb_id("tt1")
@@ -130,7 +130,7 @@ async def test_fetch_by_imdb_id_sin_data_retorna_none(monkeypatch):
 async def test_fetch_by_imdb_id_sin_title_retorna_none(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     with _patch_backoff(adapter, _json_resp({"data": {}})):
         res = await adapter._fetch_by_imdb_id("tt1")
@@ -141,7 +141,7 @@ async def test_fetch_by_imdb_id_sin_title_retorna_none(monkeypatch):
 async def test_fetch_by_title_sin_item_retorna_none(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     with patch.object(adapter, "_find_imdb_item", new=AsyncMock(return_value=None)):
         res = await adapter._fetch_by_title("No Existe")
@@ -152,7 +152,7 @@ async def test_fetch_by_title_sin_item_retorna_none(monkeypatch):
 async def test_fetch_by_title_item_sin_id_retorna_none(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     with patch.object(adapter, "_find_imdb_item", new=AsyncMock(return_value={"l": "X"})):
         res = await adapter._fetch_by_title("X")
@@ -163,7 +163,7 @@ async def test_fetch_by_title_item_sin_id_retorna_none(monkeypatch):
 async def test_fetch_by_title_usa_build_metadata(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     with patch.object(
         adapter, "_find_imdb_item", new=AsyncMock(return_value={"id": "tt1", "l": "X"})
@@ -177,7 +177,7 @@ async def test_fetch_by_title_usa_build_metadata(monkeypatch):
 async def test_find_imdb_item_jsonp_parsing(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     with _patch_backoff(adapter, _resp(text=_JSONP_MATRIX)):
         item = await adapter._find_imdb_item("Matrix")
@@ -190,7 +190,7 @@ async def test_find_imdb_item_jsonp_parsing(monkeypatch):
 async def test_find_imdb_item_json_decode_error_retorna_none(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     with _patch_backoff(adapter, _resp(text=_JSONP_BROKEN)):
         item = await adapter._find_imdb_item("Matrix")
@@ -201,7 +201,7 @@ async def test_find_imdb_item_json_decode_error_retorna_none(monkeypatch):
 async def test_find_imdb_item_sin_resultados_retorna_none(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     with _patch_backoff(adapter, _resp(text=_JSONP_EMPTY)):
         item = await adapter._find_imdb_item("Matrix")
@@ -212,7 +212,7 @@ async def test_find_imdb_item_sin_resultados_retorna_none(monkeypatch):
 async def test_find_imdb_item_filtra_por_media_type(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     with _patch_backoff(adapter, _resp(text=_JSONP_MIXED)):
         item = await adapter._find_imdb_item("Matrix", media_type="movie")
@@ -305,7 +305,7 @@ def test_to_omdb_format_serie():
 async def test_find_imdb_item_best_match_sin_titulo_exacto(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     text = 'imdb$123({"d":[{"id":"tt2","l":"Otra Película","y":"2021","qid":"movie","i":"N/A"}]}'
     with _patch_backoff(adapter, _resp(text=text)):
@@ -318,7 +318,7 @@ async def test_find_imdb_item_best_match_sin_titulo_exacto(monkeypatch):
 async def test_find_imdb_item_eliminacion_articulo(monkeypatch):
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     text = 'imdb$123({"d":[{"id":"tt1","l":"The Matrix","y":"1999","qid":"movie","i":"N/A"}]}'
     with _patch_backoff(adapter, _resp(text=text)):
@@ -443,7 +443,7 @@ async def test_fetch_with_backoff_request_error_retorna_none(monkeypatch):
     """Cubre la rama except httpx.RequestError (líneas 131-133)."""
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
 
     async def fetch_que_falla():
@@ -460,7 +460,7 @@ async def test_fetch_by_imdb_id_end_to_end(monkeypatch):
     """Cubre _fetch inner y el parse de respuesta GraphQL (145-150, 156-165)."""
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     body = {"data": {"title": {"titleText": {"text": "Matrix"}}}}
     mock_resp = _json_resp(body)
@@ -478,7 +478,7 @@ async def test_find_imdb_item_articulo_en_buscado(monkeypatch):
     """Cubre la rama s.startswith(article) del _title_matches (línea 271)."""
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     # buscado "the matrix" (s empieza con "the"), candidato "matrix"
     text = 'imdb$123({"d":[{"id":"tt1","l":"matrix","y":"1999","qid":"movie","i":"http://p.jpg"}]}'
@@ -493,7 +493,7 @@ async def test_find_imdb_item_end_to_end_pelicula(monkeypatch):
     """Cubre _find_imdb_item con media_type y _build_metadata_from_suggestion."""
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     text = 'imdb$123({"d":[{"id":"tt1","l":"Matrix","y":"1999","qid":"movie","i":"http://p.jpg"}]}'
     mock_resp = _resp(text=text)
@@ -541,7 +541,7 @@ async def test_fetch_metadata_sin_imdb_id_llama_find_imdb_item(monkeypatch):
     """Cubre el enrutamiento fetch_metadata -> _fetch_by_title -> _find_imdb_item."""
     adapter = _adapter()
     monkeypatch.setattr(
-        "adapters.outgoing.services.imdb_client._BACKOFF_BASE_SECONDS", 0
+        "src.catalog.adapters.outgoing.imdb_client._BACKOFF_BASE_SECONDS", 0
     )
     adapter._client.get = AsyncMock(
         return_value=_resp(

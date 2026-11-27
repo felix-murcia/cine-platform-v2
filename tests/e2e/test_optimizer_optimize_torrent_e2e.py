@@ -21,7 +21,7 @@ def _job(status="queued", profile="balanced", movie_id="movie-1"):
 def test_post_optimize_torrent_crea_job_encolado():
     job = _job()
     with patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue"
+        "src.optimizer.adapters.incoming.optimizer.optimization_queue"
     ) as mock_queue:
         mock_queue.return_value.enqueue.return_value = job
         resp = _client().post(
@@ -38,7 +38,7 @@ def test_post_optimize_torrent_crea_job_encolado():
 def test_post_optimize_torrent_con_torrent_id():
     job = _job(profile="fast")
     with patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue"
+        "src.optimizer.adapters.incoming.optimizer.optimization_queue"
     ) as mock_queue:
         mock_queue.return_value.enqueue.return_value = job
         resp = _client().post(
@@ -53,7 +53,7 @@ def test_post_optimize_torrent_con_torrent_id():
 
 def test_post_optimize_torrent_sin_ids_retorna_400():
     with patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue"
+        "src.optimizer.adapters.incoming.optimizer.optimization_queue"
     ):
         resp = _client().post(
             "/api/v1/optimizer/optimize-torrent",

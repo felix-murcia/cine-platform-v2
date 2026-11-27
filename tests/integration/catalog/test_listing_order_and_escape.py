@@ -1,9 +1,9 @@
 """Orden estable, comodines literales y aleatoriedad en listados (M-03)."""
 
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
 )
-from adapters.outgoing.repositories.postgresql.serie_repository import (
+from src.catalog.adapters.persistence.serie_repository import (
     PostgresSerieRepository,
 )
 from sqlalchemy import event

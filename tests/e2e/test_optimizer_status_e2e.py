@@ -17,9 +17,9 @@ def optimizer_client():
     j3 = MagicMock(); j3.status = "completed"
     mock_queue.list_jobs.return_value = [j1, j2, j3]
     with patch(
-        "adapters.incoming.api.v1.optimizer.encoder_service", return_value=mock_encoder
+        "src.optimizer.adapters.incoming.optimizer.encoder_service", return_value=mock_encoder
     ), patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue", return_value=mock_queue
+        "src.optimizer.adapters.incoming.optimizer.optimization_queue", return_value=mock_queue
     ):
         from server import app
         yield TestClient(app), mock_encoder, mock_queue

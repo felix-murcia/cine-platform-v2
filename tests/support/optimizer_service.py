@@ -2,10 +2,10 @@
 
 from unittest.mock import MagicMock
 
-from adapters.outgoing.services.ffmpeg_params import build_encode_params
-from adapters.outgoing.services.input_files import FilesystemInputFiles
-from adapters.outgoing.services.optimized_library import FilesystemOptimizedLibrary
-from adapters.outgoing.services.thread_runner import ThreadRunner
+from src.optimizer.adapters.outgoing.ffmpeg_params import build_encode_params
+from src.optimizer.adapters.outgoing.input_files import FilesystemInputFiles
+from src.optimizer.adapters.outgoing.optimized_library import FilesystemOptimizedLibrary
+from src.optimizer.adapters.outgoing.thread_runner import ThreadRunner
 from src.optimizer.application.services.torrent_optimizer_service import (
     TorrentOptimizerService,
 )

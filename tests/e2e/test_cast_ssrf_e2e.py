@@ -3,8 +3,8 @@
 from unittest.mock import patch
 
 import pytest
-from adapters.incoming.api.v1 import cast
-from adapters.outgoing.services.cast import dlna
+from src.player.adapters.incoming import cast
+from src.player.adapters.outgoing.cast import dlna
 from src.player.application.use_cases.casting import DeviceRegistry
 
 pytestmark = pytest.mark.usefixtures("sesion_admin")

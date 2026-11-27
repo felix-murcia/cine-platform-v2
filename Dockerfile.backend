@@ -23,9 +23,8 @@ RUN wget -qO /usr/local/bin/alass-cli https://github.com/kaegi/alass/releases/do
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy source code (application, adapters, infrastructure, entrypoint)
+# Copy source code (application, migrations, entrypoint)
 COPY src/ /app/src/
-COPY adapters/ /app/adapters/
 COPY infrastructure/ /app/infrastructure/
 COPY server.py /app/server.py
 COPY alembic.ini /app/alembic.ini

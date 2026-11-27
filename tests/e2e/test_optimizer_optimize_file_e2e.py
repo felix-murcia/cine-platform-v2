@@ -14,11 +14,11 @@ URL = "/api/v1/optimizer/optimize-torrent/file"
 
 def _post(existe: bool):
     with patch(
-        "adapters.incoming.api.v1.optimizer.optimization_queue"
+        "src.optimizer.adapters.incoming.optimizer.optimization_queue"
     ) as cola, patch(
-        "adapters.incoming.api.v1.optimizer.torrent_optimizer_service"
+        "src.optimizer.adapters.incoming.optimizer.torrent_optimizer_service"
     ) as servicio, patch(
-        "adapters.incoming.api.v1.optimizer.os.path.isfile", return_value=existe
+        "src.optimizer.adapters.incoming.optimizer.os.path.isfile", return_value=existe
     ):
         cola.return_value.enqueue.side_effect = lambda job: job
         cola.return_value.get_status.side_effect = lambda _id: (

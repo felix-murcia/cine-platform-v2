@@ -4,8 +4,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from unittest.mock import Mock, patch
 
-from adapters.incoming.api.v1.search import router as search_router
-from adapters.incoming.api.v1.deps import get_uow
+from src.search.adapters.incoming.search import router as search_router
+from src.bootstrap.deps import get_uow
 import pytest
 
 pytestmark = pytest.mark.usefixtures("sesion_admin")
@@ -63,9 +63,9 @@ def test_search_health():
     app.dependency_overrides[get_uow] = lambda: mock_uow
 
     with patch(
-        "adapters.incoming.api.v1.deps.prowlarr_indexer"
+        "src.bootstrap.deps.prowlarr_indexer"
     ) as mock_prowlarr, patch(
-        "adapters.incoming.api.v1.deps.jackett_indexer"
+        "src.bootstrap.deps.jackett_indexer"
     ) as mock_jackett:
         mock_p_indexer = Mock()
         mock_p_indexer.health.return_value = True
@@ -109,7 +109,7 @@ def test_search_content_con_torrents(monkeypatch):
     mock_indexer.return_value.search.return_value = [mock_torrent]
 
     with patch(
-        "adapters.incoming.api.v1.deps.prowlarr_indexer", mock_indexer
+        "src.bootstrap.deps.prowlarr_indexer", mock_indexer
     ):
         client = TestClient(app)
         resp = client.get("/search?q=matrix&include_torrents=true")
@@ -127,9 +127,9 @@ def test_search_torrents_sin_indexadores_devuelve_503():
     caido.search.side_effect = IndexerUnavailableError("prowlarr", "HTTP 400")
 
     with patch(
-        "adapters.incoming.api.v1.search.prowlarr_indexer", return_value=caido
+        "src.search.adapters.incoming.search.prowlarr_indexer", return_value=caido
     ), patch(
-        "adapters.incoming.api.v1.search.jackett_indexer", return_value=caido
+        "src.search.adapters.incoming.search.jackett_indexer", return_value=caido
     ):
         client = TestClient(app, raise_server_exceptions=False)
         resp = client.post("/search/torrents", json={"query": "matrix", "limit": 5})

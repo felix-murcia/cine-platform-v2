@@ -28,15 +28,15 @@ os.environ.setdefault("OAUTH2_CLIENT_ID", "dev-client-id")
 os.environ.setdefault("OAUTH2_CLIENT_SECRET", "dev-client-secret")
 
 from server import app  # noqa: E402
-from adapters.incoming.api.v1.auth_deps import auth_service, get_current_user
-from adapters.incoming.api.v1.deps import get_uow
-from adapters.outgoing.repositories.postgresql.unit_of_work import (
+from src.user.adapters.incoming.auth_deps import auth_service, get_current_user
+from src.bootstrap.deps import get_uow
+from src.bootstrap.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
-from infrastructure.database.models import Base
-from infrastructure.database.models.user import UserModel
-from adapters.outgoing.services.auth_service import AuthService
-from adapters.outgoing.services.jwt_service import JWTService
+from src.shared.persistence.base import Base
+from src.user.adapters.persistence.user_model import UserModel
+from src.user.adapters.outgoing.auth_service import AuthService
+from src.user.adapters.outgoing.jwt_service import JWTService
 from src.user.domain.models import User as DomainUser
 
 _TEST_JWT = JWTService(secret_key="test-secret-key-for-uow-watchlist-32b")

@@ -5,13 +5,13 @@ from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from adapters.outgoing.repositories.postgresql.movie_repository import (
+from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
 )
-from adapters.outgoing.repositories.postgresql.progress_repository import (
+from src.player.adapters.persistence.progress_repository import (
     PostgresProgressRepository,
 )
-from adapters.outgoing.repositories.postgresql.refresh_token_repository import (
+from src.user.adapters.persistence.refresh_token_repository import (
     PostgresRefreshTokenRepository,
 )
 from src.catalog.application.services.movie_sync_processor import MovieSyncProcessor

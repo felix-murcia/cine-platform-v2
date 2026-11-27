@@ -1,7 +1,7 @@
 """C-12 y M-06: upsert atómico y mark_completed sin efectos sobre la entrada."""
 
 import pytest
-from adapters.outgoing.repositories.postgresql.progress_repository import (
+from src.player.adapters.persistence.progress_repository import (
     PostgresProgressRepository,
 )
 from src.player.domain.models import MediaType, Progress

@@ -3,7 +3,7 @@
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from adapters.outgoing.services.optimized_library import FilesystemOptimizedLibrary
+from src.optimizer.adapters.outgoing.optimized_library import FilesystemOptimizedLibrary
 from src.optimizer.domain.models import OptimizationJob
 from tests.support.optimizer_service import build_service
 

@@ -27,7 +27,7 @@ class FakeOAuth2Client:
 
     def get_authorization_url(self, code_verifier, state=""):
         # Calcular challenge S256 a partir del verifier, como hace el cliente
-        # OAuth2 real (adapters/outgoing/services/oauth2_client.py).
+        # OAuth2 real (src/user/adapters/outgoing/oauth2_client.py).
         import hashlib
         import base64
 

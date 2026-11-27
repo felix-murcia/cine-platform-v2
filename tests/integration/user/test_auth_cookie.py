@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from src.shared import config as shared_config
 from src.user.domain.models import User, UserRole
 
-import adapters.incoming.api.v1.user as user_module
+import src.user.adapters.incoming.user as user_module
 
 
 class FakeOAuth2Client:
@@ -95,7 +95,7 @@ class FakeJWTService:
 
     def __init__(self):
         self._service = __import__(
-            "adapters.outgoing.services.jwt_service", fromlist=["JWTService"]
+            "src.user.adapters.outgoing.jwt_service", fromlist=["JWTService"]
         ).JWTService(secret_key=shared_config.SECRET_KEY)
 
     def sign_token(self, payload):
@@ -111,7 +111,7 @@ class FakeAuthService:
     def __init__(self):
         self._jwt_service = FakeJWTService()
         self._service = __import__(
-            "adapters.outgoing.services.auth_service", fromlist=["AuthService"]
+            "src.user.adapters.outgoing.auth_service", fromlist=["AuthService"]
         ).AuthService(jwt_service=self._jwt_service)
 
     def verify_token(self, token):
@@ -164,7 +164,7 @@ def _build_client(cookie_secure="true"):
     user_module.COOKIE_NAME = shared_config.COOKIE_NAME
 
     from server import app
-    from adapters.incoming.api.v1 import auth_deps
+    from src.user.adapters.incoming import auth_deps
 
     # Sobrescribir las dependencias que usa get_current_user.
     # get_current_user usa uow = Depends(get_uow) y luego uow.users.find_by_id,

@@ -15,7 +15,7 @@ def _client():
 
 def test_get_gpu_status_devuelve_disponible():
     with patch(
-        "adapters.incoming.api.v1.optimizer.encoder_service"
+        "src.optimizer.adapters.incoming.optimizer.encoder_service"
     ) as mock_encoder:
         mock_encoder.return_value.gpu_available.return_value = {
             "success": True,
@@ -33,7 +33,7 @@ def test_get_gpu_status_devuelve_disponible():
 
 def test_get_gpu_status_devuelve_no_disponible():
     with patch(
-        "adapters.incoming.api.v1.optimizer.encoder_service"
+        "src.optimizer.adapters.incoming.optimizer.encoder_service"
     ) as mock_encoder:
         mock_encoder.return_value.gpu_available.return_value = {
             "success": True,

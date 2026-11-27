@@ -2,7 +2,7 @@
 
 Reproduce el servidor OAuth2 externo de forma determinista, sin depender de
 imágenes externas ni de credenciales reales. Implementa los endpoints que
-consume `adapters/outgoing/services/oauth2_client.py`:
+consume `src/user/adapters/outgoing/oauth2_client.py`:
 
 - GET  /oauth2/authorize -> redirect con code y state (PKCE). Acepta `?sub=`
   para elegir el perfil devuelto en /userinfo (default: oauth-user-1 = ana).

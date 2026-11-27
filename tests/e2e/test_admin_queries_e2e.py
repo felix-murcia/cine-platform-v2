@@ -1,6 +1,6 @@
 """Consultas del panel admin contra PostgreSQL (H-01)."""
 
-from adapters.config.container import (
+from src.bootstrap.container import (
     new_session,
     optimization_job_repository,
     statistics_source,

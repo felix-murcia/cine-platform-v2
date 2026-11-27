@@ -40,7 +40,7 @@ def test_same_factory_different_calls_same_session(session_factory):
 
     Comportamiento nuevo (correcto): factory recibe sesión externa → la reutiliza.
     """
-    import adapters.config.container as container_mod
+    import src.bootstrap.container as container_mod
     original_new_session = container_mod.new_session
 
     # La factory ahora requiere sesión explícita
@@ -51,7 +51,7 @@ def test_same_factory_different_calls_same_session(session_factory):
 
     container_mod.new_session = test_new_session
     try:
-        from adapters.outgoing.repositories.postgresql.movie_repository import (
+        from src.catalog.adapters.persistence.movie_repository import (
             PostgresMovieRepository,
         )
 
@@ -67,7 +67,7 @@ def test_same_factory_different_calls_same_session(session_factory):
 
 def test_different_factories_same_session(session_factory):
     """PostgresMovieRepository() y PostgresSerieRepository() con MISMA sesión crean repositorios que la COMPARTEN."""
-    import adapters.config.container as container_mod
+    import src.bootstrap.container as container_mod
     original_new_session = container_mod.new_session
 
     shared_session = session_factory()
@@ -77,10 +77,10 @@ def test_different_factories_same_session(session_factory):
 
     container_mod.new_session = test_new_session
     try:
-        from adapters.outgoing.repositories.postgresql.movie_repository import (
+        from src.catalog.adapters.persistence.movie_repository import (
             PostgresMovieRepository,
         )
-        from adapters.outgoing.repositories.postgresql.serie_repository import (
+        from src.catalog.adapters.persistence.serie_repository import (
             PostgresSerieRepository,
         )
 
@@ -101,7 +101,7 @@ def test_different_factories_same_session(session_factory):
 
 def test_postgres_repository_default_auto_commit_false():
     """PostgresRepository tiene auto_commit=False por defecto."""
-    from adapters.outgoing.repositories.postgresql.base import PostgresRepository
+    from src.shared.persistence.repository_base import PostgresRepository
 
     # Crear mock session
     mock_session = MagicMock(spec=Session)
@@ -117,8 +117,8 @@ def test_postgres_repository_default_auto_commit_false():
 
 def test_repository_flushes_instead_of_commits_when_auto_commit_false(session_factory):
     """Repositorio con auto_commit=False hace flush en _persist()."""
-    import adapters.config.container as container_mod
-    from adapters.outgoing.repositories.postgresql.base import PostgresRepository
+    import src.bootstrap.container as container_mod
+    from src.shared.persistence.repository_base import PostgresRepository
 
     original_new_session = container_mod.new_session
 
@@ -129,7 +129,7 @@ def test_repository_flushes_instead_of_commits_when_auto_commit_false(session_fa
 
     container_mod.new_session = test_new_session
     try:
-        from adapters.outgoing.repositories.postgresql.movie_repository import (
+        from src.catalog.adapters.persistence.movie_repository import (
             PostgresMovieRepository,
         )
 
@@ -155,7 +155,7 @@ def test_repository_flushes_instead_of_commits_when_auto_commit_false(session_fa
 
 def test_rollback_affects_all_repositories_sharing_session(session_factory):
     """Rollback en un repositorio AFECTA a todos los que comparten la sesión."""
-    import adapters.config.container as container_mod
+    import src.bootstrap.container as container_mod
     original_new_session = container_mod.new_session
 
     shared_session = session_factory()
@@ -165,10 +165,10 @@ def test_rollback_affects_all_repositories_sharing_session(session_factory):
 
     container_mod.new_session = test_new_session
     try:
-        from adapters.outgoing.repositories.postgresql.movie_repository import (
+        from src.catalog.adapters.persistence.movie_repository import (
             PostgresMovieRepository,
         )
-        from adapters.outgoing.repositories.postgresql.serie_repository import (
+        from src.catalog.adapters.persistence.serie_repository import (
             PostgresSerieRepository,
         )
 
@@ -196,7 +196,7 @@ def test_rollback_affects_all_repositories_sharing_session(session_factory):
 
 def test_multi_repo_operation_writes_are_atomic(session_factory):
     """Escrituras en repositorios que comparten sesión son ATÓMICAS."""
-    import adapters.config.container as container_mod
+    import src.bootstrap.container as container_mod
     original_new_session = container_mod.new_session
 
     shared_session = session_factory()
@@ -206,10 +206,10 @@ def test_multi_repo_operation_writes_are_atomic(session_factory):
 
     container_mod.new_session = test_new_session
     try:
-        from adapters.outgoing.repositories.postgresql.movie_repository import (
+        from src.catalog.adapters.persistence.movie_repository import (
             PostgresMovieRepository,
         )
-        from adapters.outgoing.repositories.postgresql.watchlist_repository import (
+        from src.watchlist.adapters.persistence.watchlist_repository import (
             PostgresFavoriteRepository,
         )
 
@@ -239,7 +239,7 @@ def test_multi_repo_operation_writes_are_atomic(session_factory):
 
 def test_session_lifecycle_managed_by_uow(session_factory):
     """Sesiones creadas para UoW son gestionadas por el UoW (no por container)."""
-    import adapters.config.container as container_mod
+    import src.bootstrap.container as container_mod
     original_new_session = container_mod.new_session
 
     created_sessions = []
@@ -251,16 +251,16 @@ def test_session_lifecycle_managed_by_uow(session_factory):
 
     container_mod.new_session = tracking_new_session
     try:
-        from adapters.outgoing.repositories.postgresql.movie_repository import (
+        from src.catalog.adapters.persistence.movie_repository import (
             PostgresMovieRepository,
         )
-        from adapters.outgoing.repositories.postgresql.serie_repository import (
+        from src.catalog.adapters.persistence.serie_repository import (
             PostgresSerieRepository,
         )
-        from adapters.outgoing.repositories.postgresql.user_repository import (
+        from src.user.adapters.persistence.user_repository import (
             PostgresUserRepository,
         )
-        from adapters.outgoing.repositories.postgresql.watchlist_repository import (
+        from src.watchlist.adapters.persistence.watchlist_repository import (
             PostgresFavoriteRepository,
         )
 
@@ -294,11 +294,11 @@ def test_sync_catalog_use_case_with_uow_repositories_atomic(session_factory):
     """SyncCatalogUseCase instanciado con repositorios de UoW es atómico."""
     from unittest.mock import AsyncMock, Mock
 
-    import adapters.config.container as container_mod
-    from adapters.outgoing.repositories.postgresql.movie_repository import (
+    import src.bootstrap.container as container_mod
+    from src.catalog.adapters.persistence.movie_repository import (
         PostgresMovieRepository,
     )
-    from adapters.outgoing.repositories.postgresql.serie_repository import (
+    from src.catalog.adapters.persistence.serie_repository import (
         PostgresSerieRepository,
     )
     from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
@@ -347,11 +347,11 @@ def test_new_session_creates_fresh_session_each_call():
         pytest.skip("Requiere DATABASE_URL postgresql real")
 
     # Resetear engine del container para usar DATABASE_URL actual
-    import adapters.config.session as session_mod
+    import src.bootstrap.session as session_mod
     session_mod._engine = None
     session_mod._Session = None
 
-    from adapters.config.session import new_session
+    from src.bootstrap.session import new_session
     from sqlalchemy.orm import Session
 
     sess1 = new_session()

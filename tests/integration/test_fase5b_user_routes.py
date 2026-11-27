@@ -15,10 +15,10 @@ import os
 import tempfile
 from uuid import UUID, uuid4
 
-import adapters.config.container as container_module
+import src.bootstrap.container as container_module
 import pytest
-from adapters.incoming.api.v1 import auth_deps
-from adapters.incoming.api.v1.deps import get_uow
+from src.user.adapters.incoming import auth_deps
+from src.bootstrap.deps import get_uow
 from fastapi import HTTPException, status
 from fastapi.testclient import TestClient
 from server import app
@@ -324,7 +324,7 @@ class TestWatchlistHistory:
         repo = FakeWatchHistoryRepo()
         with _build_client(usuario=USER_A,
                            fake_repos={
-                               "adapters.incoming.api.v1.watchlist":
+                               "src.watchlist.adapters.incoming.watchlist":
                                    {"watch_history_repository": repo},
                            }) as client:
             resp = client.post("/api/v1/watchlist/history",
@@ -354,7 +354,7 @@ class TestPlayerProgress:
         repo = FakeProgressRepo()
         with _build_client(usuario=USER_A,
                            fake_repos={
-                               "adapters.incoming.api.v1.player":
+                               "src.player.adapters.incoming.player":
                                    {"progress_repository": repo},
                            }) as client:
             resp = client.post("/api/v1/player/progress",
@@ -417,7 +417,7 @@ class TestComments:
         repo = FakeCommentRepo()
         with _build_client(usuario=USER_A,
                            fake_repos={
-                               "adapters.incoming.api.v1.comments":
+                               "src.comments.adapters.incoming.comments":
                                    {"comment_repository": repo},
                            }) as client:
             resp = client.post("/api/v1/comments",
@@ -514,7 +514,7 @@ class TestComments:
         for metodo, path, body in rutas:
             with _build_client(usuario=None,
                                fake_repos={
-                                   "adapters.incoming.api.v1.comments":
+                                   "src.comments.adapters.incoming.comments":
                                        {"comment_repository": repo},
                                }) as client:
                 kwargs = {"json": body} if body is not None else {}

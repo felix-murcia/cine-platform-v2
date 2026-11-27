@@ -1,4 +1,4 @@
-from adapters.incoming.api.exception_handlers import register_domain_exception_handlers
+from src.bootstrap.exception_handlers import register_domain_exception_handlers
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from src.search.domain.errors import IndexerUnavailableError

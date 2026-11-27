@@ -8,14 +8,14 @@ import pytest
 
 
 def test_new_session_creates_engine_once(monkeypatch):
-    import adapters.config.session as session_module
+    import src.bootstrap.session as session_module
 
     # monkeypatch restaura el engine: el sessionmaker falso no debe filtrarse.
     monkeypatch.setattr(session_module, "_engine", None)
     monkeypatch.setattr(session_module, "_Session", None)
 
-    with patch("adapters.config.session.create_engine", return_value=Mock()) as mock_create_engine,          patch("adapters.config.session.sessionmaker", return_value=lambda: object()) as mock_sessionmaker,          patch("adapters.config.session.install_ddl_guard"):
-        from adapters.config.container import new_session
+    with patch("src.bootstrap.session.create_engine", return_value=Mock()) as mock_create_engine,          patch("src.bootstrap.session.sessionmaker", return_value=lambda: object()) as mock_sessionmaker,          patch("src.bootstrap.session.install_ddl_guard"):
+        from src.bootstrap.container import new_session
 
         s = new_session()
         assert s is not None
@@ -24,7 +24,7 @@ def test_new_session_creates_engine_once(monkeypatch):
 
 
 def test_container_remaining_factories():
-    import adapters.config.container as container_mod
+    import src.bootstrap.container as container_mod
     
     # Patch config values directly in the container module (they were imported at module load time)
     config_values = {
@@ -67,7 +67,7 @@ def test_container_remaining_factories():
     container_mod._poster_service = None
     container_mod._downloaded_files_remover = None
     
-    from adapters.config.container import (
+    from src.bootstrap.container import (
         auth_service,
         encoder_service,
         file_finder,
@@ -92,7 +92,7 @@ def test_container_remaining_factories():
 
 
 def _make_client():
-    from adapters.outgoing.services.oauth2_client import OAuth2Client
+    from src.user.adapters.outgoing.oauth2_client import OAuth2Client
     return OAuth2Client(
         base_url="http://oauth", client_id="cid", client_secret="csecret",
         redirect_uri="http://cb",
@@ -140,7 +140,7 @@ def test_oauth2_authorization_url_default_public():
 
 
 def test_oauth2_exchange_code_for_token_exito():
-    from adapters.outgoing.services.oauth2_client import OAuth2Client
+    from src.user.adapters.outgoing.oauth2_client import OAuth2Client
     client = _make_client()
     mock_resp = Mock()
     mock_resp.raise_for_status = Mock()
@@ -226,7 +226,7 @@ def test_oauth2_refresh_access_token_falla():
 
 
 def test_auth_service_verify_token():
-    from adapters.outgoing.services.auth_service import AuthService
+    from src.user.adapters.outgoing.auth_service import AuthService
     jwt = Mock()
     jwt.decode_token.return_value = {"sub": "u1", "roles": ["admin"]}
     svc = AuthService(jwt_service=jwt)
@@ -236,7 +236,7 @@ def test_auth_service_verify_token():
 
 
 def test_auth_service_extract_roles_exito():
-    from adapters.outgoing.services.auth_service import AuthService
+    from src.user.adapters.outgoing.auth_service import AuthService
     jwt = Mock()
     jwt.decode_token.return_value = {"sub": "u1", "roles": ["admin", "user"]}
     svc = AuthService(jwt_service=jwt)
@@ -246,7 +246,7 @@ def test_auth_service_extract_roles_exito():
 
 
 def test_auth_service_extract_roles_token_none():
-    from adapters.outgoing.services.auth_service import AuthService
+    from src.user.adapters.outgoing.auth_service import AuthService
     jwt = Mock()
     jwt.decode_token.return_value = None
     svc = AuthService(jwt_service=jwt)
@@ -256,7 +256,7 @@ def test_auth_service_extract_roles_token_none():
 
 
 def test_auth_service_extract_roles_sin_campos():
-    from adapters.outgoing.services.auth_service import AuthService
+    from src.user.adapters.outgoing.auth_service import AuthService
     jwt = Mock()
     jwt.decode_token.return_value = {}
     svc = AuthService(jwt_service=jwt)

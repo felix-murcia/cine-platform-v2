@@ -63,8 +63,8 @@ def download_client(client):
     mock_torrent_client.start_torrent.return_value = True
 
     # El borrador de ficheros se sustituye: nunca se toca el disco real.
-    with patch("adapters.incoming.api.v1.download.torrent_client", return_value=mock_torrent_client), patch(
-        "adapters.incoming.api.v1.download.downloaded_files_remover"
+    with patch("src.download.adapters.incoming.download.torrent_client", return_value=mock_torrent_client), patch(
+        "src.download.adapters.incoming.download.downloaded_files_remover"
     ) as remover:
         remover.return_value.remove.return_value = []
         yield client, mock_torrent_client
@@ -155,7 +155,7 @@ def test_remove_torrent_with_delete_files(download_client):
 
 def test_add_torrent_transmission_error_devuelve_502(download_client):
     client, mock_torrent_client = download_client
-    from adapters.outgoing.services.transmission_client import TransmissionError
+    from src.download.adapters.outgoing.transmission_client import TransmissionError
     mock_torrent_client.add_torrent.side_effect = TransmissionError(
         "unrecognized info", status_code=500
     )

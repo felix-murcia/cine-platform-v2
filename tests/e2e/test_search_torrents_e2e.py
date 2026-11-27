@@ -51,8 +51,8 @@ def torrents_client():
     mock_jackett.search.return_value = [mock_jackett_search_result]
     mock_jackett.health.return_value = True
 
-    with patch("adapters.incoming.api.v1.search.prowlarr_indexer", return_value=mock_prowlarr):
-        with patch("adapters.incoming.api.v1.search.jackett_indexer", return_value=mock_jackett):
+    with patch("src.search.adapters.incoming.search.prowlarr_indexer", return_value=mock_prowlarr):
+        with patch("src.search.adapters.incoming.search.jackett_indexer", return_value=mock_jackett):
             from server import app
             yield TestClient(app), mock_prowlarr, mock_jackett
 

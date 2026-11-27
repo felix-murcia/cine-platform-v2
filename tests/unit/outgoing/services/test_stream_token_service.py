@@ -7,7 +7,7 @@ import time
 import jwt
 import pytest
 
-from adapters.outgoing.services.stream_token_service import (
+from src.player.adapters.outgoing.stream_token_service import (
     StreamTokenService,
     StreamTokenError,
 )
@@ -88,7 +88,7 @@ class TestStreamTokenService:
 
     def test_token_de_sesion_no_sirve_como_stream(self):
         """Un JWT de sesion (SECRET_KEY, iss=cine-platform) no pasa verify de stream."""
-        from adapters.outgoing.services.jwt_service import JWTService
+        from src.user.adapters.outgoing.jwt_service import JWTService
 
         jwt_svc = JWTService(secret_key=SESSION_SECRET_KEY)
         token_sesion = jwt_svc.sign_token({"sub": "u1", "role": "user"})

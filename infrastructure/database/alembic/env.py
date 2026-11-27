@@ -5,7 +5,7 @@ from alembic import context
 import os
 import sys
 
-# Make the project root importable so `infrastructure.database.models` resolves.
+# Make the project root importable so `src.bootstrap.models` resolves.
 sys.path.insert(
     0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 )
@@ -20,8 +20,8 @@ if config.config_file_name is not None:
 # Add your model's MetaData object here for 'autogenerate' support.
 # Import the SQLAlchemy declarative Base and every model module so their
 # tables are registered on `Base.metadata` before autogenerate runs.
-from infrastructure.database.models.base import Base  # noqa: E402
-import infrastructure.database.models  # noqa: F401  (registers all models)
+from src.shared.persistence.base import Base  # noqa: E402
+import src.bootstrap.models  # noqa: F401  (registers all models)
 
 target_metadata = Base.metadata
 
