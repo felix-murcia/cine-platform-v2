@@ -5,7 +5,6 @@ create_all/drop_all/execute(DDL) sobre la BD real lanza RuntimeError.
 """
 
 import logging
-import os
 
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
@@ -68,8 +67,3 @@ def install_ddl_guard(engine: Engine, db_url: str) -> None:
 
 
 # Para uso en tests: valida antes de crear engine
-def validate_test_database_url() -> str:
-    """Valida TEST_DATABASE_URL o DATABASE_URL y devuelve la URL segura."""
-    url = os.getenv("TEST_DATABASE_URL") or os.getenv("DATABASE_URL")
-    assert_safe_database(url)
-    return url
