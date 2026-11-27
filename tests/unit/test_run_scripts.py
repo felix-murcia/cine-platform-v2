@@ -40,12 +40,15 @@ def test_produccion_reutiliza_el_volumen_de_postgres():
     assert "postgres-data:/var/lib/postgresql/data" in texto
 
 
-def test_ningun_script_borra_volumenes_con_nombre():
-    for nombre in ("run_dev.sh", "run_prod.sh"):
-        for linea in _texto(nombre).splitlines():
-            if "down" in linea.split() or "volume" in linea.split():
-                assert "-v" not in linea.split(), f"{nombre}: {linea}"
-                assert "--volumes" not in linea, f"{nombre}: {linea}"
+def test_ningun_script_borra_volumenes():
+    prohibido = re.compile(
+        r"\s(-[a-zA-Z]*[vV][a-zA-Z]*|--volumes|--renew-anon-volumes)(\s|$)"
+        r"|docker\s+(volume|system)\s+(rm|prune)"
+    )
+    for guion in [*ROOT.glob("*.sh"), *ROOT.glob("scripts/*.sh")]:
+        for linea in guion.read_text().splitlines():
+            if "docker" in linea or "compose" in linea:
+                assert not prohibido.search(linea), f"{guion.name}: {linea}"
 
 
 def test_el_frontend_de_produccion_solo_se_define_en_su_compose():
