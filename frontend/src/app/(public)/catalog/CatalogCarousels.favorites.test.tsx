@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Suspense } from 'react'
 import { GenreCarousels } from './CatalogCarousels'
@@ -65,14 +65,15 @@ describe('Favoritos en el catálogo', () => {
     await screen.findByText('Pelicula 0')
     expect(screen.getAllByTestId('media-card')).toHaveLength(3)
 
-    const listCalls = mockGet.mock.calls.filter(
-      ([url]) => url === '/watchlist/favorites/me',
-    )
+    // La petición sale de un efecto: puede no haberse lanzado aún al pintar.
+    const listCalls = () =>
+      mockGet.mock.calls.filter(([url]) => url === '/watchlist/favorites/me')
+    await waitFor(() => expect(listCalls()).toHaveLength(1))
+
     const perCardCalls = mockGet.mock.calls.filter(([url]) =>
       String(url).startsWith('/watchlist/favorites/me/movie/'),
     )
 
-    expect(listCalls).toHaveLength(1)
     expect(perCardCalls).toHaveLength(0)
   })
 })
