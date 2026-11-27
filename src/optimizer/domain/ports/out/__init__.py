@@ -78,9 +78,6 @@ class IOptimizationQueue(ABC):
     ) -> list[OptimizationJob]: ...
 
     @abstractmethod
-    def cancel_job(self, job_id: str) -> bool: ...
-
-    @abstractmethod
     def list_active(self) -> list[OptimizationJob]:
         """Todos los trabajos pendientes o en curso."""
 

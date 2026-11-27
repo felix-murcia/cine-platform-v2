@@ -7,7 +7,7 @@ from src.bootstrap.session import new_session
 from src.optimizer.adapters.persistence.optimizer_repository import (
     PostgresOptimizationJobRepository,
 )
-from src.optimizer.domain.models import ACTIVE_JOB_STATUSES, OptimizationJob
+from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out import (
     IOptimizationJobRepository,
     IOptimizationQueue,
@@ -62,22 +62,6 @@ class OptimizationQueue(IOptimizationQueue):
     def list_active(self) -> list[OptimizationJob]:
         with self._lock:
             return self._with_repo(lambda repo: repo.list_active(limit=None))
-
-    def cancel_job(self, job_id: str) -> bool:
-        """Cancela un trabajo en estado activo (queued/started/running)."""
-        with self._lock:
-
-            def _cancel(repo):
-                job = repo.get_by_id(job_id)
-                if job is None:
-                    return False
-                if job.status not in ACTIVE_JOB_STATUSES:
-                    return False
-                job.update_status("cancelled")
-                repo.update(job)
-                return True
-
-            return self._with_repo(_cancel)
 
     def update_job(self, job: OptimizationJob) -> bool:
         """Persiste cambios de estado/progreso de un trabajo existente."""

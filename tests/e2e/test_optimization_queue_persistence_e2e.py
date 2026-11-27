@@ -26,10 +26,12 @@ def test_lo_encolado_se_lee_desde_otra_sesion(client):
     assert leido.movie_id == "peli"
 
 
-def test_cancelar_y_borrar_persisten(client):
-    job_id = str(_encolar().id)
+def test_actualizar_y_borrar_persisten(client):
+    job = _encolar()
+    job_id = str(job.id)
+    job.update_status("cancelled")
 
-    assert OptimizationQueue(new_session).cancel_job(job_id) is True
+    assert OptimizationQueue(new_session).update_job(job) is True
     assert OptimizationQueue(new_session).get_status(job_id).status == "cancelled"
     assert OptimizationQueue(new_session).delete(job_id) is True
     assert OptimizationQueue(new_session).get_status(job_id) is None
