@@ -12,7 +12,7 @@ class IPosterService(ABC):
     """
 
     @abstractmethod
-    def download_and_convert_to_avif(self, url: str) -> bytes | None:
+    async def download_and_convert_to_avif(self, url: str) -> bytes | None:
         """Descarga la imagen de ``url`` y la convierte a AVIF.
 
         Args:
