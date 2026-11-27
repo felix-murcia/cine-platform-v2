@@ -2,14 +2,14 @@
 
 from unittest.mock import patch
 
-from adapters.incoming.api.v1 import cast
+from adapters.outgoing.services.cast import dlna
 
 
 def test_descubrimiento_dlna_usa_la_multicast_ssdp():
-    with patch.object(cast.socket, "socket") as socket_factory:
+    with patch.object(dlna.socket, "socket") as socket_factory:
         sock = socket_factory.return_value
         sock.recvfrom.side_effect = TimeoutError
-        cast._ssdp_discover(timeout=1)
+        dlna._ssdp_discover(timeout=1)
 
     message, address = sock.sendto.call_args.args
     assert address == ("239.255.255.250", 1900)

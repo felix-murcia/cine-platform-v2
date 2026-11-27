@@ -36,8 +36,11 @@ def test_error_al_reintentar_no_expone_la_excepcion(client):
 
 def test_error_de_chromecast_no_expone_la_excepcion(client, monkeypatch):
     from adapters.incoming.api.v1 import cast
+    from src.player.application.use_cases.casting import DeviceRegistry
 
-    monkeypatch.setattr(cast, "_cc_devices", [{"host": "h", "port": 8009}])
+    registry = DeviceRegistry(lambda: [{"host": "h", "port": 8009}])
+    registry.list()
+    monkeypatch.setattr(cast, "chromecast_devices", lambda: registry)
 
     with patch("pychromecast.get_chromecast_from_host", side_effect=RuntimeError(SECRETO)):
         response = client.post(

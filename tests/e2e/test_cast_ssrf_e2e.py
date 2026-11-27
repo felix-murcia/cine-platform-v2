@@ -4,6 +4,8 @@ from unittest.mock import patch
 
 import pytest
 from adapters.incoming.api.v1 import cast
+from adapters.outgoing.services.cast import dlna
+from src.player.application.use_cases.casting import DeviceRegistry
 
 pytestmark = pytest.mark.usefixtures("sesion_admin")
 
@@ -13,14 +15,19 @@ STREAM = "http://cine/v.mp4"
 
 @pytest.fixture(autouse=True)
 def dispositivos(monkeypatch):
-    monkeypatch.setattr(cast, "_devices", [{"av_control_url": DLNA}])
-    monkeypatch.setattr(cast, "_cc_devices", [{"host": "192.168.1.30", "port": 8009}])
+    for name, found in (
+        ("dlna_devices", [{"av_control_url": DLNA}]),
+        ("chromecast_devices", [{"host": "192.168.1.30", "port": 8009}]),
+    ):
+        registry = DeviceRegistry(lambda found=found: found)
+        registry.list()
+        monkeypatch.setattr(cast, name, lambda registry=registry: registry)
 
 
 def test_dlna_rechaza_destino_no_descubierto(client):
     body = {"av_control_url": "http://postgres:5432/", "stream_url": STREAM}
 
-    with patch.object(cast.requests, "post") as post:
+    with patch.object(dlna.requests, "post") as post:
         response = client.post("/api/v1/cast/play", json=body)
 
     assert response.status_code == 403
@@ -30,7 +37,7 @@ def test_dlna_rechaza_destino_no_descubierto(client):
 def test_dlna_admite_dispositivo_descubierto(client):
     body = {"av_control_url": DLNA, "stream_url": STREAM}
 
-    with patch.object(cast.requests, "post") as post:
+    with patch.object(dlna.requests, "post") as post:
         post.return_value.ok = True
         response = client.post("/api/v1/cast/play", json=body)
 
