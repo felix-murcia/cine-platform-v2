@@ -1,15 +1,14 @@
 """Emisión del acceso firmado a un medio del catálogo (ADR-018)."""
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services.stream_token_service import (
+    STREAM_TOKEN_LIFETIME,
     IStreamTokenService,
 )
 from src.player.domain.ports.out.unit_of_work import CardUnitOfWork
-
-TOKEN_LIFETIME = timedelta(minutes=10)
 
 
 @dataclass(frozen=True)
@@ -40,7 +39,7 @@ class IssueStreamSourceUseCase:
             title=title or "",
             poster=poster,
             token=token,
-            expires_at=datetime.now(UTC) + TOKEN_LIFETIME,
+            expires_at=datetime.now(UTC) + STREAM_TOKEN_LIFETIME,
         )
 
     def _describe(

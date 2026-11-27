@@ -14,11 +14,12 @@ Contrato:
   incorrectos o faltan claims. Nunca devuelve None silencioso.
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import jwt
 
 from src.player.domain.ports.out.services.stream_token_service import (
+    STREAM_TOKEN_LIFETIME,
     IStreamTokenService,
 )
 from src.shared.config import STREAM_SIGNING_KEY
@@ -30,7 +31,6 @@ class StreamTokenService(IStreamTokenService):
 
     ISSUER = "cine-platform-stream"
     AUDIENCE = "cine-platform-stream"
-    EXPIRE_MINUTES = 10
     ALGORITHM = "HS256"
 
     def __init__(self, secret_key: str = STREAM_SIGNING_KEY):
@@ -46,7 +46,7 @@ class StreamTokenService(IStreamTokenService):
             "media_id": media_id,
             "media_type": media_type,
             "iat": int(now.timestamp()),
-            "exp": int((now + timedelta(minutes=self.EXPIRE_MINUTES)).timestamp()),
+            "exp": int((now + STREAM_TOKEN_LIFETIME).timestamp()),
             "iss": self.ISSUER,
             "aud": self.AUDIENCE,
         }

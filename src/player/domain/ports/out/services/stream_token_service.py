@@ -1,8 +1,11 @@
 """Puerto de salida - Tokens de autorización de streaming (ADR-018)."""
 
 from abc import ABC, abstractmethod
+from datetime import timedelta
 
 from src.shared.exceptions import StreamTokenClaims
+
+STREAM_TOKEN_LIFETIME = timedelta(minutes=10)
 
 
 class IStreamTokenService(ABC):
