@@ -25,6 +25,7 @@ from src.optimizer.domain.ports.downloads import (
 )
 from src.optimizer.domain.ports.unit_of_work import OptimizationUnitOfWork
 from src.shared.exceptions import NotFoundException, ValidationException
+from src.shared.kernel.files import IFileSystem
 
 ACTIVE_JOB_STATUSES = frozenset({"queued", "started", "running"})
 
@@ -45,7 +46,9 @@ class CloseOptimizationJobUseCase:
         uow: OptimizationUnitOfWork,
         torrent_client: ITorrentRemoval,
         files_remover: IDownloadedFilesPurger,
+        files: IFileSystem,
     ):
+        self._files = files
         self._uow = uow
         self._torrent_client = torrent_client
         self._files_remover = files_remover
@@ -174,13 +177,12 @@ class CloseOptimizationJobUseCase:
                         )
         return removed
 
-    @staticmethod
-    def _file_size(path: str | None) -> int | None:
+    def _file_size(self, path: str | None) -> int | None:
         if not path:
             return None
         try:
-            if os.path.exists(path):
-                return os.path.getsize(path)
+            if self._files.exists(path):
+                return self._files.size(path)
         except OSError:
             return None
         return None

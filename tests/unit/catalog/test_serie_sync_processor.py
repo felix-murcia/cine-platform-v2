@@ -12,6 +12,7 @@ from src.catalog.application.use_cases.sync_catalog import SyncResult
 from src.catalog.domain.models import Episode, Serie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 def _make_processor(**overrides):
@@ -416,8 +417,7 @@ async def test_injected_processor_is_used():
         filename_parser=MediaFilenameParser(),
         movies_folder="/movies",
         series_folder="/series",
-        serie_sync_processor=processor,
-    )
+        serie_sync_processor=processor, files=LocalFileSystem())
 
     result = SyncResult()
     await uc._sync_single_serie(

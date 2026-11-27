@@ -12,6 +12,7 @@ from src.catalog.application.use_cases.sync_catalog import SyncResult
 from src.catalog.domain.models import Movie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from tests.support.catalog_readers import cargar, lector_peliculas
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 def _make_processor(**overrides):
@@ -39,8 +40,7 @@ def _make_processor(**overrides):
         ),
         is_integrity_conflict=overrides.get("is_integrity_conflict", lambda e: False),
         safe_rollback=overrides.get("safe_rollback", lambda w: None),
-        poster_delay_seconds=0,
-    )
+        poster_delay_seconds=0, files=LocalFileSystem())
     return processor, {
         "movie_reader": movie_reader,
         "movie_writer": movie_writer,
@@ -78,11 +78,11 @@ async def test_sync_single_movie_creates_new_movie_with_imdb():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.services.movie_sync_processor.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.services.movie_sync_processor.os.path.getsize",
+            "os.path.getsize",
             return_value=100,
         ),
     ):
@@ -178,11 +178,11 @@ async def test_sync_single_movie_imdb_duplicate_updates_existing():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.services.movie_sync_processor.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.services.movie_sync_processor.os.path.getsize",
+            "os.path.getsize",
             return_value=100,
         ),
     ):
@@ -212,11 +212,11 @@ async def test_sync_single_movie_integrity_conflict_rolls_back_and_skips():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.services.movie_sync_processor.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.services.movie_sync_processor.os.path.getsize",
+            "os.path.getsize",
             return_value=100,
         ),
     ):

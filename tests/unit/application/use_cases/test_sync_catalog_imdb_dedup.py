@@ -12,6 +12,7 @@ from src.catalog.application.use_cases.sync_catalog import (
 )
 from src.catalog.domain.models import Movie
 from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 @pytest.mark.asyncio
@@ -76,8 +77,7 @@ async def test_sync_single_movie_updates_when_imdb_id_already_exists():
         serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
-        filename_parser=mock_parser,
-    )
+        filename_parser=mock_parser, files=LocalFileSystem())
 
     test_file_path = "/movies/La Herencia De Valdemar 2.mp4"
     result = SyncResult()

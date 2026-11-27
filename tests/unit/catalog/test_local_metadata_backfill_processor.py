@@ -15,6 +15,7 @@ from src.catalog.domain.ports.out.repositories import (
     ISerieWriter,
 )
 from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 def _make_processor(**overrides):
@@ -651,8 +652,7 @@ async def test_injected_processor_used_in_use_case():
         filename_parser=MediaFilenameParser(),
         movies_folder="/movies",
         series_folder="/series",
-        local_metadata_backfill_processor=processor,
-    )
+        local_metadata_backfill_processor=processor, files=LocalFileSystem())
 
     uc._find_all_video_files = Mock(return_value=[])
 
@@ -700,8 +700,7 @@ async def test_backfill_wrapper_instance_monkeypatch_seam():
         poster_service=poster,
         filename_parser=MediaFilenameParser(),
         movies_folder="/movies",
-        series_folder="/series",
-    )
+        series_folder="/series", files=LocalFileSystem())
 
     called = []
 

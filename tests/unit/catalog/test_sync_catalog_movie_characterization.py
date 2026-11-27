@@ -16,6 +16,7 @@ from src.catalog.application.use_cases.sync_catalog import (
 from src.catalog.domain.models import Movie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 def _make_use_case(*, movie_reader=None, movie_writer=None, metadata=None, poster=None):
@@ -40,8 +41,7 @@ def _make_use_case(*, movie_reader=None, movie_writer=None, metadata=None, poste
         poster_service=poster,
         filename_parser=parser,
         movies_folder="/movies",
-        series_folder="/series",
-    )
+        series_folder="/series", files=LocalFileSystem())
     return uc, {
         "movie_reader": movie_reader,
         "movie_writer": movie_writer,
@@ -63,11 +63,11 @@ async def test_sync_single_movie_fetch_metadata_exception_creates_local():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.getsize",
+            "os.path.getsize",
             return_value=100,
         ),
     ):
@@ -114,11 +114,11 @@ async def test_sync_single_movie_poster_na_skips_download():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.getsize",
+            "os.path.getsize",
             return_value=100,
         ),
     ):
@@ -160,11 +160,11 @@ async def test_sync_single_movie_poster_download_returns_none():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.getsize",
+            "os.path.getsize",
             return_value=100,
         ),
     ):
@@ -208,11 +208,11 @@ async def test_sync_single_movie_poster_download_raises_still_creates():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.getsize",
+            "os.path.getsize",
             return_value=100,
         ),
     ):
@@ -253,7 +253,7 @@ async def test_sync_single_movie_incomplete_metadata_uses_safe_defaults():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=False,
         ),
     ):
@@ -287,7 +287,7 @@ async def test_sync_single_movie_existing_by_title_skips_without_imdb():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
     ):
@@ -316,7 +316,7 @@ async def test_execute_uses_sync_single_movie_instance_seam():
     cargar(uc._movie_reader, [])
 
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        "os.path.exists",
         return_value=True,
     ):
         result = await uc.execute()
@@ -356,11 +356,11 @@ async def test_extract_category_from_path_monkeypatch_affects_movie_sync():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.getsize",
+            "os.path.getsize",
             return_value=100,
         ),
     ):
@@ -388,8 +388,7 @@ async def test_injected_movie_sync_processor_is_used():
         metadata_provider=mocks["metadata"],
         poster_service=mocks["poster"],
         filename_parser=MediaFilenameParser(),
-        movie_sync_processor=processor,
-    )
+        movie_sync_processor=processor, files=LocalFileSystem())
     result = SyncResult()
     await uc._sync_single_movie("/movies/a.mp4", result)
     processor.sync_single_movie.assert_awaited_once_with("/movies/a.mp4", result)

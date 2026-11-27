@@ -5,6 +5,7 @@ import pytest
 
 from src.player.application.use_cases.auto_sync_subtitles import AutoSyncSubtitlesUseCase
 from src.player.domain.models import MediaType
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 class FakeMovieReader:
@@ -96,8 +97,7 @@ class TestAutoSyncSubtitlesUseCase:
         uow = type("UoW", (), {"movies": FakeMovieReader(entity)})()
 
         use_case = AutoSyncSubtitlesUseCase(
-            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path)
-        )
+            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path), files=LocalFileSystem())
         result = use_case.execute(MediaType.MOVIE.value, "m-1", "es")
 
         assert result is not None
@@ -122,8 +122,7 @@ class TestAutoSyncSubtitlesUseCase:
         uow = type("UoW", (), {"movies": FakeMovieReader(entity)})()
 
         use_case = AutoSyncSubtitlesUseCase(
-            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path)
-        )
+            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path), files=LocalFileSystem())
 
         with pytest.raises(RuntimeError, match="No se pudo descargar subtítulo raw"):
             use_case.execute(MediaType.MOVIE.value, "m-1", "es")
@@ -140,8 +139,7 @@ class TestAutoSyncSubtitlesUseCase:
         uow = type("UoW", (), {"movies": FakeMovieReader(entity)})()
 
         use_case = AutoSyncSubtitlesUseCase(
-            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path)
-        )
+            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path), files=LocalFileSystem())
 
         with pytest.raises(RuntimeError, match="alass-cli y ffsubsync fallaron"):
             use_case.execute(MediaType.MOVIE.value, "m-1", "es")
@@ -161,8 +159,7 @@ class TestAutoSyncSubtitlesUseCase:
         uow = type("UoW", (), {"series": FakeSerieReader(entity)})()
 
         use_case = AutoSyncSubtitlesUseCase(
-            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path)
-        )
+            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path), files=LocalFileSystem())
         result = use_case.execute(MediaType.EPISODE.value, "e-1", "es")
 
         assert result is not None
@@ -183,8 +180,7 @@ class TestAutoSyncSubtitlesUseCase:
         uow = type("UoW", (), {"movies": FakeMovieReader(entity)})()
 
         use_case = AutoSyncSubtitlesUseCase(
-            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path)
-        )
+            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path), files=LocalFileSystem())
         use_case.execute(MediaType.MOVIE.value, "m-1", "es")
 
         assert len(subtitle_service.download_raw_calls) == 1
@@ -210,8 +206,7 @@ class TestAutoSyncSubtitlesUseCase:
         uow = type("UoW", (), {"movies": FakeMovieReader(entity)})()
 
         use_case = AutoSyncSubtitlesUseCase(
-            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path)
-        )
+            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path), files=LocalFileSystem())
         result = use_case.execute(MediaType.MOVIE.value, "m-1", "es")
 
         assert result is not None
@@ -228,8 +223,7 @@ class TestAutoSyncSubtitlesUseCase:
         storage = FakeStorage()
 
         use_case = AutoSyncSubtitlesUseCase(
-            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path)
-        )
+            uow, storage, subtitle_service, sync_service, cache_dir=str(tmp_path), files=LocalFileSystem())
 
         with pytest.raises(ValueError, match="media_type y media_id son requeridos"):
             use_case.execute("", "m-1", "es")

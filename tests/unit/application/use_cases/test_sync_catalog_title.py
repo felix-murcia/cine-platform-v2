@@ -10,6 +10,7 @@ from src.catalog.application.use_cases.sync_catalog import (
 from src.catalog.domain.models import Movie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 @pytest.mark.asyncio
@@ -61,8 +62,7 @@ async def test_sync_single_movie_passes_clean_title_to_fetch_metadata():
         serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
-        filename_parser=mock_parser,
-    )
+        filename_parser=mock_parser, files=LocalFileSystem())
 
     # Llamar directamente a _sync_single_movie con filename crudo
     test_filename = "Kick-Ass-(2010)-optimized.mp4"
@@ -138,8 +138,7 @@ async def test_sync_single_movie_backfills_existing_movie_without_plot():
         serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
-        filename_parser=mock_parser,
-    )
+        filename_parser=mock_parser, files=LocalFileSystem())
 
     test_file_path = "/movies/The Burrowers-(2008).mp4"
     result = SyncResult()

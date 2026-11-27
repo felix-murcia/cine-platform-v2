@@ -12,6 +12,7 @@ from src.catalog.application.use_cases.sync_catalog import (
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 @pytest.fixture(autouse=True)
@@ -38,8 +39,7 @@ def test_sync_catalog_initializes():
         serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
-        filename_parser=mock_parser,
-    )
+        filename_parser=mock_parser, files=LocalFileSystem())
 
     assert use_case._movie_reader == mock_movie_reader
     assert use_case._movie_writer == mock_movie_writer
@@ -102,8 +102,7 @@ def test_sync_skips_existing_movie():
         serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
-        filename_parser=mock_parser,
-    )
+        filename_parser=mock_parser, files=LocalFileSystem())
 
     # No tocar FS real en el barrido
     use_case._find_all_video_files = Mock(return_value=[])
@@ -153,8 +152,7 @@ def test_sync_idempotent_double_run():
         poster_service=mock_poster,
         filename_parser=mock_parser,
         movies_folder=MOVIES_FOLDER,
-        series_folder=SERIES_FOLDER,
-    )
+        series_folder=SERIES_FOLDER, files=LocalFileSystem())
 
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: ["/movies/test.mp4"] if base == MOVIES_FOLDER else []
@@ -214,8 +212,7 @@ def test_sync_elimina_pelicula_huerfana_de_bbdd():
         poster_service=mock_poster,
         filename_parser=mock_parser,
         movies_folder=MOVIES_FOLDER,
-        series_folder=SERIES_FOLDER,
-    )
+        series_folder=SERIES_FOLDER, files=LocalFileSystem())
 
     # Barrido con al menos un archivo: la salvaguarda de raíz vacía no aplica
     use_case._find_all_video_files = Mock(
@@ -284,8 +281,7 @@ def test_sync_serie_puebla_episodios_y_total_seasons():
         poster_service=mock_poster,
         filename_parser=mock_parser,
         movies_folder=MOVIES_FOLDER,
-        series_folder=SERIES_FOLDER,
-    )
+        series_folder=SERIES_FOLDER, files=LocalFileSystem())
 
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: [] if base == MOVIES_FOLDER else episode_files
@@ -353,8 +349,7 @@ def test_sync_serie_existente_puebla_episodios_si_faltan():
         poster_service=mock_poster,
         filename_parser=mock_parser,
         movies_folder=MOVIES_FOLDER,
-        series_folder=SERIES_FOLDER,
-    )
+        series_folder=SERIES_FOLDER, files=LocalFileSystem())
 
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: [] if base == MOVIES_FOLDER else episode_files
@@ -409,8 +404,7 @@ def test_sync_elimina_serie_huerfana_de_bbdd():
         poster_service=mock_poster,
         filename_parser=mock_parser,
         movies_folder=MOVIES_FOLDER,
-        series_folder=SERIES_FOLDER,
-    )
+        series_folder=SERIES_FOLDER, files=LocalFileSystem())
 
     # Barrido con al menos un archivo: la salvaguarda de raíz vacía no aplica
     use_case._find_all_video_files = Mock(
@@ -465,8 +459,7 @@ def test_sync_no_elimina_peliculas_vigentes():
         serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
-        filename_parser=mock_parser,
-    )
+        filename_parser=mock_parser, files=LocalFileSystem())
 
     # No tocar FS real en el barrido
     use_case._find_all_video_files = Mock(return_value=[])
@@ -533,8 +526,7 @@ def test_backfill_local_metadata_sin_imdb_id_busca_por_titulo_y_anio():
         serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
-        filename_parser=mock_parser,
-    )
+        filename_parser=mock_parser, files=LocalFileSystem())
 
     # Aislar del FS real: ningún archivo nuevo que procesar
     use_case._find_all_video_files = Mock(return_value=[])
@@ -619,8 +611,7 @@ def test_backfill_local_metadata_con_imdb_id_tambien_funciona():
         serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
-        filename_parser=mock_parser,
-    )
+        filename_parser=mock_parser, files=LocalFileSystem())
 
     use_case._find_all_video_files = Mock(return_value=[])
 
@@ -683,8 +674,7 @@ def test_backfill_local_metadata_sin_resultados_mantiene_local():
         serie_writer=mock_serie_writer,
         metadata_provider=mock_metadata,
         poster_service=mock_poster,
-        filename_parser=mock_parser,
-    )
+        filename_parser=mock_parser, files=LocalFileSystem())
 
     use_case._find_all_video_files = Mock(return_value=[])
 
@@ -759,8 +749,7 @@ def test_sync_nueva_pelicula_pasa_anio_a_imdb_y_guarda_el_del_anio_correcto():
         poster_service=mock_poster,
         filename_parser=mock_parser,
         movies_folder=MOVIES_FOLDER,
-        series_folder=SERIES_FOLDER,
-    )
+        series_folder=SERIES_FOLDER, files=LocalFileSystem())
 
     use_case._find_all_video_files = Mock(
         side_effect=lambda base: (

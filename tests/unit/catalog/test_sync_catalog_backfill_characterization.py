@@ -15,6 +15,7 @@ from src.catalog.application.use_cases.sync_catalog import (
 from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 def _make_use_case(**overrides):
@@ -62,8 +63,7 @@ def _make_use_case(**overrides):
         poster_service=poster,
         filename_parser=parser,
         movies_folder="/movies",
-        series_folder="/series",
-    )
+        series_folder="/series", files=LocalFileSystem())
 
     # Aislar del FS real: no archivos nuevos
     use_case._find_all_video_files = Mock(return_value=[])

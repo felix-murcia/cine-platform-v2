@@ -16,6 +16,7 @@ from src.catalog.application.use_cases.sync_catalog import (
 )
 from src.catalog.domain.models import Episode, Movie, Serie
 from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 TEST_MOVIES_FOLDER = "/test/movies"
 TEST_SERIES_FOLDER = "/test/series"
@@ -106,8 +107,7 @@ def _make_use_case():
         poster_service=mock_poster,
         filename_parser=mock_parser,
         movies_folder=TEST_MOVIES_FOLDER,
-        series_folder=TEST_SERIES_FOLDER,
-    )
+        series_folder=TEST_SERIES_FOLDER, files=LocalFileSystem())
     return use_case, {
         "movie_reader": mock_movie_reader,
         "movie_writer": mock_movie_writer,
@@ -128,15 +128,15 @@ def _executing_context():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.getsize",
+            "os.path.getsize",
             return_value=12345,
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.basename",
+            "os.path.basename",
             side_effect=lambda p: p.split("/")[-1],
         ),
     ):
@@ -161,8 +161,7 @@ def test_use_case_initializa_con_puertos():
         poster_service=mock_poster,
         filename_parser=mock_parser,
         movies_folder=TEST_MOVIES_FOLDER,
-        series_folder=TEST_SERIES_FOLDER,
-    )
+        series_folder=TEST_SERIES_FOLDER, files=LocalFileSystem())
 
     assert use_case._movie_reader == mock_movie_reader
     assert use_case._movie_writer == mock_movie_writer
@@ -389,7 +388,7 @@ async def test_remove_orphan_movies_elimina_archivo_inexistente_deleted():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        "os.path.exists",
         side_effect=lambda p: p != "/test/movies/borrada.mp4",
     ):
         await use_case._remove_orphan_movies(result)
@@ -408,7 +407,7 @@ async def test_remove_orphan_series_elimina_archivo_inexistente_deleted():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        "os.path.exists",
         side_effect=lambda p: p != "/test/series/borrada/ep.mp4",
     ):
         await use_case._remove_orphan_series(result)
@@ -427,11 +426,11 @@ def test_find_all_video_files_solo_subcarpetas_y_extensiones_video():
     ]
     with (
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.walk",
+            "os.walk",
             return_value=iter(walk_return),
         ),
     ):
@@ -495,7 +494,7 @@ async def test_sync_single_serie_crea_serie_con_episodios():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.basename",
+        "os.path.basename",
         side_effect=lambda p: p.split("/")[-1],
     ):
         await use_case._sync_single_serie("SerieName", episode_files, result)
@@ -536,7 +535,7 @@ async def test_sync_single_serie_existente_no_guarda_duplicado():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.basename",
+        "os.path.basename",
         side_effect=lambda p: p.split("/")[-1],
     ):
         await use_case._sync_single_serie("Existing", episode_files, result)
@@ -588,7 +587,7 @@ async def test_execute_no_elimina_peliculas_si_el_barrido_no_encuentra_archivos(
     with (
         _executing_context(),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=False,
         ),
     ):
@@ -609,7 +608,7 @@ async def test_execute_no_elimina_series_si_el_barrido_no_encuentra_archivos():
     with (
         _executing_context(),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=False,
         ),
     ):

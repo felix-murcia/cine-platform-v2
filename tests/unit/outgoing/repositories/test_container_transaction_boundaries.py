@@ -14,6 +14,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 # =====================================================================
 # FIXTURES
@@ -322,8 +323,7 @@ def test_sync_catalog_use_case_with_uow_repositories_atomic(session_factory):
             poster_service=Mock(),
             filename_parser=MediaFilenameParser(),
             movies_folder="/movies",
-            series_folder="/series",
-        )
+            series_folder="/series", files=LocalFileSystem())
 
         # Verificar que los repositorios internos COMPARTEN la misma sesión
         assert use_case._movie_reader._session is use_case._movie_writer._session

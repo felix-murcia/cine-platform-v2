@@ -5,12 +5,12 @@ completo en memoria. No depende de frameworks HTTP: el adaptador de entrada
 traduce el resultado a una respuesta HTTP concreta.
 """
 
-import os
 from collections.abc import Iterator
 from dataclasses import dataclass
 
 from src.player.domain.ports.out.services import MediaFile
 from src.shared.exceptions import NotFoundException
+from src.shared.kernel.files import IFileSystem
 
 CHUNK_SIZE = 64 * 1024  # 64 KB por lectura
 
@@ -34,6 +34,9 @@ class PreparedStream:
 class MediaStreamService:
     """Coordina la resolución de fichero, el cálculo de rango y el stream."""
 
+    def __init__(self, files: IFileSystem):
+        self._files = files
+
     def prepare_stream(
         self,
         media_file: MediaFile,
@@ -55,7 +58,7 @@ class MediaStreamService:
         file_size = media_file.size
         content_type = media_file.mime_type or "video/mp4"
 
-        if not os.path.isfile(file_path):
+        if not self._files.is_file(file_path):
             raise NotFoundException("Archivo", file_path)
 
         start, end, status_code = self._parse_range(range_header, file_size)
@@ -163,11 +166,10 @@ class MediaStreamService:
     # Lectura por chunks del fichero
     # ------------------------------------------------------------------
 
-    @staticmethod
-    def iter_file_chunks(file_path: str, start: int, end: int) -> Iterator[bytes]:
+    def iter_file_chunks(self, file_path: str, start: int, end: int) -> Iterator[bytes]:
         """Generador que lee el fichero por chunks entre start e end (inclusive)."""
         remaining = end - start + 1
-        with open(file_path, "rb") as f:
+        with self._files.open_read(file_path) as f:
             f.seek(start)
             while remaining > 0:
                 to_read = min(CHUNK_SIZE, remaining)

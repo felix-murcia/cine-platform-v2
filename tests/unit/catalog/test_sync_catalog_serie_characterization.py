@@ -20,6 +20,7 @@ from tests.support.catalog_readers import (
     lector_series,
     solo_por_nombre,
 )
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 def _make_use_case(**overrides):
@@ -65,8 +66,7 @@ def _make_use_case(**overrides):
         poster_service=poster,
         filename_parser=parser,
         movies_folder="/movies",
-        series_folder="/series",
-    )
+        series_folder="/series", files=LocalFileSystem())
 
     # Aislar del FS real: solo series, no películas
     use_case._find_all_video_files = Mock(
@@ -799,7 +799,7 @@ async def test_execute_llama_sync_single_serie_via_monkeypatch_seam():
     cargar(uc._movie_reader, [])
 
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        "os.path.exists",
         return_value=True,
     ):
         result = await uc.execute()
@@ -867,11 +867,11 @@ async def test_os_path_monkeypatch_funciona_en_serie():
             new=AsyncMock(),
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.dirname",
+            "os.path.dirname",
             side_effect=lambda p: "/series/Test" if "Test" in p else "/series",
         ),
     ):
@@ -928,8 +928,7 @@ async def test_find_existing_serie_by_name_direct_call_seam():
         serie_writer=Mock(),
         metadata_provider=AsyncMock(),
         poster_service=Mock(),
-        filename_parser=Mock(),
-    )
+        filename_parser=Mock(), files=LocalFileSystem())
 
     found = uc._find_existing_serie_by_name("SerieFind")
     assert found is not None
@@ -957,8 +956,7 @@ async def test_grupo_episode_files_by_serie_instance_method():
         poster_service=Mock(spec=["download_and_convert_to_avif"]),
         filename_parser=MediaFilenameParser(),
         movies_folder="/movies",
-        series_folder="/series",
-    )
+        series_folder="/series", files=LocalFileSystem())
 
     files = [
         "/series/SerieA/S01/SerieA-S01E01.mp4",

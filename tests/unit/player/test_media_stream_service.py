@@ -13,6 +13,7 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 from starlette.testclient import TestClient
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 # UUIDs de los fixtures de prueba (nombres de archivo sin .mp4)
 MOVIE_ID = "11111111-1111-1111-1111-111111111111"
@@ -39,7 +40,7 @@ EPISODE_MEDIA_FILE = MediaFile(
 
 
 def build_service():
-    return MediaStreamService()
+    return MediaStreamService(files=LocalFileSystem())
 
 
 def _to_response(service: MediaStreamService, prepared):

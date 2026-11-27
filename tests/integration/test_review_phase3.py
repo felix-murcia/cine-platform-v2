@@ -19,6 +19,7 @@ from src.catalog.domain.models import Movie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.player.domain.models import MediaType, Progress
 from src.shared.kernel.clock import utcnow
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 @pytest.mark.parametrize("nuevo", ["otra/Alien-(1979).mkv", "x/Alien-(1979).mp4"])
@@ -45,8 +46,7 @@ def test_pelicula_movida_o_renombrada_conserva_su_id(session, tmp_path, nuevo):
         lambda path: None,
         lambda error: False,
         lambda writer: None,
-        poster_delay_seconds=0,
-    )
+        poster_delay_seconds=0, files=LocalFileSystem())
 
     asyncio.run(processor.sync_single_movie(str(destino), MagicMock()))
 

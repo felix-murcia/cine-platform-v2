@@ -22,6 +22,7 @@ from src.optimizer.application.use_cases.estimate_optimization import (
 )
 from src.optimizer.domain.models import OptimizationJob
 from src.user.application.use_cases.complete_oauth_login import _decode_jwt_payload
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 SECRET = "clave-que-no-debe-aparecer"
 
@@ -45,7 +46,7 @@ def test_estimacion_fallida(log):
 
 
 def test_duracion_de_trabajo_incalculable(log):
-    use_case = CloseOptimizationJobUseCase(Mock(), Mock(), Mock())
+    use_case = CloseOptimizationJobUseCase(Mock(), Mock(), Mock(), files=LocalFileSystem())
     job = OptimizationJob(
         movie_id="1",
         input_path="",

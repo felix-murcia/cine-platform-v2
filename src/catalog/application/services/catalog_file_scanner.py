@@ -10,13 +10,16 @@ import logging
 import os
 from collections.abc import Callable
 
+from src.shared.kernel.files import IFileSystem
+
 logger = logging.getLogger(__name__)
 
 
 class CatalogFileScanner:
     """Discovers and classifies media files under configured folders."""
 
-    def __init__(self, movies_folder: str | None = None) -> None:
+    def __init__(self, files: IFileSystem, movies_folder: str | None = None) -> None:
+        self._files = files
         self._movies_folder = movies_folder
 
     def find_all_video_files(
@@ -35,12 +38,12 @@ class CatalogFileScanner:
             logger.warning("Carpeta de sincronización no configurada: %s", base_path)
             return files
         base_path_obj = os.path.expanduser(base_path)
-        if not os.path.exists(base_path_obj):
+        if not self._files.exists(base_path_obj):
             logger.warning("Carpeta %s no existe: %s", base_path, base_path_obj)
             return files
 
         video_filter = is_video_file or self.is_video_file
-        for root, _, filenames in os.walk(base_path_obj):
+        for root, _, filenames in self._files.walk(base_path_obj):
             # Saltar el nivel raíz: sus archivos no se procesan, pero os.walk
             # sigue recursando en subdirectorios.
             if os.path.normpath(root) == os.path.normpath(base_path_obj):

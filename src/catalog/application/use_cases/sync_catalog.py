@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio  # noqa: F401 - required for monkeypatch seam in tests
 import logging
-import os  # noqa: F401 - required for monkeypatch seam (os.path.exists)
 from typing import Any
 
 from src.catalog.application.services.cache_invalidator import (
@@ -49,6 +48,7 @@ from src.catalog.domain.ports.out.repositories import (
 )
 from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterService
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from src.shared.kernel.files import IFileSystem
 from src.shared.kernel.unit_of_work import UnitOfWork
 
 # Rate limiting: 1 segundo entre descargas de póster para evitar baneo de IMDb
@@ -121,6 +121,8 @@ class SyncCatalogUseCase:
         episode_file_grouper: EpisodeFileGrouper | None = None,
         cache_invalidator: CacheInvalidator | None = None,
         unit_of_work: UnitOfWork | None = None,
+        *,
+        files: IFileSystem,
     ):
         # Con UoW se confirma cada elemento: un fallo solo deshace el suyo.
         self._unit_of_work = unit_of_work
@@ -135,9 +137,10 @@ class SyncCatalogUseCase:
         self._series_folder = series_folder
         self._catalog_cache = catalog_cache
         self._file_scanner = file_scanner or CatalogFileScanner(
-            movies_folder=movies_folder
+            files, movies_folder=movies_folder
         )
         self._movie_sync_processor = movie_sync_processor or MovieSyncProcessor(
+            files=files,
             movie_reader=movie_reader,
             movie_writer=movie_writer,
             metadata_provider=metadata_provider,
@@ -174,6 +177,7 @@ class SyncCatalogUseCase:
             )
         )
         self._catalog_orphan_cleaner = catalog_orphan_cleaner or CatalogOrphanCleaner(
+            files=files,
             movie_reader=movie_reader,
             movie_writer=movie_writer,
             serie_reader=serie_reader,

@@ -16,6 +16,7 @@ from src.catalog.domain.ports.out.repositories import (
     ISerieWriter,
 )
 from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 def _make_cleaner(**overrides):
@@ -35,8 +36,7 @@ def _make_cleaner(**overrides):
         movie_reader=movie_reader,
         movie_writer=movie_writer,
         serie_reader=serie_reader,
-        serie_writer=serie_writer,
-    )
+        serie_writer=serie_writer, files=LocalFileSystem())
     return cleaner, {
         "movie_reader": movie_reader,
         "movie_writer": movie_writer,
@@ -68,7 +68,7 @@ async def test_remove_orphan_movies_sin_peliculas_no_llama_delete():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         return_value=True,
     ):
         await cleaner.remove_orphan_movies(result)
@@ -90,7 +90,7 @@ async def test_remove_orphan_movies_todas_existen_no_elimina():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         return_value=True,
     ):
         await cleaner.remove_orphan_movies(result)
@@ -112,7 +112,7 @@ async def test_remove_orphan_movies_una_huerfana_elimina():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         side_effect=lambda p: p != "/movies/orphan.mp4",
     ):
         await cleaner.remove_orphan_movies(result)
@@ -135,7 +135,7 @@ async def test_remove_orphan_movies_multiples_huerfanas():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         side_effect=lambda p: p not in ["/movies/o1.mp4", "/movies/o2.mp4"],
     ):
         await cleaner.remove_orphan_movies(result)
@@ -165,7 +165,7 @@ async def test_remove_orphan_movies_error_os_path_exists_propaga():
     result = SyncResult()
     with (
         patch(
-            "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+            "os.path.exists",
             side_effect=exists_side_effect,
         ),
         pytest.raises(OSError, match="Permission denied"),
@@ -188,7 +188,7 @@ async def test_remove_orphan_movies_error_delete_propaga():
     result = SyncResult()
     with (
         patch(
-            "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+            "os.path.exists",
             return_value=False,
         ),
         pytest.raises(Exception, match="DB error"),
@@ -208,7 +208,7 @@ async def test_remove_orphan_movies_id_none():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         return_value=False,
     ):
         await cleaner.remove_orphan_movies(result)
@@ -227,7 +227,7 @@ async def test_remove_orphan_movies_path_vacio():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         return_value=False,
     ):
         await cleaner.remove_orphan_movies(result)
@@ -247,7 +247,7 @@ async def test_remove_orphan_movies_log_info():
     result = SyncResult()
     with (
         patch(
-            "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+            "os.path.exists",
             return_value=False,
         ),
         patch(
@@ -276,7 +276,7 @@ async def test_remove_orphan_series_sin_series_no_llama_delete():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         return_value=True,
     ):
         await cleaner.remove_orphan_series(result)
@@ -298,7 +298,7 @@ async def test_remove_orphan_series_todas_existen_no_elimina():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         return_value=True,
     ):
         await cleaner.remove_orphan_series(result)
@@ -320,7 +320,7 @@ async def test_remove_orphan_series_una_huerfana_elimina():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         side_effect=lambda p: p != "/series/orphan",
     ):
         await cleaner.remove_orphan_series(result)
@@ -343,7 +343,7 @@ async def test_remove_orphan_series_multiples_huerfanas():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         side_effect=lambda p: p not in ["/series/o1", "/series/o2"],
     ):
         await cleaner.remove_orphan_series(result)
@@ -373,7 +373,7 @@ async def test_remove_orphan_series_error_os_path_exists_propaga():
     result = SyncResult()
     with (
         patch(
-            "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+            "os.path.exists",
             side_effect=exists_side_effect,
         ),
         pytest.raises(OSError, match="Permission denied"),
@@ -396,7 +396,7 @@ async def test_remove_orphan_series_error_delete_propaga():
     result = SyncResult()
     with (
         patch(
-            "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+            "os.path.exists",
             return_value=False,
         ),
         pytest.raises(Exception, match="DB error"),
@@ -416,7 +416,7 @@ async def test_remove_orphan_series_id_none():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         return_value=False,
     ):
         await cleaner.remove_orphan_series(result)
@@ -436,7 +436,7 @@ async def test_remove_orphan_series_log_info():
     result = SyncResult()
     with (
         patch(
-            "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+            "os.path.exists",
             return_value=False,
         ),
         patch(
@@ -469,7 +469,7 @@ async def test_remove_orphan_peliculas_y_series_independientes():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.services.catalog_orphan_cleaner.os.path.exists",
+        "os.path.exists",
         side_effect=lambda p: False,
     ):
         await cleaner.remove_orphan_movies(result)
@@ -517,8 +517,7 @@ async def test_injected_cleaner_used_in_use_case():
         filename_parser=MediaFilenameParser(),
         movies_folder="/movies",
         series_folder="/series",
-        catalog_orphan_cleaner=cleaner,
-    )
+        catalog_orphan_cleaner=cleaner, files=LocalFileSystem())
 
     # Mocks para execute()
     uc._backfill_local_metadata = AsyncMock()
@@ -534,7 +533,7 @@ async def test_injected_cleaner_used_in_use_case():
 
     with (
         patch(
-            "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+            "os.path.exists",
             return_value=False,
         ),
         patch(
@@ -578,8 +577,7 @@ async def test_remove_orphan_movies_wrapper_instance_monkeypatch():
         poster_service=poster,
         filename_parser=MediaFilenameParser(),
         movies_folder="/movies",
-        series_folder="/series",
-    )
+        series_folder="/series", files=LocalFileSystem())
 
     called = []
 
@@ -590,7 +588,7 @@ async def test_remove_orphan_movies_wrapper_instance_monkeypatch():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        "os.path.exists",
         return_value=True,
     ):
         await uc._remove_orphan_movies(result)
@@ -629,8 +627,7 @@ async def test_remove_orphan_series_wrapper_instance_monkeypatch():
         poster_service=poster,
         filename_parser=MediaFilenameParser(),
         movies_folder="/movies",
-        series_folder="/series",
-    )
+        series_folder="/series", files=LocalFileSystem())
 
     called = []
 
@@ -641,7 +638,7 @@ async def test_remove_orphan_series_wrapper_instance_monkeypatch():
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        "os.path.exists",
         return_value=True,
     ):
         await uc._remove_orphan_series(result)
@@ -682,13 +679,12 @@ async def test_remove_orphan_os_path_exists_module_patch():
         poster_service=poster,
         filename_parser=parser,
         movies_folder="/movies",
-        series_folder="/series",
-    )
+        series_folder="/series", files=LocalFileSystem())
     uc._find_all_video_files = Mock(return_value=["/movies/test.mp4"])
 
     result = SyncResult()
     with patch(
-        "src.catalog.application.use_cases.sync_catalog.os.path.exists",
+        "os.path.exists",
         return_value=False,
     ) as mock_exists:
         await uc._remove_orphan_movies(result)
@@ -731,8 +727,7 @@ async def test_solo_borra_peliculas_con_la_carpeta_montada(
     reader = lector_peliculas([movie])
     writer = Mock(spec=IMovieWriter)
     cleaner = CatalogOrphanCleaner(
-        reader, writer, Mock(), Mock(), movies_folder=str(raiz)
-    )
+        reader, writer, Mock(), Mock(), movies_folder=str(raiz), files=LocalFileSystem())
 
     await cleaner.remove_orphan_movies(SyncResult())
 
@@ -750,8 +745,7 @@ async def test_no_borra_una_serie_cuya_carpeta_ha_desaparecido(tmp_path):
         Mock(),
         lector_series([serie]),
         writer,
-        series_folder=str(tmp_path),
-    )
+        series_folder=str(tmp_path), files=LocalFileSystem())
 
     await cleaner.remove_orphan_series(SyncResult())
 
@@ -770,8 +764,7 @@ async def test_el_caso_de_uso_entrega_las_raices_a_la_limpieza(tmp_path):
         metadata_provider=Mock(),
         poster_service=Mock(),
         filename_parser=Mock(),
-        movies_folder=str(tmp_path),
-    )
+        movies_folder=str(tmp_path), files=LocalFileSystem())
 
     await use_case._remove_orphan_movies(SyncResult())
 

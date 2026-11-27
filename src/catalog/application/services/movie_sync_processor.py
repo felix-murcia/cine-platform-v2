@@ -20,6 +20,7 @@ from src.catalog.domain.models import Movie
 from src.catalog.domain.ports.out.repositories import IMovieReader, IMovieWriter
 from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterService
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from src.shared.kernel.files import IFileSystem
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,10 @@ class MovieSyncProcessor:
         is_integrity_conflict: Callable[[BaseException], bool],
         safe_rollback: Callable[[Any], None],
         poster_delay_seconds: float = 1.0,
+        *,
+        files: IFileSystem,
     ) -> None:
+        self._files = files
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
         self._metadata = metadata_provider
@@ -154,7 +158,7 @@ class MovieSyncProcessor:
             duration=int(metadata["Runtime"].split()[0])
             if metadata and metadata.get("Runtime") not in (None, "N/A")
             else None,
-            size=os.path.getsize(file_path) if os.path.exists(file_path) else None,
+            size=self._files.size(file_path) if self._files.exists(file_path) else None,
             imdb_id=metadata["imdbID"] if metadata else None,
             plot=metadata["Plot"] if metadata else None,
             genre=genre,
@@ -269,7 +273,7 @@ class MovieSyncProcessor:
         Sin esto la limpieza de huérfanos borraría la película y, con ella,
         el progreso, los favoritos y los comentarios.
         """
-        if movie.path == file_path or os.path.exists(movie.path):
+        if movie.path == file_path or self._files.exists(movie.path):
             return False
         logger.info("Película movida: '%s' -> '%s'", movie.path, file_path)
         movie.path = file_path

@@ -20,6 +20,7 @@ from src.player.domain.ports.out.services.subtitle_service import (
 )
 from src.player.domain.ports.out.unit_of_work import MediaUnitOfWork
 from src.shared.exceptions import ValidationException
+from src.shared.kernel.files import IFileSystem
 
 
 class AutoSyncSubtitlesUseCase:
@@ -32,7 +33,9 @@ class AutoSyncSubtitlesUseCase:
         subtitle_service: ISubtitleDownloader,
         sync_service: ISubtitleSynchronizer,
         cache_dir: str,
+        files: IFileSystem,
     ):
+        self._files = files
         self._uow = uow
         self._storage = storage
         self._subtitle_service = subtitle_service
@@ -98,8 +101,8 @@ class AutoSyncSubtitlesUseCase:
 
         # 3. Limpiar el SRT raw temporal
         try:
-            if os.path.exists(raw_srt_path):
-                os.remove(raw_srt_path)
+            if self._files.exists(raw_srt_path):
+                self._files.remove(raw_srt_path)
         except OSError:
             pass
 

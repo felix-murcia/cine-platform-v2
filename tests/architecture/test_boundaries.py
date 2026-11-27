@@ -69,3 +69,26 @@ def test_no_hay_violaciones_nuevas():
 
 def test_la_deuda_resuelta_se_borra_de_la_lista():
     assert sorted(KNOWN - _violations()) == []
+
+
+_IO_CALLS = ("os.path.exists", "os.path.isfile", "os.path.isdir", "os.path.getsize")
+_IO_CALLS += ("os.walk", "os.listdir", "os.scandir", "os.makedirs", "os.mkdir")
+_IO_CALLS += ("os.remove", "os.unlink", "os.rename", "os.replace", "open")
+
+
+def _io_calls(path: Path):
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Call):
+            name = ast.unparse(node.func)
+            if name in _IO_CALLS or name.startswith("shutil."):
+                yield name
+
+
+def test_el_interior_no_toca_el_disco():
+    found = {
+        (str(path.relative_to(SRC)), call)
+        for path in SRC.rglob("*.py")
+        if {"domain", "application", "kernel"} & set(path.relative_to(SRC).parts)
+        for call in _io_calls(path)
+    }
+    assert sorted(found) == []

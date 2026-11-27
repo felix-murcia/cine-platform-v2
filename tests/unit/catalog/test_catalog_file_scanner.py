@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 def _make_use_case(movies_folder="/test/movies", series_folder="/test/series"):
@@ -19,8 +20,7 @@ def _make_use_case(movies_folder="/test/movies", series_folder="/test/series"):
         poster_service=Mock(),
         filename_parser=MediaFilenameParser(),
         movies_folder=movies_folder,
-        series_folder=series_folder,
-    )
+        series_folder=series_folder, files=LocalFileSystem())
 
 
 def test_find_all_video_files_returns_empty_and_warns_when_base_path_missing():
@@ -40,7 +40,7 @@ def test_find_all_video_files_returns_empty_and_warns_when_path_not_exists():
 
     with (
         patch(
-            "src.catalog.application.services.catalog_file_scanner.os.path.exists",
+            "os.path.exists",
             return_value=False,
         ),
         patch(
@@ -64,11 +64,11 @@ def test_find_all_video_files_includes_nested_subdirectories_and_ignores_root():
 
     with (
         patch(
-            "src.catalog.application.services.catalog_file_scanner.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.services.catalog_file_scanner.os.walk",
+            "os.walk",
             return_value=iter(walk_return),
         ),
     ):
@@ -102,7 +102,7 @@ def test_extract_category_from_path_preserves_outside_root_relpath_behavior():
 def test_catalog_file_scanner_direct_api():
     from src.catalog.application.services.catalog_file_scanner import CatalogFileScanner
 
-    scanner = CatalogFileScanner(movies_folder="/test/movies")
+    scanner = CatalogFileScanner(movies_folder="/test/movies", files=LocalFileSystem())
     assert scanner.is_video_file("movie.MKV") is True
     assert scanner.is_video_file("movie.txt") is False
     assert (
@@ -111,11 +111,11 @@ def test_catalog_file_scanner_direct_api():
 
     with (
         patch(
-            "src.catalog.application.services.catalog_file_scanner.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.services.catalog_file_scanner.os.walk",
+            "os.walk",
             return_value=iter(
                 [
                     ("/test/movies", ["action"], ["root.mp4"]),
@@ -138,11 +138,11 @@ def test_find_all_video_files_respects_is_video_file_wrapper_seam():
     ]
     with (
         patch(
-            "src.catalog.application.services.catalog_file_scanner.os.path.exists",
+            "os.path.exists",
             return_value=True,
         ),
         patch(
-            "src.catalog.application.services.catalog_file_scanner.os.walk",
+            "os.walk",
             return_value=iter(walk_return),
         ),
     ):

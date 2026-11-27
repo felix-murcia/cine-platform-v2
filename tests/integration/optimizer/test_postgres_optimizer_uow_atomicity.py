@@ -25,6 +25,7 @@ from src.download.domain.ports.out import IDownloadedFilesRemover, ITorrentClien
 from src.shared.kernel.unit_of_work import UnitOfWork
 from uuid import uuid4
 from datetime import UTC, datetime
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 def _make_job(movie_id="movie-test", torrent_id="999", status="completed"):
@@ -181,8 +182,7 @@ class TestOptimizerUoWAtomicity:
         use_case = CloseOptimizationJobUseCase(
             uow=uow2,
             torrent_client=mock_torrent_client,
-            files_remover=mock_files_remover,
-        )
+            files_remover=mock_files_remover, files=LocalFileSystem())
 
         result = use_case.execute(job_id)
 
@@ -235,8 +235,7 @@ class TestOptimizerUoWAtomicity:
         use_case = CloseOptimizationJobUseCase(
             uow=uow2,
             torrent_client=mock_torrent_client,
-            files_remover=mock_files_remover,
-        )
+            files_remover=mock_files_remover, files=LocalFileSystem())
 
         # Debe lanzar excepción y hacer rollback
         with pytest.raises(Exception, match="Simulated DB error"):

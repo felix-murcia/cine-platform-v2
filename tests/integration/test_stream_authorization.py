@@ -22,6 +22,7 @@ from src.player.domain.ports.out.services import MediaFile
 from src.shared.config import DEFAULT_SECRET_KEY, STREAM_SIGNING_KEY
 from src.user.domain.models import User, UserRole
 from server import app
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "fixtures")
 MOVIE_ID = "11111111-1111-1111-1111-111111111111"
@@ -190,7 +191,7 @@ class TestStreamConsumption:
             mime_type="video/mp4",
         )
         # Stream service nuevo (sin argumentos en constructor)
-        self._real_stream_service = MediaStreamService()
+        self._real_stream_service = MediaStreamService(files=LocalFileSystem())
 
     def _setup_overrides(self, media_file, is_episode=False):
         """Configura dependency_overrides para mockear UoW y media_storage."""
@@ -453,7 +454,7 @@ class TestStreamCross:
             size=FILE_SIZE,
             mime_type="video/mp4",
         )
-        self._real_stream_service = MediaStreamService()
+        self._real_stream_service = MediaStreamService(files=LocalFileSystem())
 
     def _setup_overrides(self, media_file):
         from unittest.mock import MagicMock

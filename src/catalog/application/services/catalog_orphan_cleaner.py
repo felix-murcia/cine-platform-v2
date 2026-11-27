@@ -17,6 +17,7 @@ from src.catalog.domain.ports.out.repositories import (
     ISerieReader,
     ISerieWriter,
 )
+from src.shared.kernel.files import IFileSystem
 
 if TYPE_CHECKING:
     from src.catalog.application.use_cases.sync_catalog import SyncResult
@@ -35,7 +36,10 @@ class CatalogOrphanCleaner:
         serie_writer: ISerieWriter,
         movies_folder: str | None = None,
         series_folder: str | None = None,
+        *,
+        files: IFileSystem,
     ) -> None:
+        self._files = files
         self._movies_folder = movies_folder
         self._series_folder = series_folder
         self._movie_reader = movie_reader
@@ -47,7 +51,7 @@ class CatalogOrphanCleaner:
         """Elimina de BD las películas cuyo archivo ya no existe en el filesystem."""
         all_movies = self._movie_reader.list_file_refs()
         for movie in all_movies:
-            if not os.path.exists(movie.path) and self._can_delete(
+            if not self._files.exists(movie.path) and self._can_delete(
                 movie.path, self._movies_folder
             ):
                 self._movie_writer.delete(movie.id)
@@ -62,7 +66,7 @@ class CatalogOrphanCleaner:
         """Elimina de BD las series cuyo directorio ya no existe en el filesystem."""
         all_series = self._serie_reader.list_file_refs()
         for serie in all_series:
-            if not os.path.exists(serie.path) and self._can_delete(
+            if not self._files.exists(serie.path) and self._can_delete(
                 serie.path, self._series_folder
             ):
                 self._serie_writer.delete(serie.id)
@@ -73,8 +77,7 @@ class CatalogOrphanCleaner:
                     serie.path,
                 )
 
-    @staticmethod
-    def _can_delete(path: str, root: str | None) -> bool:
+    def _can_delete(self, path: str, root: str | None) -> bool:
         """Exige que la carpeta de primer nivel de la ruta esté montada.
 
         Una carpeta ausente o sin vídeos puede ser un disco sin montar. Sin
@@ -86,7 +89,7 @@ class CatalogOrphanCleaner:
         top_level = os.path.relpath(path, root).split(os.sep)[0]
         if top_level != os.pardir and any(
             CatalogFileScanner.is_video_file(name)
-            for _, _, names in os.walk(os.path.join(root, top_level))
+            for _, _, names in self._files.walk(os.path.join(root, top_level))
             for name in names
         ):
             return True

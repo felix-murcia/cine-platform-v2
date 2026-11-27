@@ -16,6 +16,7 @@ from src.optimizer.domain.ports.out import (
     IOptimizationJobRepository,
 )
 from src.shared.kernel.unit_of_work import UnitOfWork
+from src.shared.adapters.local_file_system import LocalFileSystem
 
 
 def _job(status="completed", torrent_id="7"):
@@ -73,8 +74,7 @@ class TestCloseOptimizationJobUseCase:
         result = CloseOptimizationJobUseCase(
             uow=uow,
             torrent_client=torrent_client,
-            files_remover=remover,
-        ).execute("job-1")
+            files_remover=remover, files=LocalFileSystem()).execute("job-1")
 
         history_repo.add.assert_called_once()
         entry = history_repo.add.call_args[0][0]
@@ -98,8 +98,7 @@ class TestCloseOptimizationJobUseCase:
             CloseOptimizationJobUseCase(
                 uow=uow,
                 torrent_client=torrent_client,
-                files_remover=remover,
-            ).execute("job-1")
+                files_remover=remover, files=LocalFileSystem()).execute("job-1")
 
         history_repo.add.assert_not_called()
         job_repo.delete.assert_not_called()
@@ -114,8 +113,7 @@ class TestCloseOptimizationJobUseCase:
             CloseOptimizationJobUseCase(
                 uow=uow,
                 torrent_client=torrent_client,
-                files_remover=remover,
-            ).execute("nope")
+                files_remover=remover, files=LocalFileSystem()).execute("nope")
 
     def test_sin_torrent_id_no_purga_descarga(self):
         job = _job(torrent_id=None)
@@ -124,8 +122,7 @@ class TestCloseOptimizationJobUseCase:
         result = CloseOptimizationJobUseCase(
             uow=uow,
             torrent_client=torrent_client,
-            files_remover=remover,
-        ).execute("job-1")
+            files_remover=remover, files=LocalFileSystem()).execute("job-1")
 
         torrent_client.remove_torrent.assert_not_called()
         remover.remove.assert_not_called()
@@ -141,7 +138,7 @@ class TestCloseOptimizationJobUseCase:
         torrent_client.remove_torrent.side_effect = lambda *a, **k: calls.append("torrent")
         remover.remove.side_effect = lambda *a: calls.append("files") or []
 
-        CloseOptimizationJobUseCase(uow, torrent_client, remover).execute("job-1")
+        CloseOptimizationJobUseCase(uow, torrent_client, remover, files=LocalFileSystem()).execute("job-1")
 
         assert calls == ["commit", "torrent", "files"]
 
@@ -150,7 +147,7 @@ class TestCloseOptimizationJobUseCase:
         uow.commit.side_effect = RuntimeError("commit")
 
         with pytest.raises(RuntimeError):
-            CloseOptimizationJobUseCase(uow, torrent_client, remover).execute("job-1")
+            CloseOptimizationJobUseCase(uow, torrent_client, remover, files=LocalFileSystem()).execute("job-1")
 
         torrent_client.remove_torrent.assert_not_called()
         remover.remove.assert_not_called()
@@ -159,7 +156,7 @@ class TestCloseOptimizationJobUseCase:
         uow, _, _, torrent_client, remover = _mock_uow(_job())
         remover.remove.side_effect = OSError("disco")
 
-        result = CloseOptimizationJobUseCase(uow, torrent_client, remover).execute(
+        result = CloseOptimizationJobUseCase(uow, torrent_client, remover, files=LocalFileSystem()).execute(
             "job-1"
         )
 
