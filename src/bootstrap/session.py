@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.shared.config import DATABASE_URL, DB_MAX_OVERFLOW, DB_POOL_SIZE
@@ -38,11 +38,13 @@ def discarded_session() -> Iterator[Session]:
     """Sesión cuyo trabajo se revierte siempre, aunque se confirme dentro.
 
     Cada commit o rollback interno opera sobre un savepoint de la transacción
-    externa, que nunca se confirma.
+    externa, que nunca se confirma. Sus bloqueos duran hasta el final, y la
+    espera por bloqueos ajenos se limita para que no quede colgada.
     """
     _init_engine()
     with _engine.connect() as connection:
         transaction = connection.begin()
+        connection.execute(text("SET LOCAL lock_timeout = '5s'"))
         try:
             with Session(
                 bind=connection,

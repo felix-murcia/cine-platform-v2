@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from scripts import sync_catalog
+from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 from src.bootstrap import session as session_module
 from src.catalog.adapters.persistence.movie_model import MovieModel
@@ -57,6 +58,7 @@ def test_dry_run_informa_sin_persistir(engine, tmp_path, caplog):
         ):
             asyncio.run(sync_catalog.main(dry_run=True))
 
+        assert "no la ejecutes con la aplicación en uso" in caplog.text
         assert "Creados:     1" in caplog.text
         assert "Eliminados:  1" in caplog.text
         assert _titulos(factory, marca) == [f"{marca} Huerfana"]
@@ -67,3 +69,13 @@ def test_dry_run_informa_sin_persistir(engine, tmp_path, caplog):
                 synchronize_session=False
             )
             session.commit()
+
+
+def test_la_sesion_descartable_limita_la_espera_por_bloqueos(engine):
+    with (
+        patch.object(session_module, "_engine", engine),
+        patch.object(session_module, "_Session", sessionmaker(bind=engine)),
+        session_module.discarded_session() as session,
+    ):
+        session.commit()
+        assert session.execute(text("SHOW lock_timeout")).scalar() == "5s"

@@ -16,7 +16,9 @@ Opciones:
   --dry-run   Ejecuta la sincronización en una transacción que se revierte:
               informa de lo que haría sin persistir ni tocar la caché. Consulta
               IMDb igual que una ejecución real y retiene los bloqueos de las
-              filas afectadas hasta que termina.
+              filas afectadas hasta que termina: no la ejecutes con la
+              aplicación en uso. Si espera más de 5 s un bloqueo ajeno, ese
+              elemento falla y se informa como error.
 """
 
 from __future__ import annotations
@@ -118,6 +120,10 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
 
     if dry_run:
         logger.info("DRY RUN: no se persistirán cambios")
+        logger.warning(
+            "La simulación bloquea las filas afectadas hasta terminar: "
+            "no la ejecutes con la aplicación en uso"
+        )
 
     with _sync_sessions(dry_run) as sessions:
         cache = None if dry_run else catalog_cache()
