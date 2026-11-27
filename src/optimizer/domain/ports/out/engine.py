@@ -4,7 +4,6 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import Protocol
 
-
 # Lo que puede tardar el motor en aceptar una codificación
 ENGINE_START_TIMEOUT_SECONDS = 600
 

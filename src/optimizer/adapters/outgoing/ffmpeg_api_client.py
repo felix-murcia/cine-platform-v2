@@ -5,8 +5,8 @@ from typing import Any
 
 import httpx
 
-from src.optimizer.domain.ports.out.engine import ENGINE_START_TIMEOUT_SECONDS
 from src.optimizer.domain.ports.out import IOptimizerAPI
+from src.optimizer.domain.ports.out.engine import ENGINE_START_TIMEOUT_SECONDS
 
 logger = logging.getLogger(__name__)
 
