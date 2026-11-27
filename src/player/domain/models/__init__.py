@@ -36,9 +36,6 @@ class Progress:
             return min((self.position / self.duration) * 100, 100)
         return 0
 
-    def remaining_time(self) -> int:
-        return max(self.duration - self.position, 0)
-
     def mark_completed(self):
         self.is_completed = True
         self.position = self.duration

@@ -6,7 +6,6 @@ import pytest
 from fastapi import Request, Response
 
 from src.catalog.adapters.incoming.catalog import (
-    _episode_out,
     _list_movies,
     _list_recent_movies,
     _list_series,
@@ -92,15 +91,6 @@ def test_movie_list_out():
     out = _movie_list_out(m)
     assert out["title"] == "T"
     assert out["has_poster"] is True
-
-
-def test_episode_out():
-    ep = MovieLike(id=UUID1, serie_id="s1", season=1, episode_number=1, title="E",
-                   path="/p", filename="f", thumbnail=None, duration=None,
-                   size=None, imdb_id=None, plot=None, aired_date=None,
-                   codec=None, resolution=None, is_optimized=False)
-    out = _episode_out(ep)
-    assert out["title"] == "E"
 
 
 def test_serie_out():

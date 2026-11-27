@@ -14,13 +14,6 @@ class UserRole(str, Enum):
     GUEST = "guest"
 
 
-def determine_user_role(roles: list[str]) -> str:
-    """Determina el rol basado en JWT"""
-    if "ROLE_ADMIN" in roles:
-        return "admin"
-    return "user"
-
-
 def extract_roles_from_userinfo(user_info: dict) -> list[str]:
     """Extrae roles del userinfo de OAuth2/OIDC.
 
@@ -107,9 +100,6 @@ class User:
 
     def is_admin(self) -> bool:
         return self.role == UserRole.ADMIN
-
-    def display_name(self) -> str:
-        return self.username or self.email.split("@")[0]
 
     # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
 

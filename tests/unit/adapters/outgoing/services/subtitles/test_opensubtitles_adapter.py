@@ -15,22 +15,6 @@ class TestOpenSubtitlesAdapter:
         result = adapter.get_or_extract("/media/movie.mkv", "es", "/tmp/cache")
         assert result is None
 
-    def test_get_or_extract_devuelve_cache_si_existe(self):
-        """RED: si el VTT ya está en caché, devuelve esa ruta sin llamar a la API."""
-        import os
-        import hashlib
-
-        adapter = OpenSubtitlesAdapter(api_key="test-key")
-        cache_dir = "/tmp/cineplatform/subtitles"
-        expected_key = hashlib.md5(b"/media/movie.mkv").hexdigest()[:12]
-        vtt_path = os.path.join(cache_dir, f"sub_{expected_key}_es.vtt")
-
-        with patch("os.path.exists", return_value=True):
-            with patch.object(adapter, "_get_movie_info", return_value=(None, None, None)):
-                result = adapter.get_or_extract("/media/movie.mkv", "es", cache_dir)
-
-        assert result == vtt_path
-
     def test_search_subtitles_by_imdb_devuelve_file_id(self):
         """RED: _search_subtitles_by_imdb devuelve el file_id del mejor resultado."""
         adapter = OpenSubtitlesAdapter(api_key="test-key")

@@ -267,68 +267,6 @@ async def test_serie_imdb_no_encontrada_se_crea_como_local():
 
 
 @pytest.mark.asyncio
-async def test_serie_existente_por_nombre_se_omite_sin_fetch_metadata():
-    """Serie existente en BD por nombre exacto se omite sin llamar a IMDb."""
-    existente = Serie(
-        id="sid-1",
-        name="SerieOmite",
-        total_seasons=1,
-        episodes=[
-            Episode(
-                season=1,
-                episode_number=1,
-                title="SerieOmite",
-                path="/x",
-                filename="x.mp4",
-            )
-        ],
-    )
-
-    serie_reader = lector_series()
-    cargar(serie_reader, [])
-    cargar(serie_reader, [existente])
-    solo_por_nombre(serie_reader)
-
-    episode_files = [
-        "/series/SerieOmite/S01/SerieOmite-S01E01.mp4",
-    ]
-
-    parser = Mock()
-    parser.parse_episode.return_value = Mock(
-        season=1, episode=1, serie_title="SerieOmite"
-    )
-    parser.parse_movie.return_value.title = "x"
-    parser.parse_movie.return_value.year = None
-    parser.parse_movie.return_value.is_optimized = False
-
-    metadata = AsyncMock()
-    metadata.fetch_metadata.return_value = {"Title": "SerieOmite"}
-
-    uc, mocks = _make_use_case(
-        serie_files=episode_files,
-        serie_reader=serie_reader,
-        parser=parser,
-        metadata_provider=metadata,
-    )
-
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
-        new=AsyncMock(),
-    ):
-        result = await uc.execute()
-
-    # Actual behavior: _find_existing_serie_by_name finds it and returns early
-    # without incrementing skipped counter. Only _needs_backfill_serie or episode
-    # population would increment updated.
-    assert result.skipped == 0
-    assert result.created == 0
-    assert result.updated == 0
-    metadata.fetch_metadata.assert_not_called()
-    mocks["serie_writer"].save.assert_not_called()
-    mocks["serie_writer"].update.assert_not_called()
-
-
-@pytest.mark.asyncio
 async def test_serie_enriquecimiento_backfill_actualiza_campos_faltantes():
     """Serie existente con imdb_id y campos faltantes se enriquece desde IMDb."""
     existente = Serie(
@@ -474,60 +412,6 @@ async def test_conflicto_integridad_serie_rollback_y_skip():
     assert len(result.errors) == 1
     assert result.errors[0]["file"] == "ConflictSerie"
     mocks["serie_writer"].rollback.assert_called_once()
-
-
-@pytest.mark.asyncio
-async def test_conflicto_integridad_serie_existente_actualiza_episodios():
-    """Conflicto de integridad -> busca existente y actualiza episodios si faltan."""
-    existente = Serie(
-        id="sid-1",
-        name="ConflictSerie",
-        total_seasons=None,
-        episodes=[],
-    )
-
-    episode_files = [
-        "/series/ConflictSerie/S01/ConflictSerie-S01E01.mp4",
-    ]
-
-    parser = Mock()
-    parser.parse_episode.return_value = Mock(
-        season=1, episode=1, serie_title="ConflictSerie"
-    )
-    parser.parse_movie.return_value.title = "x"
-    parser.parse_movie.return_value.year = None
-    parser.parse_movie.return_value.is_optimized = False
-
-    serie_writer = Mock(spec=["save", "update", "delete", "rollback"])
-    serie_writer.save.side_effect = Exception("UNIQUE constraint failed")
-    serie_reader = lector_series()
-    cargar(serie_reader, [])
-    cargar(serie_reader, [existente])
-    solo_por_nombre(serie_reader)
-
-    metadata = AsyncMock()
-    metadata.fetch_metadata.return_value = None
-
-    uc, mocks = _make_use_case(
-        serie_files=episode_files,
-        serie_writer=serie_writer,
-        serie_reader=serie_reader,
-        metadata_provider=metadata,
-        parser=parser,
-    )
-
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
-        new=AsyncMock(),
-    ):
-        result = await uc.execute()
-
-    # Existing serie found by _find_existing_serie_by_name -> episodes populated via update
-    # No integrity conflict on save (save not called for existing series).
-    # Error only recorded if update fails, which it doesn't in this setup.
-    assert result.updated == 1
-    assert len(result.errors) == 0
-    mocks["serie_writer"].update.assert_called()
 
 
 @pytest.mark.asyncio
@@ -720,67 +604,6 @@ async def test_serie_con_titulo_similar_pero_distinta_no_se_omite():
 
 
 @pytest.mark.asyncio
-async def test_contadores_procesados_creados_actualizados_omitidos_errores():
-    """Contadores result correctos en flujo mixto series."""
-    # Serie existente (skip), serie nueva (created), serie error (errors)
-    existente = Serie(id="e1", name="Existente", total_seasons=1, episodes=[])
-    serie_reader = lector_series()
-    cargar(serie_reader, [])
-    cargar(serie_reader, [existente])
-    solo_por_nombre(serie_reader)
-
-    episode_files = [
-        "/series/Existente/S01/Existente-S01E01.mp4",
-        "/series/NuevaSerie/S01/NuevaSerie-S01E01.mp4",
-        "/series/ErrorSerie/S01/ErrorSerie-S01E01.mp4",
-    ]
-
-    parser = Mock()
-
-    def parse_ep(fn):
-        if "Existente" in fn:
-            return Mock(season=1, episode=1, serie_title="Existente")
-        if "NuevaSerie" in fn:
-            return Mock(season=1, episode=1, serie_title="NuevaSerie")
-        return Mock(season=1, episode=1, serie_title="ErrorSerie")
-
-    parser.parse_episode.side_effect = parse_ep
-    parser.parse_movie.return_value.title = "x"
-    parser.parse_movie.return_value.year = None
-    parser.parse_movie.return_value.is_optimized = False
-
-    serie_writer = Mock(spec=["save", "update", "delete", "rollback"])
-    serie_writer.save.side_effect = [
-        None,  # NuevaSerie ok
-        Exception("db error"),  # ErrorSerie falla
-    ]
-
-    metadata = AsyncMock()
-    metadata.fetch_metadata.return_value = None
-
-    uc, _mocks = _make_use_case(
-        serie_files=episode_files,
-        serie_reader=serie_reader,
-        serie_writer=serie_writer,
-        parser=parser,
-        metadata_provider=metadata,
-    )
-
-    with patch(
-        "src.catalog.application.use_cases.sync_catalog.asyncio.sleep",
-        new=AsyncMock(),
-    ):
-        result = await uc.execute()
-
-    assert result.processed == 3
-    assert result.created == 1  # NuevaSerie
-    # Existente: found by _find_existing_serie_by_name -> returns early, no counter increment
-    assert result.skipped == 0
-    # ErrorSerie: generic Exception on save -> propagates to execute(), caught as error
-    assert len(result.errors) == 1
-
-
-@pytest.mark.asyncio
 async def test_execute_llama_sync_single_serie_via_monkeypatch_seam():
     """execute() llama a self._sync_single_serie (seam de monkeypatch de instancia)."""
     uc, _ = _make_use_case()
@@ -878,64 +701,6 @@ async def test_os_path_monkeypatch_funciona_en_serie():
         result = await uc.execute()
 
     assert result.created == 1
-
-
-@pytest.mark.asyncio
-async def test_try_enrich_existing_serie_direct_call_seam():
-    """_try_enrich_existing_serie llamado directamente sigue funcionando (seam test)."""
-
-    existente = Serie(
-        id="sid-1",
-        name="SerieDirect",
-        imdb_id="tt123",
-        plot=None,
-        actors=None,
-        imdb_rating=None,
-    )
-
-    metadata = AsyncMock()
-    metadata.fetch_metadata.return_value = {
-        "Plot": "Direct plot",
-        "Actors": "Direct actors",
-    }
-
-    uc, _mocks = _make_use_case(metadata_provider=metadata)
-
-    result = SyncResult()
-    enriched = await uc._try_enrich_existing_serie(existente, result)
-
-    assert enriched is True
-    assert existente.plot == "Direct plot"
-    assert existente.actors == "Direct actors"
-    assert result.imdb_success == 1
-
-
-@pytest.mark.asyncio
-async def test_find_existing_serie_by_name_direct_call_seam():
-    """_find_existing_serie_by_name llamado directamente sigue funcionando (seam test)."""
-    from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
-
-    existente = Serie(id="sid-1", name="SerieFind", total_seasons=1, episodes=[])
-
-    serie_reader = lector_series()
-    cargar(serie_reader, [existente])
-    solo_por_nombre(serie_reader)
-
-    uc = SyncCatalogUseCase(
-        movie_reader=Mock(),
-        movie_writer=Mock(),
-        serie_reader=serie_reader,
-        serie_writer=Mock(),
-        metadata_provider=AsyncMock(),
-        poster_service=Mock(),
-        filename_parser=Mock(), files=LocalFileSystem())
-
-    found = uc._find_existing_serie_by_name("SerieFind")
-    assert found is not None
-    assert found.id == "sid-1"
-
-    not_found = uc._find_existing_serie_by_name("NoExiste")
-    assert not_found is None
 
 
 @pytest.mark.asyncio

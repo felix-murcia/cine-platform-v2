@@ -133,27 +133,6 @@ def _movie_list_out(movie: Movie, watched_ids: set[str] | None = None) -> dict:
     }
 
 
-def _episode_out(ep) -> dict:
-    return {
-        "id": ep.id,
-        "serie_id": ep.serie_id,
-        "season": ep.season,
-        "episode_number": ep.episode_number,
-        "title": ep.title,
-        "path": ep.path,
-        "filename": ep.filename,
-        "thumbnail": ep.thumbnail,
-        "duration": ep.duration,
-        "size": ep.size,
-        "imdb_id": ep.imdb_id,
-        "plot": ep.plot,
-        "aired_date": ep.aired_date,
-        "codec": ep.codec,
-        "resolution": ep.resolution,
-        "is_optimized": ep.is_optimized,
-    }
-
-
 # ---------- Movies ----------
 
 

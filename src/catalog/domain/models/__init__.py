@@ -96,10 +96,6 @@ class Movie:
             return f"{self.title_clean()} ({self.year})"
         return self.title_clean()
 
-    def is_playable(self) -> bool:
-        """True si existe un archivo asociado que permite reproducir."""
-        return bool(self.path and self.path.strip())
-
     # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
 
     def update_title(self, value: str) -> None:
@@ -319,12 +315,6 @@ class Serie:
                 return f"{self.name} ({self.year_start}-{self.year_end})"
             return f"{self.name} ({self.year_start})"
         return self.name
-
-    def get_episodes_by_season(self, season: int) -> list[Episode]:
-        return sorted(
-            [ep for ep in self.episodes if ep.season == season],
-            key=lambda e: e.episode_number,
-        )
 
     # ---- Métodos de actualización (M-002: sin setattr fuera del dominio) ----
 

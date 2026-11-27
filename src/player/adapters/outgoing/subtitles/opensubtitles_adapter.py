@@ -209,22 +209,6 @@ class OpenSubtitlesAdapter(ISubtitleSource):
     # Resolución de metadatos (IMDB ID, título, año)
     # ------------------------------------------------------------------
 
-    def _get_movie_info(
-        self, file_path: str
-    ) -> tuple[str | None, str | None, int | None]:
-        # 1. Resolver vía catálogo local (inyectada por el caller)
-        if self._metadata_resolver is not None:
-            try:
-                imdb_id, title, year = self._metadata_resolver(file_path)
-                if imdb_id or title:
-                    return imdb_id, title, year
-            except Exception as e:  # pragma: no cover - defensa del caller
-                logger.warning("metadata_resolver falló para %s: %s", file_path, e)
-
-        # 2. Fallback: extraer título/año del nombre de archivo (patrón legacy)
-        title, year = self._extract_info_from_filename(file_path)
-        return None, title, year
-
     def _extract_info_from_filename(
         self, filename: str
     ) -> tuple[str | None, int | None]:

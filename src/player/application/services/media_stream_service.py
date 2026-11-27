@@ -92,11 +92,6 @@ class MediaStreamService:
         )
 
     # Backward-compatible alias kept for call sites not yet migrated.
-    def stream_with_file(
-        self, media_file: MediaFile, range_header: str | None = None
-    ) -> PreparedStream:
-        return self.prepare_stream(media_file, range_header)
-
     # ------------------------------------------------------------------
     # Calculo de rango (RFC 7233)
     # ------------------------------------------------------------------

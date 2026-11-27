@@ -38,7 +38,7 @@ from src.catalog.application.services.movie_sync_processor import (
 from src.catalog.application.services.serie_sync_processor import (
     SerieSyncProcessor,
 )
-from src.catalog.domain.models import Episode, Movie, Serie
+from src.catalog.domain.models import Movie, Serie
 from src.catalog.domain.ports.out.cache.i_catalog_cache import ICatalogCache
 from src.catalog.domain.ports.out.repositories import (
     IMovieReader,
@@ -329,13 +329,6 @@ class SyncCatalogUseCase:
         """
         return self._episode_file_grouper.group_episode_files_by_serie(serie_files)
 
-    def _discover_episodes(self, episode_files: list[str]) -> list[Episode]:
-        """Parse archivos de episodio y devuelve entidades Episode ordenadas.
-
-        Wrapper que delega a EpisodeFileGrouper.
-        """
-        return self._episode_file_grouper.discover_episodes(episode_files)
-
     @staticmethod
     def _is_video_file(filename: str) -> bool:
         return CatalogFileScanner.is_video_file(filename)
@@ -352,18 +345,6 @@ class SyncCatalogUseCase:
     def _copy_movie_fields(dest: Movie, src: Movie) -> None:
         """Copia todos los campos de `src` a `dest`, conservando el id de `dest`."""
         ImdbMetadataMapper.copy_movie_fields(dest, src)
-
-    async def _try_enrich_existing_movie(
-        self, movie: Movie, result: SyncResult
-    ) -> bool:
-        """Intenta enriquecer una película existente desde IMDb por imdb_id."""
-        return await self._movie_sync_processor.try_enrich_existing_movie(movie, result)
-
-    async def _try_enrich_existing_serie(
-        self, serie: Serie, result: SyncResult
-    ) -> bool:
-        """Intenta enriquecer una serie existente desde IMDb por imdb_id."""
-        return await self._serie_sync_processor.try_enrich_existing_serie(serie, result)
 
     @staticmethod
     def _needs_backfill_movie(movie: Movie) -> bool:
@@ -397,7 +378,3 @@ class SyncCatalogUseCase:
         await self._serie_sync_processor.sync_single_serie(
             serie_name, episode_files, result
         )
-
-    def _find_existing_serie_by_name(self, name: str) -> Serie | None:
-        """Busca serie existente por nombre (clave de identidad)."""
-        return self._serie_sync_processor.find_existing_serie_by_name(name)

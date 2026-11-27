@@ -72,11 +72,3 @@ class TestUS007MovieDetail:
             pass
 
         assert reader.calls == []
-
-    def test_movie_reports_player_access(self):
-        """La ficha debe indicar si hay acceso directo al reproductor"""
-        playable = Movie(title="X", path="/media/x.mkv")
-        not_playable = Movie(title="Y")
-
-        assert playable.is_playable() is True
-        assert not_playable.is_playable() is False

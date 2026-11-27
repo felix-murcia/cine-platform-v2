@@ -7,7 +7,6 @@ from uuid import UUID
 from src.catalog.domain.models import Movie, Episode, Serie
 from src.user.domain.models import (
     UserRole,
-    determine_user_role,
     extract_roles_from_userinfo,
     UserPreferences,
     User,
@@ -65,16 +64,6 @@ def test_movie_display_title_sin_ano():
     assert m.display_title() == "Matrix"
 
 
-def test_movie_is_playable_true():
-    m = Movie(path="/tmp/m.mp4")
-    assert m.is_playable() is True
-
-
-def test_movie_is_playable_false():
-    m = Movie(path="")
-    assert m.is_playable() is False
-
-
 def test_movie_update_campos():
     m = Movie()
     m.update_title(" Nuevo ")
@@ -126,34 +115,12 @@ def test_serie_display_title_sin_ano():
     assert s.display_title() == "Los Soprano"
 
 
-def test_serie_get_episodes_by_season():
-    s = Serie(
-        episodes=[
-            Episode(season=1, episode_number=2, title="B"),
-            Episode(season=1, episode_number=1, title="A"),
-            Episode(season=2, episode_number=1, title="C"),
-        ]
-    )
-    eps = s.get_episodes_by_season(1)
-    assert [e.title for e in eps] == ["A", "B"]
-
-
-# ----------------------------- UserRole / determine_user_role -----------------------------
+# ----------------------------- UserRole -----------------------------
 
 
 def test_user_role_enum():
     assert UserRole.ADMIN == "admin"
     assert UserRole.USER == "user"
-
-
-def test_determine_user_role_admin():
-    assert determine_user_role(["ROLE_ADMIN"]) == "admin"
-
-
-def test_determine_user_role_user():
-    assert determine_user_role(["ROLE_USER"]) == "user"
-    assert determine_user_role([]) == "user"
-    assert determine_user_role(["admin"]) == "user"
 
 
 # ----------------------------- extract_roles_from_userinfo -----------------------------
@@ -206,16 +173,6 @@ def test_user_is_admin():
     assert u.is_admin() is True
     u2 = User(role=UserRole.USER)
     assert u2.is_admin() is False
-
-
-def test_user_display_name_username():
-    u = User(username="ana", email="ana@ejemplo.com")
-    assert u.display_name() == "ana"
-
-
-def test_user_display_name_email_fallback():
-    u = User(username="", email="ana@ejemplo.com")
-    assert u.display_name() == "ana"
 
 
 def test_user_update_campos():
@@ -272,11 +229,6 @@ def test_progress_percentaje_medio():
 def test_progress_percentage_sobre_100():
     p = Progress(duration=100, position=150)
     assert p.percentage() == 100
-
-
-def test_progress_remaining_time():
-    p = Progress(duration=100, position=30)
-    assert p.remaining_time() == 70
 
 
 def test_progress_mark_completed():

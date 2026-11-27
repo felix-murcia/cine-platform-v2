@@ -23,15 +23,6 @@ class MovieFilter:
             genre = None
         return replace(self, genre=genre)
 
-    def is_empty(self) -> bool:
-        """True si no se aplica ningún criterio de filtrado."""
-        normalized = self.normalized()
-        return (
-            normalized.genre is None
-            and normalized.year is None
-            and not normalized.optimized_only
-        )
-
     def validate(self) -> None:
         """Valida los criterios de filtrado.
 

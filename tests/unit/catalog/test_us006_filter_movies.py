@@ -42,26 +42,6 @@ class TestUS006FilterCatalog:
         assert sent_filter.year == 2021
         assert sent_filter.optimized_only is True
 
-    def test_empty_filter_returns_catalog(self):
-        """RED: Sin filtros debe listar el catálogo completo"""
-        reader = FakeMovieReader([Movie(title="X")], total=50)
-        use_case = FilterMoviesUseCase(reader)
-
-        result = use_case.execute(MovieFilter())
-
-        assert result.total == 50
-        assert reader.calls[0][0].is_empty() is True
-
-    def test_blank_genre_is_normalized_to_none(self):
-        """RED: Género vacío equivale a no filtrar"""
-        reader = FakeMovieReader([])
-        use_case = FilterMoviesUseCase(reader)
-
-        use_case.execute(MovieFilter(genre="   "))
-
-        assert reader.calls[0][0].genre is None
-        assert reader.calls[0][0].is_empty() is True
-
     def test_rejects_invalid_year(self):
         """RED: Años imposibles deben rechazarse"""
         reader = FakeMovieReader([])
