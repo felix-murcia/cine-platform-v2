@@ -21,9 +21,6 @@ KNOWN: set[tuple[str, str]] = {
         "src.catalog.domain.ports.out.repositories",
     ),
     ("recommendations/domain/models/__init__.py", _CATALOG_MODELS),
-    # Tarea 5.5.
-    ("user/application/use_cases/create_user.py", "pydantic"),
-    ("user/application/use_cases/update_user.py", "pydantic"),
 }
 
 

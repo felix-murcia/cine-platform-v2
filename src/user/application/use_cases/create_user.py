@@ -1,12 +1,14 @@
 """Caso de uso: crear usuario"""
 
-from pydantic import BaseModel
+from dataclasses import dataclass
+
 from src.shared.exceptions import ValidationException
 from src.user.domain.models import User, UserRole
 from src.user.domain.ports.out.repositories import IUserWriter
 
 
-class CreateUserPayload(BaseModel):
+@dataclass(frozen=True)
+class CreateUserPayload:
     """Datos de entrada para crear un usuario."""
 
     email: str

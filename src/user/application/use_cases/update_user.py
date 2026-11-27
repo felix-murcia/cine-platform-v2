@@ -1,12 +1,14 @@
 """Caso de uso: actualizar usuario"""
 
-from pydantic import BaseModel
+from dataclasses import asdict, dataclass
+
 from src.shared.exceptions import NotFoundException, ValidationException
 from src.user.domain.models import User
 from src.user.domain.ports.out.repositories import IUserRepository, IUserWriter
 
 
-class UpdateUserPayload(BaseModel):
+@dataclass(frozen=True)
+class UpdateUserPayload:
     """Datos de entrada para actualizar un usuario (todos opcionales)."""
 
     email: str | None = None
@@ -47,8 +49,7 @@ class UpdateUserUseCase:
         if user is None:
             raise NotFoundException("User", user_id)
 
-        data = payload.model_dump(exclude_unset=True)
-        for field, value in data.items():
+        for field, value in asdict(payload).items():
             if value is None:
                 continue
             setter = getattr(user, f"update_{field}", None)
