@@ -37,7 +37,7 @@ def test_un_elemento_fallido_no_deshace_los_anteriores(client, tmp_path):
     with (
         patch("src.shared.config.MOVIES_FOLDER", str(peliculas)),
         patch("src.shared.config.SERIES_FOLDER", str(series)),
-        patch(f"{V1}.IMDBMetadataAdapter.fetch_metadata", sin_metadatos),
+        patch(f"adapters.outgoing.services.imdb_client.IMDBMetadataAdapter.fetch_metadata", sin_metadatos),
         patch("asyncio.sleep", AsyncMock()),
         patch.object(PostgresMovieRepository, "save", guardar_o_fallar),
         # Orden de barrido fijo: el fallo llega después del éxito.
@@ -71,7 +71,7 @@ def test_un_backfill_fallido_no_aborta_la_sincronizacion(client, tmp_path):
     with (
         patch("src.shared.config.MOVIES_FOLDER", str(tmp_path)),
         patch("src.shared.config.SERIES_FOLDER", str(tmp_path)),
-        patch(f"{V1}.IMDBMetadataAdapter.fetch_metadata", metadatos),
+        patch(f"adapters.outgoing.services.imdb_client.IMDBMetadataAdapter.fetch_metadata", metadatos),
         patch("asyncio.sleep", AsyncMock()),
         patch.object(PostgresMovieRepository, "update", actualizar_o_fallar),
     ):

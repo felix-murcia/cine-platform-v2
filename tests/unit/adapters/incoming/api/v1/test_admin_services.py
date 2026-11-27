@@ -38,9 +38,9 @@ class TestAdminServices:
         mock_torrent = Mock()
         mock_torrent.get_torrents.return_value = [Mock(), Mock()]
 
-        with patch("adapters.incoming.api.v1.deps.prowlarr_indexer", return_value=mock_prowlarr), \
-             patch("adapters.incoming.api.v1.deps.jackett_indexer", return_value=mock_jackett), \
-             patch("adapters.incoming.api.v1.deps.torrent_client", return_value=mock_torrent), \
+        with patch("adapters.config.container.prowlarr_indexer", return_value=mock_prowlarr), \
+             patch("adapters.config.container.jackett_indexer", return_value=mock_jackett), \
+             patch("adapters.config.container.torrent_client", return_value=mock_torrent), \
              self._env_mock(), self._disk_mock(), self._ffmpeg_mock():
             result = admin_services(session=mock_session, _admin=mock_admin)
 
@@ -64,9 +64,9 @@ class TestAdminServices:
         mock_jackett = Mock()
         mock_jackett.health.return_value = True
 
-        with patch("adapters.incoming.api.v1.deps.prowlarr_indexer", return_value=mock_prowlarr), \
-             patch("adapters.incoming.api.v1.deps.jackett_indexer", return_value=mock_jackett), \
-             patch("adapters.incoming.api.v1.deps.torrent_client", side_effect=Exception("RPC error")), \
+        with patch("adapters.config.container.prowlarr_indexer", return_value=mock_prowlarr), \
+             patch("adapters.config.container.jackett_indexer", return_value=mock_jackett), \
+             patch("adapters.config.container.torrent_client", side_effect=Exception("RPC error")), \
              self._env_mock(), self._disk_mock(), self._ffmpeg_mock():
             result = admin_services(session=mock_session, _admin=mock_admin)
 
@@ -88,9 +88,9 @@ class TestAdminServices:
         mock_torrent = Mock()
         mock_torrent.get_torrents.return_value = []
 
-        with patch("adapters.incoming.api.v1.deps.prowlarr_indexer", return_value=mock_prowlarr), \
-             patch("adapters.incoming.api.v1.deps.jackett_indexer", return_value=mock_jackett), \
-             patch("adapters.incoming.api.v1.deps.torrent_client", return_value=mock_torrent), \
+        with patch("adapters.config.container.prowlarr_indexer", return_value=mock_prowlarr), \
+             patch("adapters.config.container.jackett_indexer", return_value=mock_jackett), \
+             patch("adapters.config.container.torrent_client", return_value=mock_torrent), \
              self._env_mock(), self._disk_mock(), self._ffmpeg_mock():
             result = admin_services(session=mock_session, _admin=mock_admin)
 
@@ -111,9 +111,9 @@ class TestAdminServices:
         mock_torrent = Mock()
         mock_torrent.get_torrents.return_value = []
 
-        with patch("adapters.incoming.api.v1.deps.prowlarr_indexer", return_value=mock_prowlarr), \
-             patch("adapters.incoming.api.v1.deps.jackett_indexer", return_value=mock_jackett), \
-             patch("adapters.incoming.api.v1.deps.torrent_client", return_value=mock_torrent), \
+        with patch("adapters.config.container.prowlarr_indexer", return_value=mock_prowlarr), \
+             patch("adapters.config.container.jackett_indexer", return_value=mock_jackett), \
+             patch("adapters.config.container.torrent_client", return_value=mock_torrent), \
              self._env_mock(), self._disk_mock(), self._ffmpeg_mock():
             result = admin_services(session=mock_session, _admin=mock_admin)
 
@@ -134,9 +134,9 @@ class TestAdminServices:
         mock_torrent = Mock()
         mock_torrent.get_torrents.return_value = []
 
-        with patch("adapters.incoming.api.v1.deps.prowlarr_indexer", return_value=mock_prowlarr), \
-             patch("adapters.incoming.api.v1.deps.jackett_indexer", return_value=mock_jackett), \
-             patch("adapters.incoming.api.v1.deps.torrent_client", return_value=mock_torrent), \
+        with patch("adapters.config.container.prowlarr_indexer", return_value=mock_prowlarr), \
+             patch("adapters.config.container.jackett_indexer", return_value=mock_jackett), \
+             patch("adapters.config.container.torrent_client", return_value=mock_torrent), \
              self._env_mock(), self._disk_mock(), self._ffmpeg_mock():
             result = admin_services(session=mock_session, _admin=mock_admin)
 
@@ -157,9 +157,9 @@ class TestAdminServices:
         mock_torrent = Mock()
         mock_torrent.get_torrents.return_value = []
 
-        with patch("adapters.incoming.api.v1.deps.prowlarr_indexer", return_value=mock_prowlarr), \
-             patch("adapters.incoming.api.v1.deps.jackett_indexer", return_value=mock_jackett), \
-             patch("adapters.incoming.api.v1.deps.torrent_client", return_value=mock_torrent) as mock_tc, \
+        with patch("adapters.config.container.prowlarr_indexer", return_value=mock_prowlarr), \
+             patch("adapters.config.container.jackett_indexer", return_value=mock_jackett), \
+             patch("adapters.config.container.torrent_client", return_value=mock_torrent) as mock_tc, \
              self._env_mock(), self._disk_mock(), self._ffmpeg_mock():
             admin_services(session=mock_session, _admin=mock_admin)
 

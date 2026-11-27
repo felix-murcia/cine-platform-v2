@@ -24,8 +24,7 @@ def _sincronizar(execute=None):
     caso = Mock(execute=execute or AsyncMock(return_value=resultado))
     with (
         patch(f"{_ADMIN}.SyncCatalogUseCase", return_value=caso),
-        patch(f"{_ADMIN}.IMDBMetadataAdapter", return_value=metadata),
-        patch(f"{_ADMIN}.PosterServiceAdapter", return_value=posters),
+        patch(f"{_ADMIN}.sync_clients", return_value=(metadata, posters)),
         patch("adapters.config.container.catalog_cache", return_value=Mock()),
     ):
         return admin.admin_sync_endpoint(uow=Mock()), metadata, posters
@@ -64,8 +63,7 @@ def test_los_clientes_se_cierran_aunque_falle_la_sincronizacion():
     caso = Mock(execute=AsyncMock(side_effect=RuntimeError("disco")))
     with (
         patch(f"{_ADMIN}.SyncCatalogUseCase", return_value=caso),
-        patch(f"{_ADMIN}.IMDBMetadataAdapter", return_value=metadata),
-        patch(f"{_ADMIN}.PosterServiceAdapter", return_value=posters),
+        patch(f"{_ADMIN}.sync_clients", return_value=(metadata, posters)),
         pytest.raises(RuntimeError),
     ):
         admin.admin_sync_endpoint(uow=Mock())
