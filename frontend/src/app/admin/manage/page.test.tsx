@@ -199,5 +199,23 @@ describe('AdminManagePage: propuestas', () => {
     await waitFor(() => expect(screen.queryByText('Dune')).toBeNull())
     expect(llamada('DELETE')![1].headers['X-CSRF-Token']).toBe('abc')
   })
-})
 
+  it('si no se guarda el estado, conserva el anterior y lo avisa', async () => {
+    mockFetch.mockImplementation((url: any, init?: RequestInit) => {
+      const items = String(url).includes('/admin/propuestas') ? [item] : []
+      return Promise.resolve({
+        ok: init?.method !== 'PUT',
+        status: init?.method === 'PUT' ? 500 : 200,
+        json: () => Promise.resolve({ success: true, items, jobs: [] }),
+      })
+    })
+    render(<AdminManagePage />)
+    await screen.findByText('Dune')
+    const selector = screen.getByDisplayValue('pendiente') as HTMLSelectElement
+
+    fireEvent.change(selector, { target: { value: 'revisada' } })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo guardar')
+    expect(selector.value).toBe('pendiente')
+  })
+})

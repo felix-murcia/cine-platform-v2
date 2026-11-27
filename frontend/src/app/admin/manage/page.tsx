@@ -122,6 +122,7 @@ export default function AdminManagePage() {
 
   const [propuestas, setPropuestas] = useState<PropuestaData[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [propuestaError, setPropuestaError] = useState("");
 
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
@@ -314,11 +315,12 @@ export default function AdminManagePage() {
   const fetchOpts = { credentials: 'include' as RequestCredentials };
 
   const updatePropuesta = async (id: string, payload: Partial<PropuestaData>) => {
+    setPropuestaError("");
     try {
       await apiClient.put(`/admin/propuestas/${id}`, payload);
       setPropuestas((prev) => prev.map((p) => (p.id === id ? { ...p, ...payload } : p)));
     } catch {
-      console.error("Error actualizando propuesta");
+      setPropuestaError("No se pudo guardar el cambio de la propuesta.");
     }
   };
 
@@ -767,6 +769,7 @@ export default function AdminManagePage() {
           </svg>
           Propuestas de películas / series
         </h2>
+        {propuestaError && <p role="alert" style={{ color: "var(--a-error)" }}>{propuestaError}</p>}
         <div className={styles.tableWrap}>
           <table className={styles.dataTable} id="propuestas-table">
             <thead>
@@ -796,13 +799,9 @@ export default function AdminManagePage() {
                       <select
                         className={styles.propEstadoSel}
                         data-id={p.id}
-                        defaultValue={p.estado}
+                        value={p.estado}
                         style={{ background: badgeColor(p.estado), border: "none", borderRadius: "4px", padding: "2px 6px", fontSize: "0.8rem", color: "var(--a-text-1)", cursor: "pointer" }}
-                        onChange={(e) => {
-                          const newEstado = e.target.value;
-                          updatePropuesta(p.id, { estado: newEstado });
-                          (e.target as HTMLSelectElement).style.background = badgeColor(newEstado);
-                        }}
+                        onChange={(e) => updatePropuesta(p.id, { estado: e.target.value })}
                       >
                         {ESTADOS.map((e) => (
                           <option key={e} value={e}>{e}</option>
