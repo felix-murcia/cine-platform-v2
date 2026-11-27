@@ -28,7 +28,7 @@ jobs:
         image: redis:7-alpine
         ports:
           - 6379:6379
-    environment:
+    env:
       DATABASE_URL: postgresql://test:test@localhost:5432/cine_platform_test
       REDIS_URL: redis://localhost:6379/0
     steps:
