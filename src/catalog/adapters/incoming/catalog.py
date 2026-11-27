@@ -5,7 +5,6 @@ import logging
 from fastapi import (
     APIRouter,
     Depends,
-    Header,
     HTTPException,
     Query,
     Request,
@@ -14,7 +13,7 @@ from fastapi import (
 )
 from fastapi.encoders import jsonable_encoder
 
-from src.bootstrap.container import auth_service, catalog_cache
+from src.bootstrap.container import catalog_cache
 from src.bootstrap.deps import get_uow
 from src.catalog.adapters.incoming.catalog_response_cache import read_through
 from src.catalog.application.use_cases.create_movie import CreateMovieUseCase
@@ -50,8 +49,7 @@ from src.shared.adapters.schemas import (
 from src.shared.exceptions import NotFoundException
 from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.incoming.auth_deps import (
-    IAuthService,
-    _extraer_token,
+    get_current_user_optional,
     require_admin,
     require_csrf,
 )
@@ -59,36 +57,6 @@ from src.user.domain.models import User
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 logger = logging.getLogger(__name__)
-
-
-# ---------- Optional user dependency (for public catalog endpoints) ----------
-
-
-def get_current_user_optional(
-    request: Request,
-    authorization: str | None = Header(None),
-    auth_service: IAuthService = Depends(auth_service),
-    uow=Depends(get_uow, use_cache=True),
-) -> User | None:
-    """Resuelve el usuario autenticado si hay token válido; si no, devuelve None.
-
-    No lanza 401: permite endpoints públicos que enriquecen la respuesta
-    con datos del usuario si está autenticado.
-    """
-    token = _extraer_token(request, authorization)
-    if token is None:
-        return None
-
-    payload = auth_service.verify_token(token)
-    if payload is None:
-        return None
-
-    user_id = str(payload.get("sub", ""))
-    user = uow.users.find_by_id(user_id)
-    if user is None or not user.is_active:
-        return None
-
-    return user
 
 
 def _commit_and_invalidate(uow: UnitOfWork) -> None:

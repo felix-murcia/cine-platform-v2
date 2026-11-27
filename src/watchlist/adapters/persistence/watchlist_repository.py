@@ -22,6 +22,17 @@ from src.watchlist.domain.ports.out.repositories import (
 )
 
 
+def _find_media(session, model, user_id: str, media_type: MediaType, media_id: str):
+    """Fila del usuario para un contenido, en favoritos o en la lista."""
+    return (
+        session.query(model)
+        .filter(model.user_id == user_id)
+        .filter(model.media_type == media_type.value)
+        .filter(model.media_id == media_id)
+        .first()
+    )
+
+
 def _watch_history_model_to_domain(model: WatchHistoryModel) -> WatchHistory:
     return WatchHistory(
         id=str(model.id) if model.id else None,
@@ -129,23 +140,11 @@ class PostgresFavoriteRepository(PostgresRepository, IFavoriteRepository):
         return [_favorite_model_to_domain(m) for m in models]
 
     def is_favorite(self, user_id: str, media_type: MediaType, media_id: str) -> bool:
-        model = (
-            self._session.query(FavoriteModel)
-            .filter(FavoriteModel.user_id == user_id)
-            .filter(FavoriteModel.media_type == media_type.value)
-            .filter(FavoriteModel.media_id == media_id)
-            .first()
-        )
+        model = _find_media(self._session, FavoriteModel, user_id, media_type, media_id)
         return model is not None
 
     def delete(self, user_id: str, media_type: MediaType, media_id: str) -> bool:
-        model = (
-            self._session.query(FavoriteModel)
-            .filter(FavoriteModel.user_id == user_id)
-            .filter(FavoriteModel.media_type == media_type.value)
-            .filter(FavoriteModel.media_id == media_id)
-            .first()
-        )
+        model = _find_media(self._session, FavoriteModel, user_id, media_type, media_id)
         if model is None:
             return False
         self._session.delete(model)
@@ -201,22 +200,14 @@ class PostgresWatchlistRepository(PostgresRepository, IWatchlistRepository):
     def is_in_watchlist(
         self, user_id: str, media_type: MediaType, media_id: str
     ) -> bool:
-        model = (
-            self._session.query(WatchlistItemModel)
-            .filter(WatchlistItemModel.user_id == user_id)
-            .filter(WatchlistItemModel.media_type == media_type.value)
-            .filter(WatchlistItemModel.media_id == media_id)
-            .first()
+        model = _find_media(
+            self._session, WatchlistItemModel, user_id, media_type, media_id
         )
         return model is not None
 
     def delete(self, user_id: str, media_type: MediaType, media_id: str) -> bool:
-        model = (
-            self._session.query(WatchlistItemModel)
-            .filter(WatchlistItemModel.user_id == user_id)
-            .filter(WatchlistItemModel.media_type == media_type.value)
-            .filter(WatchlistItemModel.media_id == media_id)
-            .first()
+        model = _find_media(
+            self._session, WatchlistItemModel, user_id, media_type, media_id
         )
         if model is None:
             return False

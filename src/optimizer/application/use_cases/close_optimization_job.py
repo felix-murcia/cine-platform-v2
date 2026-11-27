@@ -18,7 +18,11 @@ import os
 import uuid
 from datetime import UTC, datetime
 
-from src.optimizer.domain.models import OptimizationHistoryEntry, OptimizationJob
+from src.optimizer.domain.models import (
+    ACTIVE_JOB_STATUSES,
+    OptimizationHistoryEntry,
+    OptimizationJob,
+)
 from src.optimizer.domain.ports.downloads import (
     IDownloadedFilesPurger,
     ITorrentRemoval,
@@ -26,8 +30,6 @@ from src.optimizer.domain.ports.downloads import (
 from src.optimizer.domain.ports.unit_of_work import OptimizationUnitOfWork
 from src.shared.exceptions import NotFoundException, ValidationException
 from src.shared.kernel.files import IFileSystem
-
-ACTIVE_JOB_STATUSES = frozenset({"queued", "started", "running"})
 
 
 class CloseOptimizationJobUseCase:

@@ -125,26 +125,18 @@ class PostgresProgressRepository(
 
     def get_watched_movie_ids(self, user_id: str) -> set[str]:
         """Devuelve IDs de películas completadas (is_completed=True) para un usuario."""
-        from src.shared.kernel import MediaType
-
-        models = (
-            self._session.query(ProgressModel.media_id)
-            .filter(ProgressModel.user_id == user_id)
-            .filter(ProgressModel.media_type == MediaType.MOVIE.value)
-            .filter(ProgressModel.is_completed.is_(True))
-            .all()
-        )
-        return {str(m[0]) for m in models}
+        return self._completed_ids(user_id, MediaType.MOVIE)
 
     def get_watched_serie_ids(self, user_id: str) -> set[str]:
         """Devuelve IDs de series completadas (is_completed=True) para un usuario."""
-        from src.shared.kernel import MediaType
+        return self._completed_ids(user_id, MediaType.SERIE)
 
-        models = (
+    def _completed_ids(self, user_id: str, media_type: MediaType) -> set[str]:
+        rows = (
             self._session.query(ProgressModel.media_id)
             .filter(ProgressModel.user_id == user_id)
-            .filter(ProgressModel.media_type == MediaType.SERIE.value)
+            .filter(ProgressModel.media_type == media_type.value)
             .filter(ProgressModel.is_completed.is_(True))
             .all()
         )
-        return {str(m[0]) for m in models}
+        return {str(row[0]) for row in rows}

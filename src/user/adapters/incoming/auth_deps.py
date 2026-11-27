@@ -90,6 +90,33 @@ def get_current_user(
     return user
 
 
+def get_current_user_optional(
+    request: Request,
+    authorization: str | None = Header(None),
+    auth_service: IAuthService = Depends(auth_service),
+    uow=Depends(get_uow, use_cache=True),
+) -> User | None:
+    """Resuelve el usuario autenticado si hay token válido; si no, devuelve None.
+
+    No lanza 401: permite endpoints públicos que enriquecen la respuesta
+    con datos del usuario si está autenticado.
+    """
+    token = _extraer_token(request, authorization)
+    if token is None:
+        return None
+
+    payload = auth_service.verify_token(token)
+    if payload is None:
+        return None
+
+    user_id = str(payload.get("sub", ""))
+    user = uow.users.find_by_id(user_id)
+    if user is None or not user.is_active:
+        return None
+
+    return user
+
+
 def require_admin(current_user: User = Depends(get_current_user)) -> User:
     """Exige usuario autenticado con rol ROLE_ADMIN.
 

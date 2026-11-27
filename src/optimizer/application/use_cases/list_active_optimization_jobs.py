@@ -1,8 +1,7 @@
 """Caso de uso: listar los trabajos de optimización activos (queued/started/running)."""
 
+from src.optimizer.domain.models import ACTIVE_JOB_STATUSES
 from src.optimizer.domain.ports.out import IOptimizationQueue
-
-_ACTIVE_STATUS = {"queued", "started", "running"}
 
 
 class ListActiveOptimizationJobsUseCase:
@@ -22,5 +21,5 @@ class ListActiveOptimizationJobsUseCase:
                 "movie_id": str(j.movie_id),
             }
             for j in jobs
-            if j.status in _ACTIVE_STATUS
+            if j.status in ACTIVE_JOB_STATUSES
         ]

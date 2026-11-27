@@ -20,6 +20,9 @@ JOB_STATUSES = frozenset(
     }
 )
 
+# Estados de un trabajo que todavía no ha terminado.
+ACTIVE_JOB_STATUSES = frozenset({"queued", "started", "running"})
+
 
 @dataclass
 class OptimizationJob:

@@ -7,7 +7,7 @@ from src.bootstrap.session import new_session
 from src.optimizer.adapters.persistence.optimizer_repository import (
     PostgresOptimizationJobRepository,
 )
-from src.optimizer.domain.models import OptimizationJob
+from src.optimizer.domain.models import ACTIVE_JOB_STATUSES, OptimizationJob
 from src.optimizer.domain.ports.out import (
     IOptimizationJobRepository,
     IOptimizationQueue,
@@ -67,7 +67,7 @@ class OptimizationQueue(IOptimizationQueue):
                 job = repo.get_by_id(job_id)
                 if job is None:
                     return False
-                if job.status not in ("queued", "started", "running"):
+                if job.status not in ACTIVE_JOB_STATUSES:
                     return False
                 job.update_status("cancelled")
                 repo.update(job)
