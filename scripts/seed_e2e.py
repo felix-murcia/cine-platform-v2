@@ -32,6 +32,12 @@ ADMIN_USER_EMAIL = "admin@example.com"
 ADMIN_USER_USERNAME = "admin"
 ADMIN_USER_OAUTH_ID = "oauth-admin"
 
+USERS = (
+    (USER_ID, USER_EMAIL, USER_USERNAME, "user", USER_OAUTH_ID),
+    (OTHER_USER_ID, OTHER_USER_EMAIL, OTHER_USER_USERNAME, "user", OTHER_USER_OAUTH_ID),
+    (ADMIN_USER_ID, ADMIN_USER_EMAIL, ADMIN_USER_USERNAME, "admin", ADMIN_USER_OAUTH_ID),
+)
+
 COMMENT_ANA_ID = "aaaaaaaa-0000-4000-8000-000000000001"
 COMMENT_OTRO_ID = "bbbbbbbb-0000-4000-8000-000000000002"
 
@@ -44,49 +50,22 @@ def main() -> None:
     conn = psycopg2.connect(database_url)
     try:
         with conn.cursor() as cur:
-            # Tabla de usuarios (src.user.adapters.persistence.user_model.UserModel)
-            cur.execute(
-                """
-                INSERT INTO users (id, email, username, role, oauth_provider, oauth_id, is_active)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (id) DO UPDATE SET
-                    email = EXCLUDED.email,
-                    username = EXCLUDED.username,
-                    oauth_id = EXCLUDED.oauth_id,
-                    is_active = EXCLUDED.is_active
-                """,
-                (
-                    USER_ID,
-                    USER_EMAIL,
-                    USER_USERNAME,
-                    "user",
-                    "oauth2",
-                    USER_OAUTH_ID,
-                    True,
-                ),
-            )
-            # Usuario administrador (para E2E de B6: admin puede editar/borrar
-            # comentarios ajenos).
-            cur.execute(
-                """
-                INSERT INTO users (id, email, username, role, oauth_provider, oauth_id, is_active)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (id) DO UPDATE SET
-                    email = EXCLUDED.email,
-                    username = EXCLUDED.username,
-                    oauth_id = EXCLUDED.oauth_id,
-                    is_active = EXCLUDED.is_active
-                """,
-                (
-                    ADMIN_USER_ID,
-                    ADMIN_USER_EMAIL,
-                    ADMIN_USER_USERNAME,
-                    "admin",
-                    "oauth2",
-                    ADMIN_USER_OAUTH_ID,
-                    True,
-                ),
-            )
+            # Tabla de usuarios (src.user.adapters.persistence.user_model.UserModel).
+            # El administrador permite el E2E de B6 (editar y borrar comentarios
+            # ajenos); "otro" es el autor del comentario ajeno.
+            for user_id, email, username, role, oauth_id in USERS:
+                cur.execute(
+                    """
+                    INSERT INTO users (id, email, username, role, oauth_provider, oauth_id, is_active)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (id) DO UPDATE SET
+                        email = EXCLUDED.email,
+                        username = EXCLUDED.username,
+                        oauth_id = EXCLUDED.oauth_id,
+                        is_active = EXCLUDED.is_active
+                    """,
+                    (user_id, email, username, role, "oauth2", oauth_id, True),
+                )
             # Tabla de peliculas (src.catalog.adapters.persistence.movie_model.MovieModel)
             cur.execute(
                 """
