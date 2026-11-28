@@ -296,6 +296,8 @@ export default function AdminManagePage() {
 
   useEffect(() => {
     refreshAll();
+    // Carga única al montar: refreshAll cambia en cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const totalHistoryPages = Math.max(1, Math.ceil(historyJobs.length / HISTORY_PAGE_SIZE));

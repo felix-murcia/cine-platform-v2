@@ -208,7 +208,7 @@ export function MovieForm({ initialData, infrastructure }: MovieFormProps) {
     });
 
     return payload;
-  }, [mode, Array.from(touchedFields)]);
+  }, [mode, touchedFields]);
 
   const { mutate: submit, isPending } = useMutation({
     mutationFn: async (payload: Record<string, string | number | null>) => {
