@@ -3,7 +3,6 @@
 from datetime import datetime
 from unittest.mock import patch
 
-import pytest
 from src.bootstrap import session as session_module
 from src.catalog.adapters.persistence.movie_model import MovieModel
 from src.catalog.adapters.persistence.serie_model import SerieModel
@@ -67,7 +66,6 @@ def test_jobs_activos(admin_client):
     }
 
 
-@pytest.mark.xfail(strict=True, reason="Hallazgo 49: responde 500")
 def test_historial_de_optimizaciones(admin_client):
     _guardar(
         OptimizationHistoryModel(

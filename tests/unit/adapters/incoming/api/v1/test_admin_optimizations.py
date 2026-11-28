@@ -6,6 +6,7 @@ import pytest
 
 from src.administration.adapters.incoming.admin import admin_jobs, admin_stats
 from src.bootstrap.administration import optimization_activity
+from src.optimizer.domain.models import OptimizationHistoryEntry
 
 
 class _FakeSession:
@@ -25,18 +26,19 @@ def test_admin_stats_cuenta_optimizaciones_desde_optimization_history():
 def test_admin_jobs_historial_usa_list_optimization_history():
     """El tab Historial del admin debe nutrirse de optimization_history via use case."""
     session = MagicMock()
-    entry = Mock()
-    entry.id = "entry-1"
-    entry.movie_name = "The Matrix"
-    entry.torrent_name = None
-    entry.output_filename = "The Matrix (1999) optimized"
-    entry.category = "sci_fi"
-    entry.status = "completed"
-    entry.created_at = None
-    entry.original_size_bytes = 1800000000
-    entry.file_size_bytes = 900000000
-    entry.compression_ratio = 50.0
-    entry.optimization_duration_seconds = 600
+    entry = OptimizationHistoryEntry(
+        id="entry-1",
+        job_id="job-1",
+        status="completed",
+        created_at=None,
+        movie_name="The Matrix",
+        output_filename="The Matrix (1999) optimized",
+        category="sci_fi",
+        original_size_bytes=1800000000,
+        file_size_bytes=900000000,
+        compression_ratio=50.0,
+        optimization_duration_seconds=600,
+    ).to_dict()
 
     with patch("src.bootstrap.administration.ListOptimizationHistoryUseCase") as mock_uc:
         mock_uc.return_value.execute.return_value = [entry]

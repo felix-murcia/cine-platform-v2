@@ -100,21 +100,19 @@ def admin_jobs(
         for entry in activity.history(limit):
             history_jobs.append(
                 {
-                    "id": entry.id,
-                    "name": entry.movie_name
-                    or entry.torrent_name
-                    or entry.output_filename
+                    "id": entry["id"],
+                    "name": entry["movie_name"]
+                    or entry["torrent_name"]
+                    or entry["output_filename"]
                     or "Optimización",
-                    "category": entry.category or "movie",
-                    "status": entry.status,
+                    "category": entry["category"] or "movie",
+                    "status": entry["status"],
                     "progress": 0.0,
-                    "created_at": entry.created_at.isoformat()
-                    if entry.created_at
-                    else None,
-                    "original_size_bytes": entry.original_size_bytes,
-                    "optimized_size_bytes": entry.file_size_bytes,
-                    "compression_ratio": entry.compression_ratio,
-                    "duration_seconds": entry.optimization_duration_seconds,
+                    "created_at": entry["created_at"],
+                    "original_size_bytes": entry["original_size_bytes"],
+                    "optimized_size_bytes": entry["file_size_bytes"],
+                    "compression_ratio": entry["compression_ratio"],
+                    "duration_seconds": entry["optimization_duration_seconds"],
                 }
             )
 
