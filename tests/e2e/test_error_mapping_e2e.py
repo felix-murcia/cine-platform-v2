@@ -51,7 +51,7 @@ def test_trabajo_inexistente_es_404(client, accion):
 
 
 def test_estado_desconocido_se_rechaza(client):
-    job = client.post(f"{OPT}/jobs", json={"movie_id": "peli"}).json()
+    job = client.post(f"{OPT}/jobs", json={"movie_id": "ede23ec7-21c4-526a-90ef-8728f681ec25"}).json()
 
     response = client.put(f"{OPT}/jobs/{job['id']}/status?status=volando")
 
@@ -60,14 +60,14 @@ def test_estado_desconocido_se_rechaza(client):
 
 
 def test_crear_trabajo_con_estado_desconocido_se_rechaza(client):
-    response = client.post(f"{OPT}/jobs", json={"movie_id": "p", "status": "volando"})
+    response = client.post(f"{OPT}/jobs", json={"movie_id": "6ac46bcd-c75e-5446-9706-52a6c7155dc9", "status": "volando"})
 
     assert response.status_code == 422, response.text
 
 
 @pytest.mark.parametrize("estado", ["started", "running", "completed", "cancelled"])
 def test_process_no_relanza_un_trabajo_no_pendiente(client, estado):
-    job = client.post(f"{OPT}/jobs", json={"movie_id": "p", "status": estado}).json()
+    job = client.post(f"{OPT}/jobs", json={"movie_id": "6ac46bcd-c75e-5446-9706-52a6c7155dc9", "status": estado}).json()
     servicio = "src.optimizer.adapters.incoming.optimizer.torrent_optimizer_service"
 
     with patch(servicio) as optimizador:

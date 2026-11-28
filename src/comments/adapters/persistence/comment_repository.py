@@ -1,5 +1,7 @@
 """Adaptador de salida PostgreSQL - Repositorio de comentarios"""
 
+from uuid import UUID
+
 from sqlalchemy.orm.attributes import flag_modified
 
 from src.comments.adapters.persistence.comment_model import CommentModel
@@ -10,15 +12,15 @@ from src.shared.persistence.repository_base import PostgresRepository, id_value
 
 def _comment_model_to_domain(model: CommentModel) -> Comment:
     return Comment(
-        id=str(model.id) if model.id else None,
-        user_id=str(model.user_id),
+        id=UUID(model.id),
+        user_id=UUID(model.user_id),
         username=model.username,
         avatar_url=model.avatar_url,
-        movie_id=str(model.movie_id),
+        movie_id=UUID(model.movie_id),
         movie_title=model.movie_title,
         tmdb_id=model.tmdb_id,
         comment_text=model.comment_text,
-        parent_comment_id=str(model.parent_comment_id)
+        parent_comment_id=UUID(model.parent_comment_id)
         if model.parent_comment_id
         else None,
         is_spoiler=model.is_spoiler,

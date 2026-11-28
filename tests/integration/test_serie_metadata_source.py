@@ -23,4 +23,4 @@ def test_metadata_source_se_persiste(session, operacion):
     session.flush()
     session.expire_all()
 
-    assert repo.get_by_id(serie.id).metadata_source == "imdb"
+    assert repo.get_by_id(str(serie.id)).metadata_source == "imdb"

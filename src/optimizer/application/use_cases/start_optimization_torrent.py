@@ -5,6 +5,7 @@ from uuid import uuid4
 from src.optimizer.domain.models import OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationQueue
 from src.shared.exceptions import ValidationException
+from src.shared.kernel.ids import parse_id
 
 
 class StartOptimizationTorrentUseCase:
@@ -28,7 +29,7 @@ class StartOptimizationTorrentUseCase:
             raise ValidationException("Se requiere torrent_id o movie_id")
 
         job = OptimizationJob(
-            movie_id=movie_id or str(uuid4()),
+            movie_id=parse_id(movie_id, "movie_id") if movie_id else uuid4(),
             status="queued",
             profile=profile or "balanced",
             input_path=input_path,

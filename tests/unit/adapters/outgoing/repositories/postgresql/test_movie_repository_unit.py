@@ -55,6 +55,11 @@ def _build_movie(movie_id=None, **overrides):
     return Movie(**data)
 
 
+def _row():
+    """Fila con el id en texto, como la columna String(36)."""
+    return Mock(id=str(uuid4()))
+
+
 class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     """Tests unitarios de PostgresMovieRepository con sesión mockeada."""
 
@@ -81,8 +86,8 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     @patch(f"{MODULE}.MovieModel")
     def test_save_adds_flushes_commits_and_returns_domain(self, mock_movie_model, mock_id_value):
         movie = _build_movie()
-        mock_id_value.return_value = uuid4()
-        model_mock = Mock()
+        mock_id_value.return_value = str(uuid4())
+        model_mock = _row()
         mock_movie_model.return_value = model_mock
 
         result = self.repo.save(movie)
@@ -131,7 +136,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     def test_update_with_found_model_sets_fields_and_returns_domain(self, mock_movie_model, mock_id_value):
         movie = _build_movie()
         mock_id_value.return_value = movie.id
-        model_mock = Mock()
+        model_mock = _row()
         self.session.get.return_value = model_mock
 
         result = self.repo.update(movie)
@@ -152,7 +157,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     # ------------------------------------------------------------------
     @patch(f"{MODULE}.MovieModel")
     def test_delete_existing_returns_true(self, mock_movie_model):
-        model_mock = Mock()
+        model_mock = _row()
         self.session.get.return_value = model_mock
 
         result = self.repo.delete(str(uuid4()))
@@ -180,7 +185,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     @patch(f"{MODULE}.MovieModel")
     def test_get_by_id_existing_returns_domain(self, mock_movie_model):
         movie_id = str(uuid4())
-        model_mock = Mock()
+        model_mock = _row()
         self.session.get.return_value = model_mock
 
         result = self.repo.get_by_id(movie_id)
@@ -201,7 +206,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     # ------------------------------------------------------------------
     @patch(f"{MODULE}.MovieModel")
     def test_get_by_imdb_id_existing_returns_domain(self, mock_movie_model):
-        model_mock = Mock()
+        model_mock = _row()
         self.mock_query.filter.return_value.first.return_value = model_mock
 
         result = self.repo.get_by_imdb_id("tt1375666")
@@ -224,8 +229,8 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     # ------------------------------------------------------------------
     @patch(f"{MODULE}.MovieModel")
     def test_list_paginated_returns_list_and_total(self, mock_movie_model):
-        model_a = Mock()
-        model_b = Mock()
+        model_a = _row()
+        model_b = _row()
         self.mock_query.count.return_value = 42
         self.mock_query.offset.return_value.limit.return_value.all.return_value = [model_a, model_b]
 
@@ -289,46 +294,46 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     # ------------------------------------------------------------------
     @patch(f"{MODULE}.MovieModel")
     def test_get_by_genre_returns_list(self, mock_movie_model):
-        self.mock_query.filter.return_value.all.return_value = [Mock(), Mock()]
+        self.mock_query.filter.return_value.all.return_value = [_row(), _row()]
         result = self.repo.get_by_genre("Sci-Fi")
         self.assertEqual(len(result), 2)
         self.assertTrue(all(isinstance(m, Movie) for m in result))
 
     @patch(f"{MODULE}.MovieModel")
     def test_get_by_year_returns_list(self, mock_movie_model):
-        self.mock_query.filter.return_value.all.return_value = [Mock()]
+        self.mock_query.filter.return_value.all.return_value = [_row()]
         result = self.repo.get_by_year(2010)
         self.assertEqual(len(result), 1)
         self.assertIsInstance(result[0], Movie)
 
     @patch(f"{MODULE}.MovieModel")
     def test_get_optimized_returns_list(self, mock_movie_model):
-        self.mock_query.filter.return_value.all.return_value = [Mock(), Mock(), Mock()]
+        self.mock_query.filter.return_value.all.return_value = [_row(), _row(), _row()]
         result = self.repo.get_optimized()
         self.assertEqual(len(result), 3)
 
     @patch(f"{MODULE}.MovieModel")
     def test_get_random_returns_list(self, mock_movie_model):
-        self.mock_query.limit.return_value.all.return_value = [Mock(), Mock()]
+        self.mock_query.limit.return_value.all.return_value = [_row(), _row()]
         result = self.repo.get_random(5)
         self.assertEqual(len(result), 2)
 
     @patch(f"{MODULE}.MovieModel")
     def test_get_recent_returns_list(self, mock_movie_model):
-        self.mock_query.order_by.return_value.limit.return_value.all.return_value = [Mock()]
+        self.mock_query.order_by.return_value.limit.return_value.all.return_value = [_row()]
         result = self.repo.get_recent(10)
         self.assertEqual(len(result), 1)
 
     @patch(f"{MODULE}.MovieModel")
     def test_filter_movies_returns_list(self, mock_movie_model):
-        self.mock_query.filter.return_value.all.return_value = [Mock(), Mock()]
+        self.mock_query.filter.return_value.all.return_value = [_row(), _row()]
         result = self.repo.filter_movies(["Sci-Fi", "Action"])
         self.assertEqual(len(result), 2)
 
     @patch(f"{MODULE}.MovieModel")
     def test_search_paginated_returns_list_and_total(self, mock_movie_model):
         self.mock_query.count.return_value = 7
-        self.mock_query.offset.return_value.limit.return_value.all.return_value = [Mock()]
+        self.mock_query.offset.return_value.limit.return_value.all.return_value = [_row()]
         result = self.repo.search_paginated("matrix", 5, 0)
         self.assertEqual(len(result[0]), 1)
         self.assertEqual(result[1], 7)
@@ -339,7 +344,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     @patch(f"{MODULE}.MovieModel")
     def test_list_filtered_applies_genre_year_optimized(self, mock_movie_model):
         filters = MovieFilter(genre="Sci-Fi", year=2010, optimized_only=True)
-        self.mock_query.offset.return_value.limit.return_value.all.return_value = [Mock()]
+        self.mock_query.offset.return_value.limit.return_value.all.return_value = [_row()]
         self.mock_query.count.return_value = 1
 
         result = self.repo.list_filtered(filters, limit=10, offset=0)
@@ -353,7 +358,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     @patch(f"{MODULE}.MovieModel")
     def test_list_filtered_without_criteria_applies_no_filters(self, mock_movie_model):
         filters = MovieFilter()
-        self.mock_query.offset.return_value.limit.return_value.all.return_value = [Mock()]
+        self.mock_query.offset.return_value.limit.return_value.all.return_value = [_row()]
         self.mock_query.count.return_value = 3
 
         result = self.repo.list_filtered(filters, 10, 0)
@@ -366,7 +371,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     # ------------------------------------------------------------------
     @patch(f"{MODULE}.MovieModel")
     def test_list_all_returns_list(self, mock_movie_model):
-        self.mock_query.all.return_value = [Mock(), Mock(), Mock()]
+        self.mock_query.all.return_value = [_row(), _row(), _row()]
         result = self.repo.list_all()
         self.assertEqual(len(result), 3)
         self.assertTrue(all(isinstance(m, Movie) for m in result))
@@ -375,7 +380,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
     # _poster_data_url
     # ------------------------------------------------------------------
     def test_poster_data_url_with_poster_image_returns_data_url(self):
-        model = Mock()
+        model = _row()
         model.poster_image = b"stub"
         model.poster_mime = "image/png"
         model.poster = "https://example.com/poster.jpg"
@@ -385,7 +390,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         self.assertEqual(result, "data:image/png;base64,c3R1Yg==")
 
     def test_poster_data_url_without_poster_image_returns_poster_url(self):
-        model = Mock()
+        model = _row()
         model.poster_image = None
         model.poster = "https://example.com/poster.jpg"
 
@@ -394,7 +399,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         self.assertEqual(result, "https://example.com/poster.jpg")
 
     def test_poster_data_url_without_mime_defaults_to_avif(self):
-        model = Mock()
+        model = _row()
         model.poster_image = b"\x00"
         model.poster_mime = None
         model.poster = "https://example.com/poster.jpg"
@@ -428,7 +433,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         movie = _build_movie()
         expected_id = uuid4()
         mock_id_value.return_value = expected_id
-        model_mock = Mock()
+        model_mock = _row()
         mock_movie_model.return_value = model_mock
 
         result = _domain_to_model(movie)
@@ -447,8 +452,8 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         self.assertIsNone(result.poster_mime)
 
     def test_model_to_domain_copies_all_fields(self):
-        model = Mock()
-        model.id = uuid4()
+        model = _row()
+        model.id = str(uuid4())
         model.title = "Interstellar"
         model.year = 2014
         model.path = "/m/interstellar.mkv"
@@ -482,7 +487,7 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         result = _model_to_domain(model)
 
         self.assertIsInstance(result, Movie)
-        self.assertEqual(result.id, str(model.id))
+        self.assertEqual(result.id, UUID(model.id))
         self.assertEqual(result.title, "Interstellar")
         self.assertEqual(result.year, 2014)
         self.assertEqual(result.genre, "Sci-Fi")
@@ -491,8 +496,8 @@ class PostgresMovieRepositoryUnitTests(unittest.TestCase):
         self.assertEqual(result.created_at, datetime(2026, 2, 2))
 
     def test_model_to_domain_uses_poster_image_when_present(self):
-        model = Mock()
-        model.id = uuid4()
+        model = _row()
+        model.id = str(uuid4())
         model.title = "X"
         model.year = 2000
         model.path = "/x.mkv"

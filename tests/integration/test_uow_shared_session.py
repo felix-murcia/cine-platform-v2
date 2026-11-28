@@ -112,7 +112,7 @@ def test_get_current_user_and_usecase_share_uow_session(client):
 
     # 1. Crear un usuario directamente en la BD compartida con el TestClient
     uow_session.add(UserModel(
-        id="u-share-test",
+        id="54c08caa-c7a5-5a04-b4ba-408b07136a28",
         email="share@example.com",
         username="shareuser",
         role="user",
@@ -124,8 +124,8 @@ def test_get_current_user_and_usecase_share_uow_session(client):
     jwt_service = JWTService(secret_key=SECRET_KEY)
     auth_service = AuthService(jwt_service)
     token = jwt_service.sign_token({
-        "sub": "u-share-test",
-        "id": "u-share-test",
+        "sub": "54c08caa-c7a5-5a04-b4ba-408b07136a28",
+        "id": "54c08caa-c7a5-5a04-b4ba-408b07136a28",
         "email": "share@example.com",
         "username": "shareuser",
         "role": "user",
@@ -164,7 +164,7 @@ def test_get_current_user_and_usecase_share_uow_session(client):
         data = resp.json()
         assert data["same_session"] is True, \
             "get_current_user y el caso de uso no comparten sesion"
-        assert data["user_id"] == "u-share-test"
+        assert data["user_id"] == "54c08caa-c7a5-5a04-b4ba-408b07136a28"
         assert data["user_email"] == "share@example.com"
     finally:
         app.router.routes[:] = [

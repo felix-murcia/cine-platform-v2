@@ -175,7 +175,7 @@ def sesion_admin():
     from src.user.domain.models import User, UserRole
 
     admin = User(
-        id="admin-1",
+        id="55555555-5555-5555-5555-555555555555",
         email="admin@test.c",
         username="admin",
         role=UserRole.ADMIN,

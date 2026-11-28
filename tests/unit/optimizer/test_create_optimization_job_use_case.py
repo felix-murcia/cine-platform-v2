@@ -1,5 +1,6 @@
 """Tests TDD para CreateOptimizationJobUseCase"""
 from uuid import UUID
+from uuid import UUID
 
 from src.optimizer.application.use_cases.create_optimization_job import (
     CreateOptimizationJobUseCase,
@@ -21,9 +22,9 @@ class TestCreateOptimizationJobUseCase:
         writer = FakeJobWriter()
         use_case = CreateOptimizationJobUseCase(writer)
 
-        job = use_case.execute("movie-1", None, "h264")
+        job = use_case.execute("3d4a9211-b6b7-5762-87fc-5426f3662be5", None, "h264")
 
-        assert job.movie_id == "movie-1"
+        assert job.movie_id == UUID("3d4a9211-b6b7-5762-87fc-5426f3662be5")
         assert job.status == "queued"
         assert job.profile == "h264"
         assert writer.saved is job
@@ -32,7 +33,7 @@ class TestCreateOptimizationJobUseCase:
         writer = FakeJobWriter()
         use_case = CreateOptimizationJobUseCase(writer)
 
-        job = use_case.execute("movie-1", "started", "h265")
+        job = use_case.execute("3d4a9211-b6b7-5762-87fc-5426f3662be5", "started", "h265")
 
         assert job.status == "started"
 

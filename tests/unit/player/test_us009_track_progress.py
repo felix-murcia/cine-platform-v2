@@ -26,7 +26,7 @@ class TestUS009TrackProgress:
         repo = FakeProgressRepository(existing=None)
         use_case = TrackProgressUseCase(repo)
 
-        result = use_case.execute("user-1", MediaType.MOVIE, "movie-1", 120, 1000)
+        result = use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5", 120, 1000)
 
         assert result.position == 120
         assert result.duration == 1000
@@ -38,7 +38,7 @@ class TestUS009TrackProgress:
         repo = FakeProgressRepository(existing=existing)
         use_case = TrackProgressUseCase(repo)
 
-        result = use_case.execute("user-1", MediaType.MOVIE, "movie-1", 400, 1000)
+        result = use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5", 400, 1000)
 
         assert result is existing
         assert result.position == 400
@@ -49,7 +49,7 @@ class TestUS009TrackProgress:
         repo = FakeProgressRepository(existing=None)
         use_case = TrackProgressUseCase(repo)
 
-        result = use_case.execute("user-1", MediaType.MOVIE, "movie-1", 900, 1000)
+        result = use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5", 900, 1000)
 
         assert result.is_completed is True
 
@@ -58,7 +58,7 @@ class TestUS009TrackProgress:
         repo = FakeProgressRepository(existing=None)
         use_case = TrackProgressUseCase(repo)
 
-        result = use_case.execute("user-1", MediaType.MOVIE, "movie-1", 800, 1000)
+        result = use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5", 800, 1000)
 
         assert result.is_completed is False
 
@@ -68,13 +68,13 @@ class TestUS009TrackProgress:
         use_case = TrackProgressUseCase(repo)
 
         try:
-            use_case.execute("user-1", MediaType.MOVIE, "movie-1", -5, 1000)
+            use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5", -5, 1000)
             assert False, "Debe rechazar posición negativa"
         except ValueError:
             pass
 
         try:
-            use_case.execute("user-1", MediaType.MOVIE, "movie-1", 1200, 1000)
+            use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5", 1200, 1000)
             assert False, "Debe rechazar posición mayor que duración"
         except ValueError:
             pass
@@ -87,13 +87,13 @@ class TestUS009TrackProgress:
         use_case = TrackProgressUseCase(repo)
 
         try:
-            use_case.execute("", MediaType.MOVIE, "movie-1", 10, 100)
+            use_case.execute("", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5", 10, 100)
             assert False, "Debe rechazar user_id vacío"
         except ValueError:
             pass
 
         try:
-            use_case.execute("user-1", MediaType.MOVIE, "", 10, 100)
+            use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "", 10, 100)
             assert False, "Debe rechazar media_id vacío"
         except ValueError:
             pass

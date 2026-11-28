@@ -51,7 +51,7 @@ class IssueStreamSourceUseCase:
         episode = self._uow.series.get_episode_by_id(media_id)
         if episode is None:
             return None
-        serie = self._uow.series.get_by_id(episode.serie_id)
+        serie = self._uow.series.get_by_id(str(episode.serie_id))
         if serie is None:
             return episode.title, None
         return f"{serie.name} · {episode.title}", serie.poster

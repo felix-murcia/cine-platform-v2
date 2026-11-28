@@ -28,7 +28,7 @@ class OptimizeFileUseCase:
 
         job = self._queue.enqueue(
             OptimizationJob(
-                movie_id=str(uuid4()),
+                movie_id=uuid4(),
                 status="queued",
                 profile=profile or "balanced",
                 input_path=file_path,

@@ -24,7 +24,7 @@ from src.shared.kernel.unit_of_work import UnitOfWork
 pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 
-def _mock_job(job_id=None, movie_id="movie-1", status="queued", profile="balanced",
+def _mock_job(job_id=None, movie_id="3d4a9211-b6b7-5762-87fc-5426f3662be5", status="queued", profile="balanced",
               torrent_id="7", filename="test.mkv", input_path="/tmp/in.mkv",
               output_path="/tmp/out.mp4", result_file_path=None, error_message=None,
               category="movies", progress=0.0, created_at="2024-01-01T00:00:00",
@@ -160,8 +160,8 @@ class TestListJobsEndpoint:
 
     def test_list_jobs_retorna_jobs_existentes(self, optimizer_test_client):
         client, mock_queue, _ = optimizer_test_client
-        job1 = _mock_job(job_id=str(uuid4()), movie_id="movie-1", status="queued", profile="balanced")
-        job2 = _mock_job(job_id=str(uuid4()), movie_id="movie-2", status="completed", profile="1080p", progress=100.0)
+        job1 = _mock_job(job_id=str(uuid4()), movie_id="3d4a9211-b6b7-5762-87fc-5426f3662be5", status="queued", profile="balanced")
+        job2 = _mock_job(job_id=str(uuid4()), movie_id="be3e4a79-aced-5af7-8dc2-df36d2e66cb5", status="completed", profile="1080p", progress=100.0)
 
         mock_uow = _mock_uow(optimization_jobs_repo=_mock_optimizer_repo([job1, job2]))
         client.app.dependency_overrides[__import__("src.bootstrap.deps", fromlist=["get_uow"]).get_uow] = _make_uow_dependency(mock_uow)
@@ -239,14 +239,14 @@ class TestCreateJobEndpoint:
 
                 resp = client.post(
                     "/api/v1/optimizer/jobs",
-                    json={"movie_id": "movie-1", "status": "queued", "profile": "balanced"},
+                    json={"movie_id": "3d4a9211-b6b7-5762-87fc-5426f3662be5", "status": "queued", "profile": "balanced"},
                 )
         finally:
             client.app.dependency_overrides.clear()
 
         assert resp.status_code == 201
         data = resp.json()
-        assert data["movie_id"] == "movie-1"
+        assert data["movie_id"] == "3d4a9211-b6b7-5762-87fc-5426f3662be5"
         assert data["status"] == "queued"
         assert data["profile"] == "balanced"
 

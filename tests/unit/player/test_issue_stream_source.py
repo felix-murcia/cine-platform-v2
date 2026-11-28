@@ -2,11 +2,15 @@
 
 from types import SimpleNamespace as NS
 from unittest.mock import Mock
+from uuid import UUID
 
 import pytest
 from src.player.application.use_cases.issue_stream_source import (
     IssueStreamSourceUseCase,
 )
+
+
+SERIE = UUID("44444444-4444-4444-4444-444444444444")
 
 
 def _use_case(movie=None, episode=None, serie=None):
@@ -37,11 +41,12 @@ def test_pelicula():
     ],
 )
 def test_episodio_toma_titulo_y_poster_de_la_serie(serie, title, poster):
-    use_case, _ = _use_case(episode=NS(title="Piloto", serie_id="s"), serie=serie)
+    use_case, _ = _use_case(episode=NS(title="Piloto", serie_id=SERIE), serie=serie)
 
     source = use_case.execute("u1", "episode", "e1")
 
     assert (source.title, source.poster) == (title, poster)
+    use_case._uow.series.get_by_id.assert_called_once_with(str(SERIE))
 
 
 @pytest.mark.parametrize("media_type", ["movie", "episode"])

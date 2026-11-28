@@ -58,7 +58,7 @@ def test_lanzar_conserva_el_trabajo_si_el_arranque_falla(caplog):
     queue.enqueue.return_value = job
 
     result = LaunchOptimizationUseCase(queue, Mock(side_effect=RuntimeError)).execute(
-        movie_id="m"
+        movie_id="3d4a9211-b6b7-5762-87fc-5426f3662be5"
     )
 
     assert result is job

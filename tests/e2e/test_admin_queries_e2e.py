@@ -1,5 +1,6 @@
 """Consultas del panel admin contra PostgreSQL (H-01)."""
 
+from uuid import uuid4
 from src.bootstrap.container import (
     new_session,
     optimization_job_repository,
@@ -19,7 +20,7 @@ def test_trabajos_activos_y_estadisticas(client):
         jobs = optimization_job_repository(session)
         before = {job.id for job in jobs.list_active(100)}
         for status in ("running", "completed"):
-            jobs.save(OptimizationJob(movie_id=f"admin-{status}", status=status))
+            jobs.save(OptimizationJob(movie_id=str(uuid4()), status=status))
 
         added = [j for j in jobs.list_active(100) if j.id not in before]
         source = statistics_source(session)

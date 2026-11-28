@@ -1,5 +1,7 @@
 """Adaptador de salida PostgreSQL - Repositorio de usuarios"""
 
+from uuid import UUID
+
 from src.shared.persistence.repository_base import PostgresRepository, id_value
 from src.user.adapters.persistence.user_model import UserModel
 from src.user.domain.models import User, UserRole
@@ -10,7 +12,7 @@ from src.user.domain.ports.out.repositories import (
 
 def _user_model_to_domain(model: UserModel) -> User:
     return User(
-        id=str(model.id) if model.id else None,
+        id=UUID(model.id) if model.id else None,
         email=model.email,
         username=model.username,
         role=UserRole(model.role),

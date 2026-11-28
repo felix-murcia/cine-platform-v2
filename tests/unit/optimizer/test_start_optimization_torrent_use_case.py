@@ -15,7 +15,7 @@ class TestStartOptimizationTorrentUseCase:
         mock_queue.enqueue.return_value = saved
 
         uc = StartOptimizationTorrentUseCase(mock_queue)
-        job = uc.execute(torrent_id="torrent-1", movie_id="movie-1", profile="balanced")
+        job = uc.execute(torrent_id="torrent-1", movie_id="3d4a9211-b6b7-5762-87fc-5426f3662be5", profile="balanced")
 
         assert job == saved
         mock_queue.enqueue.assert_called_once()

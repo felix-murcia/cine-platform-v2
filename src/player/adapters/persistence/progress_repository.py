@@ -1,6 +1,7 @@
 """Adaptador de salida PostgreSQL - Repositorio de progreso"""
 
 from dataclasses import replace
+from uuid import UUID
 
 from sqlalchemy import case, or_
 from sqlalchemy.dialects import postgresql, sqlite
@@ -20,10 +21,10 @@ _KEY = ("user_id", "media_type", "media_id")
 
 def _progress_model_to_domain(model: ProgressModel) -> Progress:
     return Progress(
-        id=str(model.id) if model.id else None,
-        user_id=str(model.user_id),
+        id=UUID(model.id) if model.id else None,
+        user_id=UUID(model.user_id),
         media_type=MediaType(model.media_type),
-        media_id=str(model.media_id),
+        media_id=UUID(model.media_id),
         position=model.position,
         duration=model.duration,
         is_completed=model.is_completed,

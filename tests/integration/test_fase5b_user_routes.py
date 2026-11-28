@@ -343,12 +343,12 @@ class TestPlayerProgress:
         fake_uow = FakeUoW()
         with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/player/progress",
-                               json={"media_type": "movie", "media_id": "m1",
+                               json={"media_type": "movie", "media_id": "ca996425-384f-58b0-8c25-be950041619d",
                                      "position": 120})
             assert resp.status_code == status.HTTP_201_CREATED, resp.text
             data = resp.json()
             assert data["user_id"] == str(USER_A.id)
-            assert data["media_id"] == "m1"
+            assert data["media_id"] == "ca996425-384f-58b0-8c25-be950041619d"
 
     def test_post_progreso_con_user_id_body_es_400(self):
         repo = FakeProgressRepo()
@@ -358,7 +358,7 @@ class TestPlayerProgress:
                                    {"progress_repository": repo},
                            }) as client:
             resp = client.post("/api/v1/player/progress",
-                               json={"media_type": "movie", "media_id": "m1",
+                               json={"media_type": "movie", "media_id": "ca996425-384f-58b0-8c25-be950041619d",
                                      "user_id": str(uuid4())})
             assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
 
@@ -388,7 +388,7 @@ class TestPlayerProgress:
 class TestComments:
     """Rutas de comentarios con autoría."""
 
-    def _crear_comentario(self, repo, user_id, comment_id=None, movie_id="m1",
+    def _crear_comentario(self, repo, user_id, comment_id=None, movie_id="ca996425-384f-58b0-8c25-be950041619d",
                           texto="hola"):
         c = Comment(
             id=comment_id or uuid4(),
@@ -405,7 +405,7 @@ class TestComments:
         fake_uow = FakeUoW()
         with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/comments",
-                               json={"movie_id": "m1",
+                               json={"movie_id": "ca996425-384f-58b0-8c25-be950041619d",
                                      "movie_title": "Peli",
                                      "comment_text": "buena"})
             assert resp.status_code == status.HTTP_201_CREATED, resp.text
@@ -422,7 +422,7 @@ class TestComments:
                            }) as client:
             resp = client.post("/api/v1/comments",
                                json={"user_id": str(USER_B.id),
-                                     "movie_id": "m1",
+                                     "movie_id": "ca996425-384f-58b0-8c25-be950041619d",
                                      "comment_text": "buena"})
             assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
 
@@ -436,7 +436,7 @@ class TestComments:
         with _build_client_uow(usuario=USER_B, fake_uow=fake_uow) as (client, _):
             resp = client.put(f"/api/v1/comments/{c.id}",
                               json={"comment_text": "modificado",
-                                    "movie_id": "m1", "movie_title": "Peli"})
+                                    "movie_id": "ca996425-384f-58b0-8c25-be950041619d", "movie_title": "Peli"})
             assert resp.status_code == status.HTTP_403_FORBIDDEN, resp.text
 
     def test_delete_comentario_ajeno_no_admin_es_403(self):
@@ -471,7 +471,7 @@ class TestComments:
         with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.put(f"/api/v1/comments/{c.id}",
                               json={"comment_text": "modificado",
-                                    "movie_id": "m1", "movie_title": "Peli"})
+                                    "movie_id": "ca996425-384f-58b0-8c25-be950041619d", "movie_title": "Peli"})
             assert resp.status_code == status.HTTP_200_OK, resp.text
             assert resp.json()["comment_text"] == "modificado"
 
@@ -489,7 +489,7 @@ class TestComments:
         with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.put(f"/api/v1/comments/{c.id}",
                               json={"comment_text": "modificado",
-                                    "movie_id": "m1", "movie_title": "Peli"})
+                                    "movie_id": "ca996425-384f-58b0-8c25-be950041619d", "movie_title": "Peli"})
             assert resp.status_code == status.HTTP_200_OK, resp.text
 
     def test_delete_comentario_propio_con_user_id_string_de_bd_es_204(self):
@@ -507,8 +507,8 @@ class TestComments:
     def test_sin_sesion_es_401_en_todas_las_rutas_de_usuario(self):
         repo = FakeCommentRepo()
         rutas = [
-            ("POST", "/api/v1/comments", {"movie_id": "m1", "comment_text": "x"}),
-            ("PUT", "/api/v1/comments/x", {"movie_id": "m1", "comment_text": "x"}),
+            ("POST", "/api/v1/comments", {"movie_id": "ca996425-384f-58b0-8c25-be950041619d", "comment_text": "x"}),
+            ("PUT", "/api/v1/comments/x", {"movie_id": "ca996425-384f-58b0-8c25-be950041619d", "comment_text": "x"}),
             ("DELETE", "/api/v1/comments/x", None),
         ]
         for metodo, path, body in rutas:

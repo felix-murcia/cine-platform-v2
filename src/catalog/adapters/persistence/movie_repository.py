@@ -4,6 +4,7 @@ import base64
 import binascii
 import logging
 from collections.abc import Sequence
+from uuid import UUID
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session, defer
@@ -46,7 +47,7 @@ def _build_movie(
     model: MovieModel, poster: str | None, poster_omitted: bool = False
 ) -> Movie:
     return Movie(
-        id=str(model.id) if model.id else None,
+        id=UUID(model.id) if model.id else None,
         title=model.title,
         year=model.year,
         path=model.path,

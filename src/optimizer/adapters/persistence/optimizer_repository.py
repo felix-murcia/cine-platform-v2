@@ -1,5 +1,7 @@
 """Adaptador de salida PostgreSQL - Repositorio de trabajos de optimización"""
 
+from uuid import UUID
+
 from src.optimizer.adapters.persistence.optimization_job_model import (
     OptimizationJobModel,
 )
@@ -12,8 +14,8 @@ from src.shared.persistence.repository_base import PostgresRepository, id_value
 
 def _job_model_to_domain(model: OptimizationJobModel) -> OptimizationJob:
     return OptimizationJob(
-        id=str(model.id) if model.id else None,
-        movie_id=str(model.movie_id),
+        id=UUID(model.id),
+        movie_id=UUID(model.movie_id),
         status=model.status,
         profile=model.profile,
         result_file_path=model.result_file_path,

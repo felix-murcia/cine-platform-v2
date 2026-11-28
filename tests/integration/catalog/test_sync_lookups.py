@@ -61,7 +61,7 @@ def test_referencias_de_peliculas(session):
     alien = _movie(repo, "Alien")
 
     assert repo.list_file_refs() == [
-        CatalogEntryRef(id=alien.id, title="Alien", path="/m/Alien-2000.mkv")
+        CatalogEntryRef(id=str(alien.id), title="Alien", path="/m/Alien-2000.mkv")
     ]
 
 
@@ -81,6 +81,6 @@ def test_series_por_origen_y_referencias(session):
 
     assert [s.id for s in repo.list_by_metadata_source("local")] == [local.id]
     assert sorted(repo.list_file_refs(), key=lambda r: r.title) == [
-        CatalogEntryRef(id=local.id, title="Casera", path="/s/c"),
-        CatalogEntryRef(id=repo.find_by_name("Dark").id, title="Dark", path="/s/dark"),
+        CatalogEntryRef(id=str(local.id), title="Casera", path="/s/c"),
+        CatalogEntryRef(id=str(repo.find_by_name("Dark").id), title="Dark", path="/s/dark"),
     ]

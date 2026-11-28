@@ -1,6 +1,7 @@
 """Adaptador de salida PostgreSQL - Repositorio de series"""
 
 from collections.abc import Sequence
+from uuid import UUID
 
 from sqlalchemy.orm import Session, selectinload
 
@@ -16,8 +17,8 @@ from src.shared.persistence.repository_base import PostgresRepository, id_value
 
 def _episode_model_to_domain(model: EpisodeModel) -> Episode:
     return Episode(
-        id=str(model.id) if model.id else None,
-        serie_id=str(model.serie_id) if model.serie_id else None,
+        id=UUID(model.id) if model.id else None,
+        serie_id=UUID(model.serie_id) if model.serie_id else None,
         season=model.season,
         episode_number=model.episode_number,
         title=model.title,
@@ -76,7 +77,7 @@ def _match_episodes(
 def _serie_model_to_domain(model: SerieModel) -> Serie:
     episodes = [_episode_model_to_domain(e) for e in (model.episodes or [])]
     return Serie(
-        id=str(model.id) if model.id else None,
+        id=UUID(model.id) if model.id else None,
         name=model.name,
         year_start=model.year_start,
         year_end=model.year_end,

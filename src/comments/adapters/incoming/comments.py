@@ -29,6 +29,7 @@ from src.comments.domain.ports.out.unit_of_work import CommentsUnitOfWork
 from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
 from src.shared.exceptions import NotFoundException
 from src.shared.kernel.authentication import Principal
+from src.shared.kernel.ids import parse_id
 
 router = APIRouter(prefix="/comments", tags=["comments"])
 
@@ -52,6 +53,10 @@ def _comment_out(c: Comment) -> CommentOut:
         created_at=c.created_at,
         updated_at=c.updated_at,
     )
+
+
+def _optional_id(value: str | None, field: str) -> UUID | None:
+    return parse_id(value, field) if value else None
 
 
 def _usuario_id_session(current_user: Principal):
@@ -135,11 +140,13 @@ def create_comment(
             user_id=user_id,
             username=current_user.username,
             avatar_url=current_user.avatar_url,
-            movie_id=payload.movie_id or None,
+            movie_id=_optional_id(payload.movie_id, "movie_id"),
             movie_title=payload.movie_title,
             tmdb_id=payload.tmdb_id,
             comment_text=payload.comment_text,
-            parent_comment_id=payload.parent_comment_id or None,
+            parent_comment_id=_optional_id(
+                payload.parent_comment_id, "parent_comment_id"
+            ),
             is_spoiler=payload.is_spoiler,
         )
     )

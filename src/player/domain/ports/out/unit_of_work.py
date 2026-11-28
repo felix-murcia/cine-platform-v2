@@ -1,6 +1,7 @@
 """Lo que el reproductor necesita de la unidad de trabajo."""
 
 from typing import Protocol
+from uuid import UUID
 
 from src.player.domain.ports.out.repositories import IProgressRepository
 
@@ -32,7 +33,7 @@ class MovieCard(Protocol):
 
 class EpisodeCard(Protocol):
     title: str
-    serie_id: str
+    serie_id: UUID | None
 
 
 class SerieCard(Protocol):

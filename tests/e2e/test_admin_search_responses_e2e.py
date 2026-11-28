@@ -34,14 +34,14 @@ def _guardar(*filas):
 
 
 def _pelicula():
-    return MovieModel(id="m-1", title="Alfa", year=2001, path="/a.mp4", filename="a")
+    return MovieModel(id="ecb62ab8-f5aa-5a0e-bd79-ea2d50600a9c", title="Alfa", year=2001, path="/a.mp4", filename="a")
 
 
 def test_jobs_activos(admin_client):
     _guardar(
         OptimizationJobModel(
-            id="j-1",
-            movie_id="m-1",
+            id="c4c4c555-55f1-5c55-8bb8-b8ddc75c5580",
+            movie_id="ecb62ab8-f5aa-5a0e-bd79-ea2d50600a9c",
             status="running",
             profile="balanced",
             created_at=_CUANDO,
@@ -54,8 +54,8 @@ def test_jobs_activos(admin_client):
         "success": True,
         "jobs": [
             {
-                "id": "j-1",
-                "name": "j-1",
+                "id": "c4c4c555-55f1-5c55-8bb8-b8ddc75c5580",
+                "name": "c4c4c555-55f1-5c55-8bb8-b8ddc75c5580",
                 "category": "movie",
                 "status": "running",
                 "progress": 0.0,
@@ -69,8 +69,8 @@ def test_jobs_activos(admin_client):
 def test_historial_de_optimizaciones(admin_client):
     _guardar(
         OptimizationHistoryModel(
-            id="h-1",
-            job_id="j-1",
+            id="b9a084d6-3263-5cd5-86e2-c8c483a363cb",
+            job_id="c4c4c555-55f1-5c55-8bb8-b8ddc75c5580",
             torrent_name="Torrent",
             status="completed",
             created_at=_CUANDO,
@@ -85,7 +85,7 @@ def test_historial_de_optimizaciones(admin_client):
 
     assert respuesta.json()["jobs"] == [
         {
-            "id": "h-1",
+            "id": "b9a084d6-3263-5cd5-86e2-c8c483a363cb",
             "name": "Torrent",
             "category": "movie",
             "status": "completed",
@@ -102,7 +102,7 @@ def test_historial_de_optimizaciones(admin_client):
 def _auto_sync(admin_client, **ejecucion):
     with patch.object(AutoSyncSubtitlesUseCase, "execute", **ejecucion):
         return admin_client.post(
-            "/api/v1/admin/subtitles/auto-sync", json={"movie_id": "m-1"}
+            "/api/v1/admin/subtitles/auto-sync", json={"movie_id": "ecb62ab8-f5aa-5a0e-bd79-ea2d50600a9c"}
         )
 
 
@@ -113,7 +113,7 @@ def test_auto_sync_de_subtitulos(admin_client):
 
     assert _auto_sync(admin_client, return_value="x").json() == {
         "success": True,
-        "movie_id": "m-1",
+        "movie_id": "ecb62ab8-f5aa-5a0e-bd79-ea2d50600a9c",
         "media_type": "movie",
         "language": "es",
     }
@@ -122,13 +122,13 @@ def test_auto_sync_de_subtitulos(admin_client):
 
 
 def test_busqueda_de_catalogo(client):
-    _guardar(_pelicula(), SerieModel(id="s-1", name="Alfa serie", path="/s"))
+    _guardar(_pelicula(), SerieModel(id="cb32974c-66d7-5c16-8c97-b096a3d2a8f9", name="Alfa serie", path="/s"))
 
     pelicula, serie = client.get("/api/v1/search?q=alfa").json()
 
     assert pelicula == {
         "type": "movie",
-        "id": "m-1",
+        "id": "ecb62ab8-f5aa-5a0e-bd79-ea2d50600a9c",
         "title": "Alfa",
         "year": 2001,
         "source": "catalog",
@@ -150,6 +150,6 @@ def test_busqueda_de_catalogo(client):
     }
     assert (serie["type"], serie["id"], serie["title"]) == (
         "serie",
-        "s-1",
+        "cb32974c-66d7-5c16-8c97-b096a3d2a8f9",
         "Alfa serie",
     )

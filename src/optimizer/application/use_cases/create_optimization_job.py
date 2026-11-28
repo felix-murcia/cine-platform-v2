@@ -3,6 +3,7 @@
 from src.optimizer.domain.models import JOB_STATUSES, OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationJobWriter
 from src.shared.exceptions import ValidationException
+from src.shared.kernel.ids import parse_id
 
 
 class CreateOptimizationJobUseCase:
@@ -34,7 +35,7 @@ class CreateOptimizationJobUseCase:
             raise ValidationException(f"estado no valido: {status}")
 
         job = OptimizationJob(
-            movie_id=movie_id,
+            movie_id=parse_id(movie_id, "movie_id"),
             status=status or "queued",
             profile=profile or "",
         )

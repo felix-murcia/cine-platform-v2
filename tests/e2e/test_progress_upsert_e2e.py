@@ -8,7 +8,7 @@ URL = "/api/v1/player/progress"
 
 
 def _guardar(client, **campos):
-    cuerpo = {"media_type": "movie", "media_id": "m-1", "duration": 100} | campos
+    cuerpo = {"media_type": "movie", "media_id": "ecb62ab8-f5aa-5a0e-bd79-ea2d50600a9c", "duration": 100} | campos
     return client.post(URL, json=cuerpo)
 
 

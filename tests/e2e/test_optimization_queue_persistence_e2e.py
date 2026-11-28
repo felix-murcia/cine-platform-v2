@@ -12,7 +12,7 @@ pytestmark = pytest.mark.usefixtures("sesion_admin")
 JOBS = "/api/v1/optimizer/jobs"
 
 
-def _encolar(movie_id="peli"):
+def _encolar(movie_id="ede23ec7-21c4-526a-90ef-8728f681ec25"):
     job = OptimizationJob(movie_id=movie_id, status="queued", profile="balanced")
     return OptimizationQueue(new_session).enqueue(job)
 
@@ -23,7 +23,7 @@ def test_lo_encolado_se_lee_desde_otra_sesion(client):
     leido = OptimizationQueue(new_session).get_status(str(saved.id))
 
     assert leido is not None
-    assert leido.movie_id == "peli"
+    assert str(leido.movie_id) == "ede23ec7-21c4-526a-90ef-8728f681ec25"
 
 
 def test_actualizar_y_borrar_persisten(client):
@@ -39,7 +39,7 @@ def test_actualizar_y_borrar_persisten(client):
 
 def test_crear_trabajo_persiste_una_sola_fila_con_el_id_devuelto(client):
     creado = client.post(
-        JOBS, json={"movie_id": "peli", "status": "queued", "profile": "balanced"}
+        JOBS, json={"movie_id": "ede23ec7-21c4-526a-90ef-8728f681ec25", "status": "queued", "profile": "balanced"}
     )
 
     assert creado.status_code == 201

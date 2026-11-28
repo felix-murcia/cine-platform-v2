@@ -58,9 +58,9 @@ def test_pelicula_movida_o_renombrada_conserva_su_id(session, tmp_path, nuevo):
 def test_una_escritura_atrasada_no_deshace_el_completado(session):
     repo = PostgresProgressRepository(session, auto_commit=False)
     datos = {
-        "user_id": "u-1",
+        "user_id": "84ab23fe-91d5-5e09-a52c-8ee943b692c8",
         "media_type": MediaType.MOVIE,
-        "media_id": "m-1",
+        "media_id": "ecb62ab8-f5aa-5a0e-bd79-ea2d50600a9c",
         "duration": 100,
     }
     repo.save(Progress(**datos, position=95, is_completed=True, watch_count=2))

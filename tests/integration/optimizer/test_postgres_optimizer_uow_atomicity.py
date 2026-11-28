@@ -6,6 +6,7 @@ y que commit/rollback funciona correctamente.
 Usa session_with_commit para permitir commit real y verificación entre sesiones.
 """
 
+from uuid import UUID
 import pytest
 from sqlalchemy.orm import Session
 from unittest.mock import MagicMock
@@ -28,7 +29,7 @@ from datetime import UTC, datetime
 from src.shared.adapters.local_file_system import LocalFileSystem
 
 
-def _make_job(movie_id="movie-test", torrent_id="999", status="completed"):
+def _make_job(movie_id="561ad64b-bc5c-5450-b994-6023f7052b25", torrent_id="999", status="completed"):
     job = OptimizationJob(
         movie_id=movie_id,
         status=status,
@@ -105,7 +106,7 @@ class TestOptimizerUoWAtomicity:
         history_repo = uow.optimization_history
 
         # Crear y guardar un job
-        job = _make_job(movie_id="movie-commit", torrent_id="999")
+        job = _make_job(movie_id="1e953c94-c5f0-57d1-b68c-f16618708645", torrent_id="999")
         saved_job = job_repo.save(job)
 
         # Crear y guardar una entrada de historial
@@ -123,7 +124,7 @@ class TestOptimizerUoWAtomicity:
 
             found_job = job_repo2.get_by_id(str(saved_job.id))
             assert found_job is not None
-            assert found_job.movie_id == "movie-commit"
+            assert found_job.movie_id == UUID("1e953c94-c5f0-57d1-b68c-f16618708645")
 
             found_entries = history_repo2.list_entries()
             assert len(found_entries) == 1
@@ -138,7 +139,7 @@ class TestOptimizerUoWAtomicity:
         history_repo = uow.optimization_history
 
         # Crear y guardar un job
-        job = _make_job(movie_id="movie-rollback", torrent_id="888")
+        job = _make_job(movie_id="76307371-c34e-5894-8504-e5515c8b22c5", torrent_id="888")
         saved_job = job_repo.save(job)
 
         # Crear y guardar una entrada de historial
@@ -168,7 +169,7 @@ class TestOptimizerUoWAtomicity:
         uow_setup = SqlAlchemyUnitOfWork(session_with_commit)
         job_repo = uow_setup.optimization_jobs
 
-        job = _make_job(movie_id="movie-atomic", torrent_id="777")
+        job = _make_job(movie_id="a25e3234-c7e8-53b6-a4b9-78e2462c0b28", torrent_id="777")
         saved_job = job_repo.save(job)
         uow_setup.commit()
         job_id = str(saved_job.id)
@@ -215,7 +216,7 @@ class TestOptimizerUoWAtomicity:
         uow_setup = SqlAlchemyUnitOfWork(session_with_commit)
         job_repo = uow_setup.optimization_jobs
 
-        job = _make_job(movie_id="movie-rollback2", torrent_id="666")
+        job = _make_job(movie_id="c59d2f80-3e27-57f1-bba2-7c7b1f678d84", torrent_id="666")
         saved_job = job_repo.save(job)
         uow_setup.commit()
         job_id = str(saved_job.id)

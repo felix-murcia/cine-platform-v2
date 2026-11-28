@@ -98,8 +98,8 @@ def test_marcar_completado(sesion):
 
 def test_reintentar(sesion):
     client = sesion(str(uuid4()))
-    url = "/api/v1/optimizer/retry/j1"
-    job = OptimizationJob(id="j1", movie_id="m1", status="queued")
+    url = "/api/v1/optimizer/retry/b04bbece-9dbc-5c40-ac1e-106d28ec2d05"
+    job = OptimizationJob(id="b04bbece-9dbc-5c40-ac1e-106d28ec2d05", movie_id="ca996425-384f-58b0-8c25-be950041619d", status="queued")
     with (
         patch(f"{_OPTIMIZER}.optimization_queue") as queue,
         patch(f"{_OPTIMIZER}.torrent_optimizer_service") as service,
@@ -109,11 +109,11 @@ def test_reintentar(sesion):
 
         queue.return_value.get_status.return_value = job
         assert client.post(url).json() == {
-            "id": "j1",
+            "id": "b04bbece-9dbc-5c40-ac1e-106d28ec2d05",
             "status": "queued",
             "message": "Reintento de optimización iniciado.",
         }
-        service.return_value.start_optimization.assert_called_once_with("j1")
+        service.return_value.start_optimization.assert_called_once_with("b04bbece-9dbc-5c40-ac1e-106d28ec2d05")
 
         job.status = "running"
         assert client.post(url).json() == {
@@ -125,14 +125,14 @@ def test_reintentar(sesion):
 
 def test_el_trabajo_queda_encolado_si_no_puede_arrancar(sesion):
     client = sesion(str(uuid4()))
-    job = OptimizationJob(id=_JOB_ID, movie_id="m1", status="queued")
+    job = OptimizationJob(id=_JOB_ID, movie_id="ca996425-384f-58b0-8c25-be950041619d", status="queued")
     with (
         patch(f"{_OPTIMIZER}.optimization_queue") as queue,
         patch(f"{_OPTIMIZER}.torrent_optimizer_service", side_effect=RuntimeError),
     ):
         queue.return_value.enqueue.return_value = job
         respuesta = client.post(
-            "/api/v1/optimizer/optimize-torrent", json={"movie_id": "m1"}
+            "/api/v1/optimizer/optimize-torrent", json={"movie_id": "ca996425-384f-58b0-8c25-be950041619d"}
         )
 
     assert (respuesta.status_code, respuesta.json()["status"]) == (200, "queued")

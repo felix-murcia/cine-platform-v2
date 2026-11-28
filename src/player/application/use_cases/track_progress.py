@@ -3,6 +3,7 @@
 from src.player.domain.models import MediaType, Progress
 from src.player.domain.ports.out.repositories import IProgressRepository
 from src.shared.exceptions import ValidationException
+from src.shared.kernel.ids import parse_id
 
 
 class TrackProgressUseCase:
@@ -45,15 +46,17 @@ class TrackProgressUseCase:
             ValueError: si los identificadores o las posiciones son inválidos.
         """
         self._validate(user_id, media_id, position, duration)
+        user_uuid = parse_id(user_id, "user_id")
+        media_uuid = parse_id(media_id, "media_id")
 
         progress = self._progress_repository.get_by_user_and_media(
             user_id, media_type, media_id
         )
         if progress is None:
             progress = Progress(
-                user_id=user_id,
+                user_id=user_uuid,
                 media_type=media_type,
-                media_id=media_id,
+                media_id=media_uuid,
                 duration=duration,
             )
 
