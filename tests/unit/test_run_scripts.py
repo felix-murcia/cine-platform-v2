@@ -53,3 +53,10 @@ def test_ningun_script_borra_volumenes():
 
 def test_el_frontend_de_produccion_solo_se_define_en_su_compose():
     assert "frontend" not in _servicios("docker-compose.yml")
+
+
+def test_el_arranque_e2e_se_detiene_si_falla_un_comando_canalizado():
+    script = _texto("scripts/start_e2e.sh")
+
+    # Sin pipefail, `seed ... | tail` oculta el fallo del seed.
+    assert script.index("\nset -eo pipefail\n") < script.index("| tail")

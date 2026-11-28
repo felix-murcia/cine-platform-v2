@@ -2,7 +2,7 @@
 # Levantar entorno E2E para Fase 9: postgres + oauth2-mock + backend + frontend.
 # Todo en localhost. Reproducible en clone limpio.
 # Idempotente: se puede ejecutar varias veces; detiene lo previo antes de levantar.
-set -e
+set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
