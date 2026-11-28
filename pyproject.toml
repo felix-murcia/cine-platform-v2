@@ -53,6 +53,8 @@ ignore = ["BLE001", "RUF009", "ASYNC210"]
 [tool.ruff.lint.per-file-ignores]
 "src/*/adapters/incoming/**/*.py" = ["B008"]
 "src/bootstrap/deps.py" = ["B008"]
+"src/bootstrap/administration.py" = ["B008"]
+"src/bootstrap/search.py" = ["B008"]
 # Clases base marcadoras, sin comportamiento propio.
 "src/shared/kernel/__init__.py" = ["B024"]
 

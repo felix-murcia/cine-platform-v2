@@ -5,6 +5,7 @@ from unittest.mock import Mock, MagicMock, patch
 import pytest
 
 from src.administration.adapters.incoming.admin import admin_jobs, admin_stats
+from src.bootstrap.administration import optimization_activity
 
 
 class _FakeSession:
@@ -37,13 +38,13 @@ def test_admin_jobs_historial_usa_list_optimization_history():
     entry.compression_ratio = 50.0
     entry.optimization_duration_seconds = 600
 
-    with patch("src.administration.adapters.incoming.admin.ListOptimizationHistoryUseCase") as mock_uc:
+    with patch("src.bootstrap.administration.ListOptimizationHistoryUseCase") as mock_uc:
         mock_uc.return_value.execute.return_value = [entry]
         res = admin_jobs(
             active=False,
             history=True,
             limit=20,
-            session=session,
+            activity=optimization_activity(session),
             _admin=Mock(),
         )
 

@@ -1,6 +1,5 @@
 """Rutas de API v1 - Administración del panel de control."""
 
-import asyncio
 import logging
 import threading
 from dataclasses import asdict
@@ -17,34 +16,25 @@ from src.administration.application.use_cases.check_services import (
 from src.administration.application.use_cases.get_admin_stats import (
     GetAdminStatsUseCase,
 )
-from src.bootstrap.container import (
-    optimization_history_repository,
-    optimization_job_repository,
-    statistics_source,
-    subtitle_service,
-    subtitle_synchronizer,
-    sync_clients,
+from src.administration.domain.ports import (
+    CatalogSync,
+    OptimizationActivity,
+    SubtitleAutoSync,
 )
-from src.bootstrap.deps import get_session, get_uow, media_storage
+from src.bootstrap.administration import (
+    catalog_sync,
+    optimization_activity,
+    subtitle_auto_sync,
+)
+from src.bootstrap.container import statistics_source
+from src.bootstrap.deps import get_session, get_uow
 from src.bootstrap.health import (
     acquisition_probes,
     library_disk_space,
     service_probes,
 )
-from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
-from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
-from src.optimizer.application.use_cases.list_optimization_history import (
-    ListOptimizationHistoryUseCase,
-)
-from src.optimizer.domain.models import OptimizationJob
-from src.player.application.use_cases.auto_sync_subtitles import (
-    AutoSyncSubtitlesUseCase,
-)
-from src.player.domain.models import MediaType
-from src.player.domain.ports.out.services import IMediaStorage
 from src.shared.adapters.incoming.auth_deps import require_admin, require_csrf
-from src.shared.adapters.local_file_system import LocalFileSystem
-from src.shared.config import SUBTITLE_CACHE_DIR
+from src.shared.kernel.media_type import MediaType
 from src.shared.kernel.unit_of_work import UnitOfWork
 
 logger = logging.getLogger(__name__)
@@ -75,7 +65,7 @@ def admin_services(
     return {"success": True, "services": {n: asdict(s) for n, s in services.items()}}
 
 
-def _job_out(job: OptimizationJob) -> dict[str, Any]:
+def _job_out(job: Any) -> dict[str, Any]:
     return {
         "id": job.id,
         "name": job.id,
@@ -95,7 +85,7 @@ def admin_jobs(
     active: bool = Query(False),
     history: bool = Query(False),
     limit: int = Query(20, ge=1, le=100),
-    session: Session = Depends(get_session),
+    activity: OptimizationActivity = Depends(optimization_activity),
     _admin=Depends(require_admin),
 ):
     """Jobs activos + historial de optimizaciones"""
@@ -103,14 +93,11 @@ def admin_jobs(
     history_jobs: list[dict[str, Any]] = []
 
     if active:
-        jobs = optimization_job_repository(session).list_active(limit)
-        active_jobs = [_job_out(job) for job in jobs]
+        active_jobs = [_job_out(job) for job in activity.active_jobs(limit)]
 
     if history:
         # Historial persistente: tabla optimization_history (fuente de verdad post-cierre)
-        repo = optimization_history_repository(session)
-        entries = ListOptimizationHistoryUseCase(repo).execute(limit=limit)
-        for entry in entries:
+        for entry in activity.history(limit):
             history_jobs.append(
                 {
                     "id": entry.id,
@@ -141,15 +128,6 @@ def admin_jobs(
 _sincronizacion_en_curso = threading.Lock()
 
 
-async def _ejecutar_y_cerrar(use_case, *clientes):
-    """Los clientes HTTP asíncronos pertenecen al loop de esta ejecución."""
-    try:
-        return await use_case.execute()
-    finally:
-        for cliente in clientes:
-            await cliente.close()
-
-
 @router.post(
     "/admin/sync",
     response_model=dict[str, Any],
@@ -160,36 +138,17 @@ def admin_sync_endpoint(
     uow: UnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
+    sync: CatalogSync = Depends(catalog_sync),
 ):
     """Ejecuta la sincronización completa del catálogo."""
     from src.bootstrap.container import catalog_cache
-    from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
 
     if not _sincronizacion_en_curso.acquire(blocking=False):
         raise HTTPException(
             status_code=409, detail="Ya hay una sincronización en curso"
         )
     try:
-        movie_repo = uow.movies
-        serie_repo = uow.series
-        metadata, posters = sync_clients()
-
-        use_case = SyncCatalogUseCase(
-            movie_reader=movie_repo,
-            movie_writer=movie_repo,
-            serie_reader=serie_repo,
-            serie_writer=serie_repo,
-            metadata_provider=metadata,
-            poster_service=posters,
-            filename_parser=MediaFilenameParser(),
-            movies_folder=MOVIES_FOLDER,
-            series_folder=SERIES_FOLDER,
-            catalog_cache=catalog_cache(),
-            unit_of_work=uow,
-            files=LocalFileSystem(),
-        )
-
-        result = asyncio.run(_ejecutar_y_cerrar(use_case, metadata, posters))
+        result = sync.execute()
     finally:
         _sincronizacion_en_curso.release()
     # Invalidar tras confirmar: antes, otra petición repoblaría datos antiguos.
@@ -198,17 +157,16 @@ def admin_sync_endpoint(
         catalog_cache().invalidate_all()
     except Exception:
         logger.warning("No se pudo invalidar la caché de catálogo", exc_info=True)
-    return result.dict()
+    return result
 
 
 @router.post("/admin/subtitles/auto-sync", response_model=dict[str, Any])
 def admin_subtitles_auto_sync(
     payload: AdminSubtitleAutoSyncRequest,
-    session: Session = Depends(get_session),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
-    storage: IMediaStorage = Depends(media_storage),
+    uow: UnitOfWork = Depends(get_uow),
+    auto_sync: SubtitleAutoSync = Depends(subtitle_auto_sync),
 ):
     """Fuerza la descarga y sincronizacion de subtitulos (auto-sync) para una pelicula.
 
@@ -224,16 +182,8 @@ def admin_subtitles_auto_sync(
         )
 
     media_type = MediaType.MOVIE.value
-    use_case = AutoSyncSubtitlesUseCase(
-        uow=uow,
-        storage=storage,
-        subtitle_service=subtitle_service(),
-        sync_service=subtitle_synchronizer(),
-        cache_dir=SUBTITLE_CACHE_DIR,
-        files=LocalFileSystem(),
-    )
     try:
-        synced_path = use_case.execute(media_type, movie_id, "es")
+        synced_path = auto_sync.execute(media_type, movie_id, "es")
     except RuntimeError as exc:
         logger.exception("[Admin] Error sincronizando subtitulos")
         raise HTTPException(

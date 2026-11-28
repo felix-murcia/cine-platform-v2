@@ -18,3 +18,9 @@ class IIndexerService(ABC):
     @abstractmethod
     def health(self) -> bool:
         """Verifica si el indexador está disponible."""
+
+
+class ICatalogSearch(ABC):
+    @abstractmethod
+    def search(self, query: str, limit: int, offset: int) -> list[dict]:
+        """Películas y series que coinciden, como resultados de búsqueda."""

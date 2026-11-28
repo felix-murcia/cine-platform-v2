@@ -25,46 +25,6 @@ ESTADISTICAS = {
     ),
 }
 
-# Deuda pendiente: solo puede disminuir.
-DEUDA = {
-    (
-        "administration/adapters/incoming/admin.py",
-        "src.catalog.application.use_cases.sync_catalog",
-    ),
-    (
-        "administration/adapters/incoming/admin.py",
-        "src.catalog.domain.services.media_filename_parser",
-    ),
-    (
-        "administration/adapters/incoming/admin.py",
-        "src.optimizer.application.use_cases.list_optimization_history",
-    ),
-    (
-        "administration/adapters/incoming/admin.py",
-        "src.optimizer.domain.models",
-    ),
-    (
-        "administration/adapters/incoming/admin.py",
-        "src.player.application.use_cases.auto_sync_subtitles",
-    ),
-    (
-        "administration/adapters/incoming/admin.py",
-        "src.player.domain.models",
-    ),
-    (
-        "administration/adapters/incoming/admin.py",
-        "src.player.domain.ports.out.services",
-    ),
-    (
-        "search/adapters/incoming/search.py",
-        "src.catalog.application.use_cases.search",
-    ),
-    (
-        "search/adapters/incoming/search.py",
-        "src.catalog.domain.models",
-    ),
-}
-
 
 def _imports_ajenos() -> set[tuple[str, str]]:
     found = set()
@@ -90,11 +50,11 @@ def _imports_ajenos() -> set[tuple[str, str]]:
 
 
 def test_no_aparecen_imports_nuevos_entre_contextos():
-    assert sorted(_imports_ajenos() - ESTADISTICAS - DEUDA) == []
+    assert sorted(_imports_ajenos() - ESTADISTICAS) == []
 
 
 def test_las_listas_no_conservan_imports_ya_eliminados():
-    assert sorted((ESTADISTICAS | DEUDA) - _imports_ajenos()) == []
+    assert sorted(ESTADISTICAS - _imports_ajenos()) == []
 
 
 def test_cada_contexto_declara_sus_esquemas_http():

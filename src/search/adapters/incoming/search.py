@@ -4,20 +4,13 @@ import logging
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
-from src.bootstrap.deps import (
-    authenticator,
-    get_uow,
-    jackett_indexer,
-    prowlarr_indexer,
-)
-from src.catalog.application.use_cases.search import (
-    SearchUseCase as CatalogSearchUseCase,
-)
-from src.catalog.domain.models import Movie, Serie
+from src.bootstrap.deps import authenticator, jackett_indexer, prowlarr_indexer
+from src.bootstrap.search import catalog_search
 from src.search.application.use_cases.parallel_search import ParallelSearchUseCase
 from src.search.application.use_cases.search_content import SearchContentUseCase
 from src.search.domain.errors import IndexerUnavailableError
 from src.search.domain.models import SearchResult as TorrentSearchResult
+from src.search.domain.ports.out import ICatalogSearch
 from src.shared.adapters.incoming.auth_deps import (
     get_current_user,
     require_admin,
@@ -25,7 +18,6 @@ from src.shared.adapters.incoming.auth_deps import (
 )
 from src.shared.config import JACKETT_ENABLED, PROWLARR_ENABLED
 from src.shared.kernel.authentication import IAuthenticator
-from src.shared.kernel.unit_of_work import UnitOfWork
 
 
 class SearchTorrentsRequest(BaseModel):
@@ -37,37 +29,6 @@ class SearchTorrentsRequest(BaseModel):
 
 router = APIRouter(prefix="/search", tags=["search"])
 logger = logging.getLogger(__name__)
-
-
-def _movie_to_result(m: Movie) -> dict:
-    return {
-        "type": "movie",
-        "id": str(m.id),
-        "title": m.title,
-        "year": m.year,
-        "thumbnail": m.thumbnail,
-        "duration": m.duration,
-        "size": m.size,
-        "genre": m.genre,
-        "director": m.director,
-        "imdb_rating": m.imdb_rating,
-        "source": "catalog",
-    }
-
-
-def _serie_to_result(s: Serie) -> dict:
-    return {
-        "type": "serie",
-        "id": str(s.id),
-        "title": s.name,
-        "year_start": s.year_start,
-        "year_end": s.year_end,
-        "thumbnail": s.thumbnail,
-        "total_seasons": s.total_seasons,
-        "genre": s.genre,
-        "imdb_rating": s.imdb_rating,
-        "source": "catalog",
-    }
 
 
 def _torrent_to_result(r: TorrentSearchResult) -> dict:
@@ -99,17 +60,11 @@ def search_content(
     include_torrents: bool = Query(
         False, description="Incluir resultados de indexadores torrent"
     ),
-    uow: UnitOfWork = Depends(get_uow),
+    catalog: ICatalogSearch = Depends(catalog_search),
 ):
     """Busca contenido en el catálogo local y opcionalmente en indexadores de torrents."""
     # 1. Buscar en catálogo local (siempre)
-    catalog_results = CatalogSearchUseCase(uow.movies, uow.series).execute(
-        query=q, limit=limit, offset=offset
-    )
-
-    results: list[dict] = []
-    results.extend(_movie_to_result(m) for m in catalog_results.movies.items)
-    results.extend(_serie_to_result(s) for s in catalog_results.series.items)
+    results = catalog.search(query=q, limit=limit, offset=offset)
 
     # 2. Opcional: buscar en indexadores de torrents (Prowlarr/Jackett)
     if include_torrents:

@@ -10,9 +10,18 @@ import pytest
 from fastapi import HTTPException
 from fastapi.routing import APIRoute
 from src.administration.adapters.incoming import admin
+from src.bootstrap.administration import catalog_sync
 
 _ADMIN = "src.administration.adapters.incoming.admin"
 _SRC = Path(__file__).resolve().parents[6] / "src"
+
+
+_COMPOSICION = "src.bootstrap.administration"
+
+
+def _llamar():
+    uow = Mock()
+    return admin.admin_sync_endpoint(uow=uow, sync=catalog_sync(uow))
 
 
 def _sincronizar(execute=None):
@@ -22,11 +31,11 @@ def _sincronizar(execute=None):
     metadata, posters = Mock(close=AsyncMock()), Mock(close=AsyncMock())
     caso = Mock(execute=execute or AsyncMock(return_value=resultado))
     with (
-        patch(f"{_ADMIN}.SyncCatalogUseCase", return_value=caso),
-        patch(f"{_ADMIN}.sync_clients", return_value=(metadata, posters)),
+        patch(f"{_COMPOSICION}.SyncCatalogUseCase", return_value=caso),
+        patch(f"{_COMPOSICION}.sync_clients", return_value=(metadata, posters)),
         patch("src.bootstrap.container.catalog_cache", return_value=Mock()),
     ):
-        return admin.admin_sync_endpoint(uow=Mock()), metadata, posters
+        return _llamar(), metadata, posters
 
 
 def _todas_las_rutas():
@@ -62,11 +71,11 @@ def test_los_clientes_se_cierran_aunque_falle_la_sincronizacion():
     metadata, posters = Mock(close=AsyncMock()), Mock(close=AsyncMock())
     caso = Mock(execute=AsyncMock(side_effect=RuntimeError("disco")))
     with (
-        patch(f"{_ADMIN}.SyncCatalogUseCase", return_value=caso),
-        patch(f"{_ADMIN}.sync_clients", return_value=(metadata, posters)),
+        patch(f"{_COMPOSICION}.SyncCatalogUseCase", return_value=caso),
+        patch(f"{_COMPOSICION}.sync_clients", return_value=(metadata, posters)),
         pytest.raises(RuntimeError),
     ):
-        admin.admin_sync_endpoint(uow=Mock())
+        _llamar()
 
     metadata.close.assert_awaited_once_with()
     posters.close.assert_awaited_once_with()

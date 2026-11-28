@@ -6,10 +6,7 @@ import pytest
 
 from src.administration.adapters.incoming.admin import admin_subtitles_auto_sync
 from fastapi import HTTPException
-
-
-class _FakeSession:
-    pass
+from src.bootstrap.administration import subtitle_auto_sync
 
 
 def _make_uow(entity=None):
@@ -30,16 +27,15 @@ def test_admin_subtitles_auto_sync_exito():
     storage = Mock()
 
     with patch(
-        "src.administration.adapters.incoming.admin.AutoSyncSubtitlesUseCase",
+        "src.bootstrap.administration.AutoSyncSubtitlesUseCase",
         return_value=Mock(execute=Mock(return_value="/tmp/synced.vtt")),
     ) as mock_uc:
         res = admin_subtitles_auto_sync(
             payload=Mock(movie_id=movie_id),
-            session=_FakeSession(),
             _admin=Mock(),
             _csrf=Mock(),
             uow=uow,
-            storage=storage,
+            auto_sync=subtitle_auto_sync(uow, storage),
         )
 
     mock_uc.assert_called_once()
@@ -57,11 +53,10 @@ def test_admin_subtitles_auto_sync_pelicula_no_encontrada():
     with pytest.raises(HTTPException) as exc:
         admin_subtitles_auto_sync(
             payload=Mock(movie_id=movie_id),
-            session=_FakeSession(),
             _admin=Mock(),
             _csrf=Mock(),
             uow=uow,
-            storage=Mock(),
+            auto_sync=subtitle_auto_sync(uow, Mock()),
         )
 
     assert exc.value.status_code == 404
@@ -72,17 +67,16 @@ def test_admin_subtitles_auto_sync_sync_fallo():
     uow = _make_uow(entity=_make_entity())
 
     with patch(
-        "src.administration.adapters.incoming.admin.AutoSyncSubtitlesUseCase",
+        "src.bootstrap.administration.AutoSyncSubtitlesUseCase",
         return_value=Mock(execute=Mock(side_effect=RuntimeError("no subtitles"))),
     ):
         with pytest.raises(HTTPException) as exc:
             admin_subtitles_auto_sync(
                 payload=Mock(movie_id=movie_id),
-                session=_FakeSession(),
                 _admin=Mock(),
                 _csrf=Mock(),
                 uow=uow,
-                storage=Mock(),
+                auto_sync=subtitle_auto_sync(uow, Mock()),
             )
 
     assert exc.value.status_code == 500
