@@ -3,7 +3,8 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Column, DateTime, Index, String
+from sqlalchemy import DateTime, Index, String
+from sqlalchemy.orm import Mapped, mapped_column
 
 from src.shared.kernel.clock import utcnow
 from src.shared.persistence.base import Base
@@ -19,14 +20,26 @@ class RefreshTokenModel(Base):
 
     __tablename__ = "refresh_tokens"
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id = Column(String(36), nullable=False, index=True)
-    token_hash = Column(String(255), nullable=False, unique=True, index=True)
-    jti = Column(String(36), nullable=False, unique=True, index=True)
-    family_id = Column(String(36), nullable=False, index=True)
-    expires_at = Column(DateTime(timezone=True), nullable=False)
-    revoked_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    token_hash: Mapped[str] = mapped_column(
+        String(255), nullable=False, unique=True, index=True
+    )
+    jti: Mapped[str] = mapped_column(
+        String(36), nullable=False, unique=True, index=True
+    )
+    family_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
 
     __table_args__ = (Index("ix_refresh_tokens_user_expires", "user_id", "expires_at"),)
 

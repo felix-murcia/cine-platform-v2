@@ -1,15 +1,16 @@
 """Modelos SQLAlchemy: Historial y favoritos"""
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import (
-    Column,
     DateTime,
     Integer,
     String,
     UniqueConstraint,
     func,
 )
+from sqlalchemy.orm import Mapped, mapped_column
 
 from src.shared.kernel.clock import utcnow
 from src.shared.persistence.base import Base
@@ -18,17 +19,19 @@ from src.shared.persistence.base import Base
 class WatchHistoryModel(Base):
     __tablename__ = "watch_history"
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id = Column(String(36), nullable=False, index=True)
-    media_type = Column(String(50), nullable=False, default="movie")
-    media_id = Column(String(36), nullable=False, index=True)
-    watch_date = Column(
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    media_type: Mapped[str] = mapped_column(String(50), nullable=False, default="movie")
+    media_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    watch_date: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
         default=utcnow,
     )
-    duration_watched = Column(Integer, nullable=False, default=0)
+    duration_watched: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
 class FavoriteModel(Base):
@@ -39,11 +42,15 @@ class FavoriteModel(Base):
         ),
     )
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id = Column(String(36), nullable=False, index=True)
-    media_type = Column(String(50), nullable=False, default="movie")
-    media_id = Column(String(36), nullable=False, index=True)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    media_type: Mapped[str] = mapped_column(String(50), nullable=False, default="movie")
+    media_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
 
 
 class WatchlistItemModel(Base):
@@ -56,8 +63,12 @@ class WatchlistItemModel(Base):
         ),
     )
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id = Column(String(36), nullable=False, index=True)
-    media_type = Column(String(50), nullable=False, default="movie")
-    media_id = Column(String(36), nullable=False, index=True)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    media_type: Mapped[str] = mapped_column(String(50), nullable=False, default="movie")
+    media_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )

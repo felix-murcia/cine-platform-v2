@@ -1,11 +1,12 @@
 """Modelo SQLAlchemy: Movie"""
 
 import uuid
+from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
-    Column,
     DateTime,
     Float,
     Integer,
@@ -17,7 +18,7 @@ from sqlalchemy import (
     or_,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import column_property
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from src.shared.kernel.clock import utcnow
 from src.shared.persistence.base import Base
@@ -26,59 +27,67 @@ from src.shared.persistence.base import Base
 class MovieModel(Base):
     __tablename__ = "movies"
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    title = Column(String(255), nullable=False, index=True)
-    year = Column(Integer, nullable=True, index=True)
-    path = Column(Text, nullable=False, default="")
-    filename = Column(String(255), nullable=False, default="")
-    thumbnail = Column(Text, nullable=True)
-    duration = Column(Integer, nullable=True)
-    size = Column(BigInteger, nullable=True)
-    imdb_id = Column(String(50), nullable=True, index=True)
-    plot = Column(Text, nullable=True)
-    genre = Column(String(100), nullable=True, index=True)
-    director = Column(String(255), nullable=True)
-    actors = Column(Text, nullable=True)
-    poster = Column(Text, nullable=True)
-    poster_image = Column(LargeBinary, nullable=True)  # AVIF binario (legacy: BYTEA)
-    poster_mime = Column(String(50), nullable=True)
-    imdb_rating = Column(Float, nullable=True)
-    runtime = Column(Integer, nullable=True)
-    language = Column(String(50), nullable=True)
-    country = Column(String(100), nullable=True)
-    awards = Column(Text, nullable=True)
-    box_office = Column(String(100), nullable=True)
-    production = Column(String(255), nullable=True)
-    codec = Column(String(50), nullable=True)
-    resolution = Column(String(50), nullable=True)
-    is_optimized = Column(Boolean, nullable=False, default=False)
-    optimized_profile = Column(String(100), nullable=True)
-    metadata_source = Column(String(50), nullable=False, default="local")
-    trailer_url = Column(Text, nullable=True)
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    year: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    path: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    filename: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    thumbnail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    duration: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    size: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    imdb_id: Mapped[str | None] = mapped_column(String(50), nullable=True, index=True)
+    plot: Mapped[str | None] = mapped_column(Text, nullable=True)
+    genre: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    director: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    actors: Mapped[str | None] = mapped_column(Text, nullable=True)
+    poster: Mapped[str | None] = mapped_column(Text, nullable=True)
+    poster_image: Mapped[bytes | None] = mapped_column(
+        LargeBinary, nullable=True
+    )  # AVIF binario (legacy: BYTEA)
+    poster_mime: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    imdb_rating: Mapped[float | None] = mapped_column(Float, nullable=True)
+    runtime: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    language: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    awards: Mapped[str | None] = mapped_column(Text, nullable=True)
+    box_office: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    production: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    codec: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    resolution: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    is_optimized: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    optimized_profile: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    metadata_source: Mapped[str] = mapped_column(
+        String(50), nullable=False, default="local"
+    )
+    trailer_url: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Metadatos del legacy (tabla catalog) alineados en V2
-    rated = Column(String(10), nullable=True)
-    released = Column(String(50), nullable=True)
-    writer = Column(String(1000), nullable=True)
-    plot_es = Column(Text, nullable=True)
-    metascore = Column(Integer, nullable=True)
-    imdb_votes = Column(String(20), nullable=True)
-    original_title = Column(String(500), nullable=True)
-    budget = Column(String(100), nullable=True)
-    tagline = Column(Text, nullable=True)
-    popularity_rank = Column(Integer, nullable=True)
-    opening_weekend = Column(String(100), nullable=True)
-    quality = Column(String(50), nullable=True)
-    notes = Column(Text, nullable=True)
-    omdb_enriched = Column(Boolean, nullable=False, default=False)
-    ratings = Column(JSONB, nullable=True)
-    keywords = Column(JSONB, nullable=True)
-    filming_locations = Column(JSONB, nullable=True)
-    full_response = Column(JSONB, nullable=True)
-    hero_image = Column(LargeBinary, nullable=True)
+    rated: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    released: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    writer: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    plot_es: Mapped[str | None] = mapped_column(Text, nullable=True)
+    metascore: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    imdb_votes: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    original_title: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    budget: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    tagline: Mapped[str | None] = mapped_column(Text, nullable=True)
+    popularity_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    opening_weekend: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    quality: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    omdb_enriched: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    ratings: Mapped[Any] = mapped_column(JSONB, nullable=True)
+    keywords: Mapped[Any] = mapped_column(JSONB, nullable=True)
+    filming_locations: Mapped[Any] = mapped_column(JSONB, nullable=True)
+    full_response: Mapped[Any] = mapped_column(JSONB, nullable=True)
+    hero_image: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
 
-    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
-    updated_at = Column(
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
     )
 
