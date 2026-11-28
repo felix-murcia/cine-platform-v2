@@ -1,4 +1,4 @@
-import { Episode } from '@/components/SerieDetail'
+import { Episode } from '@/components/SerieDetailClient'
 
 interface SeasonTabProps {
   season: number
