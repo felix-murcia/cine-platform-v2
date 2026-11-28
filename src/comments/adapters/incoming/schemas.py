@@ -28,6 +28,13 @@ class CommentCreate(CommentBase):
     username: str | None = None
 
 
+class CommentUpdate(BaseModel):
+    """Entrada de edición: solo lo que el autor puede cambiar."""
+
+    comment_text: str = Field(..., min_length=1)
+    is_spoiler: bool = False
+
+
 class CommentOut(CommentBase):
     id: UUID | None = None
     avatar_url: str | None = None

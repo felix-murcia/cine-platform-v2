@@ -9,6 +9,7 @@ from src.comments.adapters.incoming.schemas import (
     CommentCreate,
     CommentOut,
     CommentPage,
+    CommentUpdate,
 )
 from src.comments.application.use_cases.create_comment import (
     CreateCommentPayload,
@@ -146,7 +147,7 @@ def create_comment(
 @router.put("/{comment_id}", response_model=CommentOut)
 def update_comment(
     comment_id: str,
-    payload: CommentCreate,
+    payload: CommentUpdate,
     current_user: Principal = Depends(get_current_user),
     uow: UnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),

@@ -358,6 +358,26 @@
         "title": "CommentPage",
         "type": "object"
       },
+      "CommentUpdate": {
+        "description": "Entrada de edición: solo lo que el autor puede cambiar.",
+        "properties": {
+          "comment_text": {
+            "minLength": 1,
+            "title": "Comment Text",
+            "type": "string"
+          },
+          "is_spoiler": {
+            "default": false,
+            "title": "Is Spoiler",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "comment_text"
+        ],
+        "title": "CommentUpdate",
+        "type": "object"
+      },
       "DlnaPlayRequest": {
         "properties": {
           "av_control_url": {
@@ -5346,7 +5366,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CommentCreate"
+                "$ref": "#/components/schemas/CommentUpdate"
               }
             }
           },

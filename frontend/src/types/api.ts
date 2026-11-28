@@ -1877,6 +1877,19 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * CommentUpdate
+         * @description Entrada de edición: solo lo que el autor puede cambiar.
+         */
+        CommentUpdate: {
+            /** Comment Text */
+            comment_text: string;
+            /**
+             * Is Spoiler
+             * @default false
+             */
+            is_spoiler: boolean;
+        };
         /** DlnaPlayRequest */
         DlnaPlayRequest: {
             /** Av Control Url */
@@ -3982,7 +3995,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CommentCreate"];
+                "application/json": components["schemas"]["CommentUpdate"];
             };
         };
         responses: {

@@ -136,3 +136,19 @@ def test_el_trabajo_queda_encolado_si_no_puede_arrancar(sesion):
         )
 
     assert (respuesta.status_code, respuesta.json()["status"]) == (200, "queued")
+
+
+def test_editar_un_comentario_solo_exige_los_campos_que_cambian(sesion):
+    autor = str(uuid4())
+    url = f"/api/v1/comments/{_comentario(autor)}"
+    client = sesion(autor)
+
+    editado = client.put(url, json={"comment_text": "nuevo", "is_spoiler": True})
+    vacio = client.put(url, json={"comment_text": ""})
+
+    assert editado.status_code == 200, editado.text
+    assert (editado.json()["comment_text"], editado.json()["is_spoiler"]) == (
+        "nuevo",
+        True,
+    )
+    assert vacio.status_code == 422
