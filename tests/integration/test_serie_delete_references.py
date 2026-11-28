@@ -74,3 +74,29 @@ def test_sin_purgadores_no_se_borra_la_serie(session):
         repo.delete(str(serie.id))
 
     assert repo.get_by_id(str(serie.id)) is not None
+
+
+def test_retirar_un_episodio_elimina_solo_sus_referencias(session):
+    repo, serie_id, propias = _con_referencias(session)
+    serie = repo.get_by_id(serie_id)
+    serie.episodes = []
+
+    repo.update(serie)
+
+    assert _referenciados(session) == [sorted(_AJENAS + [propias[1]])] * 4
+
+
+def test_sin_purgadores_no_se_retiran_episodios(session):
+    repo = PostgresSerieRepository(session, auto_commit=False)
+    serie = repo.save(
+        Serie(
+            name="Z",
+            episodes=[
+                Episode(season=1, episode_number=1, title="E1", filename="z.mkv")
+            ],
+        )
+    )
+    serie.episodes = []
+
+    with pytest.raises(RuntimeError, match="purgadores"):
+        repo.update(serie)

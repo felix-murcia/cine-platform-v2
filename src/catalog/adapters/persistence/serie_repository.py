@@ -169,7 +169,10 @@ class PostgresSerieRepository(PostgresRepository, ISerieReader, ISerieWriter):
         """Conserva el id de cada episodio: progreso y favoritos apuntan a él."""
         parejas = _match_episodes(list(model.episodes), episodes)
         conservados = [m for m, _ in parejas if m is not None]
-        for sobrante in [m for m in model.episodes if m not in conservados]:
+        sobrantes = [m for m in model.episodes if m not in conservados]
+        if sobrantes:
+            self._purge([(MediaType.EPISODE, str(m.id)) for m in sobrantes])
+        for sobrante in sobrantes:
             model.episodes.remove(sobrante)
         # Borrar antes de insertar: el nombre de fichero es único.
         self._session.flush()
@@ -181,17 +184,20 @@ class PostgresSerieRepository(PostgresRepository, ISerieReader, ISerieWriter):
                 setattr(ep_model, field, getattr(episode, field))
         self._session.flush()
 
-    def delete(self, serie_id: str) -> bool:
+    def _purge(self, referencias: list[tuple[MediaType, str]]) -> None:
         if self._purgers is None:
-            raise RuntimeError("Borrar una serie exige los purgadores")
+            raise RuntimeError("Borrar series o episodios exige los purgadores")
+        for purger in self._purgers:
+            for media_type, media_id in referencias:
+                purger.purge(media_type, media_id)
+
+    def delete(self, serie_id: str) -> bool:
         model = self._session.get(SerieModel, serie_id)
         if model is None:
             return False
         referencias = [(MediaType.SERIE, serie_id)]
         referencias += [(MediaType.EPISODE, str(e.id)) for e in model.episodes]
-        for purger in self._purgers:
-            for media_type, media_id in referencias:
-                purger.purge(media_type, media_id)
+        self._purge(referencias)
         self._session.delete(model)
         self._persist()
         return True

@@ -1,5 +1,6 @@
 """C-09: actualizar una serie conserva el id de sus episodios."""
 
+from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
 from src.catalog.adapters.persistence.serie_repository import (
     PostgresSerieRepository,
 )
@@ -26,7 +27,7 @@ def _ids(serie: Serie) -> dict[str, str]:
 
 
 def _repo(session) -> PostgresSerieRepository:
-    return PostgresSerieRepository(session, auto_commit=False)
+    return SqlAlchemyUnitOfWork(session).series
 
 
 def test_update_conserva_los_id(session):
