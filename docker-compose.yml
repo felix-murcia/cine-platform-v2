@@ -4,6 +4,7 @@ services:
   # Puerto de host 5440: libres 5432-5436 (otros proyectos los usan).
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: cine_platform
       POSTGRES_USER: cine_user
@@ -23,6 +24,7 @@ services:
   # Redis - cache del backend (REDIS_URL). Sin puerto de host: solo red interna.
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -39,6 +41,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
+    restart: unless-stopped
     ports:
       - "5003:5000"
     env_file:

@@ -70,6 +70,7 @@ def _favorite_model_to_domain(model: FavoriteModel) -> Favorite:
         user_id=UUID(model.user_id),
         media_type=MediaType(model.media_type),
         media_id=UUID(model.media_id),
+        created_at=model.created_at,
     )
 
 

@@ -12,6 +12,7 @@ from fastapi import (
     status,
 )
 from fastapi.encoders import jsonable_encoder
+from fastapi.responses import RedirectResponse
 
 from src.bootstrap.container import catalog_cache
 from src.bootstrap.deps import get_uow
@@ -221,10 +222,11 @@ def get_movie_poster(
     request: Request,
     uow: CatalogUnitOfWork = Depends(get_uow),
 ):
-    """Sirve el póster incrustado de una película con caché agresiva.
+    """Sirve el póster de una película; el navegador lo revalida en cada uso.
 
     El ETag se deriva de la versión de la película, de modo que una petición
-    condicional responde 304 sin leer la imagen.
+    condicional responde 304 sin leer la imagen. Un póster guardado como URL
+    https se resuelve con una redirección.
     """
     version = uow.movies.get_poster_version(movie_id)
     if version is None:
@@ -232,17 +234,28 @@ def get_movie_poster(
             status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found"
         )
     headers = {
-        "Cache-Control": "public, max-age=31536000, immutable",
+        "Cache-Control": "public, no-cache",
         "ETag": f'"{movie_id}-{version}"',
     }
     if request.headers.get("if-none-match") == headers["ETag"]:
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     poster = uow.movies.get_poster(movie_id)
     if poster is None:
+        return _external_poster(uow.movies.get_by_id(movie_id))
+    return Response(content=poster.content, media_type=poster.mime, headers=headers)
+
+
+def _external_poster(movie: Movie | None) -> Response:
+    url = (movie.poster or "") if movie else ""
+    if not url.startswith("https://"):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Poster not found"
         )
-    return Response(content=poster.content, media_type=poster.mime, headers=headers)
+    return RedirectResponse(
+        url,
+        status_code=status.HTTP_302_FOUND,
+        headers={"Cache-Control": "public, no-cache"},
+    )
 
 
 @router.get("/movies/by-genre", response_model=dict[str, list[MovieListItemOut]])
