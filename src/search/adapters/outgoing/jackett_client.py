@@ -44,6 +44,12 @@ def _extract_language(title: str | None) -> str | None:
     return None
 
 
+def _describe(exc: Exception) -> str:
+    """Sin mensaje ni traza: httpx incluye en ellos la URL con la apikey."""
+    status = getattr(getattr(exc, "response", None), "status_code", "")
+    return f"{type(exc).__name__} {status}".strip()
+
+
 class JackettIndexerAdapter(IIndexerService):
     """Cliente HTTP sincronico contra la API de Jackett (indexador de torrents)."""
 
@@ -79,10 +85,10 @@ class JackettIndexerAdapter(IIndexerService):
             resp.raise_for_status()
             data = resp.json()
         except Exception as exc:
-            logger.exception("Jackett search failed")
+            logger.error("Jackett search failed: %s", _describe(exc))
             raise IndexerUnavailableError(
                 "Jackett no disponible", indexer="jackett"
-            ) from exc
+            ) from None
         results: list[SearchResult] = []
         for item in data.get("Results", []):
             results.append(
@@ -109,6 +115,6 @@ class JackettIndexerAdapter(IIndexerService):
         try:
             resp = self._client.get("/")
             return resp.status_code == 200
-        except Exception:
-            logger.exception("Jackett health check failed")
+        except Exception as exc:
+            logger.error("Jackett health check failed: %s", _describe(exc))
             return False
