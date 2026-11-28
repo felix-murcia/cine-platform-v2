@@ -95,7 +95,7 @@ def test_el_etag_cambia_al_cambiar_el_poster(client, session):
 
 
 @pytest.mark.parametrize(
-    "poster", [None, "https://example.com/p.jpg", "data:image/avif;base64,%%%"]
+    "poster", [None, "http://example.com/p.jpg", "data:image/avif;base64,%%%"]
 )
 def test_sin_imagen_incrustada_es_404(client, session, poster):
     url, _ = _save(session, poster)
@@ -104,6 +104,16 @@ def test_sin_imagen_incrustada_es_404(client, session, poster):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Poster not found"
+
+
+def test_un_poster_externo_https_redirige_a_su_url(client, session):
+    url, _ = _save(session, "https://example.com/p.jpg")
+
+    response = client.get(url, follow_redirects=False)
+
+    assert response.status_code == 302
+    assert response.headers["location"] == "https://example.com/p.jpg"
+    assert response.headers["cache-control"] == CACHE
 
 
 def test_pelicula_inexistente_es_404(client):
