@@ -427,3 +427,36 @@ async def test_injected_processor_is_used():
     processor.sync_single_serie.assert_awaited_once_with(
         "TestSerie", ["/series/Test/S01/Test-S01E01.mp4"], result
     )
+
+
+@pytest.mark.asyncio
+async def test_sync_single_serie_anade_los_episodios_nuevos():
+    """Una serie con episodios incorpora los que aparecen después."""
+    registrado = Episode(
+        id="ep-1",
+        season=1,
+        episode_number=1,
+        title="Título guardado",
+        path="/series/Dark/S01/Dark-S01E01.mp4",
+        filename="Dark-S01E01.mp4",
+    )
+    existente = Serie(id="sid-1", name="Dark", total_seasons=1, episodes=[registrado])
+    serie_reader = lector_series()
+    cargar(serie_reader, [existente])
+    processor, mocks = _make_processor(serie_reader=serie_reader)
+    result = SyncResult()
+
+    await processor.sync_single_serie(
+        "Dark",
+        ["/series/Dark/S01/Dark-S01E01.mp4", "/series/Dark/S02/Dark-S02E01.mp4"],
+        result,
+    )
+
+    mocks["serie_writer"].update.assert_called_once_with(existente)
+    assert existente.episodes[0] is registrado
+    assert [(e.season, e.episode_number) for e in existente.episodes] == [
+        (1, 1),
+        (2, 1),
+    ]
+    assert existente.total_seasons == 2
+    assert result.updated == 1

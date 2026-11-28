@@ -82,11 +82,10 @@ class SerieSyncProcessor:
     ) -> None:
         """Sincroniza una serie y sus episodios desde el filesystem."""
         episodes = self.discover_episodes(episode_files)
-        total_seasons = max((ep.season for ep in episodes), default=None)
 
         existing = self.find_existing_serie_by_name(serie_name)
         if existing:
-            await self._refresh_serie(existing, episodes, total_seasons, result)
+            await self._refresh_serie(existing, episodes, result)
             return
 
         metadata = await self._fetch_serie_metadata(serie_name, result)
@@ -97,14 +96,13 @@ class SerieSyncProcessor:
         self,
         existing: Serie,
         episodes: list[Episode],
-        total_seasons: int | None,
         result: SyncResult,
     ) -> None:
         """Completa metadatos y episodios de una serie ya registrada."""
         if existing.imdb_id and self._needs_backfill_serie(existing):
             await self.try_enrich_existing_serie(existing, result)
         try:
-            self._add_missing_episodes(existing, episodes, total_seasons, result)
+            self._add_missing_episodes(existing, episodes, result)
         except Exception as e:
             logger.warning(
                 "No se pudieron poblar episodios para serie '%s': %s",
@@ -116,21 +114,24 @@ class SerieSyncProcessor:
         self,
         existing: Serie,
         episodes: list[Episode],
-        total_seasons: int | None,
         result: SyncResult,
     ) -> None:
-        if existing.episodes or not episodes:
+        """Añade los no registrados; los existentes no se modifican."""
+        filenames = {e.filename for e in existing.episodes}
+        numbers = {(e.season, e.episode_number) for e in existing.episodes}
+        new = [
+            e
+            for e in episodes
+            if e.filename not in filenames
+            and (e.season, e.episode_number) not in numbers
+        ]
+        if not new:
             return
-        existing.episodes = episodes
-        existing.total_seasons = total_seasons
+        existing.episodes = [*existing.episodes, *new]
+        existing.total_seasons = max(e.season for e in existing.episodes)
         self._serie_writer.update(existing)
         result.updated += 1
-        logger.info(
-            "Serie '%s' poblada con %d episodios (%d temporadas)",
-            existing.name,
-            len(episodes),
-            total_seasons or 0,
-        )
+        logger.info("Serie '%s': %d episodios añadidos", existing.name, len(new))
 
     async def _fetch_serie_metadata(
         self, serie_name: str, result: SyncResult
@@ -217,9 +218,7 @@ class SerieSyncProcessor:
         existing = self.find_existing_serie_by_name(serie.name)
         if existing:
             try:
-                self._add_missing_episodes(
-                    existing, serie.episodes, serie.total_seasons, result
-                )
+                self._add_missing_episodes(existing, serie.episodes, result)
             except Exception:
                 logger.warning(
                     "No se pudo actualizar serie existente '%s' tras conflicto de sincronización",
