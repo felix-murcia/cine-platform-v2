@@ -14,7 +14,7 @@ from src.shared.config import DOWNLOAD_SEARCH_PATHS
 
 def build_service(queue, api=None, **ports) -> TorrentOptimizerService:
     defaults = {
-        "files": FilesystemInputFiles(DOWNLOAD_SEARCH_PATHS),
+        "files": FilesystemInputFiles(DOWNLOAD_SEARCH_PATHS, allowed_bases=["/"]),
         "library": FilesystemOptimizedLibrary("/media/movies"),
         "encode_params": build_encode_params,
         "monitor_client": MagicMock,

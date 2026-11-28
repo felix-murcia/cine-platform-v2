@@ -8,7 +8,7 @@ from src.optimizer.domain.models import OptimizationJob
 class IOptimizedLibrary(ABC):
     @abstractmethod
     def destination(self, job: OptimizationJob) -> str:
-        """Ruta final del resultado dentro de la biblioteca."""
+        """Ruta final dentro de la biblioteca. ValueError si la categoría no vale."""
 
     @abstractmethod
     def exists(self, path: str) -> bool: ...
