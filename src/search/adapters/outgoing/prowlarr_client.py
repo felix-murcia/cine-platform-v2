@@ -44,6 +44,12 @@ def _extract_language(title: str | None) -> str | None:
     return None
 
 
+def _describe(exc: Exception) -> str:
+    """Sin mensaje ni traza: httpx incluye en ellos la URL con la apikey."""
+    status = getattr(getattr(exc, "response", None), "status_code", "")
+    return f"{type(exc).__name__} {status}".strip()
+
+
 class ProwlarrIndexerAdapter(IIndexerService):
     """Cliente HTTP sincronico contra la API de Prowlarr (indexador de torrents)."""
 
@@ -77,10 +83,10 @@ class ProwlarrIndexerAdapter(IIndexerService):
             resp.raise_for_status()
             data = resp.json()
         except Exception as exc:
-            logger.exception("Prowlarr search failed")
+            logger.error("Prowlarr search failed: %s", _describe(exc))
             raise IndexerUnavailableError(
                 "Prowlarr no disponible", indexer="prowlarr"
-            ) from exc
+            ) from None
         results: list[SearchResult] = []
         if isinstance(data, dict):
             items = data.get("results", [])
@@ -118,6 +124,6 @@ class ProwlarrIndexerAdapter(IIndexerService):
         try:
             resp = self._client.get("/ping")
             return resp.status_code == 200
-        except Exception:
-            logger.exception("Prowlarr health check failed")
+        except Exception as exc:
+            logger.error("Prowlarr health check failed: %s", _describe(exc))
             return False
