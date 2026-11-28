@@ -1,6 +1,7 @@
 """Puertos de salida - Repositorio de refresh tokens (Fase 8 de Sprint A)"""
 
 from abc import ABC, abstractmethod
+from datetime import datetime
 
 
 class IRefreshTokenRepository(ABC):
@@ -22,6 +23,10 @@ class IRefreshTokenRepository(ABC):
 
         Retorna (user_id, jti, family_id, expires_at, revoked_at) o None.
         """
+
+    @abstractmethod
+    def session_started_at(self, token_plain: str) -> datetime | None:
+        """Alta del primer token de su familia (con zona). None si no existe."""
 
     @abstractmethod
     def mark_revoked(self, token_hash: str) -> None:

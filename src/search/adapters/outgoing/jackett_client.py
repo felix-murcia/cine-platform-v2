@@ -81,7 +81,7 @@ class JackettIndexerAdapter(IIndexerService):
         except Exception as exc:
             logger.exception("Jackett search failed")
             raise IndexerUnavailableError(
-                f"Jackett no disponible: {exc}", indexer="jackett"
+                "Jackett no disponible", indexer="jackett"
             ) from exc
         results: list[SearchResult] = []
         for item in data.get("Results", []):

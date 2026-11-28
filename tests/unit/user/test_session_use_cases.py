@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock
 
 import pytest
@@ -85,12 +86,14 @@ def test_login_de_usuario_inactivo():
     refresh.save.assert_not_called()
 
 
-def _refresh(rotation, user):
-    users, refresh, signer = Mock(), Mock(), Mock()
+def _refresh(rotation, user, started_at=None, refresh=None):
+    users, signer = Mock(), Mock()
+    refresh = refresh or Mock()
     refresh.rotate.return_value = rotation
+    refresh.session_started_at.return_value = started_at
     users.find_by_id.return_value = user
     signer.sign_token.return_value = "acceso"
-    return RefreshSessionUseCase(users, refresh, signer, 30)
+    return RefreshSessionUseCase(users, refresh, signer, 30, timedelta(days=1))
 
 
 def test_renovacion_emite_tokens_nuevos():
@@ -99,6 +102,20 @@ def test_renovacion_emite_tokens_nuevos():
     tokens = _refresh(("nuevo", "1"), user).execute("viejo")
 
     assert (tokens.access_token, tokens.refresh_token) == ("acceso", "nuevo")
+
+
+@pytest.mark.parametrize("hours,renews", [(23, True), (25, False)])
+def test_la_sesion_caduca_al_dia_del_inicio(hours, renews):
+    refresh = Mock()
+    use_case = _refresh(
+        ("nuevo", "1"),
+        User(email="a@b.c", username="a"),
+        started_at=datetime.now(UTC) - timedelta(hours=hours),
+        refresh=refresh,
+    )
+
+    assert (use_case.execute("viejo") is not None) is renews
+    assert refresh.rotate.called is renews
 
 
 def test_refresh_no_rotable_no_lanza():

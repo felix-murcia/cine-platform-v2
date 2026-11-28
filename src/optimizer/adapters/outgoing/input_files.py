@@ -5,6 +5,7 @@ import os
 from collections.abc import Sequence
 
 from src.optimizer.domain.ports.out.input_files import IInputFiles
+from src.shared.adapters.path_containment import is_within
 
 logger = logging.getLogger(__name__)
 
@@ -12,11 +13,12 @@ VIDEO_EXTENSIONS = (".mkv", ".mp4", ".avi", ".mov", ".webm", ".m4v")
 
 
 class FilesystemInputFiles(IInputFiles):
-    def __init__(self, search_paths: Sequence[str]):
+    def __init__(self, search_paths: Sequence[str], allowed_bases: list[str]):
         self._search_paths = search_paths
+        self._allowed_bases = allowed_bases
 
     def is_file(self, path: str | None) -> bool:
-        if not path:
+        if not path or not is_within(path, self._allowed_bases):
             return False
         try:
             return os.path.isfile(path)

@@ -9,6 +9,7 @@ from src.optimizer.domain.ports.out.library import IOptimizedLibrary
 from src.optimizer.domain.services.optimized_filename_sanitizer import (
     sanitize_optimized_filename,
 )
+from src.shared.adapters.path_containment import is_single_segment
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +35,10 @@ class FilesystemOptimizedLibrary(IOptimizedLibrary):
             or (os.path.basename(job.input_path) if job.input_path else "")
         )
         filename = sanitize_optimized_filename(raw_name)
-        return os.path.join(self._movies_folder, job.category or "", filename)
+        category = job.category or ""
+        if category and not is_single_segment(category):
+            raise ValueError(f"Categoría no válida: {category}")
+        return os.path.join(self._movies_folder, category, filename)
 
     def exists(self, path: str) -> bool:
         return os.path.exists(path)

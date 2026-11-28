@@ -10,7 +10,7 @@ from src.player.application.use_cases.casting import DeviceRegistry
 pytestmark = pytest.mark.usefixtures("sesion_admin")
 
 DLNA = "http://192.168.1.20:8000/AVTransport"
-STREAM = "http://cine/v.mp4"
+STREAM = "/api/v1/stream/movie/1?token=t"
 
 
 @pytest.fixture(autouse=True)
@@ -77,3 +77,14 @@ def test_chromecast_libera_la_conexion(client):
         client.post("/api/v1/cast/chromecast/play", json=body)
 
     chromecast.return_value.disconnect.assert_called_once()
+
+
+def test_rechaza_una_url_ajena_hacia_un_dispositivo_descubierto(client):
+    body = {"av_control_url": DLNA, "stream_url": "http://evil.example/v.mp4"}
+
+    with patch.object(dlna.requests, "post") as post:
+        response = client.post("/api/v1/cast/play", json=body)
+
+    assert response.status_code == 403
+    post.assert_not_called()
+

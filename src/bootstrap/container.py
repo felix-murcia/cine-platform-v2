@@ -216,7 +216,10 @@ def torrent_optimizer_service() -> TorrentOptimizerService:
     return TorrentOptimizerService(
         queue=optimization_queue(),
         api=ffmpeg_api_client(),
-        files=FilesystemInputFiles(DOWNLOAD_SEARCH_PATHS),
+        files=FilesystemInputFiles(
+            DOWNLOAD_SEARCH_PATHS,
+            allowed_bases=[DOWNLOADS_FOLDER, MOVIES_FOLDER, SERIES_FOLDER],
+        ),
         library=optimized_library(),
         encode_params=build_encode_params,
         # httpx.Client no es seguro entre hilos: uno por monitor

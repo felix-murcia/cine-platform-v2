@@ -76,7 +76,9 @@ def test_busqueda_en_disco(tmp_path, name, relative):
     target.parent.mkdir(exist_ok=True)
     target.write_bytes(b"x")
 
-    files = FilesystemInputFiles([str(tmp_path / "no"), str(tmp_path)])
+    files = FilesystemInputFiles(
+        [str(tmp_path / "no"), str(tmp_path)], allowed_bases=[str(tmp_path)]
+    )
 
     assert files.find_by_name(name) == str(target)
     assert files.find_by_name("otra") is None
@@ -90,6 +92,8 @@ def test_la_carpeta_manda_sobre_la_extension(tmp_path):
     (first / "v.mp4").write_bytes(b"x")
     (second / "v.mkv").write_bytes(b"x")
 
-    files = FilesystemInputFiles([str(first), str(second)])
+    files = FilesystemInputFiles(
+        [str(first), str(second)], allowed_bases=[str(tmp_path)]
+    )
 
     assert files.find_by_name("v") == str(first / "v.mp4")

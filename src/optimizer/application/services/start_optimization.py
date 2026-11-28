@@ -114,7 +114,13 @@ class StartOptimization:
 
     def _set_output(self, job_id: str, job: OptimizationJob) -> bool:
         """Fija el destino en la biblioteca; falla el trabajo si está ocupado."""
-        job.output_path = self._library.destination(job)
+        try:
+            job.output_path = self._library.destination(job)
+        except ValueError as invalid:
+            logger.warning("Job %s: %s", job_id, invalid)
+            job.set_error(str(invalid))
+            self._queue.update_job(job)
+            return False
         error = None
         if self._library.exists(job.output_path):
             # No se sobrescribe la biblioteca ni se gasta GPU en balde.

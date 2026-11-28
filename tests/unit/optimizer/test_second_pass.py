@@ -75,7 +75,7 @@ def _videos(tmp_path, *relative):
         path = tmp_path / name
         path.parent.mkdir(exist_ok=True)
         path.write_bytes(b"x")
-    return FilesystemInputFiles([str(tmp_path)])
+    return FilesystemInputFiles([str(tmp_path)], allowed_bases=[str(tmp_path)])
 
 
 def test_el_nombre_exacto_gana_a_la_coincidencia_parcial(tmp_path):
@@ -93,7 +93,7 @@ def test_varias_coincidencias_parciales_no_eligen_ninguna(tmp_path):
 def test_el_monitor_espera_al_menos_lo_que_admite_el_motor():
     admitted = inspect.signature(FFmpegAPIClient).parameters["timeout"].default
 
-    assert monitor_optimization.PROCESS_ID_TIMEOUT > admitted
+    assert admitted < monitor_optimization.PROCESS_ID_TIMEOUT
 
 
 def test_un_trabajo_en_marcha_cuenta_como_activo():

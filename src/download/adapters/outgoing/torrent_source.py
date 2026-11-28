@@ -28,7 +28,7 @@ def _from_url(url: str) -> dict[str, str]:
     response = _get(url, follow_redirects=False)
     if response.status_code in _REDIRECTS:
         return _from_redirect(url, response.headers.get("Location", ""))
-    _reject_forbidden(response, url)
+    _reject_forbidden(response)
     if response.status_code != 200:
         response.raise_for_status()
     elif str(response.url).startswith("magnet:"):
@@ -42,7 +42,7 @@ def _from_redirect(url: str, location: str) -> dict[str, str]:
     if not location.startswith("http"):
         return {"filename": url}
     response = _get(location)
-    _reject_forbidden(response, location)
+    _reject_forbidden(response)
     response.raise_for_status()
     return _metainfo(response.content)
 
@@ -51,11 +51,11 @@ def _get(url: str, **options):
     return httpx.get(url, timeout=_TIMEOUT, headers=_HEADERS, **options)
 
 
-def _reject_forbidden(response, url: str) -> None:
+def _reject_forbidden(response) -> None:
     if response.status_code == 403:
         raise TorrentSourceError(
-            "El sitio requiere autenticación para descargar el .torrent "
-            f"({url[:60]}). Usa un enlace magnet o configura las credenciales "
+            "El sitio requiere autenticación para descargar el .torrent. "
+            "Usa un enlace magnet o configura las credenciales "
             "del indexador en Prowlarr/Jackett."
         )
 

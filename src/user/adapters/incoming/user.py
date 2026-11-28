@@ -1,5 +1,6 @@
 """Rutas de API v1 - Usuarios y autenticación OAuth2"""
 
+from datetime import timedelta
 from secrets import token_urlsafe
 from urllib.parse import urlencode
 
@@ -27,6 +28,7 @@ from src.shared.config import (
     REFRESH_COOKIE_NAME,
     REFRESH_COOKIE_PATH,
     REFRESH_TOKEN_TTL_DAYS,
+    SESSION_MAX_AGE_DAYS,
 )
 from src.user.adapters.incoming.schemas import (
     AuthURLResponse,
@@ -312,7 +314,11 @@ def refresh_token(
         )
 
     tokens = RefreshSessionUseCase(
-        uow.users, uow.refresh_tokens, jwt_service(), REFRESH_TOKEN_TTL_DAYS
+        uow.users,
+        uow.refresh_tokens,
+        jwt_service(),
+        REFRESH_TOKEN_TTL_DAYS,
+        timedelta(days=SESSION_MAX_AGE_DAYS),
     ).execute(refresh_plain)
     if tokens is None:
         # Se responde sin lanzar: una excepcion haria rollback en get_uow y se

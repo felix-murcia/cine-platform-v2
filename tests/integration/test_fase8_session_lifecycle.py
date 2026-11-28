@@ -78,6 +78,9 @@ class FakeRefreshRepo:
                 count += 1
         return count
 
+    def session_started_at(self, token_plain):
+        return None
+
     def rotate(self, token_plain, ttl_days):
         token_hash = _hash(token_plain)
         found = self.find_by_hash(token_hash)
