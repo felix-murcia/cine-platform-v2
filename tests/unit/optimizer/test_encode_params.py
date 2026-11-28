@@ -41,3 +41,9 @@ def test_master_conserva_la_resolucion_original():
 
 def test_perfil_desconocido_usa_balanced():
     assert build_encode_params("inventado") == build_encode_params("balanced")
+
+
+def test_usa_el_control_de_tasa_vigente_con_dos_pasadas():
+    opciones = _opciones("balanced")
+
+    assert (opciones["-rc"], opciones["-multipass"]) == ("vbr", "fullres")
