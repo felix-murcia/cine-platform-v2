@@ -65,3 +65,8 @@ python_version = "3.12"
 markers = [
     "integration: tests de integración con servicios externos (skip si no hay credenciales)",
 ]
+
+# Librerías sin tipos publicados.
+[[tool.mypy.overrides]]
+module = ["pychromecast", "pychromecast.*", "pillow_heif"]
+ignore_missing_imports = true

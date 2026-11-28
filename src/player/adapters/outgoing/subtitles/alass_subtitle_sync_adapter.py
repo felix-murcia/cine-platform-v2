@@ -32,7 +32,7 @@ class AlassSubtitleSyncAdapter(ISubtitleSynchronizer):
         subtitle_path: str,
         output_path: str,
         video_path: str | None = None,
-    ) -> str | None:
+    ) -> str:
         """Sincroniza un fichero de subtítulos (SRT o VTT) con el audio del
         video usando alass-cli (fallback ffsubsync).
 

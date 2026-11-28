@@ -24,8 +24,8 @@ class CommentCreate(CommentBase):
     username se ignora; se toma del perfil de la sesión.
     """
 
-    user_id: str | None = None
-    username: str | None = None
+    user_id: str | None = None  # type: ignore[assignment]
+    username: str | None = None  # type: ignore[assignment]
 
 
 class CommentUpdate(BaseModel):

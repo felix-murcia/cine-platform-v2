@@ -49,7 +49,7 @@ class AutoSyncSubtitlesUseCase:
         self,
         media_type: str,
         media_id: str,
-        language: str | None = "es",
+        language: str = "es",
     ) -> str | None:
         """
         Descarga y sincroniza los subtítulos del medio indicado.

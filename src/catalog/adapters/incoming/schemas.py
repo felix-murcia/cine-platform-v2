@@ -154,7 +154,7 @@ class SerieCreate(SerieBase):
 
 
 class SerieUpdate(SerieBase):
-    name: str | None = None
+    name: str | None = None  # type: ignore[assignment]
 
 
 class SerieOut(SerieBase):

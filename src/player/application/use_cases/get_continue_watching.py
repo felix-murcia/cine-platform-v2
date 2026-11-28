@@ -1,5 +1,8 @@
 """Caso de uso US-011: Consultar reproducciones en curso"""
 
+from datetime import datetime
+from typing import cast
+
 from src.player.domain.models import Progress
 from src.player.domain.ports.out.repositories import IProgressRepository
 from src.shared.exceptions import ValidationException
@@ -38,5 +41,7 @@ class GetContinueWatchingUseCase:
             and progress.last_watched is not None
         ]
         return sorted(
-            candidates, key=lambda progress: progress.last_watched, reverse=True
+            candidates,
+            key=lambda progress: cast(datetime, progress.last_watched),
+            reverse=True,
         )

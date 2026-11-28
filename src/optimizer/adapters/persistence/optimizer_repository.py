@@ -26,7 +26,7 @@ def _job_model_to_domain(model: OptimizationJobModel) -> OptimizationJob:
         api_process_id=getattr(model, "api_process_id", None),
         eta=getattr(model, "eta", None),
         category=getattr(model, "category", None),
-        created_at=getattr(model, "created_at", None),
+        created_at=model.created_at,
         started_at=getattr(model, "started_at", None),
         completed_at=getattr(model, "completed_at", None),
     )

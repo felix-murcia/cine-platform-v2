@@ -69,11 +69,11 @@ class PostgresProgressRepository(
             ),
             else_=statement.excluded.watch_count,
         )
-        statement = statement.on_conflict_do_update(
+        upsert = statement.on_conflict_do_update(
             index_elements=list(_KEY), set_=updates
         ).returning(ProgressModel)
         model = self._session.scalars(
-            statement, execution_options={"populate_existing": True}
+            upsert, execution_options={"populate_existing": True}
         ).one()
         saved = _progress_model_to_domain(model)
         self._persist()

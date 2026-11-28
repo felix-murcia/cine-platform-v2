@@ -152,7 +152,11 @@ class MovieSyncProcessor:
         metadata = ImdbMetadataMapper.without_placeholders(metadata)
         data = metadata or {}
         runtime = data.get("Runtime")
-        minutes = int(runtime.split()[0]) if runtime not in (None, "N/A") else None
+        minutes = (
+            int(runtime.split()[0])
+            if runtime is not None and runtime != "N/A"
+            else None
+        )
         rating = data.get("imdbRating")
         # Sin género de IMDb se usa la carpeta padre, como organiza el legacy.
         genre = metadata["Genre"] if metadata else None
@@ -171,7 +175,9 @@ class MovieSyncProcessor:
             director=metadata["Director"] if metadata else None,
             actors=metadata["Actors"] if metadata else None,
             poster=poster,
-            imdb_rating=float(rating) if rating not in (None, "N/A") else None,
+            imdb_rating=float(rating)
+            if rating is not None and rating != "N/A"
+            else None,
             runtime=minutes,
             language=metadata["Language"] if metadata else None,
             country=metadata["Country"] if metadata else None,

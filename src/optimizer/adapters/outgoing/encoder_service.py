@@ -2,6 +2,7 @@
 
 import logging
 import os
+from typing import Any
 
 import httpx
 
@@ -114,7 +115,7 @@ class EncoderService(IEncoderService):
             return {"success": False, "gpu_available": False, "gpu_name": None}
 
 
-def _to_number(value: object | None) -> object | None:
+def _to_number(value: Any) -> object | None:
     if value is None or value == "":
         return None
     try:

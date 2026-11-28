@@ -5,7 +5,7 @@ este adaptador no es conocido por el dominio.
 """
 
 import logging
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 import httpx
 from src.download.adapters.outgoing.downloaded_video_locator import (
@@ -63,7 +63,8 @@ class TransmissionClientAdapter(ITorrentClient):
         self._timeout = timeout
         self._session_id: str | None = None
         self._client = httpx.Client(
-            base_url=self._url,
+            # Sin URL configurada httpx lanza TypeError aquí.
+            base_url=cast(str, self._url),
             headers={"Content-Type": "application/json"},
             timeout=timeout,
         )

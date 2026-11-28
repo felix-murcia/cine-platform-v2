@@ -1,5 +1,7 @@
 """Dependencias de la API v1 - resuelve repositorios del contenedor DI"""
 
+from collections.abc import Iterator
+
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
@@ -78,7 +80,7 @@ def authenticator(
     return AuthenticateUseCase(tokens, uow.users)
 
 
-def get_session() -> Session:
+def get_session() -> Iterator[Session]:
     """Sesion SQLAlchemy por request (legacy/compatibilidad).
 
     NOTA: Con auto_commit=False por defecto en repositorios, el caller

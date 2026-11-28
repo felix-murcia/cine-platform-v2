@@ -110,9 +110,7 @@ def list_users(
     _admin=Depends(require_admin),
 ):
     items, total = uow.users.list_paginated(limit=limit, offset=offset)
-    return UserPage(
-        items=[_user_out(u) for u in items], total=total, limit=limit, offset=offset
-    )
+    return UserPage(items=[_user_out(u) for u in items], total=total)
 
 
 @router.get(
@@ -212,11 +210,11 @@ def login_url(response: Response):
 
 @router.get("/auth/callback", tags=["auth"])
 def oauth2_callback(
+    request: Request,
+    response: Response,
     code: str | None = Query(None),
     state: str = Query(...),
     error: str | None = Query(None),
-    request: Request = None,
-    response: Response = None,
     uow: UserUnitOfWork = Depends(get_uow),
 ):
     """Callback BFF: recibe code del servidor OAuth2, canjea por token,
@@ -259,7 +257,10 @@ def oauth2_callback(
         response, REFRESH_COOKIE_NAME, tokens.refresh_token, path=REFRESH_COOKIE_PATH
     )
     _session_cookie(
-        response, PROVIDER_COOKIE_NAME, tokens.provider_token, path=REFRESH_COOKIE_PATH
+        response,
+        PROVIDER_COOKIE_NAME,
+        tokens.provider_token or "",
+        path=REFRESH_COOKIE_PATH,
     )
     # Borrar cookie PKCE
     _session_cookie(response, cv_cookie_name, "", path="/api/v1/users/auth", expires=0)

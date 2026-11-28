@@ -13,7 +13,6 @@ import subprocess
 
 from src.player.domain.ports.out.services.subtitle_service import (
     ISubtitleProvider,
-    ISubtitleSynchronizer,
     SubtitleTrack,
 )
 
@@ -33,7 +32,7 @@ _TEXT_CODECS = {
 }
 
 
-class FFmpegSubtitleExtractor(ISubtitleProvider, ISubtitleSynchronizer):
+class FFmpegSubtitleExtractor(ISubtitleProvider):
     """Subtítulos embebidos y sincronización usando ffprobe + ffmpeg."""
 
     def list_tracks(self, file_path: str) -> list[SubtitleTrack]:

@@ -127,7 +127,7 @@ def list_movies(
     uow: CatalogUnitOfWork = Depends(get_uow),
     current_user: Principal | None = Depends(get_current_user_optional),
 ):
-    return _list_movies(limit, offset, sort, dir, uow, current_user)
+    return _list_movies(limit, offset, sort, dir, uow=uow, current_user=current_user)
 
 
 @router.get("/movies/recent", response_model=list[MovieListItemOut])
@@ -148,7 +148,8 @@ def _list_movies(
     offset: int,
     sort: str = "created_at",
     dir: str = "desc",
-    uow: CatalogUnitOfWork = None,
+    *,
+    uow: CatalogUnitOfWork,
     current_user: Principal | None = None,
 ) -> MovieListPage:
     watched_ids = _get_watched_movie_ids(current_user, uow)
@@ -159,7 +160,7 @@ def _list_movies(
             limit=limit, offset=offset, sort=sort, dir=dir
         )
         return MovieListPage(
-            items=[_movie_list_out(m) for m in items],
+            items=[MovieListItemOut(**_movie_list_out(m)) for m in items],
             total=total,
             limit=limit,
             offset=offset,
@@ -196,7 +197,7 @@ def _list_recent_movies(
     limit: int,
     uow: CatalogUnitOfWork,
     current_user: Principal | None = None,
-) -> list[MovieListItemOut]:
+) -> list[dict]:
     """Devuelve las películas más recientes (sección Novedades) sin poster Base64."""
     watched_ids = _get_watched_movie_ids(current_user, uow)
     cache = catalog_cache()

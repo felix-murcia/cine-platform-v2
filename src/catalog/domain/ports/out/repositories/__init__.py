@@ -118,6 +118,9 @@ class ISerieReader(ABC):
     def get_by_genre(self, genre: str) -> list[Serie]: ...
 
     @abstractmethod
+    def get_by_id(self, serie_id: str) -> Serie | None: ...
+
+    @abstractmethod
     def get_with_episodes(self, serie_id: str) -> Serie | None: ...
 
     @abstractmethod

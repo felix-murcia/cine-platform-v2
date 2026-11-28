@@ -1,6 +1,7 @@
 """Puerto de salida - Cliente de torrents (Transmission)."""
 
 from abc import ABC, abstractmethod
+from typing import Protocol
 
 from src.download.domain.models import Torrent
 
@@ -42,7 +43,7 @@ class ITorrentClient(ABC):
         """Reanuda un torrent."""
 
 
-class IDownloadedFilesRemover(ABC):
+class IDownloadedFilesRemover(Protocol):
     """Puerto para borrar los archivos originales de una descarga.
 
     La implementación debe negarse a borrar cualquier ruta fuera de la raíz

@@ -16,8 +16,8 @@ class IInputFiles(ABC):
 
 class TorrentSummary(Protocol):
     name: str
-    download_dir: str
-    files: list
+    download_dir: str | None
+    files: list[dict]
 
 
 class TorrentFiles(Protocol):

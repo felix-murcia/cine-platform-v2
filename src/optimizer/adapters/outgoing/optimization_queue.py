@@ -3,6 +3,8 @@
 import threading
 from collections.abc import Callable
 
+from sqlalchemy.orm import Session
+
 from src.bootstrap.session import new_session
 from src.optimizer.adapters.persistence.optimizer_repository import (
     PostgresOptimizationJobRepository,
@@ -20,7 +22,7 @@ class OptimizationQueue(IOptimizationQueue):
     Persiste creando una sesión fresca por operación (thread-safe).
     """
 
-    def __init__(self, session_factory: Callable[[], object] = new_session):
+    def __init__(self, session_factory: Callable[[], Session] = new_session):
         self._session_factory = session_factory
         self._lock = threading.Lock()
 

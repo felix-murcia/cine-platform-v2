@@ -179,7 +179,9 @@ class SerieSyncProcessor:
             creator=None,
             actors=metadata["Actors"] if metadata else None,
             poster=metadata["Poster"] if metadata else None,
-            imdb_rating=float(rating) if rating not in (None, "N/A") else None,
+            imdb_rating=float(rating)
+            if rating is not None and rating != "N/A"
+            else None,
             total_seasons=max((ep.season for ep in episodes), default=None),
             trailer_url=data.get("Trailer"),
             episodes=episodes,

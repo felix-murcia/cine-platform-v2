@@ -30,6 +30,7 @@ def _init_engine() -> None:
 
 def new_session() -> Session:
     _init_engine()
+    assert _Session is not None
     return _Session()
 
 
@@ -42,6 +43,7 @@ def discarded_session() -> Iterator[Session]:
     espera por bloqueos ajenos se limita para que no quede colgada.
     """
     _init_engine()
+    assert _engine is not None
     with _engine.connect() as connection:
         transaction = connection.begin()
         connection.execute(text("SET LOCAL lock_timeout = '5s'"))

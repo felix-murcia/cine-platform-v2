@@ -80,7 +80,11 @@ class ImdbMetadataMapper:
                 pass
 
         rating = metadata.get("imdbRating")
-        if rating not in (None, "", "N/A") and movie.imdb_rating is None:
+        if (
+            rating is not None
+            and rating not in ("", "N/A")
+            and movie.imdb_rating is None
+        ):
             try:
                 movie.imdb_rating = float(rating)
                 changed = True
@@ -134,7 +138,11 @@ class ImdbMetadataMapper:
             changed = ImdbMetadataMapper.apply_fields(serie, years) or changed
 
         rating = metadata.get("imdbRating")
-        if rating not in (None, "", "N/A") and serie.imdb_rating is None:
+        if (
+            rating is not None
+            and rating not in ("", "N/A")
+            and serie.imdb_rating is None
+        ):
             try:
                 serie.imdb_rating = float(rating)
                 changed = True

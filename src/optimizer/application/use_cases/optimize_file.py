@@ -37,5 +37,6 @@ class OptimizeFileUseCase:
         )
         job_id = str(job.id)
         self._optimizer_service.start_optimization(job_id)
-        job = self._queue.get_status(job_id)
-        return {"id": job_id, "status": job.status, "profile": job.profile}
+        started = self._queue.get_status(job_id)
+        assert started is not None, "el trabajo recién encolado debe existir"
+        return {"id": job_id, "status": started.status, "profile": started.profile}

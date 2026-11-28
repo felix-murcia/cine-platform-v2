@@ -27,8 +27,8 @@ class CheckAvailabilityUseCase:
         available: list[str] = []
         unavailable: list[str] = []
         for h in hashes:
-            t = by_hash.get(h)
-            if t is not None and t.rate_upload > 0:
+            found = by_hash.get(h)
+            if found is not None and found.rate_upload > 0:
                 available.append(h)
             else:
                 unavailable.append(h)

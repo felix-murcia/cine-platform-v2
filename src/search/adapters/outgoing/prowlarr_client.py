@@ -2,6 +2,7 @@
 
 import logging
 import re
+from typing import cast
 
 import httpx
 from src.search.domain.errors import IndexerUnavailableError
@@ -55,7 +56,8 @@ class ProwlarrIndexerAdapter(IIndexerService):
         self._base_url = base_url or PROWLARR_URL
         self._api_key = api_key or PROWLARR_API_KEY
         self._client = httpx.Client(
-            base_url=self._base_url,
+            # Sin URL configurada httpx lanza TypeError aquí.
+            base_url=cast(str, self._base_url),
             headers={"X-Api-Key": self._api_key, "Content-Type": "application/json"},
             timeout=timeout,
         )

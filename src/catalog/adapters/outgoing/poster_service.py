@@ -88,7 +88,7 @@ class PosterServiceAdapter(IPosterService):
                 img.draft("RGB", _MAX_POSTER_SIZE)
                 if img.mode not in ("RGB", "RGBA") or img.mode == "RGBA":
                     img = img.convert("RGB")
-                img.thumbnail(_MAX_POSTER_SIZE, Image.LANCZOS)
+                img.thumbnail(_MAX_POSTER_SIZE, Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
                 img.save(buf, format="AVIF", quality=_AVIF_QUALITY, speed=_AVIF_SPEED)
                 return buf.getvalue()

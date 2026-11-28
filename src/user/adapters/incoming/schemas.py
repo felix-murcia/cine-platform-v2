@@ -21,8 +21,8 @@ class UserCreate(UserBase):
 
 
 class UserUpdate(UserBase):
-    email: str | None = None
-    username: str | None = None
+    email: str | None = None  # type: ignore[assignment]
+    username: str | None = None  # type: ignore[assignment]
 
 
 class UserOut(UserBase):

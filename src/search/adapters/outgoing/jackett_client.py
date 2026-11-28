@@ -2,6 +2,7 @@
 
 import logging
 import re
+from typing import cast
 
 import httpx
 from src.search.domain.errors import IndexerUnavailableError
@@ -55,7 +56,8 @@ class JackettIndexerAdapter(IIndexerService):
         self._base_url = base_url or JACKETT_URL
         self._api_key = api_key
         self._client = httpx.Client(
-            base_url=self._base_url,
+            # Sin URL configurada httpx lanza TypeError aquí.
+            base_url=cast(str, self._base_url),
             params={"apikey": self._api_key},
             headers={"Content-Type": "application/json"},
             timeout=timeout,
