@@ -32,6 +32,7 @@ from src.player.adapters.persistence.progress_repository import (
 from src.player.adapters.persistence.reference_purger import (
     PostgresProgressPurger,
 )
+from src.shared.kernel.media_references import IMediaReferencePurger
 from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.persistence.refresh_token_repository import (
     PostgresRefreshTokenRepository,
@@ -62,20 +63,21 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
         return PostgresUserRepository(self._session)
 
     @cached_property
-    def movies(self) -> PostgresMovieRepository:
-        # Los purgadores comparten sesión: el borrado es una sola transacción.
-        return PostgresMovieRepository(
-            self._session,
-            purgers=(
-                PostgresProgressPurger(self._session),
-                PostgresWatchlistPurger(self._session),
-                PostgresCommentPurger(self._session),
-            ),
+    def _media_purgers(self) -> tuple[IMediaReferencePurger, ...]:
+        # Comparten sesión: el borrado es una sola transacción.
+        return (
+            PostgresProgressPurger(self._session),
+            PostgresWatchlistPurger(self._session),
+            PostgresCommentPurger(self._session),
         )
 
     @cached_property
+    def movies(self) -> PostgresMovieRepository:
+        return PostgresMovieRepository(self._session, purgers=self._media_purgers)
+
+    @cached_property
     def series(self) -> PostgresSerieRepository:
-        return PostgresSerieRepository(self._session)
+        return PostgresSerieRepository(self._session, purgers=self._media_purgers)
 
     @cached_property
     def progress(self) -> PostgresProgressRepository:

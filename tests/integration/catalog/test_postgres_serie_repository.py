@@ -2,6 +2,7 @@
 
 Usa el fixture Postgres compartido de tests/conftest.py (DATABASE_URL real).
 """
+from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
 from src.catalog.adapters.persistence.serie_repository import (
     PostgresSerieRepository,
 )
@@ -41,7 +42,7 @@ class TestPostgresSerieRepository:
         assert items[0].name == "Serie 2"
 
     def test_delete(self, session):
-        repo = PostgresSerieRepository(session)
+        repo = SqlAlchemyUnitOfWork(session).series
         serie = repo.save(Serie(name="ToDelete"))
         assert repo.delete(str(serie.id)) is True
         assert repo.get_by_id(str(serie.id)) is None

@@ -1,10 +1,14 @@
 """Adaptador de salida PostgreSQL - Repositorio de series"""
 
-from sqlalchemy.orm import selectinload
+from collections.abc import Sequence
+
+from sqlalchemy.orm import Session, selectinload
 
 from src.catalog.adapters.persistence.serie_model import EpisodeModel, SerieModel
 from src.catalog.domain.models import CatalogEntryRef, Episode, Serie
 from src.catalog.domain.ports.out.repositories import ISerieReader, ISerieWriter
+from src.shared.kernel.media_references import IMediaReferencePurger
+from src.shared.kernel.media_type import MediaType
 from src.shared.persistence.repository_base import PostgresRepository, id_value
 
 
@@ -117,6 +121,15 @@ def _serie_domain_to_model(serie: Serie) -> SerieModel:
 class PostgresSerieRepository(PostgresRepository, ISerieReader, ISerieWriter):
     """Implementación PostgreSQL de ISerieReader e ISerieWriter."""
 
+    def __init__(
+        self,
+        session: Session,
+        auto_commit: bool = False,
+        purgers: Sequence[IMediaReferencePurger] | None = None,
+    ):
+        super().__init__(session, auto_commit=auto_commit)
+        self._purgers = purgers
+
     def save(self, serie: Serie) -> Serie:
         model = _serie_domain_to_model(serie)
         self._session.add(model)
@@ -169,9 +182,16 @@ class PostgresSerieRepository(PostgresRepository, ISerieReader, ISerieWriter):
         self._session.flush()
 
     def delete(self, serie_id: str) -> bool:
+        if self._purgers is None:
+            raise RuntimeError("Borrar una serie exige los purgadores")
         model = self._session.get(SerieModel, serie_id)
         if model is None:
             return False
+        referencias = [(MediaType.SERIE, serie_id)]
+        referencias += [(MediaType.EPISODE, str(e.id)) for e in model.episodes]
+        for purger in self._purgers:
+            for media_type, media_id in referencias:
+                purger.purge(media_type, media_id)
         self._session.delete(model)
         self._persist()
         return True
