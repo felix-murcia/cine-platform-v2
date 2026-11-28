@@ -39,6 +39,8 @@
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^1.6.1",
     "@vitest/ui": "^1.6.0",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.35",
     "jsdom": "^24.0.0",
     "jsonwebtoken": "^9.0.3",
     "openapi-typescript": "^7.13.0",

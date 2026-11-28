@@ -26,7 +26,7 @@ export function SearchResults({
   if (results.length === 0) {
     return (
       <div className="p-4 text-center text-cine-secondary-70">
-        No se encontraron resultados para "{query}"
+        No se encontraron resultados para &quot;{query}&quot;
       </div>
     )
   }
@@ -34,7 +34,7 @@ export function SearchResults({
   return (
     <div className="bg-cine-secondary-10 border border-cine-secondary-20 rounded-lg">
       <div className="px-4 py-2 border-b border-cine-secondary-20">
-        <h3 className="font-medium text-cine-secondary">Resultados para "{query}"</h3>
+        <h3 className="font-medium text-cine-secondary">Resultados para &quot;{query}&quot;</h3>
       </div>
       <div className="divide-y divide-cine-secondary-10">
         {results.map((result) => (

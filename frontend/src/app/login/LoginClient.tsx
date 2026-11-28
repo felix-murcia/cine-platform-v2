@@ -122,6 +122,8 @@ export default function LoginClient() {
     GL.attachShader(program, vs)
     GL.attachShader(program, fs)
     GL.linkProgram(program)
+    // Es de WebGL, no un hook de React.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     GL.useProgram(program)
 
     const buf = GL.createBuffer()
