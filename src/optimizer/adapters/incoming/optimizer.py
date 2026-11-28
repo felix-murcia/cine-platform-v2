@@ -21,11 +21,17 @@ from src.optimizer.adapters.incoming.schemas import (
     OptimizationJobCreate,
     OptimizationJobOut,
 )
+from src.optimizer.application.use_cases.cancel_optimization import (
+    CancelOptimizationUseCase,
+)
 from src.optimizer.application.use_cases.close_optimization_job import (
     CloseOptimizationJobUseCase,
 )
 from src.optimizer.application.use_cases.create_optimization_job import (
     CreateOptimizationJobUseCase,
+)
+from src.optimizer.application.use_cases.estimate_media_optimization import (
+    EstimateMediaOptimizationUseCase,
 )
 from src.optimizer.application.use_cases.estimate_optimization import (
     EstimateOptimizationUseCase,
@@ -38,6 +44,9 @@ from src.optimizer.application.use_cases.get_optimization_job_status import (
 )
 from src.optimizer.application.use_cases.get_optimizer_status import (
     GetOptimizerStatusUseCase,
+)
+from src.optimizer.application.use_cases.launch_optimization import (
+    LaunchOptimizationUseCase,
 )
 from src.optimizer.application.use_cases.list_active_optimization_jobs import (
     ListActiveOptimizationJobsUseCase,
@@ -54,8 +63,8 @@ from src.optimizer.application.use_cases.process_optimization_job import (
 from src.optimizer.application.use_cases.resume_optimization_job import (
     ResumeOptimizationJobUseCase,
 )
-from src.optimizer.application.use_cases.start_optimization_torrent import (
-    StartOptimizationTorrentUseCase,
+from src.optimizer.application.use_cases.retry_optimization_job import (
+    RetryOptimizationJobUseCase,
 )
 from src.optimizer.application.use_cases.update_optimization_job_status import (
     UpdateOptimizationJobStatusUseCase,
@@ -66,6 +75,7 @@ from src.shared.adapters.incoming.auth_deps import require_admin, require_csrf
 from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.adapters.pagination import OptionalLimit, OptionalOffset
 from src.shared.adapters.path_containment import is_single_segment, is_within
+from src.shared.exceptions import NotFoundException, ValidationException
 from src.shared.kernel.unit_of_work import UnitOfWork
 
 # Volumen de descargas tal y como lo monta ffmpeg-api.
@@ -246,18 +256,16 @@ def estimate_optimization(request: EstimateRequest, uow: UnitOfWork = Depends(ge
             status_code=http_status.HTTP_400_BAD_REQUEST,
             detail="Se requiere file_path o movie_id",
         )
-    file_path = request.file_path
-    if not file_path:
-        movie = uow.movies.get_by_id(request.movie_id)
-        if movie is None or not movie.path:
-            raise HTTPException(
-                status_code=http_status.HTTP_404_NOT_FOUND,
-                detail="Película sin archivo",
-            )
-        file_path = movie.path
-    estimated = EstimateOptimizationUseCase(
-        encoder_service(), optimized_library()
-    ).execute(file_path=file_path, profile=request.profile)
+    result = EstimateMediaOptimizationUseCase(
+        uow.movies,
+        EstimateOptimizationUseCase(encoder_service(), optimized_library()),
+    ).execute(request.file_path, request.movie_id, request.profile)
+    if result is None:
+        raise HTTPException(
+            status_code=http_status.HTTP_404_NOT_FOUND,
+            detail="Película sin archivo",
+        )
+    estimated, file_path = result
     return {
         "estimated_size": estimated,
         "profile": request.profile,
@@ -274,21 +282,20 @@ def optimizer_status():
 @router.post("/cancel/{job_id}", response_model=dict)
 def cancel_optimization(job_id: str):
     """Cancela un trabajo de optimización específico por su id (incluye ffmpeg-api)."""
-    optimizer = torrent_optimizer_service()
-    canceled = optimizer.cancel_optimization(job_id)
-    if not canceled:
-        # Verificar si existe pero no se puede cancelar
-        queue = optimization_queue()
-        job = queue.get_status(job_id)
-        if job is None:
-            raise HTTPException(
-                status_code=http_status.HTTP_404_NOT_FOUND,
-                detail="Trabajo de optimización no encontrado",
-            )
+    use_case = CancelOptimizationUseCase(
+        optimization_queue(), torrent_optimizer_service()
+    )
+    try:
+        use_case.execute(job_id)
+    except NotFoundException as exc:
         raise HTTPException(
-            status_code=http_status.HTTP_400_BAD_REQUEST,
-            detail=f"No se puede cancelar un trabajo en estado '{job.status}'",
-        )
+            status_code=http_status.HTTP_404_NOT_FOUND,
+            detail="Trabajo de optimización no encontrado",
+        ) from exc
+    except ValidationException as exc:
+        raise HTTPException(
+            status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
     return {"canceled_job_id": job_id}
 
 
@@ -299,28 +306,16 @@ def retry_optimization_job(job_id: str):
     Útil cuando el trabajo no pudo resolverse vía Transmission en el primer intento
     (ej. download_dir null) y ahora se quiere volver a intentar.
     """
-    queue = optimization_queue()
-    job = queue.get_status(job_id)
-    if job is None:
+    use_case = RetryOptimizationJobUseCase(
+        optimization_queue(), torrent_optimizer_service
+    )
+    try:
+        return use_case.execute(job_id)
+    except NotFoundException as exc:
         raise HTTPException(
             status_code=http_status.HTTP_404_NOT_FOUND,
             detail=f"Trabajo de optimización no encontrado: {job_id}",
-        )
-    if job.status not in ("queued", "failed"):
-        return {
-            "status": job.status,
-            "message": "El trabajo no está en estado reintenable",
-        }
-
-    try:
-        optimizer = torrent_optimizer_service()
-        ProcessOptimizationJobUseCase(queue, optimizer).execute(job_id)
-        job = queue.get_status(job_id)
-        return {
-            "id": str(job.id),
-            "status": job.status,
-            "message": "Reintento de optimización iniciado.",
-        }
+        ) from exc
     except Exception as exc:
         logger.exception("[API] Error al reintentar el job %s", job_id)
         raise HTTPException(
@@ -345,7 +340,6 @@ def resume_optimization_job(job_id: str):
 @router.post("/optimize-torrent", response_model=OptimizationJobOut)
 def start_optimization_torrent(request: StartTorrentRequest):
     """Encola y procesa un trabajo de optimización para un torrent (o película)."""
-    queue = optimization_queue()
     logger.info(
         "[API] POST /optimize-torrent: petición recibida torrent_id=%s, movie_id=%s, profile=%s, input_path=%s, output_path=%s",
         request.torrent_id,
@@ -354,8 +348,11 @@ def start_optimization_torrent(request: StartTorrentRequest):
         request.input_path,
         request.output_path,
     )
+    use_case = LaunchOptimizationUseCase(
+        optimization_queue(), torrent_optimizer_service
+    )
     try:
-        job = StartOptimizationTorrentUseCase(queue).execute(
+        job = use_case.execute(
             torrent_id=request.torrent_id,
             movie_id=request.movie_id,
             profile=request.profile,
@@ -364,36 +361,6 @@ def start_optimization_torrent(request: StartTorrentRequest):
             category=request.category,
             filename=request.filename,
         )
-
-        logger.info(
-            "[API] POST /optimize-torrent: job creado id=%s, estado=%s, input_path=%s, output_path=%s",
-            str(job.id),
-            job.status,
-            job.input_path,
-            job.output_path,
-        )
-
-        # Iniciar procesamiento asíncrono (legacy: hilos de monitoreo + ffmpeg-api).
-        # TorrentOptimizerService.start_optimization() se encarga de resolver
-        # input_path/output_path vía Transmission si no vienen definidos en el request.
-        # Si no se pueden resolver, el trabajo queda en 'queued' y no falla la petición.
-        try:
-            optimizer = torrent_optimizer_service()
-            ProcessOptimizationJobUseCase(queue, optimizer).execute(str(job.id))
-            # Recuperar el job ya actualizado para devolver su estado
-            job = queue.get_status(str(job.id))
-            logger.info(
-                "[API] POST /optimize-torrent: procesamiento async iniciado para job %s, estado=%s, api_process_id=%s",
-                str(job.id),
-                job.status,
-                job.api_process_id,
-            )
-        except Exception:
-            logger.exception(
-                "[API] POST /optimize-torrent: No se pudo iniciar procesamiento async para job %s",
-                str(job.id),
-            )
-
     except ValueError as exc:
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(exc)

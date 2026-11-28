@@ -23,7 +23,8 @@ def test_error_al_reintentar_no_expone_la_excepcion(client):
         patch("src.optimizer.adapters.incoming.optimizer.optimization_queue") as queue,
         patch("src.optimizer.adapters.incoming.optimizer.torrent_optimizer_service"),
         patch(
-            "src.optimizer.adapters.incoming.optimizer.ProcessOptimizationJobUseCase"
+            "src.optimizer.application.use_cases.retry_optimization_job."
+            "ProcessOptimizationJobUseCase"
         ) as use_case,
     ):
         queue.return_value.get_status.return_value.status = "failed"

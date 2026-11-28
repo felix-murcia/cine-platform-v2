@@ -23,7 +23,7 @@ from src.comments.application.use_cases.update_comment import (
     UpdateCommentPayload,
     UpdateCommentUseCase,
 )
-from src.comments.domain.models import Comment
+from src.comments.domain.models import Comment, NotCommentAuthorError
 from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
 from src.shared.exceptions import NotFoundException
 from src.shared.kernel.authentication import Principal
@@ -57,12 +57,17 @@ def _usuario_id_session(current_user: Principal):
     return UUID(str(current_user.id))
 
 
-def _es_autor_o_admin(comment: Comment, current_user: Principal) -> bool:
-    """True si el usuario de la sesión es el autor del comentario o es admin."""
-    if current_user.is_admin() or "ROLE_ADMIN" in current_user.roles:
-        return True
-    # comment.user_id es string; current_user.id es UUID. Comparar ambos como string.
-    return str(comment.user_id) == str(current_user.id)
+def _no_encontrado() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found"
+    )
+
+
+def _no_es_autor() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="No eres el autor de este comentario",
+    )
 
 
 # ---------- Lectura pública (sin auth) ----------
@@ -148,23 +153,18 @@ def update_comment(
 ):
     """Actualiza comentario. Solo el autor o un admin."""
     try:
-        existing = GetCommentUseCase(uow.comments).execute(comment_id)
-    except NotFoundException:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found"
-        ) from None
-    if not _es_autor_o_admin(existing, current_user):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No eres el autor de este comentario",
+        comment = UpdateCommentUseCase(uow.comments).execute(
+            comment_id,
+            UpdateCommentPayload(
+                comment_text=payload.comment_text,
+                is_spoiler=payload.is_spoiler,
+            ),
+            current_user,
         )
-    comment = UpdateCommentUseCase(uow.comments).execute(
-        comment_id,
-        UpdateCommentPayload(
-            comment_text=payload.comment_text,
-            is_spoiler=payload.is_spoiler,
-        ),
-    )
+    except NotFoundException:
+        raise _no_encontrado() from None
+    except NotCommentAuthorError:
+        raise _no_es_autor() from None
     return _comment_out(comment)
 
 
@@ -177,19 +177,8 @@ def delete_comment(
 ):
     """Elimina comentario. Solo el autor o un admin."""
     try:
-        existing = GetCommentUseCase(uow.comments).execute(comment_id)
+        DeleteCommentUseCase(uow.comments).execute(comment_id, current_user)
     except NotFoundException:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found"
-        ) from None
-    if not _es_autor_o_admin(existing, current_user):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No eres el autor de este comentario",
-        )
-    try:
-        DeleteCommentUseCase(uow.comments).execute(comment_id)
-    except NotFoundException:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found"
-        ) from None
+        raise _no_encontrado() from None
+    except NotCommentAuthorError:
+        raise _no_es_autor() from None

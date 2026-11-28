@@ -1,5 +1,6 @@
 """Tests TDD para caso de uso: actualizar comentario"""
 import uuid
+from unittest.mock import Mock
 
 from src.comments.application.use_cases.update_comment import (
     UpdateCommentPayload,
@@ -7,6 +8,8 @@ from src.comments.application.use_cases.update_comment import (
 )
 from src.comments.domain.models import Comment
 from src.shared.exceptions import NotFoundException
+
+ADMIN = Mock(roles=["ROLE_ADMIN"])
 
 
 class FakeCommentRepository:
@@ -52,7 +55,7 @@ class TestUpdateCommentUseCase:
         use_case = UpdateCommentUseCase(repo)
         payload = UpdateCommentPayload(comment_text="Texto actualizado", is_spoiler=True)
 
-        result = use_case.execute(str(existing.id), payload)
+        result = use_case.execute(str(existing.id), payload, ADMIN)
 
         assert result is existing
         assert result.comment_text == "Texto actualizado"
@@ -66,7 +69,7 @@ class TestUpdateCommentUseCase:
         payload = UpdateCommentPayload(comment_text="Nuevo", is_spoiler=False)
 
         try:
-            use_case.execute("comment-inexistente", payload)
+            use_case.execute("comment-inexistente", payload, ADMIN)
             assert False, "Debe lanzar NotFoundException"
         except NotFoundException as exc:
             assert exc.entity == "Comment"
@@ -81,7 +84,7 @@ class TestUpdateCommentUseCase:
         payload = UpdateCommentPayload(comment_text="Nuevo", is_spoiler=False)
 
         try:
-            use_case.execute("", payload)
+            use_case.execute("", payload, ADMIN)
             assert False, "Debe rechazar comment_id vacío"
         except ValueError:
             pass

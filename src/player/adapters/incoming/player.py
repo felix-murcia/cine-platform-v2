@@ -10,6 +10,9 @@ from src.player.adapters.incoming.schemas import (
     ProgressOut,
     StreamSourceOut,
 )
+from src.player.application.use_cases.complete_progress import (
+    CompleteProgressUseCase,
+)
 from src.player.application.use_cases.get_continue_watching import (
     GetContinueWatchingUseCase,
 )
@@ -114,16 +117,13 @@ def mark_completed_me(
 ):
     """Marca completado el progreso del usuario autenticado (/me)."""
     user_id = str(current_user.id)
-    p = uow.progress.get_by_user_and_media(
-        user_id,
-        MediaType(media_type),
-        media_id,
+    updated = CompleteProgressUseCase(uow.progress).execute(
+        user_id, MediaType(media_type), media_id
     )
-    if p is None:
+    if updated is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Progress not found"
         )
-    updated = uow.progress.mark_completed(p)
     return _progress_out(updated)
 
 
