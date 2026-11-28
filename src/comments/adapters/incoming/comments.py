@@ -25,10 +25,10 @@ from src.comments.application.use_cases.update_comment import (
     UpdateCommentUseCase,
 )
 from src.comments.domain.models import Comment, NotCommentAuthorError
+from src.comments.domain.ports.out.unit_of_work import CommentsUnitOfWork
 from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
 from src.shared.exceptions import NotFoundException
 from src.shared.kernel.authentication import Principal
-from src.shared.kernel.unit_of_work import UnitOfWork
 
 router = APIRouter(prefix="/comments", tags=["comments"])
 
@@ -79,7 +79,7 @@ def list_comments_by_movie(
     movie_id: str,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: CommentsUnitOfWork = Depends(get_uow, use_cache=True),
 ):
     result = ListMovieCommentsUseCase(uow.comments).execute(
         movie_id, limit=limit, offset=offset
@@ -93,7 +93,9 @@ def list_comments_by_movie(
 
 
 @router.get("/{comment_id}", response_model=CommentOut)
-def get_comment(comment_id: str, uow: UnitOfWork = Depends(get_uow, use_cache=True)):
+def get_comment(
+    comment_id: str, uow: CommentsUnitOfWork = Depends(get_uow, use_cache=True)
+):
     try:
         comment = GetCommentUseCase(uow.comments).execute(comment_id)
     except NotFoundException:
@@ -110,7 +112,7 @@ def get_comment(comment_id: str, uow: UnitOfWork = Depends(get_uow, use_cache=Tr
 def create_comment(
     payload: CommentCreate,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: CommentsUnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
     """Crea comentario. Autor y username se toman de la sesión.
@@ -149,7 +151,7 @@ def update_comment(
     comment_id: str,
     payload: CommentUpdate,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: CommentsUnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
     """Actualiza comentario. Solo el autor o un admin."""
@@ -173,7 +175,7 @@ def update_comment(
 def delete_comment(
     comment_id: str,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: CommentsUnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
     """Elimina comentario. Solo el autor o un admin."""

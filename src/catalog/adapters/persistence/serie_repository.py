@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session, selectinload
 
 from src.catalog.adapters.persistence.serie_model import EpisodeModel, SerieModel
 from src.catalog.domain.models import CatalogEntryRef, Episode, Serie
-from src.catalog.domain.ports.out.repositories import ISerieReader, ISerieWriter
+from src.catalog.domain.ports.out.repositories import (
+    ISerieRepository,
+)
 from src.shared.kernel.media_references import IMediaReferencePurger
 from src.shared.kernel.media_type import MediaType
 from src.shared.persistence.repository_base import PostgresRepository, id_value
@@ -118,7 +120,7 @@ def _serie_domain_to_model(serie: Serie) -> SerieModel:
     return model
 
 
-class PostgresSerieRepository(PostgresRepository, ISerieReader, ISerieWriter):
+class PostgresSerieRepository(PostgresRepository, ISerieRepository):
     """Implementación PostgreSQL de ISerieReader e ISerieWriter."""
 
     def __init__(

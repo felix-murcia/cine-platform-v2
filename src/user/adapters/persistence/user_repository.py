@@ -3,7 +3,9 @@
 from src.shared.persistence.repository_base import PostgresRepository, id_value
 from src.user.adapters.persistence.user_model import UserModel
 from src.user.domain.models import User, UserRole
-from src.user.domain.ports.out.repositories import IUserRepository, IUserWriter
+from src.user.domain.ports.out.repositories import (
+    IUserStore,
+)
 
 
 def _user_model_to_domain(model: UserModel) -> User:
@@ -34,7 +36,7 @@ def _user_domain_to_model(user: User) -> UserModel:
     return model
 
 
-class PostgresUserRepository(PostgresRepository, IUserRepository, IUserWriter):
+class PostgresUserRepository(PostgresRepository, IUserStore):
     """Implementación PostgreSQL de IUserRepository e IUserWriter."""
 
     def save(self, user: User) -> User:

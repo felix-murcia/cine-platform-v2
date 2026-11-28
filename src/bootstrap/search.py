@@ -3,10 +3,10 @@
 from fastapi import Depends
 
 from src.bootstrap.deps import get_uow
+from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
 from src.catalog.application.use_cases.search import SearchUseCase
 from src.catalog.domain.models import Movie, Serie
 from src.search.domain.ports.out import ICatalogSearch
-from src.shared.kernel.unit_of_work import UnitOfWork
 
 
 def _movie_to_result(m: Movie) -> dict:
@@ -41,7 +41,7 @@ def _serie_to_result(s: Serie) -> dict:
 
 
 class _CatalogSearch(ICatalogSearch):
-    def __init__(self, uow: UnitOfWork):
+    def __init__(self, uow: SqlAlchemyUnitOfWork):
         self._uow = uow
 
     def search(self, query: str, limit: int, offset: int) -> list[dict]:
@@ -54,5 +54,5 @@ class _CatalogSearch(ICatalogSearch):
         ]
 
 
-def catalog_search(uow: UnitOfWork = Depends(get_uow)) -> ICatalogSearch:
+def catalog_search(uow: SqlAlchemyUnitOfWork = Depends(get_uow)) -> ICatalogSearch:
     return _CatalogSearch(uow)

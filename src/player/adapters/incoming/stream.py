@@ -30,11 +30,11 @@ from src.player.application.use_cases.auto_sync_subtitles import (
 from src.player.application.use_cases.get_subtitles import GetSubtitlesUseCase
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import IMediaStorage
+from src.player.domain.ports.out.unit_of_work import MediaUnitOfWork
 from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
 from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.config import SUBTITLE_CACHE_DIR
 from src.shared.exceptions import StreamTokenError
-from src.shared.kernel.unit_of_work import UnitOfWork
 
 router = APIRouter(tags=["stream"])
 
@@ -88,7 +88,7 @@ def _authorize(media_type: str, media_id: str, token: str | None) -> None:
 
 
 def _require_media_file(
-    uow: UnitOfWork, storage: IMediaStorage, media_type: str, media_id: str
+    uow: MediaUnitOfWork, storage: IMediaStorage, media_type: str, media_id: str
 ):
     """404 si el medio no está en el catálogo o su fichero no está en disco."""
     if media_type == MediaType.MOVIE.value:
@@ -115,7 +115,7 @@ def stream_media(
     media_id: str,
     token: str = Query(default=None),
     range_header: str | None = Header(default=None, alias="Range"),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: MediaUnitOfWork = Depends(get_uow, use_cache=True),
     storage: IMediaStorage = Depends(media_storage),
 ):
     """Sirve el fichero de video con Range, autorizado por token firmado."""
@@ -135,7 +135,7 @@ def stream_subtitles(
     media_id: str,
     token: str = Query(default=None),
     lang: str = Query(default="es", pattern=LANG_PATTERN),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: MediaUnitOfWork = Depends(get_uow, use_cache=True),
     storage: IMediaStorage = Depends(media_storage),
 ):
     """Sirve el fichero de subtítulos (.vtt) del medio, autorizado por token.
@@ -175,7 +175,7 @@ def auto_sync_subtitles(
     media_id: str,
     token: str = Query(default=None),
     lang: str = Query(default="es", pattern=LANG_PATTERN),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: MediaUnitOfWork = Depends(get_uow, use_cache=True),
     storage: IMediaStorage = Depends(media_storage),
 ):
     """Descarga y sincroniza automáticamente los subtítulos de un medio.

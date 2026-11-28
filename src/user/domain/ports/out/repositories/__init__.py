@@ -29,3 +29,7 @@ class IUserWriter(ABC):
 
     @abstractmethod
     def update(self, user: User) -> User: ...
+
+
+class IUserStore(IUserRepository, IUserWriter):
+    """Lectura y escritura de usuarios."""

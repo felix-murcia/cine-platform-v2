@@ -5,6 +5,7 @@ La politica transaccional esta en src/shared/kernel/unit_of_work.py.
 """
 
 from functools import cached_property
+from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import Session
 
@@ -121,3 +122,30 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
 
     def flush(self) -> None:
         self._session.flush()
+
+
+if TYPE_CHECKING:
+    # Comprobación estática: los routers reciben la UoW a través de Depends,
+    # así que solo aquí puede mypy verificar que cumple cada contrato.
+    from src.administration.domain.ports.unit_of_work import AdminUnitOfWork
+    from src.catalog.domain.ports.out.unit_of_work import CatalogUnitOfWork
+    from src.comments.domain.ports.out.unit_of_work import CommentsUnitOfWork
+    from src.optimizer.domain.ports.unit_of_work import OptimizerApiUnitOfWork
+    from src.player.domain.ports.out.unit_of_work import (
+        CardUnitOfWork,
+        MediaUnitOfWork,
+        ProgressUnitOfWork,
+    )
+    from src.user.domain.ports.out.unit_of_work import UserUnitOfWork
+    from src.watchlist.domain.ports.out.unit_of_work import WatchlistUnitOfWork
+
+    def _cumple_los_contratos(uow: SqlAlchemyUnitOfWork) -> None:
+        _0: AdminUnitOfWork = uow
+        _1: CatalogUnitOfWork = uow
+        _2: CommentsUnitOfWork = uow
+        _3: OptimizerApiUnitOfWork = uow
+        _4: CardUnitOfWork = uow
+        _5: MediaUnitOfWork = uow
+        _6: ProgressUnitOfWork = uow
+        _7: UserUnitOfWork = uow
+        _8: WatchlistUnitOfWork = uow

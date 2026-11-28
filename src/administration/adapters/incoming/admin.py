@@ -21,6 +21,7 @@ from src.administration.domain.ports import (
     OptimizationActivity,
     SubtitleAutoSync,
 )
+from src.administration.domain.ports.unit_of_work import AdminUnitOfWork
 from src.bootstrap.administration import (
     catalog_sync,
     optimization_activity,
@@ -35,7 +36,6 @@ from src.bootstrap.health import (
 )
 from src.shared.adapters.incoming.auth_deps import require_admin, require_csrf
 from src.shared.kernel.media_type import MediaType
-from src.shared.kernel.unit_of_work import UnitOfWork
 
 logger = logging.getLogger(__name__)
 
@@ -133,7 +133,7 @@ _sincronizacion_en_curso = threading.Lock()
     openapi_extra={"security": [{"BearerAuth": []}]},
 )
 def admin_sync_endpoint(
-    uow: UnitOfWork = Depends(get_uow),
+    uow: AdminUnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
     sync: CatalogSync = Depends(catalog_sync),
@@ -163,7 +163,7 @@ def admin_subtitles_auto_sync(
     payload: AdminSubtitleAutoSyncRequest,
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
-    uow: UnitOfWork = Depends(get_uow),
+    uow: AdminUnitOfWork = Depends(get_uow),
     auto_sync: SubtitleAutoSync = Depends(subtitle_auto_sync),
 ):
     """Fuerza la descarga y sincronizacion de subtitulos (auto-sync) para una pelicula.

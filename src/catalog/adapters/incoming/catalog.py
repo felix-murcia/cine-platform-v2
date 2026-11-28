@@ -46,6 +46,7 @@ from src.catalog.application.use_cases.update_movie import UpdateMovieUseCase
 from src.catalog.application.use_cases.update_serie import UpdateSerieUseCase
 from src.catalog.domain.filters import MovieFilter
 from src.catalog.domain.models import Movie, Serie
+from src.catalog.domain.ports.out.unit_of_work import CatalogUnitOfWork
 from src.shared.adapters.incoming.auth_deps import (
     get_current_user_optional,
     require_admin,
@@ -53,13 +54,12 @@ from src.shared.adapters.incoming.auth_deps import (
 )
 from src.shared.exceptions import NotFoundException
 from src.shared.kernel.authentication import Principal
-from src.shared.kernel.unit_of_work import UnitOfWork
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 logger = logging.getLogger(__name__)
 
 
-def _commit_and_invalidate(uow: UnitOfWork) -> None:
+def _commit_and_invalidate(uow: CatalogUnitOfWork) -> None:
     """Invalida tras confirmar: antes, otra petición repoblaría datos antiguos."""
     uow.commit()
     try:
@@ -104,14 +104,14 @@ def _movie_list_out(movie: Movie, watched_ids: set[str] | None = None) -> dict:
 # ---------- Movies ----------
 
 
-def _get_watched_movie_ids(user: Principal | None, uow: UnitOfWork) -> set[str]:
+def _get_watched_movie_ids(user: Principal | None, uow: CatalogUnitOfWork) -> set[str]:
     """Obtiene IDs de películas vistas (completadas) para un usuario."""
     if user is None:
         return set()
     return uow.progress.get_watched_movie_ids(str(user.id))
 
 
-def _get_watched_serie_ids(user: Principal | None, uow: UnitOfWork) -> set[str]:
+def _get_watched_serie_ids(user: Principal | None, uow: CatalogUnitOfWork) -> set[str]:
     """Obtiene IDs de series vistas (completadas) para un usuario."""
     if user is None:
         return set()
@@ -124,7 +124,7 @@ def list_movies(
     offset: int = Query(0, ge=0),
     sort: str = Query("created_at", pattern="^(title|year|created_at)$"),
     dir: str = Query("desc", pattern="^(asc|desc)$"),
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
     current_user: Principal | None = Depends(get_current_user_optional),
 ):
     return _list_movies(limit, offset, sort, dir, uow, current_user)
@@ -133,7 +133,7 @@ def list_movies(
 @router.get("/movies/recent", response_model=list[MovieListItemOut])
 def list_recent_movies(
     limit: int = Query(24, ge=1, le=100),
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
     current_user: Principal | None = Depends(get_current_user_optional),
 ):
     """Devuelve las películas más recientes (sección Novedades) sin poster Base64."""
@@ -148,7 +148,7 @@ def _list_movies(
     offset: int,
     sort: str = "created_at",
     dir: str = "desc",
-    uow: UnitOfWork = None,
+    uow: CatalogUnitOfWork = None,
     current_user: Principal | None = None,
 ) -> MovieListPage:
     watched_ids = _get_watched_movie_ids(current_user, uow)
@@ -194,7 +194,7 @@ def _cached_page(cached) -> MovieListPage | None:
 
 def _list_recent_movies(
     limit: int,
-    uow: UnitOfWork,
+    uow: CatalogUnitOfWork,
     current_user: Principal | None = None,
 ) -> list[MovieListItemOut]:
     """Devuelve las películas más recientes (sección Novedades) sin poster Base64."""
@@ -218,7 +218,7 @@ def _list_recent_movies(
 def get_movie_poster(
     movie_id: str,
     request: Request,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
 ):
     """Sirve el póster incrustado de una película con caché agresiva.
 
@@ -245,7 +245,7 @@ def get_movie_poster(
 
 
 @router.get("/movies/by-genre", response_model=dict[str, list[MovieListItemOut]])
-def list_movies_by_genre(uow: UnitOfWork = Depends(get_uow)):
+def list_movies_by_genre(uow: CatalogUnitOfWork = Depends(get_uow)):
     """Devuelve todas las películas agrupadas por género sin posters Base64 en listado."""
     cache = catalog_cache()
 
@@ -264,7 +264,7 @@ def list_movies_by_genre(uow: UnitOfWork = Depends(get_uow)):
 
 
 @router.get("/series/by-genre", response_model=dict[str, list[SerieOut]])
-def list_series_by_genre(uow: UnitOfWork = Depends(get_uow)):
+def list_series_by_genre(uow: CatalogUnitOfWork = Depends(get_uow)):
     """Devuelve todas las series agrupadas por género.
 
     El frontend renderiza un carrusel independiente por categoría/género,
@@ -291,7 +291,7 @@ def search_movies(
     q: str = Query(..., min_length=1),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
 ):
     result = SearchUseCase(
         uow.movies,
@@ -312,7 +312,7 @@ def filter_movies(
     optimized_only: bool = False,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
 ):
     filters = MovieFilter(genre=genre, year=year, optimized_only=optimized_only)
     page = FilterMoviesUseCase(uow.movies).execute(
@@ -327,7 +327,7 @@ def filter_movies(
 
 
 @router.get("/movies/{movie_id}", response_model=MovieOut)
-def get_movie(movie_id: str, uow: UnitOfWork = Depends(get_uow)):
+def get_movie(movie_id: str, uow: CatalogUnitOfWork = Depends(get_uow)):
     try:
         movie = GetMovieDetailUseCase(uow.movies).execute(movie_id)
     except NotFoundException as exc:
@@ -349,7 +349,7 @@ def get_movie(movie_id: str, uow: UnitOfWork = Depends(get_uow)):
 )
 def create_movie(
     payload: MovieCreate,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
 ):
@@ -366,7 +366,7 @@ def create_movie(
 def update_movie(
     movie_id: str,
     payload: MovieUpdate,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
 ):
@@ -385,7 +385,7 @@ def update_movie(
 )
 def delete_movie(
     movie_id: str,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
 ):
@@ -405,7 +405,7 @@ def delete_movie(
 def list_series(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
     current_user: Principal | None = Depends(get_current_user_optional),
 ):
     return _list_series(limit, offset, uow, current_user)
@@ -414,7 +414,7 @@ def list_series(
 def _list_series(
     limit: int,
     offset: int,
-    uow: UnitOfWork,
+    uow: CatalogUnitOfWork,
     current_user: Principal | None = None,
 ) -> SeriePage:
     watched_ids = _get_watched_serie_ids(current_user, uow)
@@ -432,7 +432,7 @@ def search_series(
     q: str = Query(..., min_length=1),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
 ):
     items, total = uow.series.search_paginated(query=q, limit=limit, offset=offset)
     return SeriePage(
@@ -441,7 +441,7 @@ def search_series(
 
 
 @router.get("/series/{serie_id}", response_model=SerieOut)
-def get_serie(serie_id: str, uow: UnitOfWork = Depends(get_uow)):
+def get_serie(serie_id: str, uow: CatalogUnitOfWork = Depends(get_uow)):
     serie = uow.series.get_with_episodes(serie_id)
     if serie is None:
         raise HTTPException(
@@ -458,7 +458,7 @@ def get_serie(serie_id: str, uow: UnitOfWork = Depends(get_uow)):
 )
 def create_serie(
     payload: SerieCreate,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
 ):
@@ -475,7 +475,7 @@ def create_serie(
 def update_serie(
     serie_id: str,
     payload: SerieUpdate,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
 ):
@@ -494,7 +494,7 @@ def update_serie(
 )
 def delete_serie(
     serie_id: str,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: CatalogUnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
 ):

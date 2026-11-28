@@ -5,8 +5,7 @@ from src.optimizer.adapters.persistence.optimization_job_model import (
 )
 from src.optimizer.domain.models import ACTIVE_JOB_STATUSES, OptimizationJob
 from src.optimizer.domain.ports.out import (
-    IOptimizationJobRepository,
-    IOptimizationJobWriter,
+    IOptimizationJobStore,
 )
 from src.shared.persistence.repository_base import PostgresRepository, id_value
 
@@ -57,9 +56,7 @@ def _job_domain_to_model(job: OptimizationJob) -> OptimizationJobModel:
     return model
 
 
-class PostgresOptimizationJobRepository(
-    PostgresRepository, IOptimizationJobRepository, IOptimizationJobWriter
-):
+class PostgresOptimizationJobRepository(PostgresRepository, IOptimizationJobStore):
     """Implementación PostgreSQL de IOptimizationJobRepository e IOptimizationJobWriter."""
 
     def save(self, job: OptimizationJob) -> OptimizationJob:

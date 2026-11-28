@@ -12,9 +12,7 @@ from src.catalog.adapters.persistence.movie_model import MovieModel
 from src.catalog.domain.filters import MovieFilter
 from src.catalog.domain.models import CatalogEntryRef, Movie, PosterImage
 from src.catalog.domain.ports.out.repositories import (
-    IMoviePosterReader,
-    IMovieReader,
-    IMovieWriter,
+    IMovieRepository,
 )
 from src.shared.kernel.media_references import IMediaReferencePurger
 from src.shared.kernel.media_type import MediaType
@@ -155,9 +153,7 @@ _WITHOUT_POSTER = (
 _SORTABLE = frozenset({"title", "year", "created_at"})
 
 
-class PostgresMovieRepository(
-    PostgresRepository, IMovieReader, IMoviePosterReader, IMovieWriter
-):
+class PostgresMovieRepository(PostgresRepository, IMovieRepository):
     """Implementación PostgreSQL de IMovieReader e IMovieWriter."""
 
     def __init__(

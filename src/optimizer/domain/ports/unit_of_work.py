@@ -5,7 +5,9 @@ from typing import Protocol
 from src.optimizer.domain.ports.out import (
     IOptimizationHistoryRepository,
     IOptimizationJobRepository,
+    IOptimizationJobStore,
 )
+from src.optimizer.domain.ports.out.media import IMoviePaths
 
 
 class OptimizationUnitOfWork(Protocol):
@@ -16,3 +18,13 @@ class OptimizationUnitOfWork(Protocol):
     def optimization_history(self) -> IOptimizationHistoryRepository: ...
 
     def commit(self) -> None: ...
+
+
+class OptimizerApiUnitOfWork(OptimizationUnitOfWork, Protocol):
+    """La API además escribe trabajos y consulta la ruta de las películas."""
+
+    @property
+    def optimization_jobs(self) -> IOptimizationJobStore: ...
+
+    @property
+    def movies(self) -> IMoviePaths: ...

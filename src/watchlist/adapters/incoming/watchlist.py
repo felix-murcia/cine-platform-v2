@@ -7,7 +7,6 @@ from src.shared.adapters.incoming.auth_deps import get_current_user, require_csr
 from src.shared.adapters.pagination import OptionalLimit, OptionalOffset
 from src.shared.kernel import MediaType
 from src.shared.kernel.authentication import Principal
-from src.shared.kernel.unit_of_work import UnitOfWork
 from src.watchlist.adapters.incoming.schemas import (
     FavoriteOut,
     FavoriteToggle,
@@ -31,6 +30,7 @@ from src.watchlist.application.use_cases.remove_from_watchlist import (
     RemoveFromWatchlistUseCase,
 )
 from src.watchlist.domain.models import Favorite, WatchlistItem
+from src.watchlist.domain.ports.out.unit_of_work import WatchlistUnitOfWork
 
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
 
@@ -71,7 +71,7 @@ def list_watch_history_me(
     limit: OptionalLimit = None,
     offset: OptionalOffset = None,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: WatchlistUnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Historial de reproduccion del usuario autenticado (/me).
 
@@ -94,7 +94,7 @@ def record_watch_history(
     media_id: str = Query(...),
     duration_watched: int = Query(0, ge=0),
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: WatchlistUnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
     """Registra historial de reproduccion. user_id se toma de la sesion.
@@ -125,7 +125,7 @@ def list_favorites_me(
     limit: OptionalLimit = None,
     offset: OptionalOffset = None,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: WatchlistUnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Favoritos del usuario autenticado (/me)."""
     user_id = _usuario_id_session(current_user)
@@ -140,7 +140,7 @@ def is_favorite_me(
     media_type: str,
     media_id: str,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: WatchlistUnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Indica si el contenido es favorito del usuario autenticado (/me)."""
     user_id = _usuario_id_session(current_user)
@@ -159,7 +159,7 @@ def add_favorite(
     request: Request,
     payload: FavoriteToggle,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: WatchlistUnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
     """Anade favorito. user_id se toma de la sesion.
@@ -192,7 +192,7 @@ def remove_favorite_me(
     media_type: str,
     media_id: str,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: WatchlistUnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
     """Elimina favorito del usuario autenticado (/me)."""
@@ -226,7 +226,7 @@ def is_in_watchlist_me(
     media_type: str,
     media_id: str,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: WatchlistUnitOfWork = Depends(get_uow, use_cache=True),
 ):
     """Indica si el contenido está en el watchlist del usuario autenticado."""
     user_id = _usuario_id_session(current_user)
@@ -243,7 +243,7 @@ def add_to_watchlist(
     request: Request,
     payload: FavoriteToggle,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: WatchlistUnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
     """Añade contenido al watchlist. user_id se toma de la sesión."""
@@ -272,7 +272,7 @@ def remove_from_watchlist_me(
     media_type: str,
     media_id: str,
     current_user: Principal = Depends(get_current_user),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: WatchlistUnitOfWork = Depends(get_uow, use_cache=True),
     _csrf=Depends(require_csrf),
 ):
     """Elimina contenido del watchlist del usuario autenticado."""

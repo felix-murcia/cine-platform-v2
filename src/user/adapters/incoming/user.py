@@ -28,7 +28,6 @@ from src.shared.config import (
     REFRESH_COOKIE_PATH,
     REFRESH_TOKEN_TTL_DAYS,
 )
-from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.adapters.incoming.schemas import (
     AuthURLResponse,
     ProfileOut,
@@ -53,6 +52,7 @@ from src.user.application.use_cases.update_user import (
     UpdateUserUseCase,
 )
 from src.user.domain.models import User
+from src.user.domain.ports.out.unit_of_work import UserUnitOfWork
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -106,7 +106,7 @@ def _session_cookie(
 def list_users(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    uow: UnitOfWork = Depends(get_uow),
+    uow: UserUnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
 ):
     items, total = uow.users.list_paginated(limit=limit, offset=offset)
@@ -121,7 +121,7 @@ def list_users(
     openapi_extra={"security": [{"BearerAuth": []}]},
 )
 def get_user(
-    user_id: str, uow: UnitOfWork = Depends(get_uow), _admin=Depends(require_admin)
+    user_id: str, uow: UserUnitOfWork = Depends(get_uow), _admin=Depends(require_admin)
 ):
     user = uow.users.find_by_id(user_id)
     if user is None:
@@ -137,7 +137,7 @@ def get_user(
     openapi_extra={"security": [{"BearerAuth": []}]},
 )
 def get_user_by_email(
-    email: str, uow: UnitOfWork = Depends(get_uow), _admin=Depends(require_admin)
+    email: str, uow: UserUnitOfWork = Depends(get_uow), _admin=Depends(require_admin)
 ):
     user = uow.users.find_by_email(email)
     if user is None:
@@ -155,7 +155,7 @@ def get_user_by_email(
 )
 def create_user(
     payload: UserCreate,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: UserUnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
 ):
@@ -173,7 +173,7 @@ def create_user(
 def update_user(
     user_id: str,
     payload: UserUpdate,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: UserUnitOfWork = Depends(get_uow),
     _admin=Depends(require_admin),
     _csrf=Depends(require_csrf),
 ):
@@ -217,7 +217,7 @@ def oauth2_callback(
     error: str | None = Query(None),
     request: Request = None,
     response: Response = None,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: UserUnitOfWork = Depends(get_uow),
 ):
     """Callback BFF: recibe code del servidor OAuth2, canjea por token,
     fija cookies de sesión y redirige al frontend."""
@@ -291,7 +291,7 @@ def auth_me(current_user: User = Depends(get_current_user)):
 def refresh_token(
     request: Request,
     response: Response,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: UserUnitOfWork = Depends(get_uow),
 ):
     """Renueva la sesión usando el refresh token opaco (cookie httpOnly).
 
@@ -334,7 +334,7 @@ def refresh_token(
 def logout(
     request: Request,
     response: Response,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: UserUnitOfWork = Depends(get_uow),
     _csrf=Depends(require_csrf),
 ):
     """Cierra la sesion del navegador.

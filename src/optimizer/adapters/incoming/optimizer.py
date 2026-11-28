@@ -70,13 +70,13 @@ from src.optimizer.application.use_cases.update_optimization_job_status import (
     UpdateOptimizationJobStatusUseCase,
 )
 from src.optimizer.domain.models import OptimizationJob
+from src.optimizer.domain.ports.unit_of_work import OptimizerApiUnitOfWork
 from src.shared import config
 from src.shared.adapters.incoming.auth_deps import require_admin, require_csrf
 from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.adapters.pagination import OptionalLimit, OptionalOffset
 from src.shared.adapters.path_containment import is_single_segment, is_within
 from src.shared.exceptions import NotFoundException, ValidationException
-from src.shared.kernel.unit_of_work import UnitOfWork
 
 # Volumen de descargas tal y como lo monta ffmpeg-api.
 SHARED_INPUT = "/shared/input"
@@ -194,14 +194,14 @@ def _job_out(j: OptimizationJob) -> OptimizationJobOut:
 def list_jobs(
     limit: OptionalLimit = None,
     offset: OptionalOffset = None,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: OptimizerApiUnitOfWork = Depends(get_uow),
 ):
     jobs = uow.optimization_jobs.list_jobs(limit=limit, offset=offset)
     return [_job_out(j) for j in jobs]
 
 
 @router.get("/jobs/{job_id}", response_model=OptimizationJobOut)
-def get_job(job_id: str, uow: UnitOfWork = Depends(get_uow)):
+def get_job(job_id: str, uow: OptimizerApiUnitOfWork = Depends(get_uow)):
     j = uow.optimization_jobs.get_by_id(job_id)
     if j is None:
         raise HTTPException(
@@ -218,7 +218,7 @@ def get_job(job_id: str, uow: UnitOfWork = Depends(get_uow)):
 )
 def create_job(
     payload: OptimizationJobCreate,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: OptimizerApiUnitOfWork = Depends(get_uow),
 ):
     job = CreateOptimizationJobUseCase(uow.optimization_jobs).execute(
         payload.movie_id, payload.status, payload.profile
@@ -234,7 +234,7 @@ def create_job(
 def update_job_status(
     job_id: str,
     status: str = Query(...),
-    uow: UnitOfWork = Depends(get_uow),
+    uow: OptimizerApiUnitOfWork = Depends(get_uow),
 ):
     j = UpdateOptimizationJobStatusUseCase(
         uow.optimization_jobs, uow.optimization_jobs
@@ -249,7 +249,9 @@ def list_profiles():
 
 
 @router.post("/estimate", response_model=dict)
-def estimate_optimization(request: EstimateRequest, uow: UnitOfWork = Depends(get_uow)):
+def estimate_optimization(
+    request: EstimateRequest, uow: OptimizerApiUnitOfWork = Depends(get_uow)
+):
     """Estima el tamaño resultante (bytes) de optimizar un archivo."""
     if not request.file_path and not request.movie_id:
         raise HTTPException(
@@ -402,7 +404,7 @@ def optimization_active_jobs():
 @router.post("/jobs/{job_id}/close", response_model=dict)
 def close_optimization_job(
     job_id: str,
-    uow: UnitOfWork = Depends(get_uow),
+    uow: OptimizerApiUnitOfWork = Depends(get_uow),
 ):
     """Cierra una optimización completada: registra historial y purga rastros.
 

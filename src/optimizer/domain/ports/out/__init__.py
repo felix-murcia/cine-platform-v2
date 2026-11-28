@@ -40,6 +40,10 @@ class IOptimizationJobWriter(ABC):
     def update(self, job: OptimizationJob) -> OptimizationJob: ...
 
 
+class IOptimizationJobStore(IOptimizationJobRepository, IOptimizationJobWriter):
+    """Lectura y escritura de trabajos de optimización."""
+
+
 class IEncoderService(ABC):
     """Puerto para servicio de codificación FFmpeg (optimización de video)."""
 

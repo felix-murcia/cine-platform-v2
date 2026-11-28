@@ -25,7 +25,6 @@ from src.bootstrap.unit_of_work import (
     SqlAlchemyUnitOfWork,
 )
 from src.shared.kernel.authentication import IAuthenticator
-from src.shared.kernel.unit_of_work import UnitOfWork
 from src.user.application.use_cases.authenticate import AuthenticateUseCase
 
 __all__ = [
@@ -59,7 +58,7 @@ def get_uow():
     sesion, garantizando atomicidad entre operaciones de una misma request.
     """
     session = new_session()
-    uow: UnitOfWork = SqlAlchemyUnitOfWork(session)
+    uow = SqlAlchemyUnitOfWork(session)
     try:
         yield uow
     except Exception:
@@ -73,7 +72,7 @@ def get_uow():
 
 def authenticator(
     tokens=Depends(auth_service),
-    uow: UnitOfWork = Depends(get_uow, use_cache=True),
+    uow: SqlAlchemyUnitOfWork = Depends(get_uow, use_cache=True),
 ) -> IAuthenticator:
     """Autenticación de la petición, sobre la misma sesión que sus repositorios."""
     return AuthenticateUseCase(tokens, uow.users)

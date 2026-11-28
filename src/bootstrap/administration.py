@@ -14,6 +14,7 @@ from src.bootstrap.container import (
     sync_clients,
 )
 from src.bootstrap.deps import get_session, get_uow
+from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
 from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.optimizer.application.use_cases.list_optimization_history import (
@@ -24,7 +25,6 @@ from src.player.application.use_cases.auto_sync_subtitles import (
 )
 from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.config import SUBTITLE_CACHE_DIR
-from src.shared.kernel.unit_of_work import UnitOfWork
 
 
 async def _ejecutar_y_cerrar(use_case, *clientes):
@@ -37,7 +37,7 @@ async def _ejecutar_y_cerrar(use_case, *clientes):
 
 
 class _CatalogSync:
-    def __init__(self, uow: UnitOfWork):
+    def __init__(self, uow: SqlAlchemyUnitOfWork):
         self._uow = uow
 
     def execute(self) -> dict:
@@ -74,7 +74,7 @@ class _OptimizationActivity:
         return ListOptimizationHistoryUseCase(repo).execute(limit=limit)
 
 
-def catalog_sync(uow: UnitOfWork = Depends(get_uow)) -> _CatalogSync:
+def catalog_sync(uow: SqlAlchemyUnitOfWork = Depends(get_uow)) -> _CatalogSync:
     return _CatalogSync(uow)
 
 
@@ -85,7 +85,7 @@ def optimization_activity(
 
 
 def subtitle_auto_sync(
-    uow: UnitOfWork = Depends(get_uow),
+    uow: SqlAlchemyUnitOfWork = Depends(get_uow),
     storage=Depends(media_storage),
 ) -> AutoSyncSubtitlesUseCase:
     return AutoSyncSubtitlesUseCase(

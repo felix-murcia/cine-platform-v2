@@ -2,6 +2,8 @@
 
 from typing import Protocol
 
+from src.player.domain.ports.out.repositories import IProgressRepository
+
 
 class PlayableMedia(Protocol):
     path: str
@@ -56,3 +58,8 @@ class CardUnitOfWork(Protocol):
 
     @property
     def series(self) -> EpisodeCards: ...
+
+
+class ProgressUnitOfWork(Protocol):
+    @property
+    def progress(self) -> IProgressRepository: ...

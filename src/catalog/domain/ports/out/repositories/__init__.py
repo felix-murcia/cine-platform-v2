@@ -144,3 +144,11 @@ class ISerieWriter(ABC):
 
     @abstractmethod
     def delete(self, serie_id: str) -> bool: ...
+
+
+class IMovieRepository(IMovieReader, IMoviePosterReader, IMovieWriter):
+    """Lectura, pósters y escritura de películas."""
+
+
+class ISerieRepository(ISerieReader, ISerieWriter):
+    """Lectura y escritura de series."""
