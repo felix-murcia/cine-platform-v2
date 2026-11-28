@@ -1,4 +1,5 @@
 """Tests TDD para US-014: Registrar actividad"""
+from uuid import UUID
 from src.watchlist.application.use_cases.record_watch_history import RecordWatchHistoryUseCase
 from src.watchlist.domain.models import MediaType
 
@@ -23,12 +24,12 @@ class TestUS014RecordActivity:
         repo = FakeWatchHistoryRepository()
         use_case = RecordWatchHistoryUseCase(repo)
 
-        result = use_case.execute("u1", MediaType.MOVIE, "m1", 850)
+        result = use_case.execute("91929289-9110-56df-947a-99a1a8136bbf", MediaType.MOVIE, "ca996425-384f-58b0-8c25-be950041619d", 850)
 
         assert result.media_type == MediaType.MOVIE
-        assert result.media_id == "m1"
+        assert result.media_id == UUID("ca996425-384f-58b0-8c25-be950041619d")
         assert result.duration_watched == 850
-        assert result.user_id == "u1"
+        assert result.user_id == UUID("91929289-9110-56df-947a-99a1a8136bbf")
         assert len(repo.saved) == 1
 
     def test_data_is_consistent(self):
@@ -37,7 +38,7 @@ class TestUS014RecordActivity:
         use_case = RecordWatchHistoryUseCase(repo)
 
         try:
-            use_case.execute("u1", MediaType.EPISODE, "s1e2", -10)
+            use_case.execute("91929289-9110-56df-947a-99a1a8136bbf", MediaType.EPISODE, "s1e2", -10)
             assert False, "Debe rechazar duración negativa"
         except ValueError:
             pass
@@ -50,7 +51,7 @@ class TestUS014RecordActivity:
         use_case = RecordWatchHistoryUseCase(repo)
 
         try:
-            use_case.execute("u1", MediaType.MOVIE, "", 0)
+            use_case.execute("91929289-9110-56df-947a-99a1a8136bbf", MediaType.MOVIE, "", 0)
             assert False, "Debe rechazar media_id vacío"
         except ValueError:
             pass
@@ -58,7 +59,7 @@ class TestUS014RecordActivity:
         assert repo.saved == []
 
         try:
-            use_case.execute("", MediaType.MOVIE, "m1", 0)
+            use_case.execute("", MediaType.MOVIE, "ca996425-384f-58b0-8c25-be950041619d", 0)
             assert False, "Debe rechazar user_id vacío"
         except ValueError:
             pass

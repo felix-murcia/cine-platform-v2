@@ -258,18 +258,18 @@ class TestWatchlistFavorites:
         fake_uow = FakeUoW()
         with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/watchlist/favorites",
-                               json={"media_type": "movie", "media_id": "m1"})
+                               json={"media_type": "movie", "media_id": "33333333-3333-3333-3333-333333333333"})
             assert resp.status_code == status.HTTP_201_CREATED, resp.text
             data = resp.json()
             assert data["user_id"] == str(USER_A.id)
-            assert data["media_id"] == "m1"
+            assert data["media_id"] == "33333333-3333-3333-3333-333333333333"
 
     def test_post_favorito_con_user_id_query_es_400(self):
         fake_uow = FakeUoW()
         with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/watchlist/favorites",
                                params={"user_id": "otro"},
-                               json={"media_type": "movie", "media_id": "m1"})
+                               json={"media_type": "movie", "media_id": "33333333-3333-3333-3333-333333333333"})
             assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
 
     def test_get_favoritos_me_solo_del_usuario_sesion(self):
@@ -314,7 +314,7 @@ class TestWatchlistHistory:
         with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             resp = client.post("/api/v1/watchlist/history",
                                params={"media_type": "movie",
-                                       "media_id": "m1",
+                                       "media_id": "33333333-3333-3333-3333-333333333333",
                                        "duration_watched": 50})
             assert resp.status_code == status.HTTP_201_CREATED, resp.text
             data = resp.json()
@@ -330,7 +330,7 @@ class TestWatchlistHistory:
             resp = client.post("/api/v1/watchlist/history",
                                params={"user_id": "otro",
                                        "media_type": "movie",
-                                       "media_id": "m1"})
+                                       "media_id": "33333333-3333-3333-3333-333333333333"})
             assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
 
 
@@ -535,5 +535,5 @@ class TestBearerSinCookie:
         with _build_client_uow(usuario=USER_A, fake_uow=fake_uow) as (client, _):
             # Sin cookies, sin cabecera X-CSRF-Token.
             resp = client.post("/api/v1/watchlist/favorites",
-                               json={"media_type": "movie", "media_id": "m1"})
+                               json={"media_type": "movie", "media_id": "33333333-3333-3333-3333-333333333333"})
             assert resp.status_code == status.HTTP_201_CREATED, resp.text

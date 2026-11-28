@@ -1,5 +1,6 @@
 """limit/offset opcionales y validados en historial, favoritos y trabajos (M-04)."""
 
+from uuid import UUID
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -47,12 +48,12 @@ def test_historial_del_mas_reciente_al_mas_antiguo_y_por_paginas(session):
         )
 
     assert [h.media_id for h in repo.find_by_user(USER)] == [
-        _media(3),
-        _media(2),
-        _media(1),
+        UUID(_media(3)),
+        UUID(_media(2)),
+        UUID(_media(1)),
     ]
     page = repo.find_by_user(USER, limit=1, offset=1)
-    assert [h.media_id for h in page] == [_media(2)]
+    assert [h.media_id for h in page] == [UUID(_media(2))]
 
 
 def test_favoritos_del_mas_reciente_al_mas_antiguo_y_por_paginas(session):
@@ -69,12 +70,12 @@ def test_favoritos_del_mas_reciente_al_mas_antiguo_y_por_paginas(session):
     repo = PostgresFavoriteRepository(session)
 
     assert [f.media_id for f in repo.find_by_user(USER)] == [
-        _media(3),
-        _media(2),
-        _media(1),
+        UUID(_media(3)),
+        UUID(_media(2)),
+        UUID(_media(1)),
     ]
     page = repo.find_by_user(USER, limit=2, offset=1)
-    assert [f.media_id for f in page] == [_media(2), _media(1)]
+    assert [f.media_id for f in page] == [UUID(_media(2)), UUID(_media(1))]
 
 
 PATHS = [

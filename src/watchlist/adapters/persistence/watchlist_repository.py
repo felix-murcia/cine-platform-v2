@@ -1,6 +1,7 @@
 """Adaptador de salida PostgreSQL - Repositorios de watchlist"""
 
 from datetime import UTC
+from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 
@@ -35,10 +36,10 @@ def _find_media(session, model, user_id: str, media_type: MediaType, media_id: s
 
 def _watch_history_model_to_domain(model: WatchHistoryModel) -> WatchHistory:
     return WatchHistory(
-        id=str(model.id) if model.id else None,
-        user_id=str(model.user_id),
+        id=UUID(model.id) if model.id else None,
+        user_id=UUID(model.user_id),
         media_type=MediaType(model.media_type),
-        media_id=str(model.media_id),
+        media_id=UUID(model.media_id),
         duration_watched=model.duration_watched,
         watch_date=model.watch_date,
     )
@@ -65,10 +66,10 @@ def _watch_history_domain_to_model(history: WatchHistory) -> WatchHistoryModel:
 
 def _favorite_model_to_domain(model: FavoriteModel) -> Favorite:
     return Favorite(
-        id=str(model.id) if model.id else None,
-        user_id=str(model.user_id),
+        id=UUID(model.id) if model.id else None,
+        user_id=UUID(model.user_id),
         media_type=MediaType(model.media_type),
-        media_id=str(model.media_id),
+        media_id=UUID(model.media_id),
     )
 
 
@@ -154,10 +155,10 @@ class PostgresFavoriteRepository(PostgresRepository, IFavoriteRepository):
 
 def _watchlist_item_model_to_domain(model: WatchlistItemModel) -> WatchlistItem:
     return WatchlistItem(
-        id=str(model.id) if model.id else None,
-        user_id=str(model.user_id),
+        id=UUID(model.id) if model.id else None,
+        user_id=UUID(model.user_id),
         media_type=MediaType(model.media_type),
-        media_id=str(model.media_id),
+        media_id=UUID(model.media_id),
     )
 
 

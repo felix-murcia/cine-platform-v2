@@ -1,6 +1,7 @@
 """Caso de uso US-014: Registrar actividad de visualización"""
 
 from src.shared.exceptions import ValidationException
+from src.shared.kernel.ids import parse_id
 from src.watchlist.domain.models import MediaType, WatchHistory
 from src.watchlist.domain.ports.out.repositories import IWatchHistoryRepository
 
@@ -44,11 +45,14 @@ class RecordWatchHistoryUseCase:
             raise ValidationException("media_id no puede estar vacío")
         if duration_watched < 0:
             raise ValidationException("duration_watched no puede ser negativo")
+        user_uuid = parse_id(user_id, "user_id")
+        media_uuid = parse_id(media_id, "media_id")
+        user_id, media_id = str(user_uuid), str(media_uuid)
 
         history = WatchHistory(
-            user_id=user_id,
+            user_id=user_uuid,
             media_type=media_type,
-            media_id=media_id,
+            media_id=media_uuid,
             duration_watched=duration_watched,
         )
         return self._watch_history_repository.save(history)

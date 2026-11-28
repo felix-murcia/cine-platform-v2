@@ -1,4 +1,5 @@
 """Tests TDD para US-015: Añadir favorito"""
+from uuid import UUID
 import pytest
 
 from src.watchlist.application.use_cases.add_favorite import AddFavoriteUseCase
@@ -32,11 +33,11 @@ class TestUS015AddFavorite:
         repo = FakeFavoriteRepository(is_fav=False)
         use_case = AddFavoriteUseCase(repo)
 
-        result = use_case.execute("user-1", MediaType.MOVIE, "movie-1")
+        result = use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5")
 
         assert result is not None
         assert result.media_type == MediaType.MOVIE
-        assert result.media_id == "movie-1"
+        assert result.media_id == UUID("3d4a9211-b6b7-5762-87fc-5426f3662be5")
         assert len(repo.saved) == 1
 
     def test_no_duplicate_on_add_twice(self):
@@ -44,7 +45,7 @@ class TestUS015AddFavorite:
         repo = FakeFavoriteRepository(is_fav=True)
         use_case = AddFavoriteUseCase(repo)
 
-        result = use_case.execute("user-1", MediaType.MOVIE, "movie-1")
+        result = use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5")
 
         assert result is None
         assert repo.saved == []
@@ -54,9 +55,9 @@ class TestUS015AddFavorite:
         repo = FakeFavoriteRepository(is_fav=False)
         use_case = AddFavoriteUseCase(repo)
 
-        use_case.execute("user-1", MediaType.MOVIE, "movie-1")
+        use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5")
 
-        assert repo.is_favorite_calls == [("user-1", MediaType.MOVIE, "movie-1")]
+        assert repo.is_favorite_calls == [("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5")]
 
     def test_returns_none_when_save_detects_concurrent_duplicate(self):
         """RED: si el INSERT choca con el unique, no se propaga el error.
@@ -68,15 +69,15 @@ class TestUS015AddFavorite:
         repo = FakeFavoriteRepository(
             is_fav=False,
             save_error=FavoriteAlreadyExistsException(
-                "user-1", MediaType.MOVIE, "movie-1"
+                "b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5"
             ),
         )
         use_case = AddFavoriteUseCase(repo)
 
-        result = use_case.execute("user-1", MediaType.MOVIE, "movie-1")
+        result = use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5")
 
         assert result is None
-        assert repo.is_favorite_calls == [("user-1", MediaType.MOVIE, "movie-1")]
+        assert repo.is_favorite_calls == [("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5")]
 
     def test_rejects_empty_identifiers(self):
         """RED: Sin identificadores no hay favorito"""
@@ -84,13 +85,13 @@ class TestUS015AddFavorite:
         use_case = AddFavoriteUseCase(repo)
 
         try:
-            use_case.execute("", MediaType.MOVIE, "movie-1")
+            use_case.execute("", MediaType.MOVIE, "3d4a9211-b6b7-5762-87fc-5426f3662be5")
             assert False, "Debe rechazar user_id vacío"
         except ValueError:
             pass
 
         try:
-            use_case.execute("user-1", MediaType.MOVIE, "   ")
+            use_case.execute("b88f5d8f-14e6-5a0a-8f6c-6b720a0f672c", MediaType.MOVIE, "   ")
             assert False, "Debe rechazar media_id vacío"
         except ValueError:
             pass
