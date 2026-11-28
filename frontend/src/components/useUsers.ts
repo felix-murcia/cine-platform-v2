@@ -19,8 +19,6 @@ interface User {
 interface UserPage {
   items: User[]
   total: number
-  limit: number
-  offset: number
 }
 
 export function useUsers(limit: number, offset: number) {

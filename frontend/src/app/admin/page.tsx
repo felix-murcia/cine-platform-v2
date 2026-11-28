@@ -31,9 +31,6 @@ interface UserType {
 interface UsersPage {
   items: UserType[]
   total: number
-  page: number
-  page_size: number
-  total_pages: number
 }
 
 function useAdminStats() {

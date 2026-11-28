@@ -38,8 +38,6 @@ describe('useUsers', () => {
         { id: 'u1', email: 'a@test.com', username: 'user_a', role: 'user', is_active: true },
       ],
       total: 1,
-      limit: 20,
-      offset: 0,
     })
 
     const { result } = renderHook(() => useUsers(20, 0), { wrapper })
@@ -50,8 +48,6 @@ describe('useUsers', () => {
           { id: 'u1', email: 'a@test.com', username: 'user_a', role: 'user', is_active: true },
         ],
         total: 1,
-        limit: 20,
-        offset: 0,
       })
     })
 
