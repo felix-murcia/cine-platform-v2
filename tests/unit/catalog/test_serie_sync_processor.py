@@ -37,6 +37,7 @@ def _make_processor(**overrides):
         ),
         is_integrity_conflict=overrides.get("is_integrity_conflict", lambda e: False),
         safe_rollback=overrides.get("safe_rollback", lambda: None),
+        files=LocalFileSystem(),
     )
     return processor, {
         "serie_reader": serie_reader,
@@ -152,8 +153,8 @@ async def test_sync_single_serie_skip_existing_with_episodes():
                 season=1,
                 episode_number=1,
                 title="SerieCompleta",
-                path="/x",
-                filename="x.mp4",
+                path="/series/SerieCompleta/S01/SerieCompleta-S01E01.mp4",
+                filename="SerieCompleta-S01E01.mp4",
             )
         ],
     )

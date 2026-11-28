@@ -77,6 +77,29 @@ class CatalogOrphanCleaner:
                     serie.path,
                 )
 
+    async def remove_missing_episodes(self, result: SyncResult) -> None:
+        """Retira los episodios cuyo archivo ya no existe en series presentes."""
+        for serie in self._serie_reader.list_all():
+            if not self._files.exists(serie.path):
+                continue
+            missing = [
+                e
+                for e in serie.episodes
+                if not self._files.exists(e.path)
+                and self._can_delete(e.path, self._series_folder)
+            ]
+            if not missing:
+                continue
+            serie.episodes = [e for e in serie.episodes if e not in missing]
+            self._serie_writer.update(serie)
+            result.updated += 1
+            for episode in missing:
+                logger.info(
+                    "Episodio retirado de '%s' (archivo desaparecido: %s)",
+                    serie.name,
+                    episode.path,
+                )
+
     def _can_delete(self, path: str, root: str | None) -> bool:
         """Exige que la carpeta de primer nivel de la ruta esté montada.
 

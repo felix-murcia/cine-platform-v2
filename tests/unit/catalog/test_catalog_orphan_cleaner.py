@@ -493,6 +493,7 @@ async def test_injected_cleaner_used_in_use_case():
 
     cleaner = Mock()
     cleaner.remove_orphan_movies = AsyncMock()
+    cleaner.remove_missing_episodes = AsyncMock()
     cleaner.remove_orphan_series = AsyncMock()
 
     movie_reader = lector_peliculas()

@@ -528,7 +528,11 @@ async def test_sync_single_serie_existente_no_guarda_duplicado():
         name="Existing",
         episodes=[
             Episode(
-                season=1, episode_number=1, title="Existing", path="x", filename="x.mkv"
+                season=1,
+                episode_number=1,
+                title="Existing",
+                path="/test/series/Existing/S01/Existing-S01E01.mkv",
+                filename="Existing-S01E01.mkv",
             )
         ],
     )

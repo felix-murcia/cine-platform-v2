@@ -285,8 +285,8 @@ async def test_serie_enriquecimiento_backfill_actualiza_campos_faltantes():
                 season=1,
                 episode_number=1,
                 title="SerieBackfill",
-                path="/x",
-                filename="x.mp4",
+                path="/series/SerieBackfill/S01/SerieBackfill-S01E01.mp4",
+                filename="SerieBackfill-S01E01.mp4",
             )
         ],
     )

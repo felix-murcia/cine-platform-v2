@@ -23,6 +23,8 @@ from src.catalog.domain.services.media_filename_parser import MediaFilenameParse
 if TYPE_CHECKING:
     from src.catalog.application.use_cases.sync_catalog import SyncResult
 
+from src.shared.kernel.files import IFileSystem
+
 logger = logging.getLogger(__name__)
 
 
@@ -39,7 +41,10 @@ class SerieSyncProcessor:
         is_integrity_conflict: Callable[[BaseException], bool],
         safe_rollback: Callable[[], None],
         request_delay_seconds: float = 0,
+        *,
+        files: IFileSystem,
     ) -> None:
+        self._files = files
         self._serie_reader = serie_reader
         self._serie_writer = serie_writer
         self._metadata = metadata_provider
@@ -116,7 +121,8 @@ class SerieSyncProcessor:
         episodes: list[Episode],
         result: SyncResult,
     ) -> None:
-        """Añade los no registrados; los existentes no se modifican."""
+        """Reubica los movidos y añade los no registrados."""
+        moved = self._relocate_moved_episodes(existing, episodes)
         filenames = {e.filename for e in existing.episodes}
         numbers = {(e.season, e.episode_number) for e in existing.episodes}
         new = [
@@ -125,13 +131,32 @@ class SerieSyncProcessor:
             if e.filename not in filenames
             and (e.season, e.episode_number) not in numbers
         ]
-        if not new:
+        if not new and not moved:
             return
         existing.episodes = [*existing.episodes, *new]
         existing.total_seasons = max(e.season for e in existing.episodes)
         self._serie_writer.update(existing)
         result.updated += 1
-        logger.info("Serie '%s': %d episodios añadidos", existing.name, len(new))
+        logger.info(
+            "Serie '%s': %d episodios añadidos, %d reubicados",
+            existing.name,
+            len(new),
+            moved,
+        )
+
+    def _relocate_moved_episodes(self, existing: Serie, episodes: list[Episode]) -> int:
+        """Un archivo renombrado conserva su episodio: se actualiza la ruta."""
+        found = {(e.season, e.episode_number): e for e in episodes}
+        moved = 0
+        for episode in existing.episodes:
+            candidate = found.get((episode.season, episode.episode_number))
+            if candidate is None or candidate.path == episode.path:
+                continue
+            if self._files.exists(episode.path):
+                continue
+            episode.path, episode.filename = candidate.path, candidate.filename
+            moved += 1
+        return moved
 
     async def _fetch_serie_metadata(
         self, serie_name: str, result: SyncResult

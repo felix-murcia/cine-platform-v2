@@ -140,3 +140,65 @@ def test_sync_catalog_procesa_como_maximo_limit_archivos(
         result = asyncio.run(use_case.execute())
 
     assert result.processed == esperados
+
+
+def _sincronizar(tmp_path, db):
+    metadata = MagicMock()
+    metadata.fetch_metadata = AsyncMock(return_value=None)
+    with (
+        patch.object(sync_catalog, "MOVIES_FOLDER", str(tmp_path / "pelis")),
+        patch.object(sync_catalog, "SERIES_FOLDER", str(tmp_path / "series")),
+        patch.object(sync_catalog, "metadata_provider", return_value=metadata),
+        patch.object(sync_catalog, "poster_service", return_value=MagicMock()),
+        patch("asyncio.sleep", AsyncMock()),
+        db() as session,
+    ):
+        asyncio.run(sync_catalog._build_use_case(session, None, None).execute())
+
+
+def _episodios(db):
+    with db() as session:
+        serie = session.query(SerieModel).filter_by(name="Dark").one()
+        return {e.filename: e.id for e in serie.episodes}
+
+
+@pytest.fixture
+def temporada(tmp_path):
+    carpeta = tmp_path / "series" / "Dark" / "S01"
+    carpeta.mkdir(parents=True)
+    for numero in (1, 2, 3):
+        (carpeta / f"Dark-S01E0{numero}.mp4").touch()
+    return carpeta
+
+
+def test_sync_retira_el_episodio_borrado_y_conserva_el_renombrado(
+    tmp_path, db, temporada
+):
+    _sincronizar(tmp_path, db)
+    antes = _episodios(db)
+    (temporada / "Dark-S01E01.mp4").rename(temporada / "Dark-S01E01-v2.mp4")
+    (temporada / "Dark-S01E02.mp4").unlink()
+
+    _sincronizar(tmp_path, db)
+
+    assert _episodios(db) == {
+        "Dark-S01E01-v2.mp4": antes["Dark-S01E01.mp4"],
+        "Dark-S01E03.mp4": antes["Dark-S01E03.mp4"],
+    }
+
+
+def test_sync_conserva_los_episodios_de_una_serie_sin_ningun_video(
+    tmp_path, db, temporada
+):
+    _sincronizar(tmp_path, db)
+    antes = _episodios(db)
+    for archivo in temporada.iterdir():
+        archivo.unlink()
+    # Otra serie con vídeo: el barrido de la raíz no queda vacío.
+    otra = tmp_path / "series" / "Otra" / "S01"
+    otra.mkdir(parents=True)
+    (otra / "Otra-S01E01.mp4").touch()
+
+    _sincronizar(tmp_path, db)
+
+    assert _episodios(db) == antes

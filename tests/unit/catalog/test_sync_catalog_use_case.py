@@ -374,8 +374,8 @@ def test_sync_elimina_serie_huerfana_de_bbdd():
     """Una serie en BD cuyo archivo ya no existe en FS debe eliminarse de BD."""
     import asyncio
 
-    huerfana = Mock(id="huerfana-1", path="/series/borrada/episodio.mp4")
-    vigente = Mock(id="vigente-1", path="/series/vigente/episodio.mp4")
+    huerfana = Mock(id="huerfana-1", path="/series/borrada/episodio.mp4", episodes=[])
+    vigente = Mock(id="vigente-1", path="/series/vigente/episodio.mp4", episodes=[])
 
     mock_movie_reader = lector_peliculas()
     cargar(mock_movie_reader, [])

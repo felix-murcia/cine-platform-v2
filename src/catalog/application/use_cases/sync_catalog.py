@@ -163,6 +163,7 @@ class SyncCatalogUseCase:
             is_integrity_conflict=lambda exc: self._is_integrity_conflict(exc),
             safe_rollback=self._safe_rollback,
             request_delay_seconds=_POSTER_DOWNLOAD_DELAY_SECONDS,
+            files=files,
         )
         self._local_metadata_backfill_processor = (
             local_metadata_backfill_processor
@@ -246,6 +247,7 @@ class SyncCatalogUseCase:
             )
         if serie_files:
             await self._remove_orphan_series(result)
+            await self._catalog_orphan_cleaner.remove_missing_episodes(result)
         else:
             logger.warning(
                 "Barrido de series sin archivos en %s: se omite la limpieza de huérfanos",

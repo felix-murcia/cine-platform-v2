@@ -54,6 +54,7 @@ def lector_series(items=()) -> Mock:
     reader.list_by_metadata_source.side_effect = lambda source: _por_origen(
         reader.contenido, source
     )
+    reader.list_all.side_effect = lambda: list(reader.contenido)
     reader.list_file_refs.side_effect = lambda: [
         CatalogEntryRef(s.id, s.name, s.path) for s in reader.contenido
     ]

@@ -16,6 +16,7 @@ def _processor(reader, metadata):
         is_integrity_conflict=lambda exc: False,
         safe_rollback=lambda writer: None,
         request_delay_seconds=2.5,
+        files=Mock(),
     )
 
 
