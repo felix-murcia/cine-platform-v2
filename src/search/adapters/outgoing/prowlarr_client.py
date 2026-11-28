@@ -79,7 +79,7 @@ class ProwlarrIndexerAdapter(IIndexerService):
         except Exception as exc:
             logger.exception("Prowlarr search failed")
             raise IndexerUnavailableError(
-                f"Prowlarr no disponible: {exc}", indexer="prowlarr"
+                "Prowlarr no disponible", indexer="prowlarr"
             ) from exc
         results: list[SearchResult] = []
         if isinstance(data, dict):

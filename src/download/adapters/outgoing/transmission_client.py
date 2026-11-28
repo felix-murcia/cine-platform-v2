@@ -173,9 +173,8 @@ class TransmissionClientAdapter(ITorrentClient):
         except TorrentSourceError as exc:
             raise TransmissionError(str(exc)) from exc
         except Exception as exc:
-            raise TransmissionError(
-                f"Error al procesar URL del torrent: {exc!s}"
-            ) from exc
+            logger.warning("No se pudo resolver el torrent: %s", type(exc).__name__)
+            raise TransmissionError("Error al procesar URL del torrent") from exc
 
     def get_torrent_file_path(
         self, torrent_id: int, filename: str | None = None
