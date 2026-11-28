@@ -102,10 +102,8 @@ def test_get_current_user_and_usecase_share_uow_session(client):
     """get_current_user real + caso de uso real en la misma request
     comparten la misma sesion SQLAlchemy a traves del UoW."""
     from src.shared.adapters.incoming.auth_deps import get_current_user
-    from src.user.adapters.outgoing.jwt_service import JWTService
-    from src.user.adapters.outgoing.auth_service import AuthService
+    from src.bootstrap.container import jwt_service
     from src.user.adapters.persistence.user_model import UserModel
-    from src.shared.config import SECRET_KEY
     from src.user.domain.models import User as DomainUser
 
     test_client, uow_session = client
@@ -120,10 +118,9 @@ def test_get_current_user_and_usecase_share_uow_session(client):
     ))
     uow_session.commit()
 
-    # 2. Generar un JWT valido (como lo haría /auth/token)
-    jwt_service = JWTService(secret_key=SECRET_KEY)
-    auth_service = AuthService(jwt_service)
-    token = jwt_service.sign_token({
+    # 2. Firmar con el servicio de la propia app: otros tests recargan la
+    #    configuracion y SECRET_KEY puede no ser ya la que la app fijo.
+    token = jwt_service().sign_token({
         "sub": "54c08caa-c7a5-5a04-b4ba-408b07136a28",
         "id": "54c08caa-c7a5-5a04-b4ba-408b07136a28",
         "email": "share@example.com",
