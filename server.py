@@ -80,7 +80,7 @@ def custom_openapi():
     return app.openapi_schema
 
 
-app.openapi = custom_openapi
+app.openapi = custom_openapi  # type: ignore[method-assign]
 
 # Validar configuracion de CORS antes de montar el middleware.
 # Fallo temprano en arranque si CORS_ALLOWED_ORIGINS esta vacio o contiene '*'.

@@ -7,10 +7,10 @@ y firme un token de stream para consumirlo.
 
 Idempotente: si los registros ya existen, no los duplica.
 """
-import os
-import sys
 
-import psycopg2
+import os
+
+import psycopg2  # type: ignore[import-untyped]
 
 MOVIE_ID = "11111111-1111-1111-1111-111111111111"
 MOVIE_TITLE = "E2E Stream Test"
@@ -35,7 +35,13 @@ ADMIN_USER_OAUTH_ID = "oauth-admin"
 USERS = (
     (USER_ID, USER_EMAIL, USER_USERNAME, "user", USER_OAUTH_ID),
     (OTHER_USER_ID, OTHER_USER_EMAIL, OTHER_USER_USERNAME, "user", OTHER_USER_OAUTH_ID),
-    (ADMIN_USER_ID, ADMIN_USER_EMAIL, ADMIN_USER_USERNAME, "admin", ADMIN_USER_OAUTH_ID),
+    (
+        ADMIN_USER_ID,
+        ADMIN_USER_EMAIL,
+        ADMIN_USER_USERNAME,
+        "admin",
+        ADMIN_USER_OAUTH_ID,
+    ),
 )
 
 COMMENT_ANA_ID = "aaaaaaaa-0000-4000-8000-000000000001"
@@ -94,6 +100,7 @@ def main() -> None:
         # Insertar 2 comentarios para el test de la UI de comentarios (B6):
         # uno del usuario E2E (ana, autor) y otro de un usuario ajeno (otro).
         from datetime import UTC, datetime
+
         now = datetime.now(UTC)
         with conn.cursor() as cur2:
             cur2.execute(
@@ -105,8 +112,24 @@ def main() -> None:
                 ON CONFLICT (id) DO UPDATE SET comment_text = EXCLUDED.comment_text, is_edited = EXCLUDED.is_edited
                 """,
                 (
-                    COMMENT_ANA_ID, USER_ID, USER_USERNAME, None, MOVIE_ID, MOVIE_TITLE, None,
-                    "Gran película", None, False, False, 0, 0, False, False, None, now, now,
+                    COMMENT_ANA_ID,
+                    USER_ID,
+                    USER_USERNAME,
+                    None,
+                    MOVIE_ID,
+                    MOVIE_TITLE,
+                    None,
+                    "Gran película",
+                    None,
+                    False,
+                    False,
+                    0,
+                    0,
+                    False,
+                    False,
+                    None,
+                    now,
+                    now,
                 ),
             )
             cur2.execute(
@@ -118,8 +141,24 @@ def main() -> None:
                 ON CONFLICT (id) DO UPDATE SET comment_text = EXCLUDED.comment_text, is_edited = EXCLUDED.is_edited
                 """,
                 (
-                    COMMENT_OTRO_ID, OTHER_USER_ID, OTHER_USER_USERNAME, None, MOVIE_ID, MOVIE_TITLE, None,
-                    "El creador merece crédito", None, False, False, 0, 0, False, False, None, now, now,
+                    COMMENT_OTRO_ID,
+                    OTHER_USER_ID,
+                    OTHER_USER_USERNAME,
+                    None,
+                    MOVIE_ID,
+                    MOVIE_TITLE,
+                    None,
+                    "El creador merece crédito",
+                    None,
+                    False,
+                    False,
+                    0,
+                    0,
+                    False,
+                    False,
+                    None,
+                    now,
+                    now,
                 ),
             )
         conn.commit()

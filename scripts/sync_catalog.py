@@ -100,7 +100,7 @@ def _build_use_case(session: Session, cache, limit: int | None) -> SyncCatalogUs
             files = original_find(base_path)
             return files[:limit]
 
-        use_case._find_all_video_files = limited_find
+        use_case._find_all_video_files = limited_find  # type: ignore[method-assign]
 
     return use_case
 
@@ -174,7 +174,7 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
         # Verificar constraints UNIQUE
         from sqlalchemy import inspect
 
-        inspector = inspect(session.bind)
+        inspector = inspect(session.get_bind())
         for table in ["movies", "series", "episodes"]:
             uniques = inspector.get_unique_constraints(table)
             logger.info(

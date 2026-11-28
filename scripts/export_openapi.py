@@ -8,6 +8,7 @@ Uso:
 
     python3 scripts/export_openapi.py
 """
+
 import json
 import pathlib
 import sys
