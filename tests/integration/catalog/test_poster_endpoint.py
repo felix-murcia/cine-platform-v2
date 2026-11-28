@@ -19,7 +19,7 @@ from src.catalog.domain.models import Movie
 
 IMAGE = b"imagen"
 DATA_URL = "data:image/avif;base64," + base64.b64encode(IMAGE).decode()
-CACHE = "public, max-age=31536000, immutable"
+CACHE = "public, no-cache"
 
 
 @pytest.fixture

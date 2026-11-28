@@ -13,11 +13,11 @@ interface UsePosterOptions {
  * El `src` apunta directamente al endpoint
  * GET /api/v1/catalog/movies/:id/poster, que ahora devuelve la imagen
  * binaria (AVIF) con:
- *   Cache-Control: public, max-age=31536000, immutable
- *   ETag: "<sha256 de la imagen>"
+ *   Cache-Control: public, no-cache
+ *   ETag: "<id>-<versión de la película>"
  *
- * Así el navegador cachea la imagen en disco y, al recargar la página, no
- * la vuelve a descargar (304 Not Modified o from disk cache).
+ * El navegador guarda la imagen y la revalida en cada uso: si no cambió,
+ * recibe un 304 sin volver a descargarla.
  *
  * No se añaden parámetros ?t=timestamp a la URL porque eso rompería el caché.
  */

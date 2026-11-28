@@ -221,7 +221,7 @@ def get_movie_poster(
     request: Request,
     uow: CatalogUnitOfWork = Depends(get_uow),
 ):
-    """Sirve el póster incrustado de una película con caché agresiva.
+    """Sirve el póster incrustado de una película; el navegador lo revalida.
 
     El ETag se deriva de la versión de la película, de modo que una petición
     condicional responde 304 sin leer la imagen.
@@ -232,7 +232,7 @@ def get_movie_poster(
             status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found"
         )
     headers = {
-        "Cache-Control": "public, max-age=31536000, immutable",
+        "Cache-Control": "public, no-cache",
         "ETag": f'"{movie_id}-{version}"',
     }
     if request.headers.get("if-none-match") == headers["ETag"]:
