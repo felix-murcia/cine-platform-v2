@@ -10,7 +10,8 @@ from src.player.application.use_cases.casting import (
 )
 from src.player.domain.exceptions import CastFailedError, DeviceNotDiscoveredError
 
-URL = "http://tv/AVTransport"
+URL = "http://192.168.1.20/AVTransport"
+STREAM = "/api/v1/stream/movie/1?token=t"
 
 
 def _registry(devices, clock=lambda: 0.0):
@@ -45,7 +46,7 @@ def test_destino_no_descubierto():
     renderer = Mock()
 
     with pytest.raises(DeviceNotDiscoveredError):
-        PlayOnDlnaUseCase(registry, renderer).execute(URL, "v", "t")
+        PlayOnDlnaUseCase(registry, renderer).execute(URL, STREAM, "t")
     renderer.play.assert_not_called()
 
 
@@ -54,21 +55,21 @@ def test_dlna_envia_al_dispositivo_descubierto():
     registry.list()
     renderer = Mock()
 
-    PlayOnDlnaUseCase(registry, renderer).execute(URL, "v", "t")
+    PlayOnDlnaUseCase(registry, renderer).execute(URL, STREAM, "t")
 
-    renderer.play.assert_called_once_with(URL, "v", "t")
+    renderer.play.assert_called_once_with(URL, STREAM, "t")
 
 
 def test_chromecast_exige_host_y_puerto_descubiertos():
-    registry, _ = _registry([{"host": "h", "port": 8009}])
+    registry, _ = _registry([{"host": "192.168.1.30", "port": 8009}])
     registry.list()
     player = Mock()
     player.play.return_value = True
     use_case = PlayOnChromecastUseCase(registry, player)
 
-    assert use_case.execute("h", 8009, "v", "t") is True
+    assert use_case.execute("192.168.1.30", 8009, STREAM, "t") is True
     with pytest.raises(DeviceNotDiscoveredError):
-        use_case.execute("h", 22, "v", "t")
+        use_case.execute("192.168.1.30", 22, STREAM, "t")
 
 
 def test_el_error_de_reproduccion_es_de_dominio():

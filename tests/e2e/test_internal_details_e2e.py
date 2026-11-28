@@ -39,13 +39,13 @@ def test_error_de_chromecast_no_expone_la_excepcion(client, monkeypatch):
     from src.player.adapters.incoming import cast
     from src.player.application.use_cases.casting import DeviceRegistry
 
-    registry = DeviceRegistry(lambda: [{"host": "h", "port": 8009}])
+    registry = DeviceRegistry(lambda: [{"host": "192.168.1.30", "port": 8009}])
     registry.list()
     monkeypatch.setattr(cast, "chromecast_devices", lambda: registry)
 
     with patch("pychromecast.get_chromecast_from_host", side_effect=RuntimeError(SECRETO)):
         response = client.post(
-            "/api/v1/cast/chromecast/play", json={"host": "h", "stream_url": "u"}
+            "/api/v1/cast/chromecast/play", json={"host": "192.168.1.30", "stream_url": "/api/v1/stream/movie/1"}
         )
 
     assert response.status_code == 502
