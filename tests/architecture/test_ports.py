@@ -92,7 +92,7 @@ def test_el_contenedor_no_usa_estado_global_ni_oculta_errores():
 
 def test_cada_adaptador_de_subtitulos_implementa_solo_lo_que_sabe_hacer():
     capabilities = {
-        "FFmpegSubtitleExtractor": {"get_or_extract", "sync_subtitle"},
+        "FFmpegSubtitleExtractor": {"get_or_extract"},
         "OpenSubtitlesAdapter": {"get_or_extract", "download_raw_subtitle"},
         "ChainedSubtitleService": {"get_or_extract", "download_raw_subtitle"},
         "AlassSubtitleSyncAdapter": {"sync_subtitle"},
