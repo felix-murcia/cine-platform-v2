@@ -230,7 +230,6 @@ class IMDBMetadataAdapter(IMetadataProvider):
             "Country": None,
             "Awards": None,
             "Poster": poster_url,
-            "Trailer": None,
             "Ratings": [],
             "Metascore": None,
             "imdbRating": None,

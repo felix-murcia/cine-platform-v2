@@ -38,7 +38,6 @@ def to_omdb_format(raw: dict, imdb_id: str) -> dict:
         "Country": _joined(raw, "countriesOfOrigin", "countries"),
         "Awards": _awards(raw),
         "Poster": _poster(raw),
-        "Trailer": _section(raw, "trailer").get("embedUrl") or None,
         "Ratings": _ratings(rating, metascore),
         "Metascore": str(metascore) if metascore else _NA,
         "imdbRating": str(rating) if rating else _NA,

@@ -400,7 +400,8 @@ def test_to_omdb_format_total_seasons():
     assert m["Type"] == "series"
 
 
-def test_to_omdb_format_trailer_url():
+def test_to_omdb_format_no_ofrece_trailer():
+    """IMDb no lo devuelve (hallazgo 44)."""
     adapter = _adapter()
     raw = {
         "titleText": {"text": "X"},
@@ -410,7 +411,7 @@ def test_to_omdb_format_trailer_url():
         "primaryImage": {"url": "http://img.jpg"},
     }
     m = adapter._to_omdb_format(raw, "tt1")
-    assert m["Trailer"] == "http://youtube.com/trailer"
+    assert "Trailer" not in m
 
 
 def test_to_omdb_format_box_office():
