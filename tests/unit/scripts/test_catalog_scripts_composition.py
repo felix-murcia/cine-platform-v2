@@ -14,6 +14,7 @@ from scripts import (
     backfill_metadata,
     download_missing_posters,
     fix_years,
+    sync_catalog,
 )
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -116,3 +117,26 @@ def test_descarga_de_posters(db, dry_run, limit, imagen):
 
     with db() as session:
         assert session.get(MovieModel, MOVIE_ID).poster_image == imagen
+
+
+@pytest.mark.parametrize(("limit", "esperados"), [(None, 3), (2, 2), (0, 0)])
+def test_sync_catalog_procesa_como_maximo_limit_archivos(
+    tmp_path, db, limit, esperados
+):
+    for nombre in ("a", "b", "c"):
+        (tmp_path / "pelis" / nombre).mkdir(parents=True)
+        (tmp_path / "pelis" / nombre / f"{nombre}.mp4").touch()
+    metadata = MagicMock()
+    metadata.fetch_metadata = AsyncMock(return_value=None)
+
+    with (
+        patch.object(sync_catalog, "MOVIES_FOLDER", str(tmp_path / "pelis")),
+        patch.object(sync_catalog, "SERIES_FOLDER", str(tmp_path / "series")),
+        patch.object(sync_catalog, "metadata_provider", return_value=metadata),
+        patch.object(sync_catalog, "poster_service", return_value=MagicMock()),
+        db() as session,
+    ):
+        use_case = sync_catalog._build_use_case(session, None, limit)
+        result = asyncio.run(use_case.execute())
+
+    assert result.processed == esperados

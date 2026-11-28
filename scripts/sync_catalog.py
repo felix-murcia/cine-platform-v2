@@ -28,7 +28,7 @@ import asyncio
 import logging
 import os
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 # Asegura que la raíz del repo esté en el path al ejecutarse directamente.
@@ -43,10 +43,12 @@ from src.bootstrap.container import (
     poster_service,
 )
 from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
+from src.catalog.application.services.catalog_file_scanner import CatalogFileScanner
 from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
+from src.shared.kernel.files import IFileSystem
 
 logger = logging.getLogger("sync_catalog")
 logging.basicConfig(
@@ -70,6 +72,23 @@ def _sync_session(dry_run: bool) -> Iterator[Session]:
         session.close()
 
 
+class _LimitedScanner(CatalogFileScanner):
+    """Entrega como máximo `limit` archivos por carpeta; sin límite si es None."""
+
+    def __init__(
+        self, files: IFileSystem, movies_folder: str | None, limit: int | None
+    ) -> None:
+        super().__init__(files, movies_folder=movies_folder)
+        self._limit = limit
+
+    def find_all_video_files(
+        self,
+        base_path: str | None,
+        is_video_file: Callable[[str], bool] | None = None,
+    ) -> list[str]:
+        return super().find_all_video_files(base_path, is_video_file)[: self._limit]
+
+
 def _build_use_case(session: Session, cache, limit: int | None) -> SyncCatalogUseCase:
     # Configurar dependencias
     unit_of_work = SqlAlchemyUnitOfWork(session)
@@ -77,7 +96,9 @@ def _build_use_case(session: Session, cache, limit: int | None) -> SyncCatalogUs
     poster = poster_service()
     parser = MediaFilenameParser()
 
-    use_case = SyncCatalogUseCase(
+    files = LocalFileSystem()
+
+    return SyncCatalogUseCase(
         movie_reader=unit_of_work.movies,
         movie_writer=unit_of_work.movies,
         serie_reader=unit_of_work.series,
@@ -88,21 +109,10 @@ def _build_use_case(session: Session, cache, limit: int | None) -> SyncCatalogUs
         movies_folder=MOVIES_FOLDER,
         series_folder=SERIES_FOLDER,
         catalog_cache=cache,
-        files=LocalFileSystem(),
+        files=files,
+        file_scanner=_LimitedScanner(files, MOVIES_FOLDER, limit),
         unit_of_work=unit_of_work,
     )
-
-    # Si hay límite, monkey-patch _find_all_video_files
-    if limit is not None:
-        original_find = use_case._find_all_video_files
-
-        def limited_find(base_path):
-            files = original_find(base_path)
-            return files[:limit]
-
-        use_case._find_all_video_files = limited_find  # type: ignore[method-assign]
-
-    return use_case
 
 
 async def main(limit: int | None = None, dry_run: bool = False) -> None:
