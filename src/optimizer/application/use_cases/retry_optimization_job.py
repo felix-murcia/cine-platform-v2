@@ -3,9 +3,9 @@
 from collections.abc import Callable
 
 from src.optimizer.application.use_cases.process_optimization_job import (
-    PROCESSABLE_STATUSES,
     ProcessOptimizationJobUseCase,
 )
+from src.optimizer.domain.models import STARTABLE_JOB_STATUSES
 from src.optimizer.domain.ports.out import IOptimizationQueue, IOptimizationStarter
 from src.shared.exceptions import NotFoundException
 
@@ -23,7 +23,7 @@ class RetryOptimizationJobUseCase:
         job = self._queue.get_status(job_id)
         if job is None:
             raise NotFoundException("OptimizationJob", job_id)
-        if job.status not in PROCESSABLE_STATUSES:
+        if job.status not in STARTABLE_JOB_STATUSES:
             return {
                 "status": job.status,
                 "message": "El trabajo no está en estado reintenable",

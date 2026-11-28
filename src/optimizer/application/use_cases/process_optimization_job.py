@@ -8,10 +8,9 @@ Flujo:
   3. Retorna inmediatamente el job_id.
 """
 
+from src.optimizer.domain.models import STARTABLE_JOB_STATUSES
 from src.optimizer.domain.ports.out import IOptimizationQueue, IOptimizationStarter
 from src.shared.exceptions import NotFoundException, ValidationException
-
-PROCESSABLE_STATUSES = frozenset({"queued", "failed"})
 
 
 class ProcessOptimizationJobUseCase:
@@ -30,7 +29,7 @@ class ProcessOptimizationJobUseCase:
         job = self._queue.get_status(job_id)
         if job is None:
             raise NotFoundException("OptimizationJob", job_id)
-        if job.status not in PROCESSABLE_STATUSES:
+        if job.status not in STARTABLE_JOB_STATUSES:
             # Relanzar uno activo duplicaría ffmpeg sobre la misma salida.
             raise ValidationException(
                 f"No se puede procesar un trabajo en estado '{job.status}'"

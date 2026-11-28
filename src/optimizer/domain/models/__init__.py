@@ -20,6 +20,9 @@ JOB_STATUSES = frozenset(
     }
 )
 
+# Solo estos admiten arranque; cancelado o completado exigen reanudar.
+STARTABLE_JOB_STATUSES = frozenset({"queued", "failed"})
+
 # Estados de un trabajo que todavía no ha terminado.
 ACTIVE_JOB_STATUSES = frozenset({"queued", "started", "running"})
 

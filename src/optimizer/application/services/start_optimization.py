@@ -13,7 +13,7 @@ from src.optimizer.application.services.monitor_optimization import (
     MonitorOptimization,
 )
 from src.optimizer.application.services.resolve_input_file import ResolveInputFile
-from src.optimizer.domain.models import OptimizationJob
+from src.optimizer.domain.models import STARTABLE_JOB_STATUSES, OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationQueue, IOptimizerAPI
 from src.optimizer.domain.ports.out.engine import IBackgroundRunner
 from src.optimizer.domain.ports.out.library import IOptimizedLibrary
@@ -47,7 +47,8 @@ class StartOptimization:
         job = self._queue.get_status(job_id)
         if job is None:
             raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
-        if job.status in IN_PROGRESS_STATUSES:
+        if job.status not in STARTABLE_JOB_STATUSES:
+            # Se comprueba aquí, bajo start_lock: pudo cancelarse entretanto.
             return job_id
         if job.status == "failed":
             retry = True
