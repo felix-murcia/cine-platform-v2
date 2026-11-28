@@ -11,6 +11,7 @@ from src.optimizer.application.use_cases.process_optimization_job import (
     ProcessOptimizationJobUseCase,
 )
 from src.optimizer.domain.models import OptimizationJob
+from src.shared.exceptions import NotFoundException
 
 
 @pytest.mark.parametrize("estado", ["cancelled", "completed"])
@@ -35,3 +36,16 @@ def test_procesar_no_relanza_un_trabajo_que_cambio_tras_la_comprobacion(estado):
 
     assert job.status == estado
     runner.run.assert_not_called()
+
+
+def test_procesar_un_trabajo_borrado_tras_la_comprobacion_es_no_encontrado():
+    """Hallazgo 55."""
+    lecturas = iter([OptimizationJob(status="queued", profile="p")])
+    queue = MagicMock()
+    queue.get_status.side_effect = lambda _id: next(lecturas, None)
+    service = TorrentOptimizerService(
+        queue, MagicMock(), MagicMock(), MagicMock(), lambda p: [], MagicMock(), MagicMock()
+    )
+
+    with pytest.raises(NotFoundException):
+        ProcessOptimizationJobUseCase(queue, service).execute("j")

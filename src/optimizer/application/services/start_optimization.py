@@ -17,6 +17,7 @@ from src.optimizer.domain.models import STARTABLE_JOB_STATUSES, OptimizationJob
 from src.optimizer.domain.ports.out import IOptimizationQueue, IOptimizerAPI
 from src.optimizer.domain.ports.out.engine import IBackgroundRunner
 from src.optimizer.domain.ports.out.library import IOptimizedLibrary
+from src.shared.exceptions import NotFoundException
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +47,7 @@ class StartOptimization:
         """Devuelve el job_id; la codificación sigue en segundo plano."""
         job = self._queue.get_status(job_id)
         if job is None:
-            raise ValueError(f"Trabajo de optimización no encontrado: {job_id}")
+            raise NotFoundException("OptimizationJob", job_id)
         if job.status not in STARTABLE_JOB_STATUSES:
             # Se comprueba aquí, bajo start_lock: pudo cancelarse entretanto.
             return job_id
