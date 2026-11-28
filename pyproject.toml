@@ -39,6 +39,12 @@ format = "ruff format src/"
 line-length = 88
 target-version = "py312"
 src = ["src"]
+# Scripts de mantenimiento que se conservan sin cambios (hallazgo 57).
+extend-exclude = [
+    "scripts/backfill_by_imdb_id.py",
+    "scripts/backfill_local_movies.py",
+    "scripts/fix_years.py",
+]
 
 [tool.ruff.lint]
 # Temporary ignores during audit remediation (tracked for removal in later phases):
