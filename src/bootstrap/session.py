@@ -16,13 +16,18 @@ _Session = None
 def _init_engine() -> None:
     global _engine, _Session
     if _engine is None:
-        # SQLite (tests) no admite parámetros de tamaño de pool.
-        pool = (
+        # SQLite (tests) no admite estos parámetros. El tiempo de conexión evita
+        # que /health quede colgado si la base no responde.
+        options = (
             {}
             if DATABASE_URL.startswith("sqlite")
-            else {"pool_size": DB_POOL_SIZE, "max_overflow": DB_MAX_OVERFLOW}
+            else {
+                "pool_size": DB_POOL_SIZE,
+                "max_overflow": DB_MAX_OVERFLOW,
+                "connect_args": {"connect_timeout": 5},
+            }
         )
-        _engine = create_engine(DATABASE_URL, pool_pre_ping=True, **pool)
+        _engine = create_engine(DATABASE_URL, pool_pre_ping=True, **options)
         # Guarda DDL: bloquea CREATE/DROP/ALTER/TRUNCATE en BD real (cine_platform)
         install_ddl_guard(_engine, DATABASE_URL)
         _Session = sessionmaker(bind=_engine, expire_on_commit=False)
