@@ -3,6 +3,8 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+from sqlalchemy import func
+
 from src.shared.persistence.repository_base import PostgresRepository
 from src.user.adapters.persistence.refresh_token_model import RefreshTokenModel
 from src.user.adapters.persistence.user_model import UserModel
@@ -58,6 +60,18 @@ class PostgresRefreshTokenRepository(PostgresRepository, IRefreshTokenRepository
             model.expires_at,
             model.revoked_at,
         )
+
+    def session_started_at(self, token_plain: str) -> datetime | None:
+        found = self.find_by_hash(_hash_token(token_plain))
+        if found is None:
+            return None
+        started = (
+            self._session.query(func.min(RefreshTokenModel.created_at))
+            .filter(RefreshTokenModel.family_id == found[2])
+            .scalar()
+        )
+        # SQLite devuelve las fechas sin zona; se guardan en UTC.
+        return started if started.tzinfo else started.replace(tzinfo=UTC)
 
     def mark_revoked(self, token_hash: str) -> None:
         """Marca un refresh token como revocado (establece revoked_at)."""

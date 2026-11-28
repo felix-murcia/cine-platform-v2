@@ -127,6 +127,9 @@ class FakeRefreshTokenRepository:
     def save(self, user_id, jti, family_id, expires_at):
         return "fake-refresh-token"
 
+    def session_started_at(self, token_plain):
+        return None
+
     def rotate(self, token_plain, ttl_days):
         return ("fake-refresh-token-nuevo", user_id)
 

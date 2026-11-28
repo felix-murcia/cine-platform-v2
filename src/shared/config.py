@@ -72,6 +72,8 @@ PUBLIC_FRONTEND_URL = os.getenv("PUBLIC_FRONTEND_URL", "http://localhost:3003")
 
 # Refresh token configuration (opaco, Fase 8 de Sprint A)
 REFRESH_TOKEN_TTL_DAYS = int(os.getenv("REFRESH_TOKEN_TTL_DAYS", "7"))
+# Desde el inicio de sesión; después hay que volver a entrar por OAuth.
+SESSION_MAX_AGE_DAYS = int(os.getenv("SESSION_MAX_AGE_DAYS", "1"))
 REFRESH_COOKIE_NAME = "cine_refresh_token"
 REFRESH_COOKIE_PATH = "/api/v1/users/auth"
 # Token del proveedor OAuth2, solo para revocarlo al cerrar sesión.
