@@ -89,7 +89,7 @@ test.describe('Streaming con URL firmada y Range (B1 paso 5)', () => {
     // Esperar a que el streamQuery resuelva y el <video> aparezca en el DOM
     const video = page.locator(VIDEO_SEL)
     await expect(video).toBeAttached({ timeout: 15000 })
-    await expect(video).toHaveAttribute('preload', 'none')
+    await expect(video).toHaveAttribute('preload', 'metadata')
 
     // El <video> tiene src con ?token= (URL firmada, sin cabecera ni cookie manual)
     const src = await video.locator('source').getAttribute('src')

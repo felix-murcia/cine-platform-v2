@@ -14,8 +14,16 @@ test('pagina de login no hace referencia a Google', async ({ page }) => {
   ).not.toBeVisible()
 })
 
-test('el home es publico y muestra el catalogo sin sesion', async ({ page }) => {
-  await page.goto('/')
-  await expect(page).not.toHaveURL(/.*\/login/)
-  await expect(page.locator('h1')).toContainText('Películas')
-})
+// Aplicacion privada: sin sesion, toda ruta lleva al login.
+for (const ruta of [
+  '/',
+  '/catalog',
+  '/movies/11111111-1111-1111-1111-111111111111',
+  '/continue-watching',
+  '/admin/catalog',
+]) {
+  test(`sin sesion, ${ruta} redirige al login`, async ({ page }) => {
+    await page.goto(ruta)
+    await expect(page).toHaveURL(/\/login$/)
+  })
+}

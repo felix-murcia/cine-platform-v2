@@ -31,7 +31,8 @@ class SerieModel(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     year_start: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     year_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    path: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Nula sin archivo: la restricción única admite varias.
+    path: Mapped[str | None] = mapped_column(Text, nullable=True)
     thumbnail: Mapped[str | None] = mapped_column(Text, nullable=True)
     imdb_id: Mapped[str | None] = mapped_column(String(50), nullable=True, index=True)
     plot: Mapped[str | None] = mapped_column(Text, nullable=True)

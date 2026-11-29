@@ -1,10 +1,9 @@
 "use client"
 
 import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api'
-import { queryClient } from '@/lib/queryClient'
 import type { Comment, CommentPage } from '@/types/domain'
 
 interface CurrentUser {
@@ -56,6 +55,7 @@ function CommentItem({
   editingId: string | null
   setEditingId: (id: string | null) => void
 }) {
+  const queryClient = useQueryClient()
   const [text, setText] = useState(comment.comment_text)
   const [saving, setSaving] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)

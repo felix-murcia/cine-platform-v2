@@ -86,6 +86,7 @@ echo "==> Levantando frontend (puerto $E2E_FRONTEND_PORT)..."
 cd "$REPO_ROOT/frontend"
 # NEXT_PUBLIC_API_URL no se define: api.ts usa /api/v1 (relativo) y el
 # middleware de Next.js lo proxyea al backend (:5000) reenviando cookies.
+export BACKEND_URL="http://localhost:$E2E_BACKEND_PORT"
 export PORT="$E2E_FRONTEND_PORT"
 nohup npm run dev > /tmp/frontend.log 2>&1 &
 FRONTEND_PID=$!

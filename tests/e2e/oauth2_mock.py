@@ -25,7 +25,7 @@ from typing import Dict, Optional
 
 import argparse
 import os
-from fastapi import Depends, FastAPI, Form, HTTPException, Query, status
+from fastapi import Depends, FastAPI, Form, Header, HTTPException, Query, status
 from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 import uvicorn
@@ -160,7 +160,7 @@ async def token(
 
 
 @app.get("/oauth2/userinfo")
-async def userinfo(authorization: Optional[str] = None):
+async def userinfo(authorization: Optional[str] = Header(None)):
     # En E2E no se valida el token opaco del mock; se devuelve el perfil que
     # corresponda al sub codificado en el access token.
     sub = DEFAULT_SUB
