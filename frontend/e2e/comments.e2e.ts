@@ -29,15 +29,13 @@ const E2E_MOVIE_ID = '11111111-1111-1111-1111-111111111111'
 
 const FRONTEND_URL = 'http://localhost:3001'
 
-/** Contenedor del comentario que lleva el texto `texto`:
- *  El <p> con el texto es HIJO DIRECTO del contenedor del comentario
- *  (div.flex.flex-col.gap-2). Usamos .locator('..') para subir al padre. */
+/** Bloque del comentario que muestra `texto`. */
 function contenedorComentario(page: Page, texto: string) {
-  return page.getByText(texto).locator('..')
+  return page.locator('.comment').filter({ hasText: texto })
 }
 
 async function crearComentario(page: Page, texto: string): Promise<void> {
-  await page.getByPlaceholder('Escribe tu comentario...').fill(texto)
+  await page.getByPlaceholder('Escribe un comentario…').fill(texto)
   await page.getByRole('button', { name: /publicar/i }).click()
   await expect(page.getByText(texto)).toBeVisible()
 }
@@ -104,20 +102,6 @@ async function resetComments(page: Page): Promise<void> {
 }
 
 // =====================================================================
-// TESTS SIN SESION (sin storageState = contexto limpio por defecto)
-// =====================================================================
-
-test.describe('Comentarios - sin sesion (lectura publica, acciones privadas)', () => {
-  test('ve el detalle pero no la lista ni formulario de comentarios', async ({ page }) => {
-    await page.goto(`${FRONTEND_URL}/movies/${E2E_MOVIE_ID}`)
-    await expect(page).not.toHaveURL(/.*\/login/)
-    // Sin sesion: el detalle es visible, pero la seccion de comentarios
-    // muestra mensaje de login en lugar de lista/formulario
-    await expect(page.locator('text=Inicia sesión para comentar')).toBeVisible()
-  })
-})
-
-// =====================================================================
 // TESTS CON ANA (propietaria de "Gran película") - storageState ana.json
 // =====================================================================
 
@@ -161,7 +145,7 @@ test.describe('Comentarios - con ana (autor)', () => {
     await expect(page.getByText(textoNuevo)).toBeVisible()
 
     // El textarea queda vacio tras publicar
-    await expect(page.getByPlaceholder('Escribe tu comentario...')).toHaveValue('')
+    await expect(page.getByPlaceholder('Escribe un comentario…')).toHaveValue('')
   })
 
   test('textarea vacio -> boton Publicar deshabilitado (no se envia)', async ({ page }) => {

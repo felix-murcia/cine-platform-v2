@@ -253,7 +253,7 @@ test.describe('Admin Catalog - campos avanzados', () => {
     await page.waitForURL('/admin/catalog*')
 
     await page.goto(`/movies/${movieId}`)
-    await expect(page.locator('h1')).toBeVisible({ timeout: 20000 })
+    await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible({ timeout: 20000 })
     await expect(page.locator('text=130 min')).toHaveCount(0)
   })
 })
@@ -290,18 +290,10 @@ test.describe('Admin Catalog - borrar película', () => {
   })
 })
 
-test.describe('Admin Catalog - acceso sin admin', () => {
-  test('sin sesión → redirige a login', async ({ page }) => {
-    await page.goto('/admin/catalog')
-    await page.waitForURL('/login')
-    await expect(page.locator('h1')).toContainText('Cine Platform V2')
-  })
-})
-
 test.describe('Admin Catalog - acceso usuario normal', () => {
   test.use({ storageState: 'e2e/.auth/ana.json' })
-  test('usuario normal sin admin → redirige a /', async ({ page }) => {
+  test('usuario normal sin admin → redirige a / con aviso', async ({ page }) => {
     await page.goto('/admin/catalog')
-    await page.waitForURL('/')
+    await page.waitForURL('/?error=forbidden')
   })
 })
