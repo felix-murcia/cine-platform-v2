@@ -35,7 +35,7 @@ class TestJackettIndexerAdapter:
                         "Tracker": "ThePirateBay",
                         "Size": 1500000000,
                         "Seeders": 42,
-                        "Peers": 10,
+                        "Peers": 52,
                         "Leechers": 3,
                         "MagnetUri": "magnet:?xt=urn:btih:abc123",
                         "DownloadUri": "http://jackett/download/1.torrent",

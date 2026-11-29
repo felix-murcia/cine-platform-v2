@@ -50,6 +50,14 @@ def _describe(exc: Exception) -> str:
     return f"{type(exc).__name__} {status}".strip()
 
 
+def _leechers(item: dict) -> int:
+    """`Peers` de Jackett es el total: seeders más leechers."""
+    peers = item.get("Peers")
+    if peers is None:
+        return item.get("Leechers") or 0
+    return max(peers - (item.get("Seeders") or 0), 0)
+
+
 class JackettIndexerAdapter(IIndexerService):
     """Cliente HTTP sincronico contra la API de Jackett (indexador de torrents)."""
 
@@ -98,7 +106,7 @@ class JackettIndexerAdapter(IIndexerService):
                     indexer=item.get("Tracker"),
                     size=item.get("Size", 0),
                     seeders=item.get("Seeders", 0),
-                    leechers=item.get("Peers", item.get("Leechers", 0)),
+                    leechers=_leechers(item),
                     magnet_url=item.get("MagnetUri"),
                     torrent_url=item.get("DownloadUri"),
                     publish_date=item.get("PublishDate"),

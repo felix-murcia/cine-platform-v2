@@ -30,7 +30,8 @@ class ParallelSearchUseCase:
     def execute(self, query: str, limit: int = 20) -> list[SearchResult]:
         """Busca en los indexadores habilitados en paralelo y devuelve resultados unificados.
 
-        Los resultados se ordenan por seeders (descendente) y se limita a `limit`.
+        Solo quedan los resultados con más seeders que leechers, ordenados por
+        seeders (descendente) y se limita a `limit`.
         Si un indexador falla, se conservan los resultados del resto. Solo si
         fallan todos se propaga `IndexerUnavailableError`.
         """
@@ -67,5 +68,6 @@ class ParallelSearchUseCase:
                 + "; ".join(str(fallo) for fallo in fallos)
             )
 
+        merged = [r for r in merged if (r.seeders or 0) > (r.leechers or 0)]
         merged.sort(key=lambda r: r.seeders, reverse=True)
         return merged[:limit]
