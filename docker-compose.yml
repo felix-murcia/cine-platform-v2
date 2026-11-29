@@ -19,7 +19,7 @@ services:
     environment:
       POSTGRES_DB: cine_platform
       POSTGRES_USER: cine_user
-      POSTGRES_PASSWORD: dev_pass
+      POSTGRES_PASSWORD: ${DOCKER_POSTGRES_PASSWORD:?falta en .env.dev}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
@@ -60,19 +60,16 @@ services:
     env_file:
       - .env.dev
       - .config/ai-keys.env      
+    # Los secretos llegan por env_file: no se fijan aquí.
     environment:
       - APP_ENV=development
       - SERVER_HOST=${DOCKER_SERVER_HOST:?}
       - DEBUG=True
-      - SECRET_KEY=dev-secret-key-change-in-production
-      - JWT_SECRET_KEY=dev-jwt-secret-change-in-production
       - JWT_AUDIENCE=oauth2-resource
-      - STREAM_SIGNING_KEY=dev-stream-signing-key-change-in-production
       - DATABASE_URL=${DOCKER_DATABASE_URL:?}
       - REDIS_URL=${DOCKER_REDIS_URL:?}
       - OAUTH2_URL=${DOCKER_OAUTH2_URL:?}
       - OAUTH2_CLIENT_ID=cine-platform
-      - OAUTH2_CLIENT_SECRET=cine-platform-dev-secret
       - PUBLIC_OAUTH2_URL=${DOCKER_PUBLIC_OAUTH2_URL:?}
       - PUBLIC_FRONTEND_URL=${DOCKER_PUBLIC_FRONTEND_URL:?}
       - CACHE_TTL=300
