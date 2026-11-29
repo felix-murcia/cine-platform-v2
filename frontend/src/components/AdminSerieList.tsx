@@ -94,6 +94,7 @@ export function AdminSerieList({
                     <img
                       src={item.poster}
                       alt={item.name}
+                      loading="lazy"
                       className="w-16 h-24 object-cover rounded border border-white-7"
                     />
                   ) : (
