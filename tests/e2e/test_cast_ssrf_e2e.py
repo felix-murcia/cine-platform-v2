@@ -22,6 +22,7 @@ def dispositivos(monkeypatch):
         registry = DeviceRegistry(lambda found=found: found)
         registry.list()
         monkeypatch.setattr(cast, name, lambda registry=registry: registry)
+    monkeypatch.setattr(cast, "CAST_PUBLIC_BASE_URL", "http://192.168.1.10:5003")
 
 
 def test_dlna_rechaza_destino_no_descubierto(client):

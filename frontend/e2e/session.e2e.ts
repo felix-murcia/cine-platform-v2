@@ -20,17 +20,14 @@
  */
 
 import { test, expect, type Page } from '@playwright/test'
-import * as crypto from 'crypto'
 import jwt from 'jsonwebtoken'
+
+import { login } from './support/login'
 
 // SECRET_KEY del entorno E2E (definido por scripts/start_e2e.sh y .env.e2e.example).
 // Nunca es el SECRET_KEY de .env ni de producción.
 const SECRET_KEY = process.env.SECRET_KEY ?? 'e2e-session-secret-key-change-in-ci'
 const API_URL = 'http://localhost:5000/api/v1'
-const FRONTEND_URL = 'http://localhost:3001'
-const OAUTH2_URL = 'http://localhost:9999/oauth2'
-const REDIRECT_URI = 'http://localhost:3001/auth/callback'
-const CLIENT_ID = 'dev-client-id'
 
 function makeJwt(payload: Record<string, unknown>, expired = false): string {
   const now = expired ? 0 : 1_700_000_000 // 2023-11-14 (pasado si expired)
@@ -62,90 +59,12 @@ async function getCsrfToken(page: Page): Promise<string | undefined> {
   return getCookie(page, 'cine_csrf_token')
 }
 
-/**
- * Flujo de login OAuth2 sin navegación cross-origin del navegador:
- * 1. Llama a /oauth2/authorize vía page.request (obtiene code + state)
- * 2. Guarda code_verifier y state en sessionStorage vía page.evaluate
- * 3. Navega al callback del frontend (same-origin) -> intercambia code -> fija cookies -> redirige a /
- */
-async function doLogin(page: Page): Promise<void> {
-  // Generar PKCE pair igual que lo hace el frontend (base64url sha256)
-  const codeVerifier = crypto
-    .randomBytes(32)
-    .toString('base64url')
-    .replace(/=/g, '')
-  const codeChallenge = crypto
-    .createHash('sha256')
-    .update(codeVerifier)
-    .digest('base64url')
-    .replace(/=/g, '')
-  const state = crypto.randomBytes(16).toString('base64url').replace(/=/g, '')
-
-  // 1. Llamar al authorize del mock (sin navegar el navegador).
-  // fetch con redirect: 'manual' devuelve la 307 sin seguirla, para capturar el code de la Location.
-  const authRes = await fetch(
-    `${OAUTH2_URL}/authorize?${new URLSearchParams({
-      response_type: 'code',
-      client_id: CLIENT_ID,
-      redirect_uri: REDIRECT_URI,
-      scope: 'openid profile email',
-      code_challenge: codeChallenge,
-      code_challenge_method: 'S256',
-      state,
-    })}`,
-    { redirect: 'manual' },
-  )
-  expect(authRes.status).toBe(307)
-  const location = authRes.headers.get('location') ?? ''
-  const url = new URL(location)
-  const code = url.searchParams.get('code')
-  expect(code).toBeTruthy()
-
-  // 2. Llamar al backend /auth/token (mismo endpoint que usa el callback del frontend).
-  //    El backend valida el code con el mock OAuth2, genera JWTs y devuelve Set-Cookie.
-  const tokenRes = await page.request.post(`${API_URL}/users/auth/token`, {
-    params: { code: code!, code_verifier: codeVerifier },
-  })
-  expect(tokenRes.status()).toBe(200)
-
-  // 3. Extraer las cookies de las cabeceras Set-Cookie y añadirlas al contexto del navegador.
-  const setCookieHeaders = tokenRes.headers()['set-cookie'] ?? []
-  const cookiesToSet = Array.isArray(setCookieHeaders) ? setCookieHeaders : [setCookieHeaders]
-  const parsedCookies = cookiesToSet.map((header: string) => {
-    const parts = header.split(';')
-    const [nameValue] = parts[0].split('=')
-    const [name, value] = [nameValue, parts[0].slice(nameValue.length + 1)]
-    const attrs: Record<string, string> = {}
-    parts.slice(1).forEach((p) => {
-      const [k, v] = p.trim().split('=')
-      if (k) attrs[k.toLowerCase()] = v ?? ''
-    })
-    return {
-      name,
-      value,
-      domain: 'localhost',
-      path: attrs.path ?? '/',
-      httpOnly: attrs.httponly === 'true' || attrs.httponly === '',
-      secure: attrs.secure === 'true',
-      sameSite: (attrs.samesite as 'Lax' | 'Strict' | 'None') ?? 'Lax',
-    }
-  })
-  await page.context().addCookies(parsedCookies)
-
-  // Verificar que las 3 cookies estuvieron fijadas en el navegador
-  const cookies = await page.context().cookies()
-  const cookieNames = cookies.map((c) => c.name)
-  expect(cookieNames).toContain('cine_access_token')
-  expect(cookieNames).toContain('cine_refresh_token')
-  expect(cookieNames).toContain('cine_csrf_token')
-}
-
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
 test('Punto 1: login fija 3 cookies y /auth/me funciona', async ({ page }) => {
-  await doLogin(page)
+  await login(page)
 
   const res = await page.request.get(`${API_URL}/users/auth/me`)
   expect(res.status()).toBe(200)
@@ -155,7 +74,7 @@ test('Punto 1: login fija 3 cookies y /auth/me funciona', async ({ page }) => {
 })
 
 test('Punto 2: navegacion con cookie + CSRF', async ({ page }) => {
-  await doLogin(page)
+  await login(page)
 
   // GET catalogo (la cookie se envia automaticamente)
   const res = await page.request.get(`${API_URL}/catalog/movies?limit=5&offset=0`)
@@ -167,7 +86,7 @@ test('Punto 2: navegacion con cookie + CSRF', async ({ page }) => {
 })
 
 test('Punto 3: access caducado -> refresh -> reintento OK', async ({ page }) => {
-  await doLogin(page)
+  await login(page)
 
   // Inyectar cookie de access caducada (sobrescribe la valida del login)
   const expiredToken = makeJwt({}, true)
@@ -222,7 +141,7 @@ test('Punto 3: access caducado -> refresh -> reintento OK', async ({ page }) => 
 })
 
 test('Punto 4: logout borra cookies y /auth/me es 401', async ({ page }) => {
-  await doLogin(page)
+  await login(page)
 
   const csrf = await getCsrfToken(page)
   expect(csrf).toBeTruthy()
@@ -257,7 +176,7 @@ test('Punto 4: logout borra cookies y /auth/me es 401', async ({ page }) => {
 })
 
 test('Punto 5: mutante sin X-CSRF-Token es 403', async ({ page }) => {
-  await doLogin(page)
+  await login(page)
 
   // POST /auth/logout SIN cabecera X-CSRF-Token -> 403
   const res = await page.request.post(`${API_URL}/users/auth/logout`)
@@ -265,7 +184,7 @@ test('Punto 5: mutante sin X-CSRF-Token es 403', async ({ page }) => {
 })
 
 test('Punto 6: cookie invalida + Bearer valido es 401', async ({ page }) => {
-  await doLogin(page)
+  await login(page)
 
   // Sobrescribir la cookie de access con un JWT invalido
   await page.context().addCookies([
