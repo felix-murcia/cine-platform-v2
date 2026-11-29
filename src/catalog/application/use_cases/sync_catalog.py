@@ -123,7 +123,6 @@ class SyncCatalogUseCase:
         files: IFileSystem,
         unit_of_work: UnitOfWork,
     ):
-        # Se confirma cada elemento: un fallo solo deshace el suyo.
         self._unit_of_work = unit_of_work
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
@@ -138,13 +137,33 @@ class SyncCatalogUseCase:
         self._file_scanner = file_scanner or CatalogFileScanner(
             files, movies_folder=movies_folder
         )
-        self._movie_sync_processor = movie_sync_processor or MovieSyncProcessor(
+        self._movie_sync_processor = (
+            movie_sync_processor or self._build_movie_sync_processor(files)
+        )
+        self._serie_sync_processor = (
+            serie_sync_processor or self._build_serie_sync_processor(files)
+        )
+        self._local_metadata_backfill_processor = (
+            local_metadata_backfill_processor or self._build_backfill_processor()
+        )
+        self._catalog_orphan_cleaner = (
+            catalog_orphan_cleaner or self._build_orphan_cleaner(files)
+        )
+        self._episode_file_grouper = episode_file_grouper or EpisodeFileGrouper(
+            filename_parser=filename_parser
+        )
+        self._cache_invalidator = cache_invalidator or CacheInvalidator(
+            catalog_cache=catalog_cache
+        )
+
+    def _build_movie_sync_processor(self, files: IFileSystem) -> MovieSyncProcessor:
+        return MovieSyncProcessor(
             files=files,
-            movie_reader=movie_reader,
-            movie_writer=movie_writer,
-            metadata_provider=metadata_provider,
-            poster_service=poster_service,
-            filename_parser=filename_parser,
+            movie_reader=self._movie_reader,
+            movie_writer=self._movie_writer,
+            metadata_provider=self._metadata,
+            poster_service=self._poster,
+            filename_parser=self._parser,
             extract_category_from_path=lambda path: self._extract_category_from_path(
                 path
             ),
@@ -152,11 +171,13 @@ class SyncCatalogUseCase:
             safe_rollback=self._safe_rollback,
             poster_delay_seconds=_POSTER_DOWNLOAD_DELAY_SECONDS,
         )
-        self._serie_sync_processor = serie_sync_processor or SerieSyncProcessor(
-            serie_reader=serie_reader,
-            serie_writer=serie_writer,
-            metadata_provider=metadata_provider,
-            filename_parser=filename_parser,
+
+    def _build_serie_sync_processor(self, files: IFileSystem) -> SerieSyncProcessor:
+        return SerieSyncProcessor(
+            serie_reader=self._serie_reader,
+            serie_writer=self._serie_writer,
+            metadata_provider=self._metadata,
+            filename_parser=self._parser,
             extract_category_from_path=lambda path: self._extract_category_from_path(
                 path
             ),
@@ -165,31 +186,26 @@ class SyncCatalogUseCase:
             request_delay_seconds=_POSTER_DOWNLOAD_DELAY_SECONDS,
             files=files,
         )
-        self._local_metadata_backfill_processor = (
-            local_metadata_backfill_processor
-            or LocalMetadataBackfillProcessor(
-                movie_reader=movie_reader,
-                movie_writer=movie_writer,
-                serie_reader=serie_reader,
-                serie_writer=serie_writer,
-                metadata_provider=metadata_provider,
-                persist_item=self._persist_item,
-            )
+
+    def _build_backfill_processor(self) -> LocalMetadataBackfillProcessor:
+        return LocalMetadataBackfillProcessor(
+            movie_reader=self._movie_reader,
+            movie_writer=self._movie_writer,
+            serie_reader=self._serie_reader,
+            serie_writer=self._serie_writer,
+            metadata_provider=self._metadata,
+            persist_item=self._persist_item,
         )
-        self._catalog_orphan_cleaner = catalog_orphan_cleaner or CatalogOrphanCleaner(
+
+    def _build_orphan_cleaner(self, files: IFileSystem) -> CatalogOrphanCleaner:
+        return CatalogOrphanCleaner(
             files=files,
-            movie_reader=movie_reader,
-            movie_writer=movie_writer,
-            serie_reader=serie_reader,
-            serie_writer=serie_writer,
-            movies_folder=movies_folder,
-            series_folder=series_folder,
-        )
-        self._episode_file_grouper = episode_file_grouper or EpisodeFileGrouper(
-            filename_parser=filename_parser
-        )
-        self._cache_invalidator = cache_invalidator or CacheInvalidator(
-            catalog_cache=catalog_cache
+            movie_reader=self._movie_reader,
+            movie_writer=self._movie_writer,
+            serie_reader=self._serie_reader,
+            serie_writer=self._serie_writer,
+            movies_folder=self._movies_folder,
+            series_folder=self._series_folder,
         )
 
     @staticmethod
@@ -207,6 +223,16 @@ class SyncCatalogUseCase:
         #    metadata_source='local' antes de procesar archivos nuevos.
         await self._backfill_local_metadata(result)
 
+        movie_files = await self._sync_movies(result)
+        serie_files = await self._sync_series(result)
+        await self._remove_orphans(movie_files, serie_files, result)
+
+        # La limpieza se confirma antes de invalidar la caché.
+        self._commit()
+        self._invalidate_catalog_cache()
+        return result
+
+    async def _sync_movies(self, result: SyncResult) -> list:
         # 1. Barrido de archivos de películas (recorre subcarpetas)
         movie_files = self._find_all_video_files(self._movies_folder)
         result.processed += len(movie_files)
@@ -219,7 +245,9 @@ class SyncCatalogUseCase:
                 logger.exception("Error sincronizando %s", file_path)
                 result.errors.append({"file": file_path, "error": str(e)})
                 self._safe_rollback()
+        return movie_files
 
+    async def _sync_series(self, result: SyncResult) -> list:
         # 2. Barrido de archivos de series (agrupados por serie, con episodios)
         serie_files = self._find_all_video_files(self._series_folder)
         result.processed += len(serie_files)
@@ -232,7 +260,11 @@ class SyncCatalogUseCase:
                 logger.exception("Error sincronizando serie %s", serie_name)
                 result.errors.append({"file": serie_name, "error": str(e)})
                 self._safe_rollback()
+        return serie_files
 
+    async def _remove_orphans(
+        self, movie_files: list, serie_files: list, result: SyncResult
+    ) -> None:
         # 3. Limpieza de huérfanos: eliminar de BD registros cuyo archivo
         #    ya no existe en el filesystem (películas y series).
         #    Salvaguarda: si el barrido de una raíz no encuentra ningún archivo,
@@ -254,13 +286,8 @@ class SyncCatalogUseCase:
                 self._series_folder,
             )
 
-        # La limpieza se confirma antes de invalidar la caché.
-        self._commit()
-        self._invalidate_catalog_cache()
-        return result
-
     def _persist_item(self, operation, label: str, result: SyncResult) -> bool:
-        """Persiste y confirma un elemento; si falla, lo registra y sigue."""
+        """Persiste y confirma un elemento: un fallo solo deshace el suyo."""
         try:
             operation()
             self._commit()

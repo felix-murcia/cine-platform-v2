@@ -72,7 +72,10 @@ class LocalMetadataBackfillProcessor:
         Se ejecuta al principio de execute() para sanear lo que ya existe en
         BD antes de procesar los archivos nuevos del filesystem.
         """
-        # --- Películas ---
+        await self._backfill_movies(result)
+        await self._backfill_series(result)
+
+    async def _backfill_movies(self, result: SyncResult) -> None:
         for movie in self._movie_reader.list_by_metadata_source("local"):
             try:
                 metadata = await self._metadata.fetch_metadata(
@@ -112,7 +115,7 @@ class LocalMetadataBackfillProcessor:
             # Rate limiting: 1s entre consultas a IMDb para evitar baneo.
             await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
 
-        # --- Series ---
+    async def _backfill_series(self, result: SyncResult) -> None:
         for serie in self._serie_reader.list_by_metadata_source("local"):
             try:
                 metadata = await self._metadata.fetch_metadata(
