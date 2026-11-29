@@ -8,6 +8,7 @@ from __future__ import annotations
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from src.download.domain.exceptions import DownloadClientError
 from src.player.domain.exceptions import CastFailedError, DeviceNotDiscoveredError
 from src.proposals.domain.exceptions import ProposalNotDeletableError
 from src.search.domain.errors import IndexerUnavailableError
@@ -56,6 +57,11 @@ async def _handle_cast_failed(_: Request, exc: CastFailedError) -> JSONResponse:
     return JSONResponse(status_code=502, content=_payload(exc))
 
 
+async def _handle_download_client(_: Request, exc: DownloadClientError) -> JSONResponse:
+    detail = f"Transmission no disponible: {exc.message}"
+    return JSONResponse(status_code=502, content={"detail": detail})
+
+
 async def _handle_stream_token(_: Request, exc: StreamTokenError) -> JSONResponse:
     return JSONResponse(status_code=401, content=_payload(exc))
 
@@ -92,6 +98,7 @@ def register_domain_exception_handlers(app: FastAPI) -> None:
     app.exception_handler(InactiveUserError)(_handle_inactive_user)
     app.exception_handler(DeviceNotDiscoveredError)(_handle_unknown_device)
     app.exception_handler(CastFailedError)(_handle_cast_failed)
+    app.exception_handler(DownloadClientError)(_handle_download_client)
     app.exception_handler(StreamTokenError)(_handle_stream_token)
     app.exception_handler(ContentNotPlayableException)(_handle_not_playable)
     app.exception_handler(IndexerUnavailableError)(_handle_indexer_unavailable)

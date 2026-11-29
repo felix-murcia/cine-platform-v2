@@ -21,7 +21,6 @@ from src.download.application.use_cases.purge_download import (
 )
 from src.download.application.use_cases.start_torrent import StartTorrentUseCase
 from src.download.application.use_cases.stop_torrent import StopTorrentUseCase
-from src.download.domain.exceptions import DownloadClientError
 from src.download.domain.models import Torrent
 from src.shared.adapters.incoming.auth_deps import require_admin, require_csrf
 from src.shared.config import DOWNLOAD_CATEGORY_DEFAULT, MOVIES_FOLDER
@@ -133,14 +132,6 @@ def add_torrent(request: AddTorrentRequest):
         raise HTTPException(
             status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(exc)
         ) from exc
-    except DownloadClientError as exc:
-        # Error de infraestructura downstream (Transmission): no es un error
-        # del cliente ni de validacion de negocio. Se devuelve 502 para que el
-        # frontend lo clasifique como error de servidor/red y no como 500 crudo.
-        raise HTTPException(
-            status_code=http_status.HTTP_502_BAD_GATEWAY,
-            detail=f"Transmission no disponible: {exc.message}",
-        ) from exc
 
 
 @router.delete("/torrents/{torrent_id}", response_model=dict)
@@ -159,13 +150,7 @@ def remove_torrent(
         traces=download_trace_repository(session),
         files_remover=downloaded_files_remover(),
     )
-    try:
-        return use_case.execute(torrent_id=torrent_id, delete_files=delete_files)
-    except DownloadClientError as exc:
-        raise HTTPException(
-            status_code=http_status.HTTP_502_BAD_GATEWAY,
-            detail=f"Transmission no disponible: {exc.message}",
-        ) from exc
+    return use_case.execute(torrent_id=torrent_id, delete_files=delete_files)
 
 
 @router.post("/torrents/{torrent_id}/stop", response_model=dict)

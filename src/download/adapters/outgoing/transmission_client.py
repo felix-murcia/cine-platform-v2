@@ -5,7 +5,7 @@ este adaptador no es conocido por el dominio.
 """
 
 import logging
-from typing import Any, ClassVar, cast
+from typing import Any, ClassVar
 
 import httpx
 from src.download.adapters.outgoing.downloaded_video_locator import (
@@ -63,8 +63,8 @@ class TransmissionClientAdapter(ITorrentClient):
         self._timeout = timeout
         self._session_id: str | None = None
         self._client = httpx.Client(
-            # Sin URL configurada httpx lanza TypeError aquí.
-            base_url=cast(str, self._url),
+            # Sin URL, _make_request avisa antes de usar el cliente.
+            base_url=self._url or "",
             headers={"Content-Type": "application/json"},
             timeout=timeout,
         )
@@ -227,6 +227,18 @@ class TransmissionClientAdapter(ITorrentClient):
 
     def _make_request(
         self, method: str, arguments: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if not self._url:
+            raise TransmissionError("falta TRANSMISSION_URL")
+        try:
+            return self._call_rpc(method, arguments)
+        except httpx.HTTPError as exc:
+            # El mensaje de httpx incluye la URL: no sale del adaptador.
+            logger.warning("Fallo RPC de Transmission: %s", type(exc).__name__)
+            raise TransmissionError("sin respuesta") from exc
+
+    def _call_rpc(
+        self, method: str, arguments: dict[str, Any] | None
     ) -> dict[str, Any]:
         payload = {"method": method, "arguments": arguments or {}}
         if self._session_id is None:
