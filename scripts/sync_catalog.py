@@ -44,7 +44,10 @@ from src.bootstrap.container import (
 )
 from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
 from src.catalog.application.services.catalog_file_scanner import CatalogFileScanner
-from src.catalog.application.use_cases.sync_catalog import SyncCatalogUseCase
+from src.catalog.application.use_cases.sync_catalog import (
+    SyncCatalogUseCase,
+    SyncResult,
+)
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.config import MOVIES_FOLDER, SERIES_FOLDER
@@ -115,24 +118,7 @@ def _build_use_case(session: Session, cache, limit: int | None) -> SyncCatalogUs
     )
 
 
-async def main(limit: int | None = None, dry_run: bool = False) -> None:
-    """Ejecuta la sincronización completa del catálogo."""
-    logger.info(
-        "Iniciando sincronización del catálogo (limit=%s, dry_run=%s)", limit, dry_run
-    )
-
-    if dry_run:
-        logger.info("DRY RUN: no se persistirán cambios")
-        logger.warning(
-            "La simulación bloquea las filas afectadas hasta terminar: "
-            "no la ejecutes con la aplicación en uso"
-        )
-
-    with _sync_session(dry_run) as session:
-        cache = None if dry_run else catalog_cache()
-        use_case = _build_use_case(session, cache, limit)
-        result = await use_case.execute()
-
+def _log_result(result: SyncResult) -> None:
     logger.info("=" * 60)
     logger.info("RESULTADO DE SINCRONIZACIÓN")
     logger.info("=" * 60)
@@ -150,9 +136,11 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
         for err in result.errors:
             logger.warning("  - %s: %s", err.get("file"), err.get("error"))
 
-    # Verificación de constraints
-    from sqlalchemy import text
 
+def _log_constraint_checks() -> None:
+    from sqlalchemy import inspect, text
+
+    # Verificación de constraints
     session = new_session()
     try:
         # Verificar NOT NULL path/filename en movies
@@ -182,8 +170,6 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
         logger.info("movies.title IS NULL:   %d (debe ser 0)", null_title)
 
         # Verificar constraints UNIQUE
-        from sqlalchemy import inspect
-
         inspector = inspect(session.get_bind())
         for table in ["movies", "series", "episodes"]:
             uniques = inspector.get_unique_constraints(table)
@@ -194,6 +180,27 @@ async def main(limit: int | None = None, dry_run: bool = False) -> None:
     finally:
         session.close()
 
+
+async def main(limit: int | None = None, dry_run: bool = False) -> None:
+    """Ejecuta la sincronización completa del catálogo."""
+    logger.info(
+        "Iniciando sincronización del catálogo (limit=%s, dry_run=%s)", limit, dry_run
+    )
+
+    if dry_run:
+        logger.info("DRY RUN: no se persistirán cambios")
+        logger.warning(
+            "La simulación bloquea las filas afectadas hasta terminar: "
+            "no la ejecutes con la aplicación en uso"
+        )
+
+    with _sync_session(dry_run) as session:
+        cache = None if dry_run else catalog_cache()
+        use_case = _build_use_case(session, cache, limit)
+        result = await use_case.execute()
+
+    _log_result(result)
+    _log_constraint_checks()
     logger.info("Sincronización completada.")
 
 

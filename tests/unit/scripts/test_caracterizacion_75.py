@@ -40,13 +40,18 @@ def test_cada_desenlace_del_backfill_se_cuenta(kind, dry_run):
 
 
 @pytest.mark.parametrize("kind", ["movies", "series"])
-@pytest.mark.parametrize("limit", [0, 2])
-def test_el_backfill_respeta_el_limite(kind, limit):
+@pytest.mark.parametrize(("limit", "procesadas"), [(-1, 0), (0, 0), (2, 2)])
+def test_el_backfill_respeta_el_limite(kind, limit, procesadas):
     repo = MagicMock()
     repo.list_all.return_value = [_item(None) for _ in range(3)]
     run = getattr(backfill_metadata, f"_backfill_{kind}")
 
-    assert asyncio.run(run(repo, MagicMock(), limit, False)) == (limit, 0, limit, 0)
+    assert asyncio.run(run(repo, MagicMock(), limit, False)) == (
+        procesadas,
+        0,
+        procesadas,
+        0,
+    )
 
 
 @pytest.mark.parametrize(
