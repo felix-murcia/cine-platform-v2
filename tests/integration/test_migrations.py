@@ -3,6 +3,7 @@
 import os
 import subprocess
 import sys
+from unittest.mock import patch
 
 import pytest
 import sqlalchemy as sa
@@ -14,13 +15,20 @@ _BASE = "cine_migraciones_test"
 
 
 def _alembic(url, *args, check=True):
-    return subprocess.run(
+    entorno = {"DATABASE_URL": url, "APP_ENV": "development"}
+    resultado = subprocess.run(
         [sys.executable, "-m", "alembic", *args],
-        env=os.environ | {"DATABASE_URL": url, "APP_ENV": "development"},
-        check=check,
+        # faulthandler: un SIGSEGV deja la traza de Python en stderr (hallazgo 81).
+        env=os.environ | entorno | {"PYTHONFAULTHANDLER": "1"},
+        check=False,
         capture_output=True,
         text=True,
     )
+    if check:
+        assert resultado.returncode == 0, (
+            f"alembic {args} terminó con {resultado.returncode}:\n{resultado.stderr}"
+        )
+    return resultado
 
 
 @pytest.fixture
@@ -169,3 +177,16 @@ def test_propuestas_coincide_con_el_modelo_y_conserva_las_de_un_usuario_borrado(
     assert _sql(engine, "SELECT user_id FROM propuestas") == [(None,)]
     _alembic(url, "downgrade", "0021_replies_count")
     assert not sa.inspect(engine).has_table("propuestas")
+
+
+def test_un_fallo_de_alembic_muestra_su_salida_de_error():
+    with pytest.raises(AssertionError, match="no_existe"):
+        _alembic(_TEST_DATABASE_URL, "upgrade", "no_existe")
+
+
+def test_el_subproceso_vuelca_la_traza_si_muere_por_una_senal():
+    with patch("subprocess.run") as run:
+        run.return_value.returncode = 0
+        _alembic(_TEST_DATABASE_URL, "heads")
+
+    assert run.call_args.kwargs["env"]["PYTHONFAULTHANDLER"] == "1"
