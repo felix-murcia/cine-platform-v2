@@ -16,6 +16,7 @@ def torrents_client():
     mock_prowlarr = MagicMock()
     mock_search_result = MagicMock(spec=SearchResult)
     mock_search_result.seeders = 42
+    mock_search_result.leechers = 3
     mock_search_result.to_dict.return_value = {
         "guid": "magnet:?xt=urn:btih:abc123",
         "title": "Inception 2010",
@@ -35,6 +36,7 @@ def torrents_client():
     mock_jackett = MagicMock()
     mock_jackett_search_result = MagicMock(spec=SearchResult)
     mock_jackett_search_result.seeders = 30
+    mock_jackett_search_result.leechers = 2
     mock_jackett_search_result.to_dict.return_value = {
         "guid": "magnet:?xt=urn:btih:def456",
         "title": "The Matrix 1999",
