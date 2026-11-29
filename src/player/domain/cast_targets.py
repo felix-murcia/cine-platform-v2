@@ -3,7 +3,7 @@
 from ipaddress import ip_address
 from urllib.parse import unquote, urlsplit
 
-from src.player.domain.exceptions import CastTargetNotAllowedError
+from src.player.domain.exceptions import CastFailedError, CastTargetNotAllowedError
 
 STREAM_PATH = "/api/v1/stream/"
 
@@ -33,3 +33,13 @@ def ensure_own_stream(url: str) -> None:
         if parts.scheme not in ("http", "https"):
             raise CastTargetNotAllowedError("URL de stream no válida")
         ensure_local_device(host)
+
+
+def device_stream_url(url: str, public_base_url: str) -> str:
+    """URL que abre el dispositivo: no puede resolver por sí solo una ruta."""
+    ensure_own_stream(url)
+    if urlsplit(url).netloc:
+        return url
+    if not public_base_url:
+        raise CastFailedError("Falta configurar CAST_PUBLIC_BASE_URL")
+    return public_base_url.rstrip("/") + url

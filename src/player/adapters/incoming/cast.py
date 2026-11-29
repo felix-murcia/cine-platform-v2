@@ -14,6 +14,7 @@ from src.player.application.use_cases.casting import (
     PlayOnDlnaUseCase,
 )
 from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
+from src.shared.config import CAST_PUBLIC_BASE_URL
 
 router = APIRouter(
     prefix="/cast",
@@ -29,7 +30,7 @@ def get_devices(refresh: bool = False):
 
 @router.post("/play", summary="Envía la reproducción a un dispositivo DLNA")
 def play_on_device(payload: DlnaPlayRequest):
-    PlayOnDlnaUseCase(dlna_devices(), dlna_renderer()).execute(
+    PlayOnDlnaUseCase(dlna_devices(), dlna_renderer(), CAST_PUBLIC_BASE_URL).execute(
         payload.av_control_url, payload.stream_url, payload.title
     )
     return {"success": True}
@@ -42,7 +43,7 @@ def get_chromecast_devices(refresh: bool = False):
 
 @router.post("/chromecast/play", summary="Envía la reproducción a un Chromecast")
 def chromecast_play(payload: ChromecastPlayRequest):
-    active = PlayOnChromecastUseCase(chromecast_devices(), chromecast_player()).execute(
-        payload.host, payload.port, payload.stream_url, payload.title
-    )
+    active = PlayOnChromecastUseCase(
+        chromecast_devices(), chromecast_player(), CAST_PUBLIC_BASE_URL
+    ).execute(payload.host, payload.port, payload.stream_url, payload.title)
     return {"success": True, "session_active": active}

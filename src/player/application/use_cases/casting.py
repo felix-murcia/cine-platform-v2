@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
-from src.player.domain.cast_targets import ensure_local_device, ensure_own_stream
+from src.player.domain.cast_targets import device_stream_url, ensure_local_device
 from src.player.domain.exceptions import DeviceNotDiscoveredError
 from src.player.domain.ports.out.services.cast import (
     IChromecastPlayer,
@@ -61,24 +61,36 @@ class DeviceRegistry:
 
 
 class PlayOnDlnaUseCase:
-    def __init__(self, devices: DeviceRegistry, renderer: IDlnaRenderer):
+    def __init__(
+        self,
+        devices: DeviceRegistry,
+        renderer: IDlnaRenderer,
+        public_base_url: str,
+    ):
+        self._public_base_url = public_base_url
         self._devices = devices
         self._renderer = renderer
 
     def execute(self, control_url: str, stream_url: str, title: str) -> None:
         self._devices.require(av_control_url=control_url)
         ensure_local_device(urlsplit(control_url).hostname)
-        ensure_own_stream(stream_url)
+        stream_url = device_stream_url(stream_url, self._public_base_url)
         self._renderer.play(control_url, stream_url, title)
 
 
 class PlayOnChromecastUseCase:
-    def __init__(self, devices: DeviceRegistry, player: IChromecastPlayer):
+    def __init__(
+        self,
+        devices: DeviceRegistry,
+        player: IChromecastPlayer,
+        public_base_url: str,
+    ):
+        self._public_base_url = public_base_url
         self._devices = devices
         self._player = player
 
     def execute(self, host: str, port: int, stream_url: str, title: str) -> bool:
         self._devices.require(host=host, port=port)
         ensure_local_device(host)
-        ensure_own_stream(stream_url)
+        stream_url = device_stream_url(stream_url, self._public_base_url)
         return self._player.play(host, port, stream_url, title)
