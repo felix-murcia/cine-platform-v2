@@ -44,6 +44,22 @@ os.environ["REDIS_URL"] = "redis://127.0.0.1:1/0"
 # when server module is imported during test collection.
 os.environ.setdefault("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
 
+# Direcciones obligatorias (ADR-032): valores locales que ningún test contacta.
+for _name in (
+    "OAUTH2_URL",
+    "PUBLIC_OAUTH2_URL",
+    "OAUTH2_REDIRECT_URI",
+    "PUBLIC_FRONTEND_URL",
+    "FFMPEG_API_URL",
+    "IMDB_GRAPHQL_URL",
+    "IMDB_ORIGIN",
+    "OPENSUBTITLES_API_URL",
+):
+    os.environ.setdefault(_name, "http://localhost:1")
+os.environ.setdefault(
+    "IMDB_SUGGESTIONS_URL", "http://localhost:1/suggests/{letter}/{title}.json"
+)
+
 # Snapshot antes de que tests/e2e/conftest.py sobreescriba DATABASE_URL con
 # SQLite durante la coleccion de pytest.
 # TEST_DATABASE_URL tiene prioridad: permite apuntar a una base desechable sin

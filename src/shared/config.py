@@ -22,33 +22,28 @@ DEBUG = os.getenv("DEBUG", "False") == "True"
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
 
 # Database configuration
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    f"postgresql://cine_user:{os.getenv('POSTGRES_PASSWORD', 'dev_pass')}@localhost:5432/cine_platform",
-)
+DATABASE_URL = os.getenv("DATABASE_URL", "")
 
 # PostgreSQL connection pool settings
 DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "10"))
 DB_MAX_OVERFLOW = int(os.getenv("DB_MAX_OVERFLOW", "5"))
 
 # Redis configuration
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+REDIS_URL = os.getenv("REDIS_URL", "")
 CACHE_TTL = int(os.getenv("CACHE_TTL", "300"))
 
 # OAuth2 configuration
-OAUTH2_URL = os.getenv("OAUTH2_URL", "http://localhost:8000/oauth2")
+OAUTH2_URL = os.getenv("OAUTH2_URL", "")
 OAUTH2_CLIENT_ID = os.getenv("OAUTH2_CLIENT_ID", "dev-client-id")
 OAUTH2_CLIENT_SECRET = os.getenv("OAUTH2_CLIENT_SECRET", "dev-client-secret")
 # URL del servidor OAuth2 alcanzable desde el navegador. En Docker la URL
 # interna (nombre de servicio) no resuelve desde el host.
 PUBLIC_OAUTH2_URL = os.getenv("PUBLIC_OAUTH2_URL", OAUTH2_URL)
 # A dónde vuelve el navegador tras autorizar (callback del frontend).
-OAUTH2_REDIRECT_URI = os.getenv(
-    "OAUTH2_REDIRECT_URI", "http://localhost:3001/auth/callback"
-)
+OAUTH2_REDIRECT_URI = os.getenv("OAUTH2_REDIRECT_URI", "")
 
 # OAuth2 endpoints (Keycloak/Spring compatible)
-# Si OAUTH2_URL ya incluye /oauth2 (ej. http://server:8000/oauth2), usar endpoints sin prefijo: /authorize
+# Si OAUTH2_URL ya incluye /oauth2, usar endpoints sin prefijo: /authorize
 OAUTH2_AUTHORIZE_ENDPOINT = os.getenv("OAUTH2_AUTHORIZE_ENDPOINT", "/authorize")
 OAUTH2_TOKEN_ENDPOINT = os.getenv("OAUTH2_TOKEN_ENDPOINT", "/token")
 OAUTH2_USERINFO_ENDPOINT = os.getenv("OAUTH2_USERINFO_ENDPOINT", "/userinfo")
@@ -65,14 +60,12 @@ COOKIE_DOMAIN = os.getenv("SESSION_COOKIE_DOMAIN", os.getenv("COOKIE_DOMAIN", No
 COOKIE_NAME = "cine_access_token"
 ACCESS_TOKEN_TTL_MINUTES = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "15"))
 
-# Frontend URL for redirects (callback, logout, etc.)
-# En desarrollo local: http://localhost:3003
-# En remoto: http://100.91.167.17:3003
+# URL del frontend para las redirecciones (callback, logout).
+PUBLIC_FRONTEND_URL = os.getenv("PUBLIC_FRONTEND_URL", "")
 # URL del backend vista desde la red local; las TV la necesitan para el cast.
 CAST_PUBLIC_BASE_URL = os.getenv("CAST_PUBLIC_BASE_URL", "")
 # IP de los Chromecast, separadas por comas; vacío: se descubren por mDNS.
 CAST_CHROMECAST_HOSTS = os.getenv("CAST_CHROMECAST_HOSTS", "")
-PUBLIC_FRONTEND_URL = os.getenv("PUBLIC_FRONTEND_URL", "http://localhost:3003")
 
 # Refresh token configuration (opaco, Fase 8 de Sprint A)
 REFRESH_TOKEN_TTL_DAYS = int(os.getenv("REFRESH_TOKEN_TTL_DAYS", "7"))
@@ -153,9 +146,15 @@ def validate_cors_config() -> None:
 # IMDB LANGUAGE (used by IMDBMetadataAdapter)
 IMDB_LANGUAGE = os.getenv("IMDB_LANGUAGE", "")
 
+# Servicios externos (ADR-032): sus direcciones solo viven en el entorno.
+IMDB_GRAPHQL_URL = os.getenv("IMDB_GRAPHQL_URL", "")
+IMDB_SUGGESTIONS_URL = os.getenv("IMDB_SUGGESTIONS_URL", "")
+IMDB_ORIGIN = os.getenv("IMDB_ORIGIN", "")
+OPENSUBTITLES_API_URL = os.getenv("OPENSUBTITLES_API_URL", "")
+
 
 # FFmpeg API configuration
-FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "http://localhost:8080")
+FFMPEG_API_URL = os.getenv("FFMPEG_API_URL", "")
 FFMPEG_API_KEY = os.getenv("FFMPEG_API_KEY", "dev-ffmpeg-key")
 
 # External services - Torrent stack (torrent-manager-net)
@@ -177,6 +176,28 @@ DOWNLOADS_FOLDER = os.getenv("DOWNLOADS_FOLDER", "/downloads")
 
 # Categoría por defecto para descargas de torrents (evita string mágico duplicado).
 DOWNLOAD_CATEGORY_DEFAULT = "Películas"
+
+
+_REQUIRED_ADDRESSES = (
+    "DATABASE_URL",
+    "REDIS_URL",
+    "OAUTH2_URL",
+    "PUBLIC_OAUTH2_URL",
+    "OAUTH2_REDIRECT_URI",
+    "PUBLIC_FRONTEND_URL",
+    "FFMPEG_API_URL",
+    "IMDB_GRAPHQL_URL",
+    "IMDB_SUGGESTIONS_URL",
+    "IMDB_ORIGIN",
+    "OPENSUBTITLES_API_URL",
+)
+
+
+def validate_addresses() -> None:
+    """Falla si falta alguna dirección: no hay valores por defecto (ADR-032)."""
+    missing = [name for name in _REQUIRED_ADDRESSES if not globals()[name]]
+    if missing:
+        raise ValueError(f"Faltan variables de entorno: {', '.join(missing)}")
 
 
 def validate_secret_key() -> None:

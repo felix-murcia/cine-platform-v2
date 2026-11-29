@@ -41,7 +41,7 @@ interface SerieDetailClientProps {
 function trailerSrc(trailerUrl?: string | null): string | null {
   if (!trailerUrl) return null;
   if (trailerUrl.startsWith("http")) return trailerUrl;
-  return `https://www.youtube.com/embed/${trailerUrl}?rel=0`;
+  return `${process.env.NEXT_PUBLIC_VIDEO_EMBED_URL}/${trailerUrl}?rel=0`;
 }
 
 export default function SerieDetailClient({ initialSerie }: SerieDetailClientProps) {

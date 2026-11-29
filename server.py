@@ -22,6 +22,7 @@ from src.shared.config import (
     CORS_ALLOWED_METHODS,
     CORS_ALLOWED_ORIGINS,
     DEBUG,
+    validate_addresses,
     validate_cors_config,
     validate_secrets,
 )
@@ -88,6 +89,7 @@ validate_cors_config()
 
 # Fuera de desarrollo explicito no se arranca sin secretos propios.
 validate_secrets()
+validate_addresses()
 
 # CORS middleware: origenes explicitos, credenciales, metodos y cabeceras cerradas.
 # Prohibido '*' con allow_credentials=True (validado arriba).
@@ -151,6 +153,8 @@ def metrics(authorization: str = Header("")):
 
 
 if __name__ == "__main__":
+    import os
+
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=5000)
+    uvicorn.run(app, host=os.environ["SERVER_HOST"], port=5000)

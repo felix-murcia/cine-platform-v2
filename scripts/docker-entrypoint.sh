@@ -15,4 +15,4 @@ if [ "$#" -gt 0 ]; then
 fi
 
 echo "==> Arrancando uvicorn en :5000"
-exec uvicorn server:app --host 0.0.0.0 --port 5000
+exec uvicorn server:app --host "${SERVER_HOST:?}" --port 5000

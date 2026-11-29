@@ -18,10 +18,12 @@ from src.catalog.adapters.outgoing.imdb_suggestions import (
     parse_suggestions,
 )
 from src.catalog.domain.ports.out.services import IMetadataProvider
-from src.shared.config import IMDB_LANGUAGE
-
-_GRAPHQL_URL = "https://graphql.imdb.com/"
-_SUGGESTIONS_URL = "https://v2.sg.media-imdb.com/suggests/{letter}/{title}.json"
+from src.shared.config import (
+    IMDB_GRAPHQL_URL,
+    IMDB_LANGUAGE,
+    IMDB_ORIGIN,
+    IMDB_SUGGESTIONS_URL,
+)
 
 _HEADERS = {
     "Content-Type": "application/json",
@@ -30,8 +32,8 @@ _HEADERS = {
         "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
     ),
     "Accept": "application/json, text/plain, */*",
-    "Origin": "https://www.imdb.com",
-    "Referer": "https://www.imdb.com/",
+    "Origin": IMDB_ORIGIN,
+    "Referer": f"{IMDB_ORIGIN}/",
 }
 
 _GRAPHQL_QUERY = """
@@ -142,7 +144,7 @@ class IMDBMetadataAdapter(IMetadataProvider):
     async def _fetch_by_imdb_id(self, imdb_id: str) -> dict | None:
         async def _fetch() -> httpx.Response:
             resp = await self._client.post(
-                _GRAPHQL_URL,
+                IMDB_GRAPHQL_URL,
                 json={"query": _GRAPHQL_QUERY, "variables": {"id": imdb_id}},
             )
             resp.raise_for_status()
@@ -184,7 +186,7 @@ class IMDBMetadataAdapter(IMetadataProvider):
     ) -> dict | None:
         letter = title[0].lower()
         encoded = urllib.parse.quote(title)
-        url = _SUGGESTIONS_URL.format(letter=letter, title=encoded)
+        url = IMDB_SUGGESTIONS_URL.format(letter=letter, title=encoded)
 
         async def _fetch() -> httpx.Response:
             resp = await self._client.get(url)

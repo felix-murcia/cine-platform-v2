@@ -56,8 +56,7 @@ export async function middleware(request: NextRequest) {
  */
 async function proxyToBackend(request: NextRequest): Promise<NextResponse> {
   // En desarrollo local (fuera de Docker), el backend está en host:5003
-  // En Docker, usa BACKEND_URL=http://backend:5000
-  const backendBase = process.env.BACKEND_URL || 'http://100.91.167.17:5003'
+  const backendBase = process.env.BACKEND_URL!
   const backendUrl = new URL(request.nextUrl.pathname, backendBase)
   backendUrl.search = request.nextUrl.search
 
