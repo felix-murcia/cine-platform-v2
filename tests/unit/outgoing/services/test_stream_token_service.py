@@ -31,7 +31,7 @@ class TestStreamTokenService:
         assert claims.iss == "cine-platform-stream"
         assert claims.aud == "cine-platform-stream"
         assert claims.iat <= claims.exp
-        assert claims.exp - claims.iat == 10 * 60  # 10 min
+        assert claims.exp - claims.iat == 6 * 60 * 60  # 6 h (ADR-018)
 
     def test_token_caducado_401(self):
         service = StreamTokenService()

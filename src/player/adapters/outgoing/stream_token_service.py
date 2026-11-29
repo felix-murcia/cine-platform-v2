@@ -7,7 +7,7 @@ No se reutiliza JWTService: el token de stream no necesita nada de la sesión
 
 Contrato:
 - sign(user_id, media_id, media_type) -> str
-  Claims: sub=user_id, media_id, media_type, iat, exp (10 min),
+  Claims: sub=user_id, media_id, media_type, iat, exp (6 h),
   iss="cine-platform-stream", aud="cine-platform-stream".
 - verify(token) -> StreamTokenClaims
   Lanza StreamTokenError si la firma es invalida, exp caducado, iss/aud

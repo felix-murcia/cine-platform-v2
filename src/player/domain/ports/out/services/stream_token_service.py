@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from src.shared.exceptions import StreamTokenClaims
 
-STREAM_TOKEN_LIFETIME = timedelta(minutes=10)
+STREAM_TOKEN_LIFETIME = timedelta(hours=6)
 
 
 class IStreamTokenService(ABC):

@@ -155,7 +155,7 @@ def stream_media(
     - media_type valido (movie/episode) -> 400.
     - media_id UUID valido -> 400 (path traversal).
     - Medio existe en catalogo -> 404 (no firmamos para medios inexistentes).
-    - Devuelve stream_url con token firmado (valido 10 min) + expires_at ISO UTC.
+    - Devuelve stream_url con token firmado (valido 6 h) + expires_at ISO UTC.
     """
     # user_id en query no permitido (regla Fase 5b)
     if user_id is not None:
