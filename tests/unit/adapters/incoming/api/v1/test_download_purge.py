@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from src.bootstrap.exception_handlers import register_domain_exception_handlers
 from src.download.adapters.incoming.download import router as download_router
 from src.download.adapters.outgoing.transmission_client import TransmissionError
 from src.shared.kernel.download_traces import OptimizationTrace
@@ -16,6 +17,7 @@ pytestmark = pytest.mark.usefixtures("sesion_admin")
 def _build_app() -> FastAPI:
     app = FastAPI()
     app.include_router(download_router)
+    register_domain_exception_handlers(app)
     return app
 
 

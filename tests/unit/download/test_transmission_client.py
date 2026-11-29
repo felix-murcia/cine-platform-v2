@@ -339,7 +339,7 @@ class TestAddTorrentRedirect:
             from src.download.adapters.outgoing.transmission_client import (
                 TransmissionClientAdapter,
             )
-            adapter_instance = TransmissionClientAdapter()
+            adapter_instance = TransmissionClientAdapter(url="http://transmission")
             yield adapter_instance, mock_client
 
     def test_magnet_prioridad_envia_filename_sin_peticion_http(self, adapter):
