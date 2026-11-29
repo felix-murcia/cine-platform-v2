@@ -63,19 +63,40 @@ class OpenSubtitlesAdapter(ISubtitleSource):
             logger.debug("Caché hit OpenSubtitles: %s", vtt_path)
             return vtt_path
 
+        download_url = self._resolve_download_url(
+            file_path, lang_code, imdb_id, title, year
+        )
+        if not download_url:
+            return None
+
+        os.makedirs(cache_dir, exist_ok=True)
+        success = self._download_and_convert(download_url, vtt_path)
+        if success:
+            logger.info("Subtítulo descargado y guardado: %s", vtt_path)
+        else:
+            logger.error("Fallo al descargar y convertir subtítulo")
+        return vtt_path if success else None
+
+    def _resolve_download_url(
+        self,
+        file_path: str,
+        lang_code: str,
+        imdb_id: str | None,
+        title: str | None,
+        year: int | None,
+    ) -> str | None:
         # Usar IMDB ID del catálogo. Es único e invariable: buscar solo por
         # IMDB ID evita descargar subtítulos de una película con título
         # similar pero distinta. Si no hay imdb_id, no se busca (no hay
         # fallback al título: prefiero no descargar a descargar mal).
-        if imdb_id:
-            subtitle_file_id = self._search_subtitles_by_imdb(imdb_id, lang_code)
-        else:
+        if not imdb_id:
             logger.warning(
                 "Sin IMDB ID para %s: no se puede buscar en OpenSubtitles de "
                 "forma unívoca. Se omite la descarga.",
                 os.path.basename(file_path),
             )
             return None
+        subtitle_file_id = self._search_subtitles_by_imdb(imdb_id, lang_code)
         if not subtitle_file_id:
             logger.info(
                 "Sin resultados en OpenSubtitles para IMDB %s, título %s, año %s, lang %s",
@@ -91,15 +112,7 @@ class OpenSubtitlesAdapter(ISubtitleSource):
             logger.warning(
                 "No se obtuvo URL de descarga para file_id=%s", subtitle_file_id
             )
-            return None
-
-        os.makedirs(cache_dir, exist_ok=True)
-        success = self._download_and_convert(download_url, vtt_path)
-        if success:
-            logger.info("Subtítulo descargado y guardado: %s", vtt_path)
-        else:
-            logger.error("Fallo al descargar y convertir subtítulo")
-        return vtt_path if success else None
+        return download_url
 
     def download_raw_subtitle(
         self,

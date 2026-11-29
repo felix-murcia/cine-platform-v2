@@ -37,6 +37,25 @@ class FFmpegSubtitleExtractor(ISubtitleProvider):
 
     def list_tracks(self, file_path: str) -> list[SubtitleTrack]:
         """Usa ffprobe para listar pistas de subtítulos de texto extraíbles."""
+        streams = self._probe_subtitle_streams(file_path)
+        if streams is None:
+            return []
+
+        tracks = [
+            self._to_track(stream)
+            for stream in streams
+            if stream.get("codec_name", "").lower() in _TEXT_CODECS
+        ]
+        logger.info(
+            "list_tracks(%s): %d pistas de texto encontradas",
+            os.path.basename(file_path),
+            len(tracks),
+        )
+        return tracks
+
+    @staticmethod
+    def _probe_subtitle_streams(file_path: str) -> list[dict] | None:
+        """Streams de subtítulos según ffprobe; None si no se pueden leer."""
         cmd = [
             "ffprobe",
             "-v",
@@ -58,43 +77,26 @@ class FFmpegSubtitleExtractor(ISubtitleProvider):
             )
         except (FileNotFoundError, subprocess.TimeoutExpired) as e:
             logger.error("ffprobe no disponible o timeout: %s", e)
-            return []
+            return None
 
         if result.returncode != 0:
             logger.debug("ffprobe sin pistas de subtítulos en: %s", file_path)
-            return []
+            return None
 
         try:
-            data = json.loads(result.stdout)
+            return json.loads(result.stdout).get("streams", [])
         except json.JSONDecodeError:
-            return []
+            return None
 
-        tracks = []
-        for stream in data.get("streams", []):
-            codec = stream.get("codec_name", "").lower()
-            if codec not in _TEXT_CODECS:
-                continue
-
-            tags = stream.get("tags", {})
-            language = tags.get("language", "und")
-            title = tags.get("title", "")
-            index = stream.get("index", 0)
-
-            tracks.append(
-                SubtitleTrack(
-                    index=index,
-                    language=language,
-                    title=title,
-                    codec=codec,
-                )
-            )
-
-        logger.info(
-            "list_tracks(%s): %d pistas de texto encontradas",
-            os.path.basename(file_path),
-            len(tracks),
+    @staticmethod
+    def _to_track(stream: dict) -> SubtitleTrack:
+        tags = stream.get("tags", {})
+        return SubtitleTrack(
+            index=stream.get("index", 0),
+            language=tags.get("language", "und"),
+            title=tags.get("title", ""),
+            codec=stream.get("codec_name", "").lower(),
         )
-        return tracks
 
     def extract_to_vtt(
         self, file_path: str, track_index: int, output_path: str

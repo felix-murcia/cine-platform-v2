@@ -128,58 +128,46 @@ class AlassSubtitleSyncAdapter(ISubtitleSynchronizer):
         Si alass-cli falla o no está disponible, usa ffsubsync (ffs) como
         fallback. Lanza excepción si ambos fallan.
         """
-        errores = []
-
-        # Intento 1: alass-cli
-        try:
-            result = subprocess.run(
-                ["alass-cli", video_path, srt_input, srt_output],
-                capture_output=True,
-                text=True,
-                timeout=300,
-                check=False,
-            )
-            if result.returncode == 0 and os.path.exists(srt_output):
-                logger.info("alass-cli alineación exitosa")
-                return
-            errores.append(
-                f"alass-cli (rc={result.returncode}): "
-                f"{result.stderr[:300] if result.stderr else ''}"
-            )
-        except (FileNotFoundError, subprocess.TimeoutExpired) as e:
-            errores.append(f"alass-cli no disponible o timeout: {e}")
-
-        # Intento 2: ffsubsync (ffs) como fallback
-        try:
-            result = subprocess.run(
-                [
-                    "ffs",
-                    video_path,
-                    "-i",
-                    srt_input,
-                    "-o",
-                    srt_output,
-                    "--no-fix-framerate",
-                ],
-                capture_output=True,
-                text=True,
-                timeout=300,
-                check=False,
-            )
-            if result.returncode == 0 and os.path.exists(srt_output):
-                logger.info("ffsubsync alineación exitosa (fallback)")
-                return
-            errores.append(
-                f"ffsubsync (rc={result.returncode}): "
-                f"{result.stderr[:300] if result.stderr else ''}"
-            )
-        except (FileNotFoundError, subprocess.TimeoutExpired) as e:
-            errores.append(f"ffsubsync no disponible o timeout: {e}")
+        errores: list[str] = []
+        if self._try_aligner(
+            "alass-cli",
+            ["alass-cli", video_path, srt_input, srt_output],
+            srt_output,
+            errores,
+        ):
+            logger.info("alass-cli alineación exitosa")
+            return
+        ffs = ["ffs", video_path, "-i", srt_input, "-o", srt_output]
+        if self._try_aligner(
+            "ffsubsync", [*ffs, "--no-fix-framerate"], srt_output, errores
+        ):
+            logger.info("ffsubsync alineación exitosa (fallback)")
+            return
 
         raise RuntimeError(
             "alass-cli y ffsubsync fallaron al sincronizar subtítulos: "
             + "; ".join(errores)
         )
+
+    @staticmethod
+    def _try_aligner(
+        name: str, command: list[str], srt_output: str, errores: list[str]
+    ) -> bool:
+        """Ejecuta un alineador; si falla, anota el motivo en `errores`."""
+        try:
+            result = subprocess.run(
+                command, capture_output=True, text=True, timeout=300, check=False
+            )
+        except (FileNotFoundError, subprocess.TimeoutExpired) as e:
+            errores.append(f"{name} no disponible o timeout: {e}")
+            return False
+        if result.returncode == 0 and os.path.exists(srt_output):
+            return True
+        errores.append(
+            f"{name} (rc={result.returncode}): "
+            f"{result.stderr[:300] if result.stderr else ''}"
+        )
+        return False
 
     @staticmethod
     def _cleanup(*paths: str | None) -> None:

@@ -65,14 +65,7 @@ class AutoSyncSubtitlesUseCase:
         if not media_type or not media_id:
             raise ValidationException("media_type y media_id son requeridos")
 
-        # Obtener entidad del catálogo y su ruta de archivo
-        entity = self._get_entity(media_type, media_id)
-        if entity is None:
-            raise NotFoundException("Contenido", media_id)
-
-        media_file = self._storage.resolve(entity.path)
-        if media_file is None:
-            raise NotFoundException("Archivo multimedia", media_id)
+        entity, media_file = self._resolve_media(media_type, media_id)
 
         # Metadatos del catálogo para búsqueda precisa en OpenSubtitles
         imdb_id = getattr(entity, "imdb_id", None)
@@ -100,14 +93,25 @@ class AutoSyncSubtitlesUseCase:
             video_path=media_file.path,
         )
 
-        # 3. Limpiar el SRT raw temporal
+        self._remove_raw_subtitle(raw_srt_path)
+        return result
+
+    def _remove_raw_subtitle(self, raw_srt_path: str) -> None:
         try:
             if self._files.exists(raw_srt_path):
                 self._files.remove(raw_srt_path)
         except OSError as error:
             logger.warning("No se pudo borrar %s: %s", raw_srt_path, error)
 
-        return result
+    def _resolve_media(self, media_type: str, media_id: str):
+        """Entidad del catálogo y su archivo; falla si falta alguno."""
+        entity = self._get_entity(media_type, media_id)
+        if entity is None:
+            raise NotFoundException("Contenido", media_id)
+        media_file = self._storage.resolve(entity.path)
+        if media_file is None:
+            raise NotFoundException("Archivo multimedia", media_id)
+        return entity, media_file
 
     def _get_entity(self, media_type: str, media_id: str):
         """Obtiene la entidad (Movie o Episode) del catálogo."""
