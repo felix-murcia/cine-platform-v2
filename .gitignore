@@ -79,3 +79,5 @@ superpowers/
 *.bak
 CLAUDE.md
 .config
+# Volcados de base de datos
+backup_antes_del_reset.sql
