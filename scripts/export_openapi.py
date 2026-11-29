@@ -6,7 +6,7 @@ esquema cambia y los tipos quedan desactualizados.
 
 Uso:
 
-    python3 scripts/export_openapi.py
+    .venv/bin/python scripts/export_openapi.py  # versiones fijadas
 """
 
 import json

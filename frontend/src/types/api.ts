@@ -377,10 +377,11 @@ export interface paths {
         };
         /**
          * Get Movie Poster
-         * @description Sirve el póster incrustado de una película con caché agresiva.
+         * @description Sirve el póster de una película; el navegador lo revalida en cada uso.
          *
          *     El ETag se deriva de la versión de la película, de modo que una petición
-         *     condicional responde 304 sin leer la imagen.
+         *     condicional responde 304 sin leer la imagen. Un póster guardado como URL
+         *     https se resuelve con una redirección.
          */
         get: operations["get_movie_poster_api_v1_catalog_movies__movie_id__poster_get"];
         put?: never;
