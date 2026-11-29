@@ -1183,7 +1183,7 @@ export interface paths {
          *     - media_type valido (movie/episode) -> 400.
          *     - media_id UUID valido -> 400 (path traversal).
          *     - Medio existe en catalogo -> 404 (no firmamos para medios inexistentes).
-         *     - Devuelve stream_url con token firmado (valido 10 min) + expires_at ISO UTC.
+         *     - Devuelve stream_url con token firmado (valido 6 h) + expires_at ISO UTC.
          */
         get: operations["stream_media_api_v1_player_stream__media_type___media_id__get"];
         put?: never;
