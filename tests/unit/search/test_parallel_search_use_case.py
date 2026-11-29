@@ -295,3 +295,22 @@ class TestParallelSearchUseCase:
         uc = ParallelSearchUseCase(prowlarr=mock_prowlarr, jackett=mock_jackett)
 
         assert uc.execute("inception", limit=10) == []
+
+
+@pytest.mark.parametrize("sin_seeders", [0, None, -1])
+def test_descarta_los_resultados_sin_seeders(sin_seeders):
+    """Hallazgo 77: un torrent sin seeders no se ofrece para descargar."""
+    from src.search.application.use_cases.parallel_search import (
+        ParallelSearchUseCase,
+    )
+
+    def result(title, seeders):
+        return SearchResult(guid=title, title=title, indexer="i", seeders=seeders)
+
+    indexer = MagicMock(spec=IIndexerService)
+    indexer.search.return_value = [result("muerto", sin_seeders), result("vivo", 1)]
+    use_case = ParallelSearchUseCase(
+        prowlarr=indexer, jackett=indexer, jackett_enabled=False
+    )
+
+    assert [r.title for r in use_case.execute("x", limit=5)] == ["vivo"]
