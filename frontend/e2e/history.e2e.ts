@@ -28,87 +28,13 @@
  */
 
 import { test, expect, type Page } from '@playwright/test'
-import * as crypto from 'crypto'
+
+import { login } from './support/login'
 
 const API_URL = 'http://localhost:5000/api/v1'
 const FRONTEND_URL = 'http://localhost:3001'
-const OAUTH2_URL = 'http://localhost:9999/oauth2'
-const REDIRECT_URI = 'http://localhost:3001/auth/callback'
-const CLIENT_ID = 'dev-client-id'
 
 const E2E_MOVIE_ID = '11111111-1111-1111-1111-111111111111'
-
-async function doLogin(page: Page): Promise<string> {
-  const codeVerifier = crypto
-    .randomBytes(32)
-    .toString('base64url')
-    .replace(/=/g, '')
-  const codeChallenge = crypto
-    .createHash('sha256')
-    .update(codeVerifier)
-    .digest('base64url')
-    .replace(/=/g, '')
-  const state = crypto.randomBytes(16).toString('base64url').replace(/=/g, '')
-  let accessToken = ''
-
-  const authRes = await fetch(
-    `${OAUTH2_URL}/authorize?${new URLSearchParams({
-      response_type: 'code',
-      client_id: CLIENT_ID,
-      redirect_uri: REDIRECT_URI,
-      scope: 'openid profile email',
-      code_challenge: codeChallenge,
-      code_challenge_method: 'S256',
-      state,
-    })}`,
-    { redirect: 'manual' },
-  )
-  expect(authRes.status).toBe(307)
-  const code = new URL(authRes.headers.get('location') ?? '').searchParams.get('code')
-  expect(code).toBeTruthy()
-  if (!code) {
-    throw new Error('OAuth2 authorize no devolvio code')
-  }
-
-  const tokenRes = await page.request.post(`${API_URL}/users/auth/token`, {
-    params: { code, code_verifier: codeVerifier },
-  })
-  expect(tokenRes.status()).toBe(200)
-
-  const setCookieHeaders = tokenRes.headers()['set-cookie'] ?? []
-  const cookiesToSet = Array.isArray(setCookieHeaders) ? setCookieHeaders : [setCookieHeaders]
-  const parsedCookies = cookiesToSet.map((header: string) => {
-    const parts = header.split(';')
-    const [nameValue] = parts[0].split('=')
-    const [name, value] = [nameValue, parts[0].slice(nameValue.length + 1)]
-    const attrs: Record<string, string> = {}
-    parts.slice(1).forEach((p) => {
-      const [k, v] = p.trim().split('=')
-      if (k) attrs[k.toLowerCase()] = v ?? ''
-    })
-    if (name === 'cine_access_token') {
-      accessToken = value
-    }
-    return {
-      name,
-      value,
-      domain: 'localhost',
-      path: attrs.path ?? '/',
-      httpOnly: attrs.httponly === 'true' || attrs.httponly === '',
-      secure: false,
-      sameSite: 'Lax' as 'Lax' | 'Strict' | 'None',
-    }
-  })
-  await page.context().addCookies(parsedCookies)
-  expect(accessToken).toBeTruthy()
-
-  const cookieNames = (await page.context().cookies()).map((c: { name: string }) => c.name)
-  expect(cookieNames).toContain('cine_access_token')
-  expect(cookieNames).toContain('cine_refresh_token')
-  expect(cookieNames).toContain('cine_csrf_token')
-
-  return accessToken
-}
 
 /**
  * Inserta una entrada de historial por API (Bearer puro, sin cookie de sesion,
@@ -129,7 +55,7 @@ async function seedWatchHistory(accessToken: string): Promise<void> {
 test('entrada de historial seed por API aparece en /history con fecha y link a detalle', async ({
   page,
 }) => {
-  const accessToken = await doLogin(page)
+  const accessToken = await login(page)
   await seedWatchHistory(accessToken)
 
   await page.goto(`${FRONTEND_URL}/history`)

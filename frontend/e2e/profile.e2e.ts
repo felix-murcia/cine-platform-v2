@@ -17,14 +17,11 @@
  */
 
 import { test, expect, type Page } from '@playwright/test'
-import * as crypto from 'crypto'
 import jwt from 'jsonwebtoken'
 
-const API_URL = 'http://localhost:5000/api/v1'
+import { login } from './support/login'
+
 const FRONTEND_URL = 'http://localhost:3001'
-const OAUTH2_URL = 'http://localhost:9999/oauth2'
-const REDIRECT_URI = 'http://localhost:3001/auth/callback'
-const CLIENT_ID = 'dev-client-id'
 
 async function getCookie(page: Page, name: string): Promise<string | undefined> {
   const cookies = await page.context().cookies()
@@ -46,78 +43,12 @@ async function sessionEmail(page: Page): Promise<string> {
   return decoded!.email!
 }
 
-/**
- * Login OAuth2 sin navegacion cross-origin del navegador.
- * Fija las 3 cookies de sesion en el contexto del navegador.
- */
-async function doLogin(page: Page): Promise<void> {
-  const codeVerifier = crypto
-    .randomBytes(32)
-    .toString('base64url')
-    .replace(/=/g, '')
-  const codeChallenge = crypto
-    .createHash('sha256')
-    .update(codeVerifier)
-    .digest('base64url')
-    .replace(/=/g, '')
-  const state = crypto.randomBytes(16).toString('base64url').replace(/=/g, '')
-
-  const authRes = await fetch(
-    `${OAUTH2_URL}/authorize?${new URLSearchParams({
-      response_type: 'code',
-      client_id: CLIENT_ID,
-      redirect_uri: REDIRECT_URI,
-      scope: 'openid profile email',
-      code_challenge: codeChallenge,
-      code_challenge_method: 'S256',
-      state,
-    })}`,
-    { redirect: 'manual' },
-  )
-  expect(authRes.status).toBe(307)
-  const code = new URL(authRes.headers.get('location') ?? '').searchParams.get('code')
-  expect(code).toBeTruthy()
-
-  const tokenRes = await page.request.post(`${API_URL}/users/auth/token`, {
-    params: { code: code!, code_verifier: codeVerifier },
-  })
-  expect(tokenRes.status()).toBe(200)
-
-  const setCookieHeaders = tokenRes.headers()['set-cookie'] ?? []
-  const cookiesToSet = Array.isArray(setCookieHeaders) ? setCookieHeaders : [setCookieHeaders]
-  const parsedCookies = cookiesToSet.map((header: string) => {
-    const parts = header.split(';')
-    const [nameValue] = parts[0].split('=')
-    const [name, value] = [nameValue, parts[0].slice(nameValue.length + 1)]
-    const attrs: Record<string, string> = {}
-    parts.slice(1).forEach((p) => {
-      const [k, v] = p.trim().split('=')
-      if (k) attrs[k.toLowerCase()] = v ?? ''
-    })
-    return {
-      name,
-      value,
-      domain: 'localhost',
-      path: attrs.path ?? '/',
-      httpOnly: attrs.httponly === 'true' || attrs.httponly === '',
-      secure: attrs.secure === 'true',
-      sameSite: (attrs.samesite as 'Lax' | 'Strict' | 'None') ?? 'Lax',
-    }
-  })
-  await page.context().addCookies(parsedCookies)
-
-  const cookieNames = (await page.context().cookies()).map((c) => c.name)
-  expect(cookieNames).toContain('cine_access_token')
-  expect(cookieNames).toContain('cine_refresh_token')
-  expect(cookieNames).toContain('cine_csrf_token')
-}
-
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
 test('perfil visible tras login y sigue visible al recargar (F5)', async ({ page }) => {
-  await doLogin(page)
+  await login(page)
 
   const email = await sessionEmail(page)
 
