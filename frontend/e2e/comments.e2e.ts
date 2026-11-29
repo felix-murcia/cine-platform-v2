@@ -43,7 +43,8 @@ async function crearComentario(page: Page, texto: string): Promise<void> {
 async function editarComentario(page: Page, textoActual: string, textoNuevo: string): Promise<void> {
   await contenedorComentario(page, textoActual).getByRole('button', { name: 'Editar' }).click()
   await page.getByPlaceholder('Editar comentario...').fill(textoNuevo)
-  await page.getByRole('button', { name: 'Guardar' }).click()
+  // El reproductor tiene otro "Guardar" (lista de seguimiento).
+  await page.locator('.edit-form-container').getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByText(textoNuevo)).toBeVisible()
   await expect(page.getByText(textoActual)).not.toBeVisible()
 }

@@ -1,15 +1,16 @@
 "use client"
 
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
-import { queryClient } from '@/lib/queryClient'
 
 interface CommentFormProps {
   movieId: string
 }
 
 export function CommentForm({ movieId }: CommentFormProps) {
+  const queryClient = useQueryClient()
   const [text, setText] = useState('')
   const [isSpoiler, setIsSpoiler] = useState(false)
   const [submitting, setSubmitting] = useState(false)
