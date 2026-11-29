@@ -25,3 +25,11 @@ def test_el_job_e2e_arranca_los_servicios_antes_de_probar():
 
     assert -1 not in posiciones
     assert posiciones == sorted(posiciones)
+
+
+def test_el_arranque_e2e_apunta_el_frontend_al_backend_local():
+    script = (WORKFLOW.parents[2] / "scripts/start_e2e.sh").read_text()
+
+    variable = 'export BACKEND_URL="http://localhost:$E2E_BACKEND_PORT"'
+
+    assert -1 < script.find(variable) < script.find("npm run dev")
