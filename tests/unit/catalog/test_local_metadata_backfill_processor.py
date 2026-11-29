@@ -39,6 +39,7 @@ def _make_processor(**overrides):
         serie_reader=serie_reader,
         serie_writer=serie_writer,
         metadata_provider=metadata,
+        poster_service=AsyncMock(),
     )
     return processor, {
         "movie_reader": movie_reader,

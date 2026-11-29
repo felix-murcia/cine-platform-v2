@@ -7,6 +7,7 @@ comportamiento observable, contratos ni compatibilidad.
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 from collections.abc import Callable
 from functools import partial
@@ -15,13 +16,14 @@ from typing import TYPE_CHECKING
 from src.catalog.application.services.imdb_metadata_mapper import (
     ImdbMetadataMapper,
 )
+from src.catalog.domain.models import Movie, PosterImage, Serie
 from src.catalog.domain.ports.out.repositories import (
     IMovieReader,
     IMovieWriter,
     ISerieReader,
     ISerieWriter,
 )
-from src.catalog.domain.ports.out.services import IMetadataProvider
+from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterService
 
 if TYPE_CHECKING:
     from src.catalog.application.use_cases.sync_catalog import SyncResult
@@ -52,7 +54,10 @@ class LocalMetadataBackfillProcessor:
         metadata_provider: IMetadataProvider,
         persist_item: Callable[[Callable[[], object], str, SyncResult], bool]
         | None = None,
+        *,
+        poster_service: IPosterService,
     ) -> None:
+        self._poster = poster_service
         self._persist_item = persist_item or _persist_directly
         self._movie_reader = movie_reader
         self._movie_writer = movie_writer
@@ -107,6 +112,7 @@ class LocalMetadataBackfillProcessor:
                 partial(self._movie_writer.update, movie), movie.title, result
             ):
                 continue
+            await self._store_movie_poster(movie, result)
             result.imdb_success += 1
             logger.info(
                 "Película local '%s' actualizada desde IMDb (metadata_source=imdb)",
@@ -144,6 +150,7 @@ class LocalMetadataBackfillProcessor:
                 partial(self._serie_writer.update, serie), serie.name, result
             ):
                 continue
+            await self._store_serie_poster(serie, result)
             result.imdb_success += 1
             logger.info(
                 "Serie local '%s' actualizada desde IMDb (metadata_source=imdb)",
@@ -151,3 +158,44 @@ class LocalMetadataBackfillProcessor:
             )
             # Rate limiting: 1s entre consultas a IMDb para evitar baneo.
             await asyncio.sleep(_POSTER_DOWNLOAD_DELAY_SECONDS)
+
+    async def _store_movie_poster(self, movie: Movie, result: SyncResult) -> None:
+        """Se guarda tras la URL: la imagen embebida no reemplaza el origen."""
+        url = movie.poster or ""
+        if not url.startswith("http"):
+            return
+        avif = await self._download_poster(url, movie.title)
+        if not avif:
+            return
+        encoded = base64.b64encode(avif).decode("ascii")
+        movie.update_poster(f"data:image/avif;base64,{encoded}")
+        self._persist_item(
+            partial(self._movie_writer.update, movie), movie.title, result
+        )
+
+    async def _store_serie_poster(self, serie: Serie, result: SyncResult) -> None:
+        url = serie.poster or ""
+        if serie.has_poster or not url.startswith("http"):
+            return
+        avif = await self._download_poster(url, serie.name)
+        if not avif:
+            return
+        self._persist_item(
+            partial(
+                self._serie_writer.save_poster,
+                str(serie.id),
+                PosterImage(avif, "image/avif"),
+            ),
+            serie.name,
+            result,
+        )
+
+    async def _download_poster(self, url: str, label: str) -> bytes | None:
+        try:
+            avif = await self._poster.download_and_convert_to_avif(url)
+        except Exception:
+            logger.exception("Error descargando el póster de '%s'", label)
+            return None
+        if not avif:
+            logger.warning("No se pudo convertir el póster de '%s'", label)
+        return avif
