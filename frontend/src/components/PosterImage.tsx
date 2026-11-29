@@ -52,7 +52,10 @@ export function PosterImage({
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
         onLoad={() => setLoaded(true)}
-        onError={() => setLoaded(true)}
+        onError={() => {
+          setImgSrc(placeholderSrc)
+          setLoaded(true)
+        }}
       />
       {loaded && overlay && (
         <div className="poster-overlay absolute inset-0" aria-hidden="true">

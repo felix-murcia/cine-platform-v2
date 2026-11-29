@@ -106,14 +106,13 @@ def test_sin_imagen_incrustada_es_404(client, session, poster):
     assert response.json()["detail"] == "Poster not found"
 
 
-def test_un_poster_externo_https_redirige_a_su_url(client, session):
+def test_un_poster_externo_no_se_sirve_los_posters_salen_de_la_bd(client, session):
     url, _ = _save(session, "https://example.com/p.jpg")
 
     response = client.get(url, follow_redirects=False)
 
-    assert response.status_code == 302
-    assert response.headers["location"] == "https://example.com/p.jpg"
-    assert response.headers["cache-control"] == CACHE
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Poster not found"
 
 
 def test_pelicula_inexistente_es_404(client):

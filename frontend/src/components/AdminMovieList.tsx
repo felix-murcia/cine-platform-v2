@@ -1,5 +1,6 @@
 "use client";
 
+import { moviePosterSrc } from '@/lib/poster'
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import type { MoviePage } from "@/types/domain";
@@ -77,7 +78,7 @@ export function AdminMovieList({
                 <td className="px-4 py-3">
                   {item.poster ? (
                     <img
-                      src={item.poster}
+                      src={moviePosterSrc(item.id, item.poster)!}
                       alt={item.title}
                       loading="lazy"
                       className="w-16 h-24 object-cover rounded border border-white-7"

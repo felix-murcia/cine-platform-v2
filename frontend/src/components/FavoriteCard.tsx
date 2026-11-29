@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { moviePosterSrc } from '@/lib/poster'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
 
 interface FavoriteCardProps {
@@ -20,12 +21,15 @@ export function FavoriteCard({
   userId,
   isFavorited,
 }: FavoriteCardProps) {
+  const posterSrc =
+    mediaType === 'movie' ? moviePosterSrc(mediaId, poster) : poster
+
   return (
     <div className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 flex flex-col h-full">
       <Link href={`/movies/${mediaId}`} className="block">
-        {poster ? (
+        {posterSrc ? (
           <img
-            src={poster}
+            src={posterSrc}
             alt={title}
             loading="lazy"
             className="w-full h-64 object-cover group-hover:opacity-90 transition"

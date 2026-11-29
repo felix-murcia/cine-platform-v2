@@ -12,7 +12,6 @@ from fastapi import (
     status,
 )
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import RedirectResponse
 
 from src.bootstrap.container import catalog_cache
 from src.bootstrap.deps import get_uow
@@ -225,8 +224,8 @@ def get_movie_poster(
     """Sirve el póster de una película; el navegador lo revalida en cada uso.
 
     El ETag se deriva de la versión de la película, de modo que una petición
-    condicional responde 304 sin leer la imagen. Un póster guardado como URL
-    https se resuelve con una redirección.
+    condicional responde 304 sin leer la imagen. Solo se sirven pósters
+    guardados en la BD (hallazgo 97).
     """
     version = uow.movies.get_poster_version(movie_id)
     if version is None:
@@ -241,21 +240,10 @@ def get_movie_poster(
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     poster = uow.movies.get_poster(movie_id)
     if poster is None:
-        return _external_poster(uow.movies.get_by_id(movie_id))
-    return Response(content=poster.content, media_type=poster.mime, headers=headers)
-
-
-def _external_poster(movie: Movie | None) -> Response:
-    url = (movie.poster or "") if movie else ""
-    if not url.startswith("https://"):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Poster not found"
         )
-    return RedirectResponse(
-        url,
-        status_code=status.HTTP_302_FOUND,
-        headers={"Cache-Control": "public, no-cache"},
-    )
+    return Response(content=poster.content, media_type=poster.mime, headers=headers)
 
 
 @router.get("/movies/by-genre", response_model=dict[str, list[MovieListItemOut]])

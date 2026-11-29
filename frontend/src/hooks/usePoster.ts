@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { moviePosterSrc } from '@/lib/poster'
 
 interface UsePosterOptions {
   id: string
@@ -22,13 +23,9 @@ interface UsePosterOptions {
  * No se añaden parámetros ?t=timestamp a la URL porque eso rompería el caché.
  */
 export function usePoster({ id, hasPoster, posterUrl, shouldLoad }: UsePosterOptions) {
-  // URL del póster:
-  // - Si ya viene del listado (data URL o URL directa), usarla tal cual.
-  // - Si no, apuntar al endpoint del backend que sirve la imagen con caché HTTP.
   const posterSourceUrl = useMemo(() => {
     if (!hasPoster || !shouldLoad) return null
-    if (posterUrl) return posterUrl
-    return `/api/v1/catalog/movies/${id}/poster`
+    return moviePosterSrc(id, posterUrl) ?? `/api/v1/catalog/movies/${id}/poster`
   }, [id, hasPoster, posterUrl, shouldLoad])
 
   return {
