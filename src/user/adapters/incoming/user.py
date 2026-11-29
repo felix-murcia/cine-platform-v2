@@ -210,6 +210,37 @@ def login_url(response: Response):
     )
 
 
+def _set_login_cookies(response: Response, tokens) -> None:
+    _session_cookie(response, COOKIE_NAME, tokens.access_token)
+    # La cookie CSRF es legible por JS para el double-submit.
+    _session_cookie(response, CSRF_COOKIE_NAME, token_urlsafe(32), httponly=False)
+    _session_cookie(
+        response, REFRESH_COOKIE_NAME, tokens.refresh_token, path=REFRESH_COOKIE_PATH
+    )
+    _session_cookie(
+        response,
+        PROVIDER_COOKIE_NAME,
+        tokens.provider_token or "",
+        path=REFRESH_COOKIE_PATH,
+    )
+
+
+def _redirect_to_frontend(response: Response) -> Response:
+    """Página que redirige al frontend conservando las cookies de `response`."""
+    html_content = (
+        f'<html><script>window.location.href="{PUBLIC_FRONTEND_URL}/"</script></html>'
+    )
+    new_response = Response(
+        content=html_content,
+        media_type="text/html",
+        status_code=200,
+    )
+    for key, value in response.headers.items():
+        if key.lower() == "set-cookie":
+            new_response.headers.append(key, value)
+    return new_response
+
+
 @router.get("/auth/callback", tags=["auth"])
 def oauth2_callback(
     request: Request,
@@ -252,36 +283,11 @@ def oauth2_callback(
         REFRESH_TOKEN_TTL_DAYS,
     ).execute(code, code_verifier)
 
-    _session_cookie(response, COOKIE_NAME, tokens.access_token)
-    # La cookie CSRF es legible por JS para el double-submit.
-    _session_cookie(response, CSRF_COOKIE_NAME, token_urlsafe(32), httponly=False)
-    _session_cookie(
-        response, REFRESH_COOKIE_NAME, tokens.refresh_token, path=REFRESH_COOKIE_PATH
-    )
-    _session_cookie(
-        response,
-        PROVIDER_COOKIE_NAME,
-        tokens.provider_token or "",
-        path=REFRESH_COOKIE_PATH,
-    )
+    _set_login_cookies(response, tokens)
     # Borrar cookie PKCE
     _session_cookie(response, cv_cookie_name, "", path="/api/v1/users/auth", expires=0)
 
-    # Redirigir al frontend: crear nueva Response copiando cookies del response inyectado
-    frontend_origin = PUBLIC_FRONTEND_URL
-    html_content = (
-        f'<html><script>window.location.href="{frontend_origin}/"</script></html>'
-    )
-    new_response = Response(
-        content=html_content,
-        media_type="text/html",
-        status_code=200,
-    )
-    # Copiar cabeceras Set-Cookie del response inyectado
-    for key, value in response.headers.items():
-        if key.lower() == "set-cookie":
-            new_response.headers.append(key, value)
-    return new_response
+    return _redirect_to_frontend(response)
 
 
 @router.get("/auth/me", response_model=ProfileOut, tags=["auth"])
