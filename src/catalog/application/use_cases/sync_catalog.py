@@ -196,6 +196,7 @@ class SyncCatalogUseCase:
             serie_writer=self._serie_writer,
             metadata_provider=self._metadata,
             persist_item=self._persist_item,
+            poster_service=self._poster,
         )
 
     def _build_orphan_cleaner(self, files: IFileSystem) -> CatalogOrphanCleaner:
