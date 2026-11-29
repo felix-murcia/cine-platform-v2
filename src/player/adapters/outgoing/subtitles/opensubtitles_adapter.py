@@ -1,7 +1,7 @@
 """
 Adaptador de salida - Descarga de subtítulos desde OpenSubtitles API.
 
-Usa la API pública de OpenSubtitles (api.opensubtitles.com) para buscar,
+Usa la API pública de OpenSubtitles para buscar,
 descargar y convertir a WebVTT los subtítulos de una película/episodio.
 Requiere OPENSUBTITLES_API_KEY. Si no hay clave, devuelve None (sin fallar).
 """
@@ -19,10 +19,10 @@ from src.player.adapters.outgoing.subtitles.subtitle_archive import (
 from src.player.domain.ports.out.services.subtitle_service import (
     ISubtitleSource,
 )
+from src.shared.config import OPENSUBTITLES_API_URL
 
 logger = logging.getLogger(__name__)
 
-_API_BASE = "https://api.opensubtitles.com/api/v1"
 _USER_AGENT = "cine-platform v2.0"
 
 
@@ -199,7 +199,7 @@ class OpenSubtitlesAdapter(ISubtitleSource):
             clean_imdb_id = imdb_id
             clean_imdb_id = clean_imdb_id.removeprefix("tt")
 
-            url = f"{_API_BASE}/subtitles?languages={langs}&imdb_id={clean_imdb_id}"
+            url = f"{OPENSUBTITLES_API_URL}/subtitles?languages={langs}&imdb_id={clean_imdb_id}"
 
             logger.debug("Request GET OpenSubtitles (por IMDB): %s", url)
             resp = requests.get(url, headers=self._headers, timeout=15)
@@ -240,7 +240,7 @@ class OpenSubtitlesAdapter(ISubtitleSource):
 
     def _get_download_url(self, file_id: int) -> str | None:
         try:
-            url = f"{_API_BASE}/download"
+            url = f"{OPENSUBTITLES_API_URL}/download"
             body = {"file_id": file_id}
             resp = requests.post(url, json=body, headers=self._headers, timeout=15)
 

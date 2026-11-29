@@ -49,6 +49,8 @@ jobs:
         run: mypy src scripts
       - name: OpenAPI schema is up to date
         run: |
+          # Direcciones (ADR-032), sin pisar la base ni el Redis del job.
+          eval "$(grep -vE '^(DATABASE_URL|REDIS_URL)=' .env.e2e.example | sed -n 's/^[A-Z_0-9]*=/export &/p')"
           python3 scripts/export_openapi.py
           git diff --exit-code openapi.json
       - name: Run tests
@@ -84,7 +86,9 @@ jobs:
         run: npm test -- --coverage
       - name: Build
         working-directory: ./frontend
-        run: npm run build
+        run: |
+          set -a; . ../.env.e2e.example; set +a
+          npm run build
 
   # Integration / E2E
   e2e-tests:

@@ -7,6 +7,11 @@ set -eo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+# Direcciones de la aplicación (ADR-032); los export de abajo mandan sobre ellas.
+set -a
+. "$REPO_ROOT/.env.e2e.example"
+set +a
+
 E2E_POSTGRES_PORT=5436
 E2E_OAUTH2_PORT=9999
 E2E_BACKEND_PORT=5000
@@ -64,7 +69,7 @@ export REFRESH_TOKEN_TTL_DAYS=7
 export COOKIE_SECURE=False
 export COOKIE_SAMESITE=Lax
 export CORS_ALLOWED_ORIGINS=http://localhost:$E2E_FRONTEND_PORT
-nohup uvicorn server:app --host 0.0.0.0 --port "$E2E_BACKEND_PORT" > /tmp/backend.log 2>&1 &
+nohup uvicorn server:app --host localhost --port "$E2E_BACKEND_PORT" > /tmp/backend.log 2>&1 &
 BACKEND_PID=$!
 echo "   backend PID=$BACKEND_PID (puerto $E2E_BACKEND_PORT)"
 

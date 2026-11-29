@@ -235,7 +235,7 @@ export function CastModal({
               <p className="qr-note">Enlace para compartir esta película:</p>
               <div className="cast-qr-code">
                 <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`}
+                  src={`${process.env.NEXT_PUBLIC_QR_API_URL}?size=200x200&data=${encodeURIComponent(shareUrl)}`}
                   alt="Código QR"
                   className="qr-image"
                   onError={(e) => {

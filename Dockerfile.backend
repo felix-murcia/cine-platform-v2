@@ -16,7 +16,8 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libheif-dev libavif-dev ffmpeg wget && rm -rf /var/lib/apt/lists/*
 
 # Descargar e instalar ALASS (Align Automatic Subtitles) - mismo binario que legacy
-RUN wget -qO /usr/local/bin/alass-cli https://github.com/kaegi/alass/releases/download/v2.0.0/alass-linux64 && \
+ARG ALASS_URL
+RUN wget -qO /usr/local/bin/alass-cli "${ALASS_URL:?}" && \
     chmod +x /usr/local/bin/alass-cli
 
 # Install dependencies

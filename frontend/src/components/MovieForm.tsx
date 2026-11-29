@@ -330,7 +330,7 @@ export function MovieForm({ initialData, infrastructure }: MovieFormProps) {
             value={formData.poster}
             onChange={handleChange}
             className={inputClass(!!errors.poster)}
-            placeholder="https://ejemplo.com/poster.jpg"
+            placeholder="https://localhost/poster.jpg"
             disabled={isPending}
           />
           {errors.poster && <p className="mt-1 text-sm text-red-400">{errors.poster}</p>}
@@ -587,7 +587,7 @@ export function MovieForm({ initialData, infrastructure }: MovieFormProps) {
                 value={formData.thumbnail}
                 onChange={handleChange}
                 className={inputClass(!!errors.thumbnail)}
-                placeholder="https://ejemplo.com/thumb.jpg"
+                placeholder="https://localhost/thumb.jpg"
                 disabled={isPending}
               />
               {errors.thumbnail && (

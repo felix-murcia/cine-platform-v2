@@ -19,7 +19,7 @@ export interface Serie {
   }>;
 }
 
-const BACKEND_URL = process.env.BACKEND_URL || 'http://backend:5000';
+const BACKEND_URL = process.env.BACKEND_URL!;
 
 async function fetchFromBackend<T>(path: string): Promise<T | null> {
   try {

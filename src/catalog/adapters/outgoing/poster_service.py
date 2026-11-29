@@ -9,6 +9,7 @@ import pillow_heif
 from PIL import Image
 
 from src.catalog.domain.ports.out.services.iposter_service import IPosterService
+from src.shared.config import IMDB_ORIGIN
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ class PosterServiceAdapter(IPosterService):
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
         ),
-        "Referer": "https://www.imdb.com/",
+        "Referer": f"{IMDB_ORIGIN}/",
         "Accept": "image/avif,image/webp,image/*,*/*",
     }
 

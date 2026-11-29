@@ -4,6 +4,16 @@
 # Prohibido `down -v`: borraría la base de datos.
 name: cine-platform-v2
 
+x-frontend-env: &frontend-env
+  NEXT_PUBLIC_API_URL: ""
+  BACKEND_URL: "${DOCKER_BACKEND_URL:?}"
+  IMAGE_REMOTE_HOSTS: "${IMAGE_REMOTE_HOSTS:?}"
+  ALLOWED_DEV_ORIGINS: "${ALLOWED_DEV_ORIGINS:-}"
+  NEXT_PUBLIC_QR_API_URL: "${NEXT_PUBLIC_QR_API_URL:?}"
+  NEXT_PUBLIC_VIDEO_EMBED_URL: "${NEXT_PUBLIC_VIDEO_EMBED_URL:?}"
+  FONTS_STYLESHEET_URL: "${FONTS_STYLESHEET_URL:?}"
+  FONTS_FILES_ORIGIN: "${FONTS_FILES_ORIGIN:?}"
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -38,6 +48,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
+      args:
+        ALASS_URL: ${ALASS_URL:?}
     env_file:
       - .env.prod
       - .config/ai-keys.env
@@ -45,10 +57,11 @@ services:
     environment:
       - APP_ENV=production
       - DEBUG=False
-      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL=${DOCKER_REDIS_URL:?}
+      - SERVER_HOST=${DOCKER_SERVER_HOST:?}
       - MOVIES_FOLDER=/media/movies
       - SERIES_FOLDER=/media/series
-      - FFMPEG_API_URL=http://ffmpeg-api-prod:8080
+      - FFMPEG_API_URL=${DOCKER_FFMPEG_API_URL:?}
     volumes:
       - /mnt/DATA_2TB/audiovisual/mkv:/media/movies:rw
       - /mnt/DATA_2TB/audiovisual/series:/media/series:ro
@@ -76,13 +89,10 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: prod
-      args:
-        - NEXT_PUBLIC_API_URL=
+      args: *frontend-env
     ports:
       - "3003:3001"
-    environment:
-      - NEXT_PUBLIC_API_URL=
-      - BACKEND_URL=http://backend:5000
+    environment: *frontend-env
     depends_on:
       backend:
         condition: service_healthy

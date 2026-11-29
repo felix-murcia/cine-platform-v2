@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # Cine Platform V2 — Development startup
-docker compose --profile dev down --remove-orphans && 
-docker compose --profile dev up -d --build &&
-docker compose --profile dev rm -sf frontend-dev && 
-docker compose --profile dev build --no-cache frontend-dev && 
-docker compose --profile dev up -d frontend-dev
+cd "$(dirname "$0")"
+compose() {
+  docker compose --env-file .env.dev --profile dev "$@"
+}
+
+compose down --remove-orphans && 
+compose up -d --build &&
+compose rm -sf frontend-dev && 
+compose build --no-cache frontend-dev && 
+compose up -d frontend-dev
