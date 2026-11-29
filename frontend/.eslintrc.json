@@ -1,3 +1,8 @@
 {
-  "extends": "next/core-web-vitals"
+  "extends": "next/core-web-vitals",
+  "rules": {
+    // <img> a propósito: next/image obligaría a autorizar los orígenes de los
+    // pósters y a procesarlos en el servidor de Next (hallazgo 64).
+    "@next/next/no-img-element": "off"
+  }
 }
