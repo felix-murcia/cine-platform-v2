@@ -16,6 +16,7 @@ PUBLIC_ROUTES = {
     ("GET", "/api/v1/catalog/movies/filter"),
     ("GET", "/api/v1/catalog/movies/{movie_id}"),
     ("GET", "/api/v1/catalog/movies/{movie_id}/poster"),
+    ("GET", "/api/v1/catalog/series/{serie_id}/poster"),
     ("GET", "/api/v1/catalog/series"),
     ("GET", "/api/v1/catalog/series/by-genre"),
     ("GET", "/api/v1/catalog/series/search"),

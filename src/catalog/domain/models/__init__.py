@@ -308,6 +308,8 @@ class Serie:
     filming_locations: Any | None = None
     full_response: Any | None = None
     hero_image: bytes | None = None
+    # Solo lectura: indica que la imagen del póster está guardada.
+    has_poster: bool = False
 
     def display_title(self) -> str:
         if self.year_start:

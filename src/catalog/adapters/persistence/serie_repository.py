@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session, selectinload
 
 from src.catalog.adapters.persistence.serie_model import EpisodeModel, SerieModel
-from src.catalog.domain.models import CatalogEntryRef, Episode, Serie
+from src.catalog.domain.models import CatalogEntryRef, Episode, PosterImage, Serie
 from src.catalog.domain.ports.out.repositories import (
     ISerieRepository,
 )
@@ -89,6 +89,7 @@ def _serie_model_to_domain(model: SerieModel) -> Serie:
         creator=model.creator,
         actors=model.actors,
         poster=model.poster,
+        has_poster=model.poster_mime is not None,
         imdb_rating=model.imdb_rating,
         total_seasons=model.total_seasons,
         trailer_url=model.trailer_url,
@@ -159,6 +160,8 @@ class PostgresSerieRepository(PostgresRepository, ISerieRepository):
         model.genre = serie.genre
         model.creator = serie.creator
         model.actors = serie.actors
+        if model.poster != serie.poster:
+            model.poster_image = model.poster_mime = None
         model.poster = serie.poster
         model.imdb_rating = serie.imdb_rating
         model.total_seasons = serie.total_seasons
@@ -167,6 +170,31 @@ class PostgresSerieRepository(PostgresRepository, ISerieRepository):
         self._sync_episodes(model, serie.episodes)
         self._persist()
         return _serie_model_to_domain(model)
+
+    def save_poster(self, serie_id: str, poster: PosterImage) -> None:
+        model = self._session.get(SerieModel, serie_id)
+        if model is None:
+            raise ValueError(f"Serie {serie_id} no existe")
+        model.poster_image, model.poster_mime = poster.content, poster.mime
+        self._persist()
+
+    def get_poster_version(self, serie_id: str) -> str | None:
+        updated_at = (
+            self._session.query(SerieModel.updated_at)
+            .filter(SerieModel.id == serie_id)
+            .scalar()
+        )
+        return updated_at.isoformat() if updated_at else None
+
+    def get_poster(self, serie_id: str) -> PosterImage | None:
+        row = (
+            self._session.query(SerieModel.poster_image, SerieModel.poster_mime)
+            .filter(SerieModel.id == serie_id)
+            .first()
+        )
+        if row is None or not row[0]:
+            return None
+        return PosterImage(bytes(row[0]), row[1] or "image/avif")
 
     def _sync_episodes(self, model: SerieModel, episodes: list[Episode]) -> None:
         """Conserva el id de cada episodio: progreso y favoritos apuntan a él."""

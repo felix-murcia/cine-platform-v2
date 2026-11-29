@@ -9,13 +9,18 @@ from src.catalog.domain.models import Movie, Serie
 from src.search.domain.ports.out import ICatalogSearch
 
 
+def _poster_path(kind: str, media: Movie | Serie) -> str | None:
+    """Solo pósters propios, nunca URL externas (hallazgo 98)."""
+    return f"/api/v1/catalog/{kind}/{media.id}/poster" if media.has_poster else None
+
+
 def _movie_to_result(m: Movie) -> dict:
     return {
         "type": "movie",
         "id": str(m.id),
         "title": m.title,
         "year": m.year,
-        "thumbnail": m.thumbnail,
+        "thumbnail": _poster_path("movies", m),
         "duration": m.duration,
         "size": m.size,
         "genre": m.genre,
@@ -32,7 +37,7 @@ def _serie_to_result(s: Serie) -> dict:
         "title": s.name,
         "year_start": s.year_start,
         "year_end": s.year_end,
-        "thumbnail": s.thumbnail,
+        "thumbnail": _poster_path("series", s),
         "total_seasons": s.total_seasons,
         "genre": s.genre,
         "imdb_rating": s.imdb_rating,

@@ -40,6 +40,11 @@ class SerieModel(Base):
     creator: Mapped[str | None] = mapped_column(String(255), nullable=True)
     actors: Mapped[str | None] = mapped_column(Text, nullable=True)
     poster: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Imagen servida por la API; `poster` conserva la URL de origen.
+    poster_image: Mapped[bytes | None] = mapped_column(
+        LargeBinary, nullable=True, deferred=True
+    )
+    poster_mime: Mapped[str | None] = mapped_column(String(50), nullable=True)
     imdb_rating: Mapped[float | None] = mapped_column(Float, nullable=True)
     total_seasons: Mapped[int | None] = mapped_column(Integer, nullable=True)
     trailer_url: Mapped[str | None] = mapped_column(Text, nullable=True)

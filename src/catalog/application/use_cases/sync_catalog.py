@@ -185,6 +185,7 @@ class SyncCatalogUseCase:
             safe_rollback=self._safe_rollback,
             request_delay_seconds=_POSTER_DOWNLOAD_DELAY_SECONDS,
             files=files,
+            poster_service=self._poster,
         )
 
     def _build_backfill_processor(self) -> LocalMetadataBackfillProcessor:

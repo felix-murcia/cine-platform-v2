@@ -9,7 +9,7 @@ from src.catalog.application.services.serie_sync_processor import (
     SerieSyncProcessor,
 )
 from src.catalog.application.use_cases.sync_catalog import SyncResult
-from src.catalog.domain.models import Episode, Serie
+from src.catalog.domain.models import Episode, PosterImage, Serie
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 from tests.support.catalog_readers import cargar, lector_peliculas, lector_series
 from src.shared.adapters.local_file_system import LocalFileSystem
@@ -22,7 +22,7 @@ def _make_processor(**overrides):
         cargar(serie_reader, [])
 
     serie_writer = overrides.get("serie_writer") or Mock(
-        spec=["save", "update", "delete", "rollback"]
+        spec=["save", "update", "delete", "rollback", "save_poster"]
     )
 
     metadata = overrides.get("metadata_provider") or AsyncMock()
@@ -38,6 +38,7 @@ def _make_processor(**overrides):
         is_integrity_conflict=overrides.get("is_integrity_conflict", lambda e: False),
         safe_rollback=overrides.get("safe_rollback", lambda: None),
         files=LocalFileSystem(),
+        poster_service=overrides.get("poster_service") or AsyncMock(),
     )
     return processor, {
         "serie_reader": serie_reader,
@@ -343,7 +344,7 @@ async def test_conflicto_integridad_rollback_y_skip():
         season=1, episode=1, serie_title="ConflictSerie"
     )
 
-    serie_writer = Mock(spec=["save", "update", "delete", "rollback"])
+    serie_writer = Mock(spec=["save", "update", "delete", "rollback", "save_poster"])
 
     # Use exception with class name that _is_integrity_conflict recognizes
     class IntegrityError(Exception):
@@ -461,3 +462,36 @@ async def test_sync_single_serie_anade_los_episodios_nuevos():
     ]
     assert existente.total_seasons == 2
     assert result.updated == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("descarga", "guardados"), [(b"avif", 1), (None, 0), (OSError("x"), 0)]
+)
+async def test_la_serie_nueva_guarda_su_poster_en_la_bd(descarga, guardados):
+    metadata = AsyncMock()
+    metadata.fetch_metadata.return_value = {
+        "Poster": "https://externo.example/p.jpg",
+        "imdbID": "tt1",
+        "Plot": "p",
+        "Actors": "a",
+    }
+    poster_service = AsyncMock()
+    poster_service.download_and_convert_to_avif.side_effect = [descarga]
+    writer = Mock(spec=["save", "update", "delete", "rollback", "save_poster"])
+    writer.save.return_value = Serie(id="id-1", name="S")
+    processor, _ = _make_processor(
+        metadata_provider=metadata,
+        poster_service=poster_service,
+        serie_writer=writer,
+    )
+    result = SyncResult()
+
+    await processor.sync_single_serie("S", ["/series/S/T1/S-S01E01.mp4"], result)
+
+    assert result.created == 1
+    assert writer.save_poster.call_count == guardados
+    if guardados:
+        writer.save_poster.assert_called_once_with(
+            "id-1", PosterImage(b"avif", "image/avif")
+        )

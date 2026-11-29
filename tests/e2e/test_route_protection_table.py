@@ -62,6 +62,7 @@ PROTECCION = {
     "GET /api/v1/catalog/movies/{movie_id}": "",
     "PUT /api/v1/catalog/movies/{movie_id}": "admin csrf sesion",
     "GET /api/v1/catalog/movies/{movie_id}/poster": "",
+    "GET /api/v1/catalog/series/{serie_id}/poster": "",
     "GET /api/v1/catalog/series": "sesion_opcional",
     "POST /api/v1/catalog/series": "admin csrf sesion",
     "GET /api/v1/catalog/series/by-genre": "",

@@ -17,6 +17,7 @@ def _processor(reader, metadata):
         safe_rollback=lambda writer: None,
         request_delay_seconds=2.5,
         files=Mock(),
+        poster_service=Mock(),
     )
 
 

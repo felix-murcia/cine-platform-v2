@@ -28,7 +28,9 @@ class MediaUnitOfWork(Protocol):
 
 class MovieCard(Protocol):
     title: str
-    poster: str | None
+
+    @property
+    def has_poster(self) -> bool: ...
 
 
 class EpisodeCard(Protocol):
@@ -38,7 +40,7 @@ class EpisodeCard(Protocol):
 
 class SerieCard(Protocol):
     name: str
-    poster: str | None
+    has_poster: bool
 
 
 class MovieCards(Protocol):

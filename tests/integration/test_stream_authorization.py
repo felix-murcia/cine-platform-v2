@@ -108,7 +108,7 @@ class TestStreamEmission:
 
     def test_con_cookie_devuelve_stream_url_y_expires_at(self):
         client = _build_client()
-        movie = type("Movie", (), {"id": MOVIE_ID, "title": "Dune", "poster": "dune.jpg"})()
+        movie = type("Movie", (), {"id": MOVIE_ID, "title": "Dune", "has_poster": True})()
         from src.bootstrap.deps import get_uow
 
         app.dependency_overrides[get_uow] = lambda: _FakeUoW(movie)

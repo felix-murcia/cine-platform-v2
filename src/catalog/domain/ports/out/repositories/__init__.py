@@ -136,6 +136,17 @@ class ISerieReader(ABC):
     def list_file_refs(self) -> list[CatalogEntryRef]: ...
 
 
+class ISeriePosterReader(ABC):
+    """Puerto de lectura de los pósters de series."""
+
+    @abstractmethod
+    def get_poster_version(self, serie_id: str) -> str | None:
+        """Marca que cambia con la serie; None si no existe."""
+
+    @abstractmethod
+    def get_poster(self, serie_id: str) -> PosterImage | None: ...
+
+
 class ISerieWriter(ABC):
     """Puerto para escritura de series"""
 
@@ -143,7 +154,11 @@ class ISerieWriter(ABC):
     def save(self, serie: Serie) -> Serie: ...
 
     @abstractmethod
-    def update(self, serie: Serie) -> Serie: ...
+    def update(self, serie: Serie) -> Serie:
+        """Cambiar la URL del póster descarta la imagen guardada."""
+
+    @abstractmethod
+    def save_poster(self, serie_id: str, poster: PosterImage) -> None: ...
 
     @abstractmethod
     def delete(self, serie_id: str) -> bool: ...
@@ -153,5 +168,5 @@ class IMovieRepository(IMovieReader, IMoviePosterReader, IMovieWriter):
     """Lectura, pósters y escritura de películas."""
 
 
-class ISerieRepository(ISerieReader, ISerieWriter):
-    """Lectura y escritura de series."""
+class ISerieRepository(ISerieReader, ISeriePosterReader, ISerieWriter):
+    """Lectura, pósters y escritura de series."""

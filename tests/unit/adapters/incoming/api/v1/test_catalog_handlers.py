@@ -96,7 +96,7 @@ def test_movie_list_out():
 def test_serie_out():
     s = MovieLike(id=UUID1, name="S", year_start=2000, year_end=None, path="/p",
                   thumbnail=None, imdb_id=None, plot=None, genre=None,
-                  creator=None, actors=None, poster=None, imdb_rating=None,
+                  creator=None, actors=None, poster=None, has_poster=False, imdb_rating=None,
                   total_seasons=1, trailer_url=None, created_at=None, episodes=[])
     out = _serie_out(s)
     assert out.name == "S"
@@ -270,7 +270,7 @@ def test_list_series():
     uow = _make_uow()
     s = MovieLike(id=UUID1, name="S", year_start=2000, year_end=None, path="/p",
                   thumbnail=None, imdb_id=None, plot=None, genre=None,
-                  creator=None, actors=None, poster=None, imdb_rating=None,
+                  creator=None, actors=None, poster=None, has_poster=False, imdb_rating=None,
                   total_seasons=1, trailer_url=None, created_at=None, episodes=[])
     uow.series.list_paginated.return_value = ([s], 1)
     res = _list_series(limit=10, offset=0, uow=uow, current_user=None)
@@ -281,7 +281,7 @@ def test_search_series():
     uow = _make_uow()
     s = MovieLike(id=UUID1, name="S", year_start=2000, year_end=None, path="/p",
                   thumbnail=None, imdb_id=None, plot=None, genre=None,
-                  creator=None, actors=None, poster=None, imdb_rating=None,
+                  creator=None, actors=None, poster=None, has_poster=False, imdb_rating=None,
                   total_seasons=1, trailer_url=None, created_at=None, episodes=[])
     uow.series.search_paginated.return_value = ([s], 1)
     res = search_series(q="x", limit=10, offset=0, uow=uow)
@@ -303,7 +303,7 @@ def test_get_serie_not_found():
 def _make_serie(**kw):
     base = dict(id=UUID1, name="S", year_start=2000, year_end=None, path="/p",
                 thumbnail=None, imdb_id=None, plot=None, genre=None,
-                creator=None, actors=None, poster=None, imdb_rating=None,
+                creator=None, actors=None, poster=None, has_poster=False, imdb_rating=None,
                 total_seasons=1, trailer_url=None, created_at=None, episodes=[])
     base.update(kw)
     # Return a proper mock that behaves like a Serie domain model

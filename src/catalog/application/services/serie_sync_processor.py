@@ -15,9 +15,9 @@ from typing import TYPE_CHECKING
 from src.catalog.application.services.imdb_metadata_mapper import (
     ImdbMetadataMapper,
 )
-from src.catalog.domain.models import Episode, Serie
+from src.catalog.domain.models import Episode, PosterImage, Serie
 from src.catalog.domain.ports.out.repositories import ISerieReader, ISerieWriter
-from src.catalog.domain.ports.out.services import IMetadataProvider
+from src.catalog.domain.ports.out.services import IMetadataProvider, IPosterService
 from src.catalog.domain.services.media_filename_parser import MediaFilenameParser
 
 if TYPE_CHECKING:
@@ -43,8 +43,10 @@ class SerieSyncProcessor:
         request_delay_seconds: float = 0,
         *,
         files: IFileSystem,
+        poster_service: IPosterService,
     ) -> None:
         self._files = files
+        self._poster = poster_service
         self._serie_reader = serie_reader
         self._serie_writer = serie_writer
         self._metadata = metadata_provider
@@ -95,7 +97,9 @@ class SerieSyncProcessor:
 
         metadata = await self._fetch_serie_metadata(serie_name, result)
         new_serie = self._build_serie(serie_name, episode_files, episodes, metadata)
-        self._save_new_serie(new_serie, result)
+        saved = self._save_new_serie(new_serie, result)
+        if saved:
+            await self._store_poster(saved, new_serie.poster)
 
     async def _refresh_serie(
         self,
@@ -216,9 +220,25 @@ class SerieSyncProcessor:
             metadata_source="imdb" if metadata else "local",
         )
 
-    def _save_new_serie(self, serie: Serie, result: SyncResult) -> None:
+    async def _store_poster(self, serie: Serie, url: str | None) -> None:
+        """Guarda la imagen en la BD; un fallo no deshace la serie creada."""
+        if not url:
+            return
         try:
-            self._serie_writer.save(serie)
+            avif = await self._poster.download_and_convert_to_avif(url)
+            if not avif:
+                logger.warning("No se pudo convertir el póster de '%s'", serie.name)
+                return
+            self._serie_writer.save_poster(
+                str(serie.id), PosterImage(avif, "image/avif")
+            )
+        except Exception:
+            logger.exception("Error guardando el póster de '%s'", serie.name)
+            self._safe_rollback()
+
+    def _save_new_serie(self, serie: Serie, result: SyncResult) -> Serie | None:
+        try:
+            saved = self._serie_writer.save(serie)
             result.created += 1
             logger.info(
                 "Serie '%s' creada con %d episodios (%d temporadas), metadata_source=%s",
@@ -227,10 +247,12 @@ class SerieSyncProcessor:
                 serie.total_seasons or 0,
                 serie.metadata_source,
             )
+            return saved
         except Exception as e:
             if not self._is_integrity_conflict(e):
                 raise
             self._resolve_serie_conflict(serie, str(getattr(e, "orig", e)), result)
+            return None
 
     def _resolve_serie_conflict(
         self, serie: Serie, error_msg: str, result: SyncResult
