@@ -32,8 +32,9 @@ class MovieModel(Base):
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     year: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
-    path: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    filename: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    # Nula sin archivo: la restricción única admite varias.
+    path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
     thumbnail: Mapped[str | None] = mapped_column(Text, nullable=True)
     duration: Mapped[int | None] = mapped_column(Integer, nullable=True)
     size: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

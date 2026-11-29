@@ -81,7 +81,7 @@ def _serie_model_to_domain(model: SerieModel) -> Serie:
         name=model.name,
         year_start=model.year_start,
         year_end=model.year_end,
-        path=model.path,
+        path=model.path or "",
         thumbnail=model.thumbnail,
         imdb_id=model.imdb_id,
         plot=model.plot,
@@ -106,7 +106,7 @@ def _serie_domain_to_model(serie: Serie) -> SerieModel:
     model.name = serie.name
     model.year_start = serie.year_start
     model.year_end = serie.year_end
-    model.path = serie.path
+    model.path = serie.path or None
     model.thumbnail = serie.thumbnail
     model.imdb_id = serie.imdb_id
     model.plot = serie.plot
@@ -152,7 +152,7 @@ class PostgresSerieRepository(PostgresRepository, ISerieRepository):
         model.name = serie.name
         model.year_start = serie.year_start
         model.year_end = serie.year_end
-        model.path = serie.path
+        model.path = serie.path or None
         model.thumbnail = serie.thumbnail
         model.imdb_id = serie.imdb_id
         model.plot = serie.plot
@@ -250,7 +250,7 @@ class PostgresSerieRepository(PostgresRepository, ISerieRepository):
 
     def list_file_refs(self) -> list[CatalogEntryRef]:
         rows = self._session.query(SerieModel.id, SerieModel.name, SerieModel.path)
-        return [CatalogEntryRef(str(i), name, path) for i, name, path in rows]
+        return [CatalogEntryRef(str(i), name, path or "") for i, name, path in rows]
 
     def search_paginated(
         self, query: str, limit: int, offset: int

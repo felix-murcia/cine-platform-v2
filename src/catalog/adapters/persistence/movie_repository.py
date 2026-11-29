@@ -50,8 +50,8 @@ def _build_movie(
         id=UUID(model.id) if model.id else None,
         title=model.title,
         year=model.year,
-        path=model.path,
-        filename=model.filename,
+        path=model.path or "",
+        filename=model.filename or "",
         thumbnail=model.thumbnail,
         duration=model.duration,
         size=model.size,
@@ -116,8 +116,8 @@ def _domain_to_model(movie: Movie) -> MovieModel:
         model.id = movie_id
     model.title = movie.title
     model.year = movie.year
-    model.path = movie.path
-    model.filename = movie.filename
+    model.path = movie.path or None
+    model.filename = movie.filename or None
     model.thumbnail = movie.thumbnail
     model.duration = movie.duration
     model.size = movie.size
@@ -180,8 +180,8 @@ class PostgresMovieRepository(PostgresRepository, IMovieRepository):
             raise ValueError(f"Movie {movie.id} no existe")
         model.title = movie.title
         model.year = movie.year
-        model.path = movie.path
-        model.filename = movie.filename
+        model.path = movie.path or None
+        model.filename = movie.filename or None
         model.thumbnail = movie.thumbnail
         model.duration = movie.duration
         model.size = movie.size
@@ -324,7 +324,7 @@ class PostgresMovieRepository(PostgresRepository, IMovieRepository):
 
     def list_file_refs(self) -> list[CatalogEntryRef]:
         rows = self._session.query(MovieModel.id, MovieModel.title, MovieModel.path)
-        return [CatalogEntryRef(str(i), title, path) for i, title, path in rows]
+        return [CatalogEntryRef(str(i), title, path or "") for i, title, path in rows]
 
     def get_random(self, limit: int) -> list[Movie]:
         models = (
