@@ -79,6 +79,7 @@ export function AdminMovieList({
                     <img
                       src={item.poster}
                       alt={item.title}
+                      loading="lazy"
                       className="w-16 h-24 object-cover rounded border border-white-7"
                     />
                   ) : (

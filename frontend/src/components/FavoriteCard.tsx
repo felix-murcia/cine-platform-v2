@@ -27,6 +27,7 @@ export function FavoriteCard({
           <img
             src={poster}
             alt={title}
+            loading="lazy"
             className="w-full h-64 object-cover group-hover:opacity-90 transition"
           />
         ) : (

@@ -49,6 +49,7 @@ export function SearchResults({
                 <img
                   src={result.poster}
                   alt={result.title}
+                  loading="lazy"
                   className="w-12 h-16 object-cover rounded"
                 />
               ) : (
