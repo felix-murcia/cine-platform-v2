@@ -48,6 +48,7 @@ from src.optimizer.application.services.torrent_optimizer_service import (
 )
 from src.player.adapters.outgoing.cast.chromecast import (
     ChromecastPlayer,
+    chromecast_discovery,
     discover_chromecasts,
 )
 from src.player.adapters.outgoing.cast.dlna import DlnaRenderer, discover_renderers
@@ -66,6 +67,7 @@ from src.proposals.adapters.persistence.proposal_repository import (
 from src.search.adapters.outgoing.jackett_client import JackettIndexerAdapter
 from src.search.adapters.outgoing.prowlarr_client import ProwlarrIndexerAdapter
 from src.shared.config import (
+    CAST_CHROMECAST_HOSTS,
     DOWNLOAD_SEARCH_PATHS,
     DOWNLOADS_FOLDER,
     FFMPEG_API_KEY,
@@ -129,7 +131,9 @@ def dlna_devices() -> DeviceRegistry:
 
 @cache
 def chromecast_devices() -> DeviceRegistry:
-    return DeviceRegistry(discover_chromecasts)
+    return DeviceRegistry(
+        chromecast_discovery(CAST_CHROMECAST_HOSTS, discover_chromecasts)
+    )
 
 
 def dlna_renderer() -> DlnaRenderer:

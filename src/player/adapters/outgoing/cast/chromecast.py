@@ -2,11 +2,31 @@
 
 import logging
 import time
+from collections.abc import Callable
 
 from src.player.domain.exceptions import CastFailedError
 from src.player.domain.ports.out.services.cast import IChromecastPlayer
 
 logger = logging.getLogger(__name__)
+
+_cast_port = 8009
+
+
+def chromecast_discovery(
+    configured_hosts: str, discover: Callable[[], list[dict]]
+) -> Callable[[], list[dict]]:
+    """Los receptores declarados sustituyen a mDNS, que no cruza la red de Docker."""
+    devices = [
+        {
+            "name": f"Chromecast ({host})",
+            "host": host,
+            "port": _cast_port,
+            "type": "chromecast",
+        }
+        for host in (item.strip() for item in configured_hosts.split(","))
+        if host
+    ]
+    return (lambda: devices) if devices else discover
 
 
 def discover_chromecasts(timeout: int = 5) -> list[dict]:

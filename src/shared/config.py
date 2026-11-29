@@ -70,6 +70,8 @@ ACCESS_TOKEN_TTL_MINUTES = int(os.getenv("ACCESS_TOKEN_TTL_MINUTES", "15"))
 # En remoto: http://100.91.167.17:3003
 # URL del backend vista desde la red local; las TV la necesitan para el cast.
 CAST_PUBLIC_BASE_URL = os.getenv("CAST_PUBLIC_BASE_URL", "")
+# IP de los Chromecast, separadas por comas; vacío: se descubren por mDNS.
+CAST_CHROMECAST_HOSTS = os.getenv("CAST_CHROMECAST_HOSTS", "")
 PUBLIC_FRONTEND_URL = os.getenv("PUBLIC_FRONTEND_URL", "http://localhost:3003")
 
 # Refresh token configuration (opaco, Fase 8 de Sprint A)
