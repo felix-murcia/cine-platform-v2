@@ -1,3 +1,4 @@
+import { moviePosterSrc } from '@/lib/poster'
 import Link from 'next/link'
 
 interface HistoryCardProps {
@@ -32,13 +33,16 @@ export function HistoryCard({
   poster,
   watchDate,
 }: HistoryCardProps) {
+  const posterSrc =
+    mediaType === 'movie' ? moviePosterSrc(mediaId, poster) : poster
+
   return (
     <div className="bg-cine-secondary-10 rounded-lg overflow-hidden border border-cine-secondary-20 hover:border-cine-accent-50 transition group">
       <Link href={`/movies/${mediaId}`} className="block" title={title}>
         <div className="relative h-48 bg-cine-secondary-20 flex items-center justify-center">
-          {poster ? (
+          {posterSrc ? (
             <img
-              src={poster}
+              src={posterSrc}
               alt={title}
               loading="lazy"
               className="w-full h-full object-cover group-hover:opacity-90 transition"

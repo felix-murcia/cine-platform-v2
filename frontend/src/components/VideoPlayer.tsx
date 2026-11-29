@@ -1,5 +1,6 @@
 "use client"
 
+import { moviePosterSrc } from '@/lib/poster'
 import { useEffect, useRef, useCallback, useState } from 'react'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
@@ -14,43 +15,26 @@ type MediaType = 'movie' | 'serie' | 'episode'
 interface VideoPlayerProps {
   streamUrl: string
   poster?: string | null
-  imdb_id?: string | null
   mediaId?: string
   mediaType?: MediaType
   initialTime?: number
   title?: string
 }
 
-/** Construye la URL del póster para el atributo poster del <video>.
- *  - Data URLs (AVIF embebido) -> endpoint /poster del backend por mediaId
- *  - Rutas locales (/images/...) -> directas
- *  - URLs externas IMDb -> proxy via imdb_id
- *  - Sin póster -> default
- */
-function getVideoPosterUrl(poster?: string | null, imdb_id?: string | null, mediaId?: string): string {
-  if (!poster) return "/images/default.avif";
-  if (poster.startsWith("data:")) {
-    if (mediaId) return `/api/v1/catalog/movies/${mediaId}/poster`;
-    return "/images/default.avif";
-  }
-  if (poster.startsWith("/")) return poster;
-  if (imdb_id && poster.startsWith("http")) {
-    return `/api/v1/poster/${imdb_id}`;
-  }
-  return poster;
-}
-
-/** Construye la URL del póster para el modal de Cast.
- *  Mismo lógica que getVideoPosterUrl.
- */
-function getCastPosterUrl(poster?: string | null, imdb_id?: string | null, mediaId?: string): string {
-  return getVideoPosterUrl(poster, imdb_id, mediaId);
+/** Póster del reproductor y del cast; las series aún usan su URL (hallazgo 98). */
+function playerPosterUrl(
+  poster?: string | null,
+  mediaId?: string,
+  mediaType?: string
+): string {
+  const src =
+    mediaId && mediaType !== 'serie' ? moviePosterSrc(mediaId, poster) : poster
+  return src || '/images/default.avif'
 }
 
 export function VideoPlayer({
   streamUrl,
   poster,
-  imdb_id,
   mediaId,
   mediaType = 'movie',
   initialTime,
@@ -286,7 +270,7 @@ export function VideoPlayer({
         ref={videoRef}
         data-testid="video-player"
         preload="metadata"
-        poster={getVideoPosterUrl(poster, imdb_id, mediaId) || undefined}
+        poster={playerPosterUrl(poster, mediaId, mediaType)}
         controls
         crossOrigin="anonymous"
         playsInline
@@ -338,7 +322,7 @@ export function VideoPlayer({
           isOpen={castModalOpen}
           onClose={closeCastModal}
           movieTitle={title}
-          posterUrl={getCastPosterUrl(poster, imdb_id, mediaId)}
+          posterUrl={playerPosterUrl(poster, mediaId, mediaType)}
           streamUrl={streamUrl}
         />
       )}
