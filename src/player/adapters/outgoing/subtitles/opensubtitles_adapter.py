@@ -213,8 +213,8 @@ class OpenSubtitlesAdapter(ISubtitleSource):
             data = resp.json()
             items = data.get("data", [])
             return self._pick_best(items, lang_code) if items else None
-        except Exception as e:
-            logger.error("Excepción en _search_subtitles_by_imdb: %s", str(e))
+        except Exception:
+            logger.exception("Excepción en _search_subtitles_by_imdb")
             return None
 
     def _pick_best(self, items: list, preferred_lang: str = "es") -> int | None:
@@ -257,8 +257,8 @@ class OpenSubtitlesAdapter(ISubtitleSource):
                     "OpenSubtitles no devolvió link para file_id=%s", file_id
                 )
             return link
-        except Exception as e:
-            logger.error("Excepción en _get_download_url: %s", str(e))
+        except Exception:
+            logger.exception("Excepción en _get_download_url")
             return None
 
     def _download_and_convert(self, url: str, vtt_path: str) -> bool:
@@ -270,8 +270,8 @@ class OpenSubtitlesAdapter(ISubtitleSource):
                 )
                 return False
             raw = resp.content
-        except Exception as e:
-            logger.error("Error descargando subtítulo: %s", e)
+        except Exception:
+            logger.exception("Error descargando subtítulo")
             return False
 
         if raw[:2] == b"\x1f\x8b":
@@ -306,8 +306,8 @@ class OpenSubtitlesAdapter(ISubtitleSource):
                 f.write(content)
             logger.info("Subtítulo guardado: %s", vtt_path)
             return True
-        except Exception as e:
-            logger.error("Error guardando VTT: %s", e)
+        except Exception:
+            logger.exception("Error guardando VTT")
             return False
 
     def _srt_to_vtt(self, srt: str) -> str:

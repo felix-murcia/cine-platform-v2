@@ -90,7 +90,10 @@ class FFmpegAPIClient(IOptimizerAPI):
             return resp.status_code == 200
         except Exception as exc:
             logger.warning(
-                "FFmpegAPI cancel_optimization failed for %s: %s", process_id, exc
+                "FFmpegAPI cancel_optimization failed for %s: %s",
+                process_id,
+                exc,
+                exc_info=True,
             )
             return False
 

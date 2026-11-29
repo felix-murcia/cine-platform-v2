@@ -82,7 +82,7 @@ class ProwlarrIndexerAdapter(IIndexerService):
             )
             resp.raise_for_status()
             data = resp.json()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - la traza publica la clave
             logger.error("Prowlarr search failed: %s", _describe(exc))
             raise IndexerUnavailableError(
                 "Prowlarr no disponible", indexer="prowlarr"
@@ -124,6 +124,6 @@ class ProwlarrIndexerAdapter(IIndexerService):
         try:
             resp = self._client.get("/ping")
             return resp.status_code == 200
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - la traza publica la clave
             logger.error("Prowlarr health check failed: %s", _describe(exc))
             return False

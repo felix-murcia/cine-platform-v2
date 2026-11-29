@@ -49,7 +49,7 @@ def _ssdp_discover(timeout: int = 4) -> list[str]:
             except TimeoutError:
                 break
     except Exception as e:  # pragma: no cover - red local
-        logger.warning("[DLNA] SSDP error: %s", e)
+        logger.warning("[DLNA] SSDP error: %s", e, exc_info=True)
     finally:
         try:
             sock.close()
@@ -102,7 +102,7 @@ def _fetch_device_info(location: str) -> dict | None:
             "type": "dlna",
         }
     except Exception as e:  # pragma: no cover - red local
-        logger.debug("[DLNA] Error leyendo %s: %s", location, e)
+        logger.debug("[DLNA] Error leyendo %s: %s", location, e, exc_info=True)
         return None
 
 
@@ -144,8 +144,8 @@ def _av_post(control_url: str, action: str, body: str) -> bool:
             control_url, data=soap_body.encode("utf-8"), headers=headers, timeout=5
         )
         return r.ok
-    except Exception as e:  # pragma: no cover - red local
-        logger.error("[DLNA] %s error: %s", action, e)
+    except Exception:  # pragma: no cover - red local
+        logger.exception("[DLNA] %s error", action)
         return False
 
 

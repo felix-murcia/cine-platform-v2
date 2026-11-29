@@ -56,7 +56,9 @@ class MonitorOptimization:
             self._engine.cancel_optimization(process_id)
             logger.info("Cancelado en el motor: process_id=%s", process_id)
         except Exception as exc:
-            logger.warning("Error cancelando process_id=%s: %s", process_id, exc)
+            logger.warning(
+                "Error cancelando process_id=%s: %s", process_id, exc, exc_info=True
+            )
 
     def _wait_for_process_id(self, job_id: str) -> str | None:
         deadline = time.time() + PROCESS_ID_TIMEOUT
@@ -81,7 +83,7 @@ class MonitorOptimization:
             try:
                 status = client.get_status(process_id)
             except Exception as exc:
-                logger.warning("Error consultando %s: %s", job_id, exc)
+                logger.warning("Error consultando %s: %s", job_id, exc, exc_info=True)
                 status = None
                 errors += 1
             else:

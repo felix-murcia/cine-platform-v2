@@ -60,7 +60,7 @@ def discover_chromecasts(timeout: int = 5) -> list[dict]:
         zc.close()
         return list(devices.values())
     except Exception as e:  # pragma: no cover - red local / deps
-        logger.warning("[Chromecast] Discovery error: %s", e)
+        logger.warning("[Chromecast] Discovery error: %s", e, exc_info=True)
         return []
 
 

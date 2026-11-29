@@ -114,8 +114,11 @@ class MovieSyncProcessor:
                 year=movie_name.year,
                 media_type="movie",
             )
-        except Exception as e:
-            logger.error("Error obteniendo metadatos IMDB para '%s': %s", filename, e)
+        except Exception:
+            logger.exception(
+                "Error obteniendo metadatos IMDB para '%s'",
+                filename,
+            )
             metadata = None
 
         if metadata:
@@ -142,8 +145,11 @@ class MovieSyncProcessor:
             encoded = base64.b64encode(avif).decode("ascii")
             logger.info("Poster AVIF creado para '%s' (%d bytes)", filename, len(avif))
             return f"data:image/avif;base64,{encoded}"
-        except Exception as e:
-            logger.error("Error convirtiendo poster a AVIF para '%s': %s", filename, e)
+        except Exception:
+            logger.exception(
+                "Error convirtiendo poster a AVIF para '%s'",
+                filename,
+            )
             return None
 
     def _build_movie(
@@ -248,9 +254,10 @@ class MovieSyncProcessor:
                 imdb_id=movie.imdb_id,
                 media_type="movie",
             )
-        except Exception as e:
-            logger.error(
-                "Error obteniendo metadatos IMDB para '%s': %s", movie.title, e
+        except Exception:
+            logger.exception(
+                "Error obteniendo metadatos IMDB para '%s'",
+                movie.title,
             )
             return False
 
