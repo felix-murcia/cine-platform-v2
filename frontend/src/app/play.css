@@ -75,7 +75,13 @@
   .cast-text,
   .like-text,
   .watchlist-text {
-    display: none;
+    /* Oculto a la vista, no a los lectores de pantalla: nombra el botón. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .subtitle-sync-control {
     margin-left: 0;
