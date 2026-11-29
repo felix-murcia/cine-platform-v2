@@ -219,7 +219,7 @@ async def test_remove_orphan_movies_id_none():
 
 @pytest.mark.asyncio
 async def test_remove_orphan_movies_path_vacio():
-    """Película con path vacío: os.path.exists devuelve False -> se elimina."""
+    """Sin archivo no es huérfana: es una ficha creada a mano (hallazgo 90)."""
     pelicula = Movie(id="m-1", title="EmptyPath", path="")
     cleaner, mocks = _make_cleaner(
         movie_reader=lector_peliculas([pelicula]),
@@ -232,8 +232,8 @@ async def test_remove_orphan_movies_path_vacio():
     ):
         await cleaner.remove_orphan_movies(result)
 
-    mocks["movie_writer"].delete.assert_called_once_with("m-1")
-    assert result.deleted == 1
+    mocks["movie_writer"].delete.assert_not_called()
+    assert result.deleted == 0
 
 
 @pytest.mark.asyncio
@@ -775,3 +775,32 @@ async def test_el_caso_de_uso_entrega_las_raices_a_la_limpieza(tmp_path):
     await use_case._remove_orphan_movies(SyncResult())
 
     writer.delete.assert_not_called()
+
+
+# =====================================================================
+# FICHAS SIN ARCHIVO (hallazgo 90)
+# =====================================================================
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("raiz", [None, "/media"])
+async def test_las_fichas_sin_archivo_no_son_huerfanas(raiz):
+    """Una ficha creada a mano no tiene archivo que pueda desaparecer."""
+    movie_writer, serie_writer = Mock(spec=IMovieWriter), Mock(spec=ISerieWriter)
+    cleaner = CatalogOrphanCleaner(
+        movie_reader=lector_peliculas([Movie(id="m-1", title="Manual")]),
+        movie_writer=movie_writer,
+        serie_reader=lector_series([Serie(id="s-1", name="Manual")]),
+        serie_writer=serie_writer,
+        movies_folder=raiz,
+        series_folder=raiz,
+        files=LocalFileSystem(),
+    )
+    result = SyncResult()
+
+    await cleaner.remove_orphan_movies(result)
+    await cleaner.remove_orphan_series(result)
+
+    movie_writer.delete.assert_not_called()
+    serie_writer.delete.assert_not_called()
+    assert result.deleted == 0

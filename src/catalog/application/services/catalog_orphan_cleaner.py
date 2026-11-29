@@ -51,8 +51,10 @@ class CatalogOrphanCleaner:
         """Elimina de BD las películas cuyo archivo ya no existe en el filesystem."""
         all_movies = self._movie_reader.list_file_refs()
         for movie in all_movies:
-            if not self._files.exists(movie.path) and self._can_delete(
-                movie.path, self._movies_folder
+            if (
+                movie.path  # Sin archivo no hay nada que pueda desaparecer.
+                and not self._files.exists(movie.path)
+                and self._can_delete(movie.path, self._movies_folder)
             ):
                 self._movie_writer.delete(movie.id)
                 result.deleted += 1
@@ -66,8 +68,10 @@ class CatalogOrphanCleaner:
         """Elimina de BD las series cuyo directorio ya no existe en el filesystem."""
         all_series = self._serie_reader.list_file_refs()
         for serie in all_series:
-            if not self._files.exists(serie.path) and self._can_delete(
-                serie.path, self._series_folder
+            if (
+                serie.path  # Sin archivo no hay nada que pueda desaparecer.
+                and not self._files.exists(serie.path)
+                and self._can_delete(serie.path, self._series_folder)
             ):
                 self._serie_writer.delete(serie.id)
                 result.deleted += 1

@@ -279,7 +279,7 @@ async def test_remove_orphan_movies_id_none_no_rompe():
 
 @pytest.mark.asyncio
 async def test_remove_orphan_movies_ruta_vacia_o_none_no_rompe():
-    """Película con path vacío o None: os.path.exists devuelve False -> se elimina."""
+    """Sin archivo no es huérfana: es una ficha creada a mano (hallazgo 90)."""
     pelicula = Movie(id="m-1", title="EmptyPath", path="")
     uc, mocks = _make_use_case(
         movie_reader=lector_peliculas([pelicula]),
@@ -292,8 +292,8 @@ async def test_remove_orphan_movies_ruta_vacia_o_none_no_rompe():
     ):
         await uc._remove_orphan_movies(result)
 
-    mocks["movie_writer"].delete.assert_called_once_with("m-1")
-    assert result.deleted == 1
+    mocks["movie_writer"].delete.assert_not_called()
+    assert result.deleted == 0
 
 
 # =====================================================================
