@@ -77,7 +77,11 @@ def _commit_and_invalidate(uow: CatalogUnitOfWork) -> None:
 
 def _movie_out(movie: Movie) -> MovieOut:
     """Convierte un modelo de dominio Movie en el DTO MovieOut para la API."""
-    return MovieOut.model_validate(movie)
+    out = MovieOut.model_validate(movie)
+    # Solo la imagen guardada, nunca la URL externa (hallazgo 99).
+    if not (out.poster or "").startswith("data:"):
+        out.poster = None
+    return out
 
 
 def _serie_out(serie: Serie, watched_ids: set[str] | None = None) -> SerieOut:

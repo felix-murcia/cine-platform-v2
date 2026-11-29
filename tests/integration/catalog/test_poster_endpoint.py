@@ -5,6 +5,8 @@ from contextlib import contextmanager
 
 import pytest
 from src.catalog.adapters.incoming import catalog
+from src.catalog.adapters.incoming.schemas import MovieUpdate
+from src.catalog.application.use_cases.update_movie import UpdateMovieUseCase
 from src.bootstrap.deps import get_uow
 from src.catalog.adapters.persistence.movie_repository import (
     PostgresMovieRepository,
@@ -120,3 +122,24 @@ def test_pelicula_inexistente_es_404(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Movie not found"
+
+
+@pytest.mark.parametrize(
+    ("poster", "publicado"),
+    [("https://externo.example/p.jpg", None), (DATA_URL, DATA_URL), (None, None)],
+)
+def test_la_ficha_no_publica_la_url_externa_del_poster(
+    client, session, poster, publicado
+):
+    _, movie_id = _save(session, poster)
+
+    assert client.get(f"/catalog/movies/{movie_id}").json()["poster"] == publicado
+
+
+def test_editar_sin_enviar_el_poster_conserva_la_url_de_origen(session):
+    repo = PostgresMovieRepository(session)
+    _, movie_id = _save(session, "https://externo.example/p.jpg")
+
+    UpdateMovieUseCase(repo, repo).execute(movie_id, MovieUpdate(title="Otro"))
+
+    assert repo.get_by_id(movie_id).poster == "https://externo.example/p.jpg"
