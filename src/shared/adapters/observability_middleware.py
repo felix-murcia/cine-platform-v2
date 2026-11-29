@@ -93,7 +93,7 @@ class ObservabilityMiddleware(BaseHTTPMiddleware):
 
             return response
 
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - ya registra stack_trace
             duration = time.perf_counter() - start_time
 
             # --- Metricas de error ---

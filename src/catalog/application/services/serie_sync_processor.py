@@ -113,6 +113,7 @@ class SerieSyncProcessor:
                 "No se pudieron poblar episodios para serie '%s': %s",
                 existing.name,
                 e,
+                exc_info=True,
             )
 
     def _add_missing_episodes(
@@ -167,9 +168,10 @@ class SerieSyncProcessor:
             metadata = await self._metadata.fetch_metadata(
                 title=serie_name, media_type="serie"
             )
-        except Exception as e:
-            logger.error(
-                "Error obteniendo metadatos IMDB para serie '%s': %s", serie_name, e
+        except Exception:
+            logger.exception(
+                "Error obteniendo metadatos IMDB para serie '%s'",
+                serie_name,
             )
             metadata = None
 
@@ -270,9 +272,10 @@ class SerieSyncProcessor:
                 imdb_id=serie.imdb_id,
                 media_type="serie",
             )
-        except Exception as e:
-            logger.error(
-                "Error obteniendo metadatos IMDB para serie '%s': %s", serie.name, e
+        except Exception:
+            logger.exception(
+                "Error obteniendo metadatos IMDB para serie '%s'",
+                serie.name,
             )
             return False
 

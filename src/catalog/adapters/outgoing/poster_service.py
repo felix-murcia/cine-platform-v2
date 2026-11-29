@@ -72,7 +72,9 @@ class PosterServiceAdapter(IPosterService):
                 return None
             return self._to_avif(resp.content)
         except Exception as e:
-            logger.warning("PosterService: error descargando %s: %s", url, e)
+            logger.warning(
+                "PosterService: error descargando %s: %s", url, e, exc_info=True
+            )
             return None
 
     def _to_avif(self, image_bytes: bytes) -> bytes | None:
@@ -94,7 +96,9 @@ class PosterServiceAdapter(IPosterService):
                 img.save(buf, format="AVIF", quality=_AVIF_QUALITY, speed=_AVIF_SPEED)
                 return buf.getvalue()
         except Exception as e:
-            logger.warning("PosterService: no se pudo convertir a AVIF: %s", e)
+            logger.warning(
+                "PosterService: no se pudo convertir a AVIF: %s", e, exc_info=True
+            )
             return None
 
     async def close(self):

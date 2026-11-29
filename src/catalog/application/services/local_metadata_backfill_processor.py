@@ -82,7 +82,10 @@ class LocalMetadataBackfillProcessor:
                 )
             except Exception as e:
                 logger.warning(
-                    "IMDb error para película local '%s': %s", movie.title, e
+                    "IMDb error para película local '%s': %s",
+                    movie.title,
+                    e,
+                    exc_info=True,
                 )
                 result.imdb_failures += 1
                 continue
@@ -118,7 +121,9 @@ class LocalMetadataBackfillProcessor:
                     media_type="serie",
                 )
             except Exception as e:
-                logger.warning("IMDb error para serie local '%s': %s", serie.name, e)
+                logger.warning(
+                    "IMDb error para serie local '%s': %s", serie.name, e, exc_info=True
+                )
                 result.imdb_failures += 1
                 continue
             if metadata is None:

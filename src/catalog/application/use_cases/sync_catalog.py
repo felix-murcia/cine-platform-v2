@@ -216,7 +216,7 @@ class SyncCatalogUseCase:
                 await self._sync_single_movie(file_path, result)
                 self._commit()
             except Exception as e:
-                logger.error("Error sincronizando %s: %s", file_path, e)
+                logger.exception("Error sincronizando %s", file_path)
                 result.errors.append({"file": file_path, "error": str(e)})
                 self._safe_rollback()
 
@@ -229,7 +229,7 @@ class SyncCatalogUseCase:
                 await self._sync_single_serie(serie_name, files, result)
                 self._commit()
             except Exception as e:
-                logger.error("Error sincronizando serie %s: %s", serie_name, e)
+                logger.exception("Error sincronizando serie %s", serie_name)
                 result.errors.append({"file": serie_name, "error": str(e)})
                 self._safe_rollback()
 
@@ -265,7 +265,7 @@ class SyncCatalogUseCase:
             operation()
             self._commit()
         except Exception as e:
-            logger.error("Error persistiendo %s: %s", label, e)
+            logger.exception("Error persistiendo %s", label)
             result.errors.append({"file": label, "error": str(e)})
             self._safe_rollback()
             return False

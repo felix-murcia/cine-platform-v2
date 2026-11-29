@@ -84,7 +84,7 @@ class JackettIndexerAdapter(IIndexerService):
             )
             resp.raise_for_status()
             data = resp.json()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - la traza publica la clave
             logger.error("Jackett search failed: %s", _describe(exc))
             raise IndexerUnavailableError(
                 "Jackett no disponible", indexer="jackett"
@@ -115,6 +115,6 @@ class JackettIndexerAdapter(IIndexerService):
         try:
             resp = self._client.get("/")
             return resp.status_code == 200
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - la traza publica la clave
             logger.error("Jackett health check failed: %s", _describe(exc))
             return False

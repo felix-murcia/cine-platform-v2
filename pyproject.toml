@@ -47,14 +47,13 @@ extend-exclude = [
 ]
 
 [tool.ruff.lint]
-# Temporary ignores during audit remediation (tracked for removal in later phases):
-# BLE001: blind excepts to be narrowed with explicit handling (FASE 2 / CC-02)
-# RUF009: dataclass default factories/placeholders require domain refactor (FASE 4/6 / CS-05,DT-04)
-# ASYNC210: blocking HTTP calls in async routes require async client/refactor (FASE 6/8)
 extend-select = [
-    "B", "C4", "C901", "ERA", "LOG", "PIE", "PLR0911", "PLR0912", "PLR0915", "SIM",
+    "B", "BLE", "C4", "C901", "ERA", "LOG", "PIE", "PLR0911", "PLR0912", "PLR0915", "RUF009", "SIM",
 ]
-ignore = ["BLE001", "RUF009", "ASYNC210"]
+
+# UUID es inmutable: puede ser valor por defecto de una dataclass.
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["uuid.UUID"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/*/adapters/incoming/**/*.py" = ["B008"]

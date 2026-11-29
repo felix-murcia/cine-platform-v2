@@ -33,7 +33,9 @@ class RedisCatalogCacheAdapter(ICatalogCache):
                 self._client.ping()
             except Exception as e:
                 logger.warning(
-                    "Redis no disponible, caché de catálogo deshabilitado: %s", e
+                    "Redis no disponible, caché de catálogo deshabilitado: %s",
+                    e,
+                    exc_info=True,
                 )
                 self._client = None
                 self._enabled = False
