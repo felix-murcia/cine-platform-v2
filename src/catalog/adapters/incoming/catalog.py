@@ -46,6 +46,10 @@ from src.catalog.application.use_cases.update_movie import UpdateMovieUseCase
 from src.catalog.application.use_cases.update_serie import UpdateSerieUseCase
 from src.catalog.domain.filters import MovieFilter
 from src.catalog.domain.models import Movie, Serie
+from src.catalog.domain.ports.out.repositories import (
+    IMoviePosterReader,
+    ISeriePosterReader,
+)
 from src.catalog.domain.ports.out.unit_of_work import CatalogUnitOfWork
 from src.shared.adapters.incoming.auth_deps import (
     get_current_user_optional,
@@ -81,6 +85,11 @@ def _serie_out(serie: Serie, watched_ids: set[str] | None = None) -> SerieOut:
     watched_ids = watched_ids or set()
     out = SerieOut.model_validate(serie)
     out.is_watched = str(serie.id) in watched_ids
+    # Solo la imagen guardada, nunca la URL externa (hallazgo 98).
+    out.poster = (
+        f"/api/v1/catalog/series/{serie.id}/poster" if serie.has_poster else None
+    )
+    out.thumbnail = None
     return out
 
 
@@ -227,18 +236,27 @@ def get_movie_poster(
     condicional responde 304 sin leer la imagen. Solo se sirven pósters
     guardados en la BD (hallazgo 97).
     """
-    version = uow.movies.get_poster_version(movie_id)
+    return _stored_poster(uow.movies, movie_id, request, "Movie")
+
+
+def _stored_poster(
+    posters: IMoviePosterReader | ISeriePosterReader,
+    media_id: str,
+    request: Request,
+    kind: str,
+) -> Response:
+    version = posters.get_poster_version(media_id)
     if version is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Movie not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"{kind} not found"
         )
     headers = {
         "Cache-Control": "public, no-cache",
-        "ETag": f'"{movie_id}-{version}"',
+        "ETag": f'"{media_id}-{version}"',
     }
     if request.headers.get("if-none-match") == headers["ETag"]:
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
-    poster = uow.movies.get_poster(movie_id)
+    poster = posters.get_poster(media_id)
     if poster is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Poster not found"
@@ -440,6 +458,16 @@ def search_series(
     return SeriePage(
         items=[_serie_out(s) for s in items], total=total, limit=limit, offset=offset
     )
+
+
+@router.get("/series/{serie_id}/poster")
+def get_serie_poster(
+    serie_id: str,
+    request: Request,
+    uow: CatalogUnitOfWork = Depends(get_uow),
+):
+    """Sirve el póster de una serie guardado en la BD."""
+    return _stored_poster(uow.series, serie_id, request, "Serie")
 
 
 @router.get("/series/{serie_id}", response_model=SerieOut)

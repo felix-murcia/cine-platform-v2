@@ -24,28 +24,33 @@ def _use_case(movie=None, episode=None, serie=None):
 
 
 def test_pelicula():
-    use_case, tokens = _use_case(movie=NS(title="Solaris", poster="p.jpg"))
+    use_case, tokens = _use_case(movie=NS(title="Solaris", has_poster=True))
 
     source = use_case.execute("u1", "movie", "m1")
 
-    assert (source.title, source.poster, source.token) == ("Solaris", "p.jpg", "tok")
+    assert (source.title, source.poster_owner, source.token) == (
+        "Solaris",
+        "movies/m1",
+        "tok",
+    )
     assert source.expires_at.tzinfo is not None
     tokens.sign.assert_called_once_with(user_id="u1", media_id="m1", media_type="movie")
 
 
 @pytest.mark.parametrize(
-    "serie,title,poster",
+    "serie,title,owner",
     [
-        (NS(name="Dark", poster="d.jpg"), "Dark · Piloto", "d.jpg"),
+        (NS(name="Dark", has_poster=True), "Dark · Piloto", f"series/{SERIE}"),
+        (NS(name="Dark", has_poster=False), "Dark · Piloto", None),
         (None, "Piloto", None),
     ],
 )
-def test_episodio_toma_titulo_y_poster_de_la_serie(serie, title, poster):
+def test_episodio_toma_titulo_y_poster_de_la_serie(serie, title, owner):
     use_case, _ = _use_case(episode=NS(title="Piloto", serie_id=SERIE), serie=serie)
 
     source = use_case.execute("u1", "episode", "e1")
 
-    assert (source.title, source.poster) == (title, poster)
+    assert (source.title, source.poster_owner) == (title, owner)
     use_case._uow.series.get_by_id.assert_called_once_with(str(SERIE))
 
 

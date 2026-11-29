@@ -179,7 +179,11 @@ def stream_media(
         stream_url=f"/api/v1/stream/{media_type}/{media_id}?token={source.token}",
         movie_id=media_id,
         title=source.title,
-        poster=source.poster,
+        poster=(
+            f"/api/v1/catalog/{source.poster_owner}/poster"
+            if source.poster_owner
+            else None
+        ),
         progress=None,
         expires_at=source.expires_at.isoformat(),
     )

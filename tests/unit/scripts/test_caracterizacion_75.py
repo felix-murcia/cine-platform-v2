@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from scripts import backfill_metadata, download_missing_posters
+from src.catalog.domain.models import PosterImage
 
 
 def _item(imdb_id):
@@ -85,3 +86,27 @@ def test_cada_desenlace_de_la_descarga_se_cuenta(
 
     assert f"Descargados: {resumen[0]}" in caplog.text
     assert f"Fallidos:    {resumen[1]}" in caplog.text
+
+
+def test_descarga_los_posters_de_series_sin_imagen(caplog):
+    sin_imagen = MagicMock(id="s1", has_poster=False, poster="https://e.example/p")
+    con_imagen = MagicMock(id="s2", has_poster=True, poster="https://e.example/q")
+    repo = MagicMock()
+    repo.list_all.return_value = [sin_imagen, con_imagen]
+    poster = MagicMock()
+    poster.download_and_convert_to_avif = AsyncMock(return_value=b"avif")
+
+    with (
+        patch.object(download_missing_posters, "new_session"),
+        patch.object(
+            download_missing_posters, "PostgresSerieRepository", return_value=repo
+        ),
+        patch.object(download_missing_posters, "poster_service", return_value=poster),
+        caplog.at_level("INFO", logger="download_missing_posters"),
+    ):
+        asyncio.run(download_missing_posters.main())
+
+    repo.save_poster.assert_called_once_with(
+        "s1", PosterImage(b"avif", "image/avif")
+    )
+    assert "Descargados: 1" in caplog.text

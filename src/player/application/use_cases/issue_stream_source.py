@@ -14,7 +14,8 @@ from src.player.domain.ports.out.unit_of_work import CardUnitOfWork
 @dataclass(frozen=True)
 class StreamSource:
     title: str
-    poster: str | None
+    # "movies/{id}" o "series/{id}" si hay póster que servir.
+    poster_owner: str | None
     token: str
     expires_at: datetime
 
@@ -31,13 +32,13 @@ class IssueStreamSourceUseCase:
         description = self._describe(media_type, media_id)
         if description is None:
             return None
-        title, poster = description
+        title, poster_owner = description
         token = self._tokens.sign(
             user_id=user_id, media_id=media_id, media_type=media_type
         )
         return StreamSource(
             title=title or "",
-            poster=poster,
+            poster_owner=poster_owner,
             token=token,
             expires_at=datetime.now(UTC) + STREAM_TOKEN_LIFETIME,
         )
@@ -47,11 +48,14 @@ class IssueStreamSourceUseCase:
     ) -> tuple[str, str | None] | None:
         if media_type == MediaType.MOVIE.value:
             movie = self._uow.movies.get_by_id(media_id)
-            return None if movie is None else (movie.title, movie.poster)
+            if movie is None:
+                return None
+            return movie.title, f"movies/{media_id}" if movie.has_poster else None
         episode = self._uow.series.get_episode_by_id(media_id)
         if episode is None:
             return None
         serie = self._uow.series.get_by_id(str(episode.serie_id))
         if serie is None:
             return episode.title, None
-        return f"{serie.name} · {episode.title}", serie.poster
+        owner = f"series/{episode.serie_id}" if serie.has_poster else None
+        return f"{serie.name} · {episode.title}", owner
