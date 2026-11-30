@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, ReactNode } from 'react'
+import { useState, ReactNode } from 'react'
 
 export interface PosterImageProps {
   src: string
@@ -26,14 +26,12 @@ export function PosterImage({
   className = '',
   overlay,
 }: PosterImageProps) {
-  const [loaded, setLoaded] = useState(false)
-  const [imgSrc, setImgSrc] = useState(src)
-
-  // Actualizar src si cambia la prop (ej. cache hit tardío)
-  useEffect(() => {
-    setImgSrc(src)
-    setLoaded(false)
-  }, [src])
+  // El estado se asocia a la URL, sin efectos que lo reinicien: una imagen en
+  // caché puede cargar antes que ellos y `onLoad` no se repite.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const imgSrc = failedSrc === src ? placeholderSrc : src
+  const loaded = loadedSrc === imgSrc
 
   return (
     <>
@@ -51,11 +49,8 @@ export function PosterImage({
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
-        onLoad={() => setLoaded(true)}
-        onError={() => {
-          setImgSrc(placeholderSrc)
-          setLoaded(true)
-        }}
+        onLoad={() => setLoadedSrc(imgSrc)}
+        onError={() => setFailedSrc(src)}
       />
       {loaded && overlay && (
         <div className="poster-overlay absolute inset-0" aria-hidden="true">
