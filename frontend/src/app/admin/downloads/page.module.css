@@ -749,29 +749,11 @@
   min-width: 0;
 }
 
-.historyRowRight {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-}
-
 /* Boton de accion bajo el titulo (pestaña Sincronizador) */
 .syncRowAction {
   margin-top: 12px;
   display: flex;
   justify-content: flex-start;
-}
-
-.historyRowBadge {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 2px 9px;
-  border-radius: 3px;
-  white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .badgeOk {
@@ -789,6 +771,32 @@
   color: #e8a030;
 }
 
+/* El estado no se mueve de la esquina, tampoco en móvil (donde .dlOptHeader se apila). */
+.dlOptHeader.historyHeader {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.historyFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+
+.historyFacts dt {
+  font-size: 12px;
+  color: var(--a-text-3);
+}
+
+.historyFacts dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--a-text-1);
+  overflow-wrap: anywhere;
+}
+
 .historyRowMeta {
   display: flex;
   align-items: center;
@@ -800,21 +808,6 @@
   font-size: 12px;
   color: var(--a-text-2);
   overflow-wrap: anywhere;
-}
-
-.hMetaSeparator {
-  margin: 0 6px;
-  color: var(--a-text-3);
-}
-
-.historyCardError {
-  margin-top: 6px;
-  padding: 6px 10px;
-  background: rgba(224, 83, 83, 0.08);
-  border-left: 2px solid var(--a-error);
-  border-radius: 0 var(--r-sm, 4px) var(--r-sm, 4px) 0;
-  font-size: 12px;
-  color: #f87171;
 }
 
 /* ── TABLE WRAPPER FOR MOBILE ── */
@@ -1275,17 +1268,6 @@
 
   .historyRowTitle {
     font-size: 13px;
-  }
-
-  .historyRowRight {
-    width: 100%;
-    justify-content: flex-end;
-    margin-top: 8px;
-  }
-
-  .historyRowBadge {
-    font-size: 10px;
-    padding: 2px 8px;
   }
 
   .historyRowMeta {

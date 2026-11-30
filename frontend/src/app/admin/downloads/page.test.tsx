@@ -1066,3 +1066,48 @@ describe('DownloadsPage - botón de cada fila del Sincronizador (hallazgo 129)',
     expect(boton.textContent).toBe('Sincronizar Subtítulos')
   })
 })
+
+describe('DownloadsPage - cards del Historial (hallazgo 130)', () => {
+  const abrir = async (entrada: object) => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/optimization-history/' ? [entrada] : []),
+    )
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.click(screen.getByRole('tab', { name: /historial/i }))
+    return screen.findByText('Sinners')
+  }
+  const etiquetas = () => screen.queryAllByRole('term').map((t) => t.textContent)
+
+  it('siguen el diseño de Optimizaciones y etiquetan cada dato', async () => {
+    const titulo = await abrir({
+      id: 'h1', torrent_name: 'Sinners', status: 'error', error_message: 'ffmpeg falló',
+      category: 'terror', created_at: '2026-11-18T15:29:00', optimization_duration_seconds: 1420,
+      compression_ratio: 62.5, original_size_bytes: 9000000000, file_size_bytes: 3420000000,
+    })
+
+    expect(titulo.className).toContain('dlOptTitle')
+    expect(titulo.closest('[class*="dlOptimizationCard"]')).not.toBeNull()
+    expect(screen.getByText('Error').className).toContain('dlOptStatus')
+    expect(etiquetas()).toEqual(['Categoría', 'Fecha', 'Duración', 'Reducción', 'Tamaño'])
+    expect(screen.getByText('62.5% menos').tagName).toBe('DD')
+    const error = screen.getByText('ffmpeg falló')
+    expect(error.className).toContain('dlOptError')
+    expect(error.querySelector('svg')).not.toBeNull()
+  })
+
+  it('no deja hueco para los datos que faltan', async () => {
+    await abrir({ id: 'h2', torrent_name: 'Sinners', status: 'completed', category: 'terror' })
+
+    expect(etiquetas()).toEqual(['Categoría'])
+  })
+})
+
+describe('estilos de la cabecera del Historial (hallazgo 130)', () => {
+  it('el estado queda arriba a la derecha también en móvil', () => {
+    const css = readFileSync('src/app/admin/downloads/page.module.css', 'utf8')
+
+    expect(css).toMatch(
+      /\.dlOptHeader\.historyHeader\s*\{[^}]*flex-direction: row;[^}]*flex-wrap: nowrap;[^}]*align-items: flex-start/,
+    )
+  })
+})

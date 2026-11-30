@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
-import { Search, Download, Sparkles, RefreshCw, History, Loader2, Plus, Play, Trash2, Check, X, Music } from "lucide-react";
+import { Search, Download, Sparkles, RefreshCw, History, Loader2, Plus, Play, Trash2, Check, X, Music, AlertTriangle } from "lucide-react";
 import styles from "./page.module.css";
 
 interface TorrentItem {
@@ -761,17 +761,18 @@ export default function DownloadsPage() {
     return `${date} ${time}`;
   };
 
-  const historyMetaItems = (h: OptimizationHistoryEntry): string[] => {
-    const items: string[] = [];
-    if (h.category) items.push(h.category);
-    const date = formatHistoryDate(h.created_at);
-    if (date) items.push(date);
-    if (h.optimization_duration_seconds) items.push(`Optimización: ${formatTime(h.optimization_duration_seconds)}`);
-    if (h.compression_ratio) items.push(`${h.compression_ratio.toFixed(1)}% menos`);
+  /** Pares etiqueta/valor de una entrada; los datos que faltan se omiten. */
+  const historyMetaItems = (h: OptimizationHistoryEntry): [string, string][] => {
     const original = h.original_size_bytes;
     const optimized = h.file_size_bytes;
-    if (original && optimized) items.push(`${sizeGB(original)} → ${sizeGB(optimized)}`);
-    return items;
+    const items: [string, string | null | undefined | false | 0][] = [
+      ["Categoría", h.category],
+      ["Fecha", formatHistoryDate(h.created_at)],
+      ["Duración", h.optimization_duration_seconds && formatTime(h.optimization_duration_seconds)],
+      ["Reducción", h.compression_ratio && `${h.compression_ratio.toFixed(1)}% menos`],
+      ["Tamaño", original && optimized && `${sizeGB(original)} → ${sizeGB(optimized)}`],
+    ];
+    return items.filter((item): item is [string, string] => Boolean(item[1]));
   };
 
   return (
@@ -1459,30 +1460,28 @@ export default function DownloadsPage() {
               <p>Los procesos completados aparecerán aquí.</p>
             </div>
           ) : (
-            <div className={styles.historyList} id="history-list">
+            <div className={styles.dlOptimizationList} id="history-list">
               {history.map((h) => {
                 const statusMeta = historyStatusMeta(h.status);
-                const title = h.torrent_name || h.movie_name || "Optimización";
-                const metaItems = historyMetaItems(h);
                 return (
-                  <div key={h.id} className={styles.historyRow}>
-                    <div className={styles.historyRowTop}>
-                      <span className={styles.historyRowTitle} title={title}>{title}</span>
-                      <div className={styles.historyRowRight}>
-                        <span className={`${styles.historyRowBadge} ${statusMeta.className}`}>{statusMeta.label}</span>
-                      </div>
+                  <div key={h.id} className={styles.dlOptimizationCard}>
+                    <div className={`${styles.dlOptHeader} ${styles.historyHeader}`}>
+                      <span className={styles.dlOptTitle}>{h.torrent_name || h.movie_name || "Optimización"}</span>
+                      <span className={`${styles.dlOptStatus} ${statusMeta.className}`}>{statusMeta.label}</span>
                     </div>
                     {h.error_message && (
-                      <div className={styles.historyCardError}>⚠️ {h.error_message}</div>
+                      <div className={styles.dlOptError}>
+                        <AlertTriangle size={14} aria-hidden="true" /> {h.error_message}
+                      </div>
                     )}
-                    <div className={styles.historyRowMeta}>
-                      {metaItems.map((m, idx) => (
-                        <span key={idx}>
-                          {idx > 0 && <span className={styles.hMetaSeparator}>•</span>}
-                          <span className={styles.hMetaItem}>{m}</span>
-                        </span>
+                    <dl className={styles.historyFacts}>
+                      {historyMetaItems(h).map(([label, value]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{value}</dd>
+                        </div>
                       ))}
-                    </div>
+                    </dl>
                   </div>
                 );
               })}
