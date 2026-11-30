@@ -138,3 +138,26 @@ describe('CastModal: diseño y accesibilidad', () => {
     },
   )
 })
+
+describe('CastModal: motivo del error (hallazgo 104)', () => {
+  const fallo = new Error('API error 502: {"detail":"El receptor no responde","type":"CastFailedError"}')
+
+  beforeEach(() => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      devices: [{ name: 'Salón', host: 'cc.local', port: 8009 }],
+    })
+    vi.mocked(apiClient.post).mockReset().mockRejectedValue(fallo)
+  })
+
+  it.each([
+    ['enviar', {} as Record<string, boolean>],
+    ['detener', { 'cc.local:8009': true }],
+  ])('muestra el motivo del servidor al fallar al %s', async (_, casting) => {
+    useCastStore.setState({ casting })
+    await abrir('Chromecast', 'Salón')
+
+    fireEvent.click(screen.getByText('Salón'))
+
+    expect((await screen.findByRole('status')).textContent).toContain('El receptor no responde')
+  })
+})
