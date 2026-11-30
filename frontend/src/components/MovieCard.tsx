@@ -26,6 +26,8 @@ export interface MovieCardProps {
   favorite?: boolean
   /** Indica si el usuario ya vio (completó) esta película. */
   is_watched?: boolean
+  /** Porcentaje visto de una película a medias; 0 si no lo está. */
+  progress_percent?: number
   /** Tipo de medio para generar el enlace correcto. */
   mediaType?: 'movie' | 'serie'
 }
@@ -42,6 +44,7 @@ export const MovieCard = memo(function MovieCard({
   language,
   favorite,
   is_watched = false,
+  progress_percent = 0,
   mediaType = 'movie',
 }: MovieCardProps) {
   const { user, isLoading: authLoading } = useAuthStore()
@@ -154,6 +157,22 @@ export const MovieCard = memo(function MovieCard({
             overlay={badgeOverlay}
           />
         </div>
+
+        {progress_percent > 0 && (
+          <div
+            className={styles.progressTrack}
+            role="progressbar"
+            aria-label="Película a medias"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress_percent}
+          >
+            <div
+              className={styles.progressFill}
+              style={{ width: `${progress_percent}%` }}
+            />
+          </div>
+        )}
 
         <div className={styles.titleRow}>
           <h3

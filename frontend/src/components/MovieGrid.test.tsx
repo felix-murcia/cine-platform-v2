@@ -125,6 +125,18 @@ describe('MovieGrid', () => {
     })
   })
 
+  it('pasa el progreso a la tarjeta sin cambiar el orden', async () => {
+    mockGet.mockResolvedValue({
+      ...MOCK_PAGE,
+      items: [MOCK_MOVIES[0], { ...MOCK_MOVIES[2], progress_percent: 40 }],
+    })
+    renderGrid(<MovieGrid />)
+
+    const bar = await screen.findByRole('progressbar')
+    const items = screen.getAllByRole('listitem')
+    expect(items[1]).toContainElement(bar)
+  })
+
   it('shows watched badge on watched movies', async () => {
     renderGrid(<MovieGrid />)
 

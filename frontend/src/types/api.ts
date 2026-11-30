@@ -2253,6 +2253,11 @@ export interface components {
             is_watched: boolean;
             /** Language */
             language?: string | null;
+            /**
+             * Progress Percent
+             * @default 0
+             */
+            progress_percent: number;
             /** Title */
             title: string;
             /** Year */

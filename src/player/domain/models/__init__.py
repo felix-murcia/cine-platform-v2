@@ -15,6 +15,10 @@ __all__ = [
 ]
 
 
+# Por debajo no se considera empezada (como en el legacy).
+MIN_RESUME_SECONDS = 30
+
+
 @dataclass
 class Progress:
     """Entidad que representa el progreso de reproducción"""
@@ -35,6 +39,13 @@ class Progress:
         if self.duration > 0:
             return min((self.position / self.duration) * 100, 100)
         return 0
+
+    def is_resumable(self) -> bool:
+        return (
+            not self.is_completed
+            and self.duration > 0
+            and self.position >= MIN_RESUME_SECONDS
+        )
 
     def mark_completed(self):
         self.is_completed = True

@@ -20,6 +20,7 @@ interface MovieItem {
   language?: string | null
   created_at?: string | null
   is_watched?: boolean
+  progress_percent?: number
 }
 
 interface MoviePage {
@@ -202,6 +203,7 @@ export function MovieGrid({
               language={movie.language}
               created_at={movie.created_at}
               is_watched={movie.is_watched}
+              progress_percent={movie.progress_percent}
               favorite={favoriteIds.has(movie.id)}
             />
           </div>

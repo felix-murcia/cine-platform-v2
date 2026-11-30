@@ -1204,6 +1204,11 @@
             ],
             "title": "Language"
           },
+          "progress_percent": {
+            "default": 0,
+            "title": "Progress Percent",
+            "type": "integer"
+          },
           "title": {
             "title": "Title",
             "type": "string"

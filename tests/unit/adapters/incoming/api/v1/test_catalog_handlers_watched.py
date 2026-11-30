@@ -31,6 +31,7 @@ class TestCatalogHandlersWatched:
         uow.series.search_paginated.return_value = ([], 0)
         uow.series.get_with_episodes.return_value = None
         uow.series.delete.return_value = True
+        uow.progress.get_movie_progress_percents.return_value = {}
         return uow
 
     def _make_movie(self, id=None, title="Test Movie"):
@@ -144,6 +145,36 @@ class TestCatalogHandlersWatched:
             res = _list_recent_movies(limit=5, uow=uow, current_user=self._make_user())
 
         assert res[0]["is_watched"] is True
+
+    # ----- progreso (148) -----
+
+    def test_list_movies_incluye_el_porcentaje_del_usuario(self):
+        movie1 = self._make_movie(id=TEST_UUID)
+        movie2 = self._make_movie(id=str(uuid4()))
+        uow = self._make_uow(movies=[movie1, movie2])
+        uow.progress.get_watched_movie_ids.return_value = set()
+        uow.progress.get_movie_progress_percents.return_value = {TEST_UUID: 40}
+
+        with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=Mock(
+            get_movies_list=lambda *a, **k: None,
+            set_movies_list=lambda *a, **k: None
+        )):
+            res = _list_movies(limit=20, offset=0, uow=uow, current_user=self._make_user())
+
+        assert [item.progress_percent for item in res.items] == [40, 0]
+
+    def test_list_recent_movies_incluye_el_porcentaje_del_usuario(self):
+        uow = self._make_uow(movies=[self._make_movie()])
+        uow.progress.get_watched_movie_ids.return_value = set()
+        uow.progress.get_movie_progress_percents.return_value = {TEST_UUID: 40}
+
+        with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=Mock(
+            get_movies_recent=lambda *a, **k: None,
+            set_movies_recent=lambda *a, **k: None
+        )):
+            res = _list_recent_movies(limit=5, uow=uow, current_user=self._make_user())
+
+        assert res[0]["progress_percent"] == 40
 
     # ----- _list_series -----
 

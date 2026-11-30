@@ -124,6 +124,14 @@ class PostgresProgressRepository(
         self._persist()
         return completed
 
+    def get_movie_progress_percents(self, user_id: str) -> dict[str, int]:
+        """Porcentaje visto de cada película que el usuario tiene a medias."""
+        return {
+            str(p.media_id): int(p.percentage())
+            for p in self.find_in_progress(user_id)
+            if p.media_type == MediaType.MOVIE and p.is_resumable()
+        }
+
     def get_watched_movie_ids(self, user_id: str) -> set[str]:
         """Devuelve IDs de películas completadas (is_completed=True) para un usuario."""
         return self._completed_ids(user_id, MediaType.MOVIE)

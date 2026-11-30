@@ -65,6 +65,20 @@
   transform: scale(1.02);
 }
 
+/* Barra sutil bajo la carátula en las películas a medias */
+.progressTrack {
+  height: 3px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: #f59e0b;
+}
+
 .titleRow {
   display: flex;
   align-items: baseline;

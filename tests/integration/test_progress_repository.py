@@ -44,3 +44,29 @@ def test_mark_completed_de_una_fila_inexistente_falla(session):
 
     with pytest.raises(NotFoundException):
         repo.mark_completed(_progreso(10))
+
+
+def test_porcentaje_solo_de_las_peliculas_a_medias(session):
+    repo = PostgresProgressRepository(session, auto_commit=False)
+    user = "84ab23fe-91d5-5e09-a52c-8ee943b692c8"
+    casos = [
+        ("11111111-1111-1111-1111-111111111111", MediaType.MOVIE, 250, False),
+        ("22222222-2222-2222-2222-222222222222", MediaType.MOVIE, 10, False),
+        ("33333333-3333-3333-3333-333333333333", MediaType.MOVIE, 950, True),
+        ("44444444-4444-4444-4444-444444444444", MediaType.SERIE, 250, False),
+    ]
+    for media_id, media_type, position, completed in casos:
+        repo.save(
+            Progress(
+                user_id=user,
+                media_type=media_type,
+                media_id=media_id,
+                position=position,
+                duration=1000,
+                is_completed=completed,
+            )
+        )
+
+    assert repo.get_movie_progress_percents(user) == {
+        "11111111-1111-1111-1111-111111111111": 25
+    }
