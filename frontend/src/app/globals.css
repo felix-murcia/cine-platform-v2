@@ -3231,6 +3231,8 @@ img { display: block; max-width: 100%; }
 
 @media (max-width: 480px) {
   .cast-send-btn { width: 100%; }
+  /* Doble clase: gana a la regla base, que va después en la hoja. */
+  .cast-modal .cast-poster-preview { width: 120px; }
 }
 
 /* ── MENÚ DE USUARIO (portado de legacy) ── */
