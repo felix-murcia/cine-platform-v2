@@ -8,7 +8,7 @@ export interface WatchedBadgeProps {
 }
 
 /**
- * Badge indicando que el contenido ya fue visto (completado).
+ * Check sobre la carátula cuando el contenido ya fue visto (completado).
  * Solo se renderiza cuando isWatched es true.
  */
 export function WatchedBadge({ isWatched, variant = "default" }: WatchedBadgeProps) {
@@ -17,9 +17,22 @@ export function WatchedBadge({ isWatched, variant = "default" }: WatchedBadgePro
   return (
     <span
       data-testid="watched-badge"
+      role="img"
+      aria-label="Vista"
+      title="Vista"
       className={variant === "compact" ? styles.compact : styles.default}
     >
-      Vista
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
     </span>
   )
 }
