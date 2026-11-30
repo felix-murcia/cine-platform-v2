@@ -5,12 +5,13 @@ import { NextResponse, type NextRequest } from 'next/server'
  *
  * Paradigma: aplicacion privada (familiar). Ninguna ruta es accesible sin
  * sesion valida (cookie `cine_access_token`). Solo `/login` y `/auth/callback`
- * son publicas, junto con los assets estaticos y el proxy de API.
+ * son publicas, junto con los assets estaticos y el proxy de API. La cookie puede
+ * haber caducado: el cliente lo detecta (AuthProvider) y vuelve a /login.
  *
  * Flujo:
  *  1. Assets estaticos (_next/*, favicon): siempre dejan pasar.
  *  2. /api/v1/*: proxy al backend (sin tocar, misma logica que antes).
- *  3. /login y /auth/callback: rutas publicas. Si ya hay sesion, redirigen a /.
+ *  3. /login y /auth/callback: rutas publicas. Si la sesion es valida, redirigen a /.
  *  4. Cualquier otra ruta: requiere cookie cine_access_token. Si falta, 307 a /login.
  */
 export async function middleware(request: NextRequest) {
@@ -33,12 +34,7 @@ export async function middleware(request: NextRequest) {
 
   // 3. Rutas publicas de autenticacion (no requieren sesion previa).
   if (pathname === '/login' || pathname === '/auth/callback') {
-    const token = request.cookies.get('cine_access_token')?.value
-    if (token) {
-      // Ya hay sesion: ir al home (catalogo).
-      return NextResponse.redirect(new URL('/', request.url))
-    }
-    return NextResponse.next()
+    return entradaPublica(request)
   }
 
   // 4. Cualquier otra ruta: requiere cookie de sesion.
@@ -48,6 +44,42 @@ export async function middleware(request: NextRequest) {
   }
 
   return NextResponse.next()
+}
+
+/**
+ * Login y callback: solo una sesion que el backend reconoce redirige al inicio.
+ * La cookie puede estar caducada; en ese caso se borra y se muestra el login
+ * (hallazgo 123).
+ */
+async function entradaPublica(request: NextRequest): Promise<NextResponse> {
+  const token = request.cookies.get('cine_access_token')?.value
+  if (!token) {
+    return NextResponse.next()
+  }
+  const status = await estadoSesion(token)
+  if (status === 200) {
+    return NextResponse.redirect(new URL('/', request.url))
+  }
+  const response = NextResponse.next()
+  if (status === 401) {
+    response.cookies.delete('cine_access_token')
+  }
+  return response
+}
+
+/** Codigo de /users/auth/me, o null si el backend no responde. */
+async function estadoSesion(token: string): Promise<number | null> {
+  try {
+    const url = new URL('/api/v1/users/auth/me', process.env.BACKEND_URL!)
+    const res = await fetch(url.toString(), {
+      headers: { cookie: `cine_access_token=${token}` },
+      cache: 'no-store',
+    })
+    return res.status
+  } catch (error) {
+    console.warn('No se pudo comprobar la sesion:', error)
+    return null
+  }
 }
 
 /**
