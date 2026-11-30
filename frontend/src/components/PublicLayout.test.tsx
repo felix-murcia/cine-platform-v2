@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import PublicLayout from '@/components/PublicLayout'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -110,5 +111,30 @@ describe('PublicLayout (menú móvil y colapsable)', () => {
     const logoutBtn = screen.getByRole('button', { name: 'Cerrar Sesión' })
     expect(logoutBtn).toBeInTheDocument()
     expect(logoutBtn.closest('.menu-logout-wrapper')).toHaveClass('mt-auto')
+  })
+})
+describe('PublicLayout: barra superior móvil (hallazgo 107)', () => {
+  const css = readFileSync('src/app/globals.css', 'utf8')
+  const regla = (selector: string) =>
+    (css.match(new RegExp(`\\${selector} \\{[^}]*\\}`, 'g')) ?? []).join('')
+
+  it('el botón de menú va dentro de la barra, junto al nombre', () => {
+    render(
+      <PublicLayout>
+        <p>contenido</p>
+      </PublicLayout>
+    )
+
+    const barra = screen.getByRole('banner')
+
+    expect(barra).toHaveClass('mobile-topbar')
+    expect(barra).toContainElement(screen.getByRole('button', { name: 'Abrir menú' }))
+    expect(barra).toHaveTextContent('CinePlatform')
+  })
+
+  it('la barra tiene fondo y se queda arriba al hacer scroll', () => {
+    expect(regla('.mobile-topbar')).toContain('position: absolute')
+    expect(regla('.mobile-topbar')).toContain('background:')
+    expect(regla('.menu-toggle')).not.toContain('position: fixed')
   })
 })
