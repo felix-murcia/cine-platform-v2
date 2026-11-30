@@ -2931,10 +2931,10 @@ img { display: block; max-width: 100%; }
 
 .cast-device-item {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--sp-3);
   width: 100%;
-  text-align: left;
   padding: var(--sp-4) var(--sp-6);
   background: var(--play-surface-2);
   border: 1px solid var(--play-border);
@@ -2949,7 +2949,6 @@ img { display: block; max-width: 100%; }
   background: var(--play-accent-dim);
 }
 .cast-send-btn {
-  margin-left: auto;
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-sm);
   background: var(--play-accent);

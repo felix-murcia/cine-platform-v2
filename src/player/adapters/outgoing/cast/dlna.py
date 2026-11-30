@@ -180,3 +180,7 @@ class DlnaRenderer(IDlnaRenderer):
             control_url, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>"
         ):
             raise CastFailedError("No se pudo iniciar la reproducción")
+
+    def stop(self, control_url: str) -> None:
+        if not _av_post(control_url, "Stop", "<InstanceID>0</InstanceID>"):
+            raise CastFailedError("No se pudo detener la reproducción")

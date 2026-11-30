@@ -223,6 +223,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cast/chromecast/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Detiene la reproducción en un Chromecast */
+        post: operations["chromecast_stop_api_v1_cast_chromecast_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cast/devices": {
         parameters: {
             query?: never;
@@ -251,6 +268,23 @@ export interface paths {
         put?: never;
         /** Envía la reproducción a un dispositivo DLNA */
         post: operations["play_on_device_api_v1_cast_play_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cast/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Detiene la reproducción en un dispositivo DLNA */
+        post: operations["stop_on_device_api_v1_cast_stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1800,6 +1834,16 @@ export interface components {
              */
             title: string;
         };
+        /** ChromecastStopRequest */
+        ChromecastStopRequest: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 8009
+             */
+            port: number;
+        };
         /**
          * CommentCreate
          * @description Entrada de comentario: user_id se toma de la sesión, no del cliente.
@@ -1922,6 +1966,11 @@ export interface components {
              * @default Película
              */
             title: string;
+        };
+        /** DlnaStopRequest */
+        DlnaStopRequest: {
+            /** Av Control Url */
+            av_control_url: string;
         };
         /** EpisodeBase */
         EpisodeBase: {
@@ -3288,6 +3337,41 @@ export interface operations {
             };
         };
     };
+    chromecast_stop_api_v1_cast_chromecast_stop_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChromecastStopRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_devices_api_v1_cast_devices_get: {
         parameters: {
             query?: {
@@ -3333,6 +3417,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DlnaPlayRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_on_device_api_v1_cast_stop_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DlnaStopRequest"];
             };
         };
         responses: {

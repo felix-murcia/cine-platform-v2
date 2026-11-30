@@ -89,3 +89,15 @@ def test_rechaza_una_url_ajena_hacia_un_dispositivo_descubierto(client):
     assert response.status_code == 403
     post.assert_not_called()
 
+
+@pytest.mark.parametrize(
+    "ruta,body",
+    [
+        ("stop", {"av_control_url": "http://postgres:5432/"}),
+        ("chromecast/stop", {"host": "redis", "port": 6379}),
+    ],
+)
+def test_detener_rechaza_destino_no_descubierto(client, ruta, body):
+    response = client.post(f"/api/v1/cast/{ruta}", json=body)
+
+    assert response.status_code == 403

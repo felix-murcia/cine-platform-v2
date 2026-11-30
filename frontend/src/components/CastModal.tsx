@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { FilmIcon, PhoneIcon } from '@/lib/icons'
 import { apiClient } from '@/lib/api'
+import { useCastStore } from '@/stores/castStore'
 
 interface CastModalProps {
   isOpen: boolean
@@ -30,21 +31,24 @@ interface CastDevice {
 interface DeviceRowProps {
   icon: string
   name: string
-  sending: boolean
+  label: string
   disabled: boolean
-  onSend: () => void
+  onClick: () => void
 }
 
-/** Fila de dispositivo: toda ella es el botón de envío (hallazgo 105). */
-function DeviceRow({ icon, name, sending, disabled, onSend }: DeviceRowProps) {
+/** Toda la tarjeta es el botón: envía o, si ya está emitiendo, detiene. */
+function DeviceRow({ icon, name, label, disabled, onClick }: DeviceRowProps) {
   return (
-    <button type="button" className="cast-device-item" onClick={onSend} disabled={disabled}>
-      <span>{icon}</span>
-      <span>{name}</span>
-      <span className="cast-send-btn">{sending ? 'Enviando…' : 'Enviar'}</span>
+    <button type="button" className="cast-device-item" onClick={onClick} disabled={disabled}>
+      <span>
+        {icon} <span>{name}</span>
+      </span>
+      <span className="cast-send-btn">{label}</span>
     </button>
   )
 }
+
+const deviceKey = (device: CastDevice) => device.av_control_url ?? `${device.host}:${device.port}`
 
 /**
  * Modal para "Enviar a TV" con tabs DLNA / QR / Chromecast.
@@ -62,6 +66,7 @@ export function CastModal({
   posterUrl,
   streamUrl,
 }: CastModalProps) {
+  const { casting, setCasting } = useCastStore()
   const [activeTab, setActiveTab] = useState<CastTab>({
     id: 'dlna',
     label: 'Smart TV (DLNA)',
@@ -153,6 +158,7 @@ export function CastModal({
           title: movieTitle || 'Película',
         })
       }
+      setCasting(deviceKey(device), true)
       setResult({ ok: true, message: `Enviado a ${device.name}` })
     } catch (e: any) {
       setResult({
@@ -164,12 +170,34 @@ export function CastModal({
     }
   }
 
+  const stopDevice = async (device: CastDevice) => {
+    setResult(null)
+    try {
+      if (device.type === 'dlna') {
+        await apiClient.post('/cast/stop', { av_control_url: device.av_control_url })
+      } else {
+        await apiClient.post('/cast/chromecast/stop', { host: device.host, port: device.port })
+      }
+      setCasting(deviceKey(device), false)
+      setResult({ ok: true, message: `Detenido en ${device.name}` })
+    } catch {
+      setResult({ ok: false, message: `No se pudo detener ${device.name}` })
+    }
+  }
+
+  const toggleDevice = (device: CastDevice) =>
+    casting[deviceKey(device)] ? stopDevice(device) : sendToDevice(device)
+
+  const actionLabel = (device: CastDevice) => {
+    if (sending?.device === device.name) return 'Enviando…'
+    return casting[deviceKey(device)] ? 'Detener' : 'Enviar'
+  }
+
   if (!isOpen) return null
 
   const devices =
     activeTab.id === 'dlna' ? dlnaDevices : activeTab.id === 'chromecast' ? ccDevices : []
   const loading = activeTab.id === 'dlna' ? dlnaLoading : ccLoading
-  const isSending = sending?.device
 
   return (
     <div className="cast-modal">
@@ -226,9 +254,9 @@ export function CastModal({
                     key={device.location || device.uuid || device.name}
                     icon={device.type === 'dlna' ? '📺' : '🔆'}
                     name={device.name}
-                    sending={isSending === device.name}
+                    label={actionLabel(device)}
                     disabled={sending !== null}
-                    onSend={() => sendToDevice(device)}
+                    onClick={() => toggleDevice(device)}
                   />
                 ))}
               </div>
@@ -277,9 +305,9 @@ export function CastModal({
                     key={device.uuid || device.host || device.name}
                     icon={'📺'}
                     name={device.name}
-                    sending={isSending === device.name}
+                    label={actionLabel(device)}
                     disabled={sending !== null}
-                    onSend={() => sendToDevice(device)}
+                    onClick={() => toggleDevice(device)}
                   />
                 ))}
               </div>

@@ -88,3 +88,21 @@ class ChromecastPlayer(IChromecastPlayer):
             # Cada conexión mantiene un hilo; la reproducción sigue en la TV.
             if cc is not None:
                 cc.disconnect(timeout=5)
+
+    def stop(self, host: str, port: int) -> None:
+        cc = None
+        try:
+            import pychromecast
+
+            cc = pychromecast.get_chromecast_from_host(
+                (host, port, None, None, None), tries=1
+            )
+            cc.wait(timeout=10)
+            # Cierra la aplicación receptora: la TV deja de mostrar el contenido.
+            cc.quit_app()
+        except Exception as e:
+            logger.exception("[Chromecast] Stop error")
+            raise CastFailedError("No se pudo detener el Chromecast") from e
+        finally:
+            if cc is not None:
+                cc.disconnect(timeout=5)

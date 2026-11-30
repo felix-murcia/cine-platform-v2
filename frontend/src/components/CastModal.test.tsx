@@ -2,13 +2,42 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { CastModal } from './CastModal'
 import { apiClient } from '@/lib/api'
+import { useCastStore } from '@/stores/castStore'
 
 vi.mock('@/lib/api', () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }))
 
 const STREAM = 'http://localhost/api/v1/stream/abc'
 
-describe('CastModal (hallazgo 103)', () => {
+const CASOS = [
+  {
+    tab: 'Chromecast',
+    device: 'Salón',
+    play: '/cast/chromecast/play',
+    stop: '/cast/chromecast/stop',
+    target: { host: 'cc.local', port: 8009 },
+  },
+  {
+    tab: 'Smart TV (DLNA)',
+    device: 'Tele',
+    play: '/cast/play',
+    stop: '/cast/stop',
+    target: { av_control_url: 'http://tele/av' },
+  },
+]
+
+async function abrir(tab: string, device: string) {
+  const view = render(<CastModal isOpen onClose={() => {}} streamUrl={STREAM} />)
+  fireEvent.click(screen.getByText(tab))
+  await screen.findByText(device)
+  return view
+}
+
+const boton = (device: string, accion: string) =>
+  screen.queryByRole('button', { name: new RegExp(`${device}.*${accion}`) })
+
+describe('CastModal (hallazgos 103, 105 y 106)', () => {
   beforeEach(() => {
+    useCastStore.setState({ casting: {} })
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => ({
       devices: url.includes('chromecast')
         ? [{ name: 'Salón', host: 'cc.local', port: 8009 }]
@@ -17,24 +46,43 @@ describe('CastModal (hallazgo 103)', () => {
     vi.mocked(apiClient.post).mockReset().mockResolvedValue({})
   })
 
-  it.each([
-    ['Chromecast', 'Salón', '/cast/chromecast/play'],
-    ['Smart TV (DLNA)', 'Tele', '/cast/play'],
-  ])('envía la reproducción desde la pestaña %s', async (tab, device, endpoint) => {
-    render(<CastModal isOpen onClose={() => {}} streamUrl={STREAM} />)
-    fireEvent.click(screen.getByText(tab))
-    await screen.findByText(device)
+  it.each(CASOS)('alterna Enviar y Detener en $tab', async ({ tab, device, play, stop, target }) => {
+    await abrir(tab, device)
+    expect(boton(device, 'Detener')).toBeNull()
 
-    expect(screen.getByRole('button', { name: new RegExp(`${device}.*Enviar`) })).toBeTruthy()
-    // Hallazgo 105: toda la fila envía, no solo la etiqueta.
     fireEvent.click(screen.getByText(device))
-
-    await waitFor(() =>
-      expect(apiClient.post).toHaveBeenCalledWith(
-        endpoint,
-        expect.objectContaining({ stream_url: STREAM }),
-      ),
+    await waitFor(() => expect(boton(device, 'Detener')).toBeTruthy())
+    expect(boton(device, 'Enviar')).toBeNull()
+    expect(apiClient.post).toHaveBeenCalledWith(
+      play,
+      expect.objectContaining({ stream_url: STREAM }),
     )
-    expect(await screen.findByText(new RegExp(`Enviado a ${device}`))).toBeTruthy()
+
+    fireEvent.click(screen.getByText(device))
+    await waitFor(() => expect(boton(device, 'Enviar')).toBeTruthy())
+    expect(boton(device, 'Detener')).toBeNull()
+    expect(apiClient.post).toHaveBeenLastCalledWith(stop, target)
+  })
+
+  it('sigue ofreciendo Detener al cerrar y reabrir la ventana', async () => {
+    const view = await abrir('Chromecast', 'Salón')
+    fireEvent.click(screen.getByText('Salón'))
+    await waitFor(() => expect(boton('Salón', 'Detener')).toBeTruthy())
+    view.unmount()
+
+    await abrir('Chromecast', 'Salón')
+
+    expect(boton('Salón', 'Detener')).toBeTruthy()
+  })
+
+  it('un fallo al detener conserva Detener y avisa', async () => {
+    useCastStore.setState({ casting: { 'cc.local:8009': true } })
+    vi.mocked(apiClient.post).mockRejectedValue(new Error('red'))
+    await abrir('Chromecast', 'Salón')
+
+    fireEvent.click(screen.getByText('Salón'))
+
+    expect(await screen.findByText(/No se pudo detener Salón/)).toBeTruthy()
+    expect(boton('Salón', 'Detener')).toBeTruthy()
   })
 })
