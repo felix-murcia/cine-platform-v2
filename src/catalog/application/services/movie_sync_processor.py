@@ -199,18 +199,10 @@ class MovieSyncProcessor:
         )
 
     def _store(self, movie: Movie, result: SyncResult) -> None:
-        # Dos archivos de la misma película: UNIQUE(imdb_id) obliga a actualizar.
         if movie.imdb_id:
             existing = self._movie_reader.get_by_imdb_id(movie.imdb_id)
             if existing is not None:
-                ImdbMetadataMapper.copy_movie_fields(existing, movie)
-                self._movie_writer.update(existing)
-                result.updated += 1
-                logger.info(
-                    "Película '%s' actualizada (imdb_id ya existía): %s",
-                    movie.filename,
-                    movie.imdb_id,
-                )
+                self._store_over(existing, movie, result)
                 return
 
         try:
@@ -235,6 +227,23 @@ class MovieSyncProcessor:
             "Película '%s' creada con metadata_source=%s",
             movie.filename,
             movie.metadata_source,
+        )
+
+    def _store_over(self, existing: Movie, movie: Movie, result: SyncResult) -> None:
+        """imdb_id es único: el registro solo cambia de archivo si perdió el suyo."""
+        if existing.path and self._files.exists(existing.path):
+            error_msg = f"imdb_id {movie.imdb_id} ya asignado a '{existing.path}'"
+            logger.warning("Duplicado sin importar '%s': %s", movie.path, error_msg)
+            result.skipped += 1
+            result.errors.append({"file": movie.path, "error": error_msg})
+            return
+        ImdbMetadataMapper.copy_movie_fields(existing, movie)
+        self._movie_writer.update(existing)
+        result.updated += 1
+        logger.info(
+            "Película '%s' actualizada (imdb_id ya existía): %s",
+            movie.filename,
+            movie.imdb_id,
         )
 
     async def try_enrich_existing_movie(self, movie: Movie, result: SyncResult) -> bool:

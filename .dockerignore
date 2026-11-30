@@ -31,13 +31,14 @@ docs
 # Tests (no necesarios en la imagen)
 tests
 
-# Scripts de desarrollo (docker-entrypoint.sh se copia explícitamente)
+# Scripts de desarrollo (los de mantenimiento sí van en la imagen)
 Makefile
 run_dev.sh
 run_prod.sh
 run_front_dev.sh
-scripts
-!scripts/docker-entrypoint.sh
+scripts/seed_e2e.py
+scripts/start_e2e.sh
+scripts/stop_e2e.sh
 
 # Cobertura y reportes
 htmlcov

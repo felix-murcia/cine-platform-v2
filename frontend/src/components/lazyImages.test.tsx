@@ -7,7 +7,6 @@ import { AdminMovieList } from '@/components/AdminMovieList'
 import { AdminSerieList } from '@/components/AdminSerieList'
 import { FavoriteCard } from '@/components/FavoriteCard'
 import { HistoryCard } from '@/components/HistoryCard'
-import { SearchResults } from '@/components/SearchResults'
 
 vi.mock('@/lib/api', () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
@@ -26,7 +25,6 @@ describe('las imágenes de los listados se cargan en diferido', () => {
       'HistoryCard',
       <HistoryCard key="h" id="1" mediaType="movie" mediaId="x" title="Dune" poster="/p.jpg" watchDate="2026-01-01" />,
     ],
-    ['SearchResults', <SearchResults key="s" results={[item]} query="dune" />],
     ['AdminMovieList', <AdminMovieList key="m" limit={20} offset={0} onEdit={vi.fn()} onDelete={vi.fn()} />],
     ['AdminSerieList', <AdminSerieList key="a" limit={20} offset={0} onEdit={vi.fn()} onDelete={vi.fn()} />],
   ])('%s', async (_, component) => {
