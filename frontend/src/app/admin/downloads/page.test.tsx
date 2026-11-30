@@ -347,7 +347,7 @@ describe('DownloadsPage - pestaña Historial', () => {
     })
 })
 
-  it('deshabilita Eliminar mientras la descarga esta en curso', async () => {
+  it('no ofrece Eliminar mientras la descarga esta en curso', async () => {
     mockGet.mockImplementation((url: string) => {
       if (url.startsWith('/downloads/torrents')) {
         return Promise.resolve([{ ...torrentToPurge, status: 'downloading' }])
@@ -362,7 +362,7 @@ describe('DownloadsPage - pestaña Historial', () => {
       expect(screen.getByText('The Matrix 1999')).toBeInTheDocument()
     })
 
-    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Eliminar' })).toBeNull()
   })
   it('muestra el error del backend si la purga falla', async () => {
     mockDelete.mockRejectedValueOnce(new Error('API error 502: {"detail":"Transmission no disponible"}'))
@@ -1109,5 +1109,37 @@ describe('estilos de la cabecera del Historial (hallazgo 130)', () => {
     expect(css).toMatch(
       /\.dlOptHeader\.historyHeader\s*\{[^}]*flex-direction: row;[^}]*flex-wrap: nowrap;[^}]*align-items: flex-start/,
     )
+  })
+})
+
+describe('DownloadsPage - botones de cada descarga (hallazgo 131)', () => {
+  const abrir = async (status: string) => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/downloads/torrents' ? [{ ...torrentToPurge, status }] : []),
+    )
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.click(screen.getByRole('tab', { name: /^descargas/i }))
+    await screen.findByText('The Matrix 1999')
+  }
+
+  it('mientras está activa solo se ofrece «Pausar», sin «Eliminar»', async () => {
+    await abrir('seeding')
+
+    const pausar = screen.getByRole('button', { name: 'Pausar' })
+    expect(pausar.textContent).toBe('Pausar')
+    expect(pausar.className).toContain('optBtn')
+    expect(pausar.className).not.toContain('optBtnWarn')
+    expect(screen.queryByRole('button', { name: 'Eliminar' })).toBeNull()
+  })
+
+  it('en pausa, «Reanudar» es naranja y «Eliminar» aparece detrás de él', async () => {
+    await abrir('stopped')
+
+    const reanudar = screen.getByRole('button', { name: 'Reanudar' })
+    expect(reanudar.textContent).toBe('Reanudar')
+    expect(reanudar.className).toContain('optBtnWarn')
+    const eliminar = screen.getByRole('button', { name: 'Eliminar' })
+    expect(eliminar).toBeEnabled()
+    expect(reanudar.compareDocumentPosition(eliminar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
