@@ -78,6 +78,7 @@ interface SearchResultItem {
   magnet_url: string | null;
   torrent_url: string | null;
   language?: string;
+  is_spain_spanish: boolean;
 }
 
 function useDownloads() {
@@ -175,6 +176,12 @@ export default function DownloadsPage() {
   const [spanishOnly, setSpanishOnly] = useState(true);
   const [status, setStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
+  // El aviso flotante se retira solo; mientras se inicia la descarga permanece.
+  useEffect(() => {
+    if (!downloadStatus || downloadStatus.type === "loading") return;
+    const timer = setTimeout(() => setDownloadStatus(null), 5000);
+    return () => clearTimeout(timer);
+  }, [downloadStatus]);
   const [optimizeModal, setOptimizeModal] = useState<{ open: boolean; torrent: TorrentItem | null }>({ open: false, torrent: null });
   const [optimizeCategory, setOptimizeCategory] = useState<string>("");
   const [optimizeCategories, setOptimizeCategories] = useState<{ value: string; label: string }[]>([]);
@@ -197,18 +204,8 @@ export default function DownloadsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const resultsPerPage = 20;
 
-  const isSpanishResult = (r: SearchResultItem): boolean => {
-    const l = (r.language || "").toLowerCase();
-    // Si se detectó un idioma distinto a español/latino/castellano, excluir.
-    // Incluir: español detectado, multiidioma, o idioma no detectado (null).
-    if (l && !l.includes("español") && !l.includes("castellano") && !l.includes("latino") && !l.includes("multiidioma")) {
-      return false;
-    }
-    return true;
-  };
-
   const filteredResults = spanishOnly
-    ? results.filter(isSpanishResult)
+    ? results.filter((r) => r.is_spain_spanish)
     : results;
 
   const totalPages = Math.max(1, Math.ceil(filteredResults.length / resultsPerPage));
@@ -255,7 +252,7 @@ export default function DownloadsPage() {
       const data = await apiClient.post<SearchResultItem[]>("/search/torrents", { query: term, limit: 100 });
       const items = Array.isArray(data) ? data : [];
       setResults(items);
-      const matchesSpanish = spanishOnly ? items.filter(isSpanishResult).length : items.length;
+      const matchesSpanish = spanishOnly ? items.filter((r) => r.is_spain_spanish).length : items.length;
       setStatus({ type: "success", text: `${matchesSpanish} resultado(s) encontrado(s).` });
     } catch {
       setStatus({ type: "error", text: "No se pudieron obtener los resultados de búsqueda." });
@@ -923,13 +920,14 @@ export default function DownloadsPage() {
 
           {downloadStatus && (
             <div
-              className={
+              role="status"
+              className={`${styles.downloadToast} ${
                 downloadStatus.type === "loading"
                   ? `${styles.searchStatus} ${styles.searchStatusLoading}`
                   : downloadStatus.type === "success"
                   ? `${styles.searchStatus} ${styles.searchStatusSuccess}`
                   : `${styles.searchStatus} ${styles.searchStatusError}`
-              }
+              }`}
             >
               {downloadStatus.text}
             </div>
@@ -953,10 +951,10 @@ export default function DownloadsPage() {
                   {currentResults.map((r) => (
                     <tr key={r.guid}>
                       <td>{r.title}</td>
-                      <td>{r.indexer}</td>
-                      <td>{r.seeders}</td>
-                      <td>{r.leechers}</td>
-                      <td>{(r.size / 1024 / 1024).toFixed(2)} MB</td>
+                      <td data-label="Indexer">{r.indexer}</td>
+                      <td data-label="Seeders">{r.seeders}</td>
+                      <td data-label="Leechers">{r.leechers}</td>
+                      <td data-label="Tamaño">{(r.size / 1024 / 1024).toFixed(2)} MB</td>
                       <td>
                         <button
                           className={styles.searchButton}

@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, field
 
+from src.search.domain.language import is_spain_spanish
+
 
 @dataclass
 class SearchResult:
@@ -20,6 +22,10 @@ class SearchResult:
     source: str = "jackett"
     language: str | None = None
 
+    @property
+    def is_spain_spanish(self) -> bool:
+        return is_spain_spanish(self.title)
+
     def to_dict(self) -> dict:
         return {
             "guid": self.guid,
@@ -34,4 +40,5 @@ class SearchResult:
             "categories": self.categories,
             "source": self.source,
             "language": self.language,
+            "is_spain_spanish": self.is_spain_spanish,
         }
