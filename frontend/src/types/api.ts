@@ -5827,9 +5827,9 @@ export interface operations {
     };
     oauth2_callback_api_v1_users_auth_callback_get: {
         parameters: {
-            query: {
+            query?: {
                 code?: string | null;
-                state: string;
+                state?: string;
                 error?: string | null;
             };
             header?: never;
