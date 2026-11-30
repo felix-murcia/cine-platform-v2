@@ -1003,3 +1003,22 @@ describe('DownloadsPage - «Actualizar» de Descargas (hallazgo 120)', () => {
     expect(consultas()).toBeGreaterThan(antes)
   })
 })
+
+describe('DownloadsPage - «Actualizar» del Historial (hallazgo 121)', () => {
+  it('tiene el estilo de las otras pestañas y vuelve a pedir el historial', async () => {
+    renderWithQueryClient(<DownloadsPage />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: /historial/i }))
+    })
+    const consultas = () => mockGet.mock.calls.filter(([url]) => url === '/optimization-history/').length
+    const antes = consultas()
+    const boton = screen.getByRole('button', { name: /^actualizar$/i })
+    expect(boton.className).toContain('optBtn')
+
+    await act(async () => {
+      fireEvent.click(boton)
+    })
+
+    expect(consultas()).toBeGreaterThan(antes)
+  })
+})

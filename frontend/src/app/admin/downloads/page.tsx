@@ -219,7 +219,7 @@ export default function DownloadsPage() {
 
   const { data: torrents, isLoading: downloadsLoading, error: downloadsError, refetch: refetchDownloads } = useDownloads();
   const { data: jobs, isLoading: jobsLoading, error: jobsError, refetch: refetchJobs } = useOptimizationJobs();
-  const { data: history = [], isLoading: historyLoading, error: historyError } = useOptimizationHistory();
+  const { data: history = [], isLoading: historyLoading, error: historyError, refetch: refetchHistory } = useOptimizationHistory();
   const { data: syncMovies = [], isLoading: syncLoading } = useSyncMovies();
 
   const filteredSyncMovies = syncMovies.filter(
@@ -1420,9 +1420,12 @@ export default function DownloadsPage() {
       {/* TAB: HISTORIAL */}
       {activeTab === "history" && (
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
-          <div className={styles.dlSectionHeader}>
+          <div className={styles.optToolbar}>
             <h2 className={styles.cardHeaderTitle}>Historial</h2>
-            <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+            <button className={styles.optBtn} onClick={() => { void refetchHistory(); }}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Actualizar
+            </button>
           </div>
           {historyLoading ? (
             <div className={styles.dlEmptyState}>

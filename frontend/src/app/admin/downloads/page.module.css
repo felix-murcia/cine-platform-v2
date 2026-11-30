@@ -154,34 +154,6 @@
 }
 
 /* ── SECTION HEADER ── */
-.dlSectionHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 0 0 20px 0;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.dlSectionHeader h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--a-text-1);
-  letter-spacing: 0.02em;
-  flex-shrink: 0;
-}
-
-.dlSectionHeader .dlBtnAction {
-  flex-shrink: 0;
-}
-
-.dlSectionActions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
 
 /* ── CARDS / PROCESS CARDS ── */
 .card {
@@ -1177,32 +1149,6 @@
     width: 14px;
     height: 14px;
     margin-right: 4px;
-  }
-
-  .dlSectionHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    margin-bottom: 15px;
-  }
-
-  .dlSectionHeader h2 {
-    font-size: 14px;
-  }
-
-  .dlSectionHeader .dlBtnAction {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .dlSectionActions {
-    flex-direction: column;
-    width: 100%;
-  }
-
-  .dlSectionActions .dlBtnAction {
-    width: 100%;
-    justify-content: center;
   }
 
   .card {
