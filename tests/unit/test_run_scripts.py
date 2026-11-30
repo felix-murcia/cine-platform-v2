@@ -60,3 +60,25 @@ def test_el_arranque_e2e_se_detiene_si_falla_un_comando_canalizado():
 
     # Sin pipefail, `seed ... | tail` oculta el fallo del seed.
     assert script.index("\nset -eo pipefail\n") < script.index("| tail")
+
+
+def _servicio_prod(nombre: str) -> str:
+    texto = _texto("docker-compose.prod.yml")
+    bloque = texto.split(f"\n  {nombre}:\n", 1)[1]
+    return re.split(r"\n(?=  [\w-]+:\n|\S)", bloque, maxsplit=1)[0]
+
+
+def test_el_proxy_inverso_alcanza_el_frontend_de_produccion():
+    frontend = _servicio_prod("frontend")
+
+    assert "reverse-proxy-net:" in frontend
+    assert "- cine-platform-prod" in frontend
+    assert '"-p", "5000"' in frontend
+    assert '"3003:5000"' in frontend
+    assert "\n  reverse-proxy-net:\n    external: true" in _texto(
+        "docker-compose.prod.yml"
+    )
+
+
+def test_el_backend_de_produccion_es_accesible_desde_la_red_local():
+    assert '"5003:5000"' in _servicio_prod("backend")
