@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
+import { LIST_STALE_MS } from '@/lib/listStaleTime'
 import { apiClient } from '@/lib/api'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -27,6 +28,7 @@ export function useFavoriteIds(mediaType: 'movie' | 'serie') {
   const { user, isLoading } = useAuthStore()
 
   const query = useQuery({
+    staleTime: LIST_STALE_MS,
     queryKey: ['favorites', user?.id],
     queryFn: async () => {
       return apiClient.get<FavoriteItem[]>('/watchlist/favorites/me')
