@@ -27,6 +27,25 @@ interface CastDevice {
   type: 'dlna' | 'chromecast'
 }
 
+interface DeviceRowProps {
+  icon: string
+  name: string
+  sending: boolean
+  disabled: boolean
+  onSend: () => void
+}
+
+/** Fila de dispositivo: toda ella es el botón de envío (hallazgo 105). */
+function DeviceRow({ icon, name, sending, disabled, onSend }: DeviceRowProps) {
+  return (
+    <button type="button" className="cast-device-item" onClick={onSend} disabled={disabled}>
+      <span>{icon}</span>
+      <span>{name}</span>
+      <span className="cast-send-btn">{sending ? 'Enviando…' : 'Enviar'}</span>
+    </button>
+  )
+}
+
 /**
  * Modal para "Enviar a TV" con tabs DLNA / QR / Chromecast.
  *
@@ -151,7 +170,6 @@ export function CastModal({
     activeTab.id === 'dlna' ? dlnaDevices : activeTab.id === 'chromecast' ? ccDevices : []
   const loading = activeTab.id === 'dlna' ? dlnaLoading : ccLoading
   const isSending = sending?.device
-  const sendingDevice = sending?.device
 
   return (
     <div className="cast-modal">
@@ -204,24 +222,14 @@ export function CastModal({
                   </div>
                 )}
                 {devices.map((device) => (
-                  <div
+                  <DeviceRow
                     key={device.location || device.uuid || device.name}
-                    className="cast-device-item"
-                  >
-                    <span style={{ marginRight: '8px' }}>{device.type === 'dlna' ? '📺' : '🔆'}</span>
-                    <span>{device.name}</span>
-                    {isSending === device.name ? (
-                      <span className="cast-sending">Enviando…</span>
-                    ) : (
-                      <button
-                        className="cast-send-btn"
-                        onClick={() => sendToDevice(device)}
-                        disabled={sending !== null}
-                      >
-                        Enviar
-                      </button>
-                    )}
-                  </div>
+                    icon={device.type === 'dlna' ? '📺' : '🔆'}
+                    name={device.name}
+                    sending={isSending === device.name}
+                    disabled={sending !== null}
+                    onSend={() => sendToDevice(device)}
+                  />
                 ))}
               </div>
               {loading && devices.length === 0 && (
@@ -265,24 +273,14 @@ export function CastModal({
                   </div>
                 )}
                 {devices.map((device) => (
-                  <div
+                  <DeviceRow
                     key={device.uuid || device.host || device.name}
-                    className="cast-device-item"
-                  >
-                    <span style={{ marginRight: '8px' }}>{'📺'}</span>
-                    <span>{device.name}</span>
-                    {isSending === device.name ? (
-                      <span className="cast-sending">Enviando…</span>
-                    ) : (
-                      <button
-                        className="cast-send-btn"
-                        onClick={() => sendToDevice(device)}
-                        disabled={sending !== null}
-                      >
-                        Enviar
-                      </button>
-                    )}
-                  </div>
+                    icon={'📺'}
+                    name={device.name}
+                    sending={isSending === device.name}
+                    disabled={sending !== null}
+                    onSend={() => sendToDevice(device)}
+                  />
                 ))}
               </div>
               {loading && devices.length === 0 && (
