@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useTransition } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { LIST_STALE_MS } from '@/lib/listStaleTime'
 import { apiClient } from '@/lib/api'
 import { useFavoriteIds } from '@/hooks/useFavoriteIds'
 import { MovieCard } from './MovieCard'
@@ -80,6 +81,7 @@ export function MovieGrid({
     isLoading,
     error,
   } = useInfiniteQuery<MoviePage, Error>({
+    staleTime: LIST_STALE_MS,
     queryKey: ['movies-grid', endpoint, sortField, sortDir],
     initialPageParam: 0,
     getNextPageParam: (lastPage) => {

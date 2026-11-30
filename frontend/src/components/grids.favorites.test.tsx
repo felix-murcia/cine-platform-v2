@@ -56,6 +56,20 @@ describe.each([
     expect(favoritePaths()).toEqual(['/watchlist/favorites/me'])
   })
 
+  it('al volver a la pantalla no repite las peticiones recientes', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const ui = <QueryClientProvider client={client}>{grid}</QueryClientProvider>
+    const first = render(ui)
+    await screen.findByRole('button', { name: 'Quitar de favoritos' })
+    const calls = vi.mocked(apiClient.get).mock.calls.length
+    first.unmount()
+
+    render(ui)
+    await screen.findByRole('button', { name: 'Quitar de favoritos' })
+
+    expect(apiClient.get).toHaveBeenCalledTimes(calls)
+  })
+
   it('guarda el favorito con su tipo de medio', async () => {
     renderGrid(grid)
 
