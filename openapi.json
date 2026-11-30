@@ -8688,8 +8688,9 @@
           {
             "in": "query",
             "name": "state",
-            "required": true,
+            "required": false,
             "schema": {
+              "default": "",
               "title": "State",
               "type": "string"
             }

@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 from src.bootstrap.container import new_session
 from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
-from src.shared.config import COOKIE_NAME
+from src.shared.config import COOKIE_NAME, PUBLIC_FRONTEND_URL
 from src.user.domain.models import User, UserRole
 
 CALLBACK = "/api/v1/users/auth/callback"
@@ -53,7 +53,14 @@ def _login(client, oauth_id, roles, access_token="t", userinfo=None):
             CALLBACK,
             params={"code": "c", "state": "s"},
             headers={"cookie": "cv_s=verifier"},
+            follow_redirects=False,
         )
+
+
+def _assert_vuelve_al_login(response, error: str) -> None:
+    assert response.status_code == 303, response.text
+    assert response.headers["location"] == f"{PUBLIC_FRONTEND_URL}/login?error={error}"
+    assert COOKIE_NAME not in response.headers.get("set-cookie", "")
 
 
 @pytest.mark.parametrize(
@@ -75,8 +82,7 @@ def test_usuario_inactivo_no_obtiene_sesion(client):
 
     response = _login(client, "i1", ["ROLE_USER"])
 
-    assert response.status_code == 403
-    assert COOKIE_NAME not in response.headers.get("set-cookie", "")
+    _assert_vuelve_al_login(response, "inactive")
 
 
 def test_login_url_no_expone_el_code_verifier(client):
@@ -120,5 +126,28 @@ def test_admin_declarado_solo_en_el_access_token_se_respeta(client):
 def test_alta_sin_email_del_proveedor_se_rechaza(client):
     response = _login(client, "sin-email", ["ROLE_USER"])
 
-    assert response.status_code == 400, response.text
-    assert "email" in response.json()["detail"]
+    _assert_vuelve_al_login(response, "login_failed")
+
+
+def test_fallo_del_canje_vuelve_al_login(client):
+    with patch(f"{USERS}.oauth2_client") as oauth:
+        oauth.return_value.exchange_code_for_token.return_value = None
+        response = client.get(
+            CALLBACK,
+            params={"code": "c", "state": "s"},
+            headers={"cookie": "cv_s=verifier"},
+            follow_redirects=False,
+        )
+
+    _assert_vuelve_al_login(response, "login_failed")
+
+
+@pytest.mark.parametrize(
+    "params", [{"state": "s"}, {"code": "c", "state": "s"}, {"code": "c"}]
+)
+def test_retorno_incompleto_o_caducado_vuelve_al_login(client, params):
+    client.cookies.clear()
+
+    response = client.get(CALLBACK, params=params, follow_redirects=False)
+
+    _assert_vuelve_al_login(response, "login_failed")

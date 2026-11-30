@@ -6,9 +6,9 @@ import { useEffect, useState } from 'react'
  * Login client component: solo UI client-side (fondo WebGL + caja + botón).
  * El check de cookie y redirect se hace en el Server Component padre (page.tsx).
  */
-export default function LoginClient() {
+export default function LoginClient({ initialError }: { initialError: string | null }) {
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(initialError)
 
   const handleClick = async () => {
     setError(null)
@@ -230,7 +230,11 @@ export default function LoginClient() {
           {loading ? 'Redirigiendo a OAuth2...' : 'Iniciar sesion'}
         </button>
 
-        {error && <p className="login-error">{error}</p>}
+        {error && (
+          <p className="login-error" role="alert">
+            {error}
+          </p>
+        )}
 
         <p className="login-info-text">
           Accede con tu cuenta OAuth2 segura
