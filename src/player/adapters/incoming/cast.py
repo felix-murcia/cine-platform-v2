@@ -8,10 +8,17 @@ from src.bootstrap.container import (
     dlna_devices,
     dlna_renderer,
 )
-from src.player.adapters.incoming.schemas import ChromecastPlayRequest, DlnaPlayRequest
+from src.player.adapters.incoming.schemas import (
+    ChromecastPlayRequest,
+    ChromecastStopRequest,
+    DlnaPlayRequest,
+    DlnaStopRequest,
+)
 from src.player.application.use_cases.casting import (
     PlayOnChromecastUseCase,
     PlayOnDlnaUseCase,
+    StopChromecastUseCase,
+    StopDlnaUseCase,
 )
 from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
 from src.shared.config import CAST_PUBLIC_BASE_URL
@@ -47,3 +54,17 @@ def chromecast_play(payload: ChromecastPlayRequest):
         chromecast_devices(), chromecast_player(), CAST_PUBLIC_BASE_URL
     ).execute(payload.host, payload.port, payload.stream_url, payload.title)
     return {"success": True, "session_active": active}
+
+
+@router.post("/stop", summary="Detiene la reproducción en un dispositivo DLNA")
+def stop_on_device(payload: DlnaStopRequest):
+    StopDlnaUseCase(dlna_devices(), dlna_renderer()).execute(payload.av_control_url)
+    return {"success": True}
+
+
+@router.post("/chromecast/stop", summary="Detiene la reproducción en un Chromecast")
+def chromecast_stop(payload: ChromecastStopRequest):
+    StopChromecastUseCase(chromecast_devices(), chromecast_player()).execute(
+        payload.host, payload.port
+    )
+    return {"success": True}

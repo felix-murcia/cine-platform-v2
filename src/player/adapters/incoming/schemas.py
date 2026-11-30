@@ -71,3 +71,12 @@ class ChromecastPlayRequest(BaseModel):
     port: int = 8009
     stream_url: NonEmpty
     title: str = "Película"
+
+
+class DlnaStopRequest(BaseModel):
+    av_control_url: NonEmpty
+
+
+class ChromecastStopRequest(BaseModel):
+    host: NonEmpty
+    port: int = 8009

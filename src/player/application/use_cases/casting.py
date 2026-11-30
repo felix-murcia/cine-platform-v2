@@ -94,3 +94,25 @@ class PlayOnChromecastUseCase:
         ensure_local_device(host)
         stream_url = device_stream_url(stream_url, self._public_base_url)
         return self._player.play(host, port, stream_url, title)
+
+
+class StopDlnaUseCase:
+    def __init__(self, devices: DeviceRegistry, renderer: IDlnaRenderer):
+        self._devices = devices
+        self._renderer = renderer
+
+    def execute(self, control_url: str) -> None:
+        self._devices.require(av_control_url=control_url)
+        ensure_local_device(urlsplit(control_url).hostname)
+        self._renderer.stop(control_url)
+
+
+class StopChromecastUseCase:
+    def __init__(self, devices: DeviceRegistry, player: IChromecastPlayer):
+        self._devices = devices
+        self._player = player
+
+    def execute(self, host: str, port: int) -> None:
+        self._devices.require(host=host, port=port)
+        ensure_local_device(host)
+        self._player.stop(host, port)

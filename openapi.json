@@ -125,6 +125,25 @@
         "title": "ChromecastPlayRequest",
         "type": "object"
       },
+      "ChromecastStopRequest": {
+        "properties": {
+          "host": {
+            "minLength": 1,
+            "title": "Host",
+            "type": "string"
+          },
+          "port": {
+            "default": 8009,
+            "title": "Port",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "host"
+        ],
+        "title": "ChromecastStopRequest",
+        "type": "object"
+      },
       "CommentCreate": {
         "description": "Entrada de comentario: user_id se toma de la sesión, no del cliente.\n\nuser_id es opcional solo para detectar envío indebido (-> 400).\nusername se ignora; se toma del perfil de la sesión.",
         "properties": {
@@ -401,6 +420,20 @@
           "stream_url"
         ],
         "title": "DlnaPlayRequest",
+        "type": "object"
+      },
+      "DlnaStopRequest": {
+        "properties": {
+          "av_control_url": {
+            "minLength": 1,
+            "title": "Av Control Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "av_control_url"
+        ],
+        "title": "DlnaStopRequest",
         "type": "object"
       },
       "EpisodeBase": {
@@ -3983,6 +4016,63 @@
         ]
       }
     },
+    "/api/v1/cast/chromecast/stop": {
+      "post": {
+        "operationId": "chromecast_stop_api_v1_cast_chromecast_stop_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChromecastStopRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detiene la reproducción en un Chromecast",
+        "tags": [
+          "cast"
+        ]
+      }
+    },
     "/api/v1/cast/devices": {
       "get": {
         "operationId": "get_devices_api_v1_cast_devices_get",
@@ -4092,6 +4182,63 @@
           }
         },
         "summary": "Envía la reproducción a un dispositivo DLNA",
+        "tags": [
+          "cast"
+        ]
+      }
+    },
+    "/api/v1/cast/stop": {
+      "post": {
+        "operationId": "stop_on_device_api_v1_cast_stop_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DlnaStopRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detiene la reproducción en un dispositivo DLNA",
         "tags": [
           "cast"
         ]
