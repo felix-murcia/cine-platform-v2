@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback, useTransition } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api'
+import { useFavoriteIds } from '@/hooks/useFavoriteIds'
 import { MovieCard } from './MovieCard'
 import { clsx } from 'clsx'
 import styles from './MovieGrid.module.css'
@@ -61,6 +62,7 @@ export function MovieGrid({
   initialSort = 'created_at',
   initialSortDir = 'desc',
 }: MovieGridProps = {}) {
+  const { favoriteIds } = useFavoriteIds('movie')
   const [isPending, startTransition] = useTransition()
   const [sortValue, setSortValue] = useState<SortValue>(
     `${initialSort}_${initialSortDir}` as SortValue
@@ -198,6 +200,7 @@ export function MovieGrid({
               language={movie.language}
               created_at={movie.created_at}
               is_watched={movie.is_watched}
+              favorite={favoriteIds.has(movie.id)}
             />
           </div>
         ))}

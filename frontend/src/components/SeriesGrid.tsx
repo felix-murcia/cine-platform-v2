@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback, useTransition } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api'
+import { useFavoriteIds } from '@/hooks/useFavoriteIds'
 import { MovieCard } from './MovieCard'
 import { clsx } from 'clsx'
 import styles from './SeriesGrid.module.css'
@@ -59,6 +60,7 @@ export function SeriesGrid({
   initialSort = 'created_at',
   initialSortDir = 'desc',
 }: SeriesGridProps = {}) {
+  const { favoriteIds } = useFavoriteIds('serie')
   const [isPending, startTransition] = useTransition()
   const [sortValue, setSortValue] = useState<SortValue>(
     `${initialSort}_${initialSortDir}` as SortValue
@@ -184,6 +186,7 @@ export function SeriesGrid({
               poster={serie.poster || serie.thumbnail}
               created_at={serie.created_at}
               is_watched={serie.is_watched}
+              favorite={favoriteIds.has(serie.id)}
               mediaType="serie"
             />
           </div>

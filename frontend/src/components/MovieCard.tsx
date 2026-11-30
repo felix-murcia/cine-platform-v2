@@ -169,7 +169,7 @@ export const MovieCard = memo(function MovieCard({
         {user && !authLoading && (
           <FavoriteToggle
             userId={user.id}
-            mediaType="movie"
+            mediaType={mediaType}
             mediaId={id}
             isFavorited={isFavorited}
           />
