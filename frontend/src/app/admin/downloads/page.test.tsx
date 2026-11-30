@@ -891,3 +891,17 @@ describe('estilos de los resultados en móvil (hallazgo 110)', () => {
     expect(block).toContain('content: attr(data-label)')
   })
 })
+
+describe('DownloadsPage - tamaños en GB (hallazgo 115)', () => {
+  it('los resultados de búsqueda muestran el tamaño en GB', async () => {
+    mockPost.mockResolvedValueOnce([searchResultWithMagnet as any])
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.change(screen.getByPlaceholderText(/buscar película/i), { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    expect(await screen.findByText('1.7 GB')).toBeInTheDocument()
+    expect(screen.queryByText(/\d MB$/)).not.toBeInTheDocument()
+  })
+})
