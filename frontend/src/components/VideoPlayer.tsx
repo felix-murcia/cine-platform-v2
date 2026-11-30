@@ -1,7 +1,8 @@
 "use client"
 
 import { moviePosterSrc } from '@/lib/poster'
-import { useEffect, useRef, useCallback, useState } from 'react'
+import { useEffect, useRef, useCallback, useState, ReactNode } from 'react'
+import { Captions } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { CastButton } from './CastButton'
@@ -19,6 +20,8 @@ interface VideoPlayerProps {
   mediaType?: MediaType
   initialTime?: number
   title?: string
+  /** Ficha del contenido: va entre el vídeo y las acciones. */
+  children?: ReactNode
 }
 
 /** Póster del reproductor y del cast; las series aún usan su URL (hallazgo 98). */
@@ -39,6 +42,7 @@ export function VideoPlayer({
   mediaType = 'movie',
   initialTime,
   title,
+  children,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const subtitleDelayRef = useRef(0)
@@ -52,6 +56,7 @@ export function VideoPlayer({
   const [castModalOpen, setCastModalOpen] = useState(false)
   const [trackVersion, setTrackVersion] = useState(0)
   const [syncing, setSyncing] = useState(false)
+  const [subtitlesOpen, setSubtitlesOpen] = useState(false)
   const videoWrapperRef = useRef<HTMLDivElement>(null)
   const lastTapRef = useRef(0)
   const touchIgnoreRef = useRef(false)
@@ -259,6 +264,7 @@ export function VideoPlayer({
   }, [seekFeedback])
 
   return (
+    <>
     <div
       ref={videoWrapperRef}
       className="video-wrapper"
@@ -304,18 +310,30 @@ export function VideoPlayer({
         </div>
       )}
 
-      {/* Barra de controles superpuesta en el pie del video (estilo legacy) */}
-      <div className="video-controls">
+    </div>
+
+      {children}
+
+      <div className="video-controls" role="group" aria-label="Acciones">
         {mediaId && (
           <>
-            <CastButton onCast={openCastModal} />
             <LikeButton mediaId={mediaId} />
             <WatchlistButton mediaId={mediaId} mediaType={mediaType} />
+            <CastButton onCast={openCastModal} />
           </>
         )}
-        <div className="video-controls-spacer" />
-        <SubtitleSync videoRef={videoRef} onShift={shiftSubtitles} />
+        <button
+          type="button"
+          className="play-ctrl-btn"
+          aria-expanded={subtitlesOpen}
+          onClick={() => setSubtitlesOpen(!subtitlesOpen)}
+        >
+          <Captions aria-hidden="true" />
+          <span>Subtítulos</span>
+        </button>
       </div>
+
+      {subtitlesOpen && <SubtitleSync videoRef={videoRef} onShift={shiftSubtitles} />}
 
       {castModalOpen && (
         <CastModal
@@ -326,6 +344,6 @@ export function VideoPlayer({
           streamUrl={streamUrl}
         />
       )}
-    </div>
+    </>
   )
 }

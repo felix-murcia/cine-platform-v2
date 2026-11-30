@@ -1,7 +1,7 @@
 "use client"
 
 import { useWatchlistStatus } from "@/hooks/useWatchlistStatus"
-import { GripVerticalIcon } from "@/lib/icons"
+import { Check, Plus } from "lucide-react"
 import { apiClient } from "@/lib/api"
 
 interface WatchlistButtonProps {
@@ -30,7 +30,7 @@ export function WatchlistButton({
       onClick={toggleWatchlist}
       disabled={busy || !isLoaded}
     >
-      <GripVerticalIcon width={15} height={15} />
+      {inWatchlist ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
       <span className="watchlist-text">
         {inWatchlist ? 'Guardado' : 'Guardar'}
       </span>

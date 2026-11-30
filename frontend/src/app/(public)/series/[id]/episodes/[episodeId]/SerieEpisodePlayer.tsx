@@ -65,22 +65,25 @@ export function SerieEpisodePlayer({
   const serie = serieQuery.data
   const stream = streamQuery.data
 
+  const header = (
+    <header className="movie-header">
+      <h1>
+        {serie?.name} · Episodio {episodeId.slice(0, 6)}
+      </h1>
+    </header>
+  )
+
   return (
     <div className="play-container">
       <Link
         href={`/series/${serieId}`}
-        className="text-cine-accent hover:underline mb-6 inline-block"
+        className="play-back"
       >
         ← Volver a {serie?.name || 'la serie'}
       </Link>
 
       {/* Video section */}
       <section className="video-section">
-        <div className="movie-title-row">
-          <h1 className="movie-title">
-            {serie?.name} · Episodio {episodeId.slice(0, 6)}
-          </h1>
-        </div>
         {stream ? (
           <VideoPlayer
             streamUrl={stream.stream_url}
@@ -88,7 +91,9 @@ export function SerieEpisodePlayer({
             mediaId={episodeId}
             mediaType="episode"
             title={serie?.name}
-          />
+          >
+            {header}
+          </VideoPlayer>
         ) : (
           <div className="aspect-video flex items-center justify-center rounded-lg bg-black text-cine-secondary-40">
             <Link
@@ -99,6 +104,7 @@ export function SerieEpisodePlayer({
             </Link>
           </div>
         )}
+        {!stream && header}
       </section>
     </div>
   )
