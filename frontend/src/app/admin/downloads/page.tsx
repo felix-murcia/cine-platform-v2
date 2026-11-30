@@ -954,7 +954,7 @@ export default function DownloadsPage() {
                       <td data-label="Indexer">{r.indexer}</td>
                       <td data-label="Seeders">{r.seeders}</td>
                       <td data-label="Leechers">{r.leechers}</td>
-                      <td data-label="Tamaño">{(r.size / 1024 / 1024).toFixed(2)} MB</td>
+                      <td data-label="Tamaño">{sizeGB(r.size)}</td>
                       <td>
                         <button
                           className={styles.searchButton}
