@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
+import { jobsPollInterval, torrentsPollInterval } from "@/lib/pollInterval";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
 import { statusTone } from "@/lib/statusTone";
 import { Search, Download, Sparkles, RefreshCw, History, Loader2, Plus, Play, Trash2, Check, X, Music, AlertTriangle, Pause, Rocket } from "lucide-react";
@@ -87,7 +88,7 @@ function useDownloads() {
     queryKey: ["downloads"],
     queryFn: async () => apiClient.get<TorrentItem[]>("/downloads/torrents"),
     retry: false,
-    refetchInterval: 3000,
+    refetchInterval: (query) => torrentsPollInterval(query.state.data),
   });
 }
 
@@ -96,7 +97,7 @@ function useOptimizationJobs() {
     queryKey: ["optimization-jobs"],
     queryFn: async () => apiClient.get<OptimizationJob[]>("/optimizer/jobs"),
     retry: false,
-    refetchInterval: 3000,
+    refetchInterval: (query) => jobsPollInterval(query.state.data),
   });
 }
 
