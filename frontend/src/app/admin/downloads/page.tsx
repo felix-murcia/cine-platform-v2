@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
+import { statusTone } from "@/lib/statusTone";
 import { Search, Download, Sparkles, RefreshCw, History, Loader2, Plus, Play, Trash2, Check, X, Music, AlertTriangle, Pause, Rocket } from "lucide-react";
 import styles from "./page.module.css";
 
@@ -135,19 +136,6 @@ const TabIcons: Record<string, React.ElementType> = {
   optimizations: Sparkles,
   sync: RefreshCw,
   history: History,
-};
-
-const STATUS_CLASS: Record<string, string> = {
-  stopped: styles.dlStatusStopped,
-  check_wait: styles.dlStatusCheckWait,
-  checking: styles.dlStatusChecking,
-  download_wait: styles.dlStatusDownloadWait,
-  downloading: styles.dlStatusDownloading,
-  seed_wait: styles.dlStatusSeedWait,
-  seeding: styles.dlStatusSeeding,
-  completed: styles.dlStatusCompleted,
-  pending: styles.dlStatusPending,
-  failed: styles.dlStatusFailed,
 };
 
 const statusLabel = (s: string): string => {
@@ -739,17 +727,17 @@ export default function DownloadsPage() {
     return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
-  const HISTORY_STATUS_META: Record<string, { label: string; className: string }> = {
-    completed: { label: "Completado", className: styles.badgeOk },
-    error: { label: "Error", className: styles.badgeFail },
-    failed: { label: "Error", className: styles.badgeFail },
-    cancelled: { label: "Cancelado", className: styles.badgeWarn },
-    pending: { label: "Pendiente", className: styles.badgeWarn },
+  const HISTORY_STATUS_LABEL: Record<string, string> = {
+    completed: "Completado",
+    error: "Error",
+    failed: "Error",
+    cancelled: "Cancelado",
+    pending: "Pendiente",
   };
 
   const historyStatusMeta = (status?: string | null): { label: string; className: string } => {
     const key = status || "pending";
-    return HISTORY_STATUS_META[key] || { label: status || "Pendiente", className: styles.badgeWarn };
+    return { label: HISTORY_STATUS_LABEL[key] || key, className: statusTone(key) };
   };
 
   const formatHistoryDate = (value?: string | null): string | null => {
@@ -1047,7 +1035,7 @@ export default function DownloadsPage() {
                 <div key={t.id} className={styles.dlDownloadItem}>
                   <div className={styles.dlDownloadHeader}>
                     <span className={styles.dlDownloadTitle}>{t.name}</span>
-                    <span className={`${styles.dlStatus} ${STATUS_CLASS[t.status] || styles.dlStatusPending}`}>{statusLabel(t.status)}</span>
+                    <span className={`${styles.dlStatus} ${statusTone(t.status)}`}>{statusLabel(t.status)}</span>
                   </div>
                   <div className={styles.dlInfoRow}>
                     <div className={styles.dlProgress}>
@@ -1174,15 +1162,7 @@ export default function DownloadsPage() {
                 const isCompleted = j.status === "completed";
                 const isError = j.status === "error" || j.status === "failed";
                 const isCancelled = j.status === "cancelled";
-                const statusClass = isRunning
-                  ? styles.dlOptStatusRunning
-                  : isCompleted
-                  ? styles.dlOptStatusCompleted
-                  : isError
-                  ? styles.dlOptStatusError
-                  : isCancelled
-                  ? styles.dlOptStatusCancelled
-                  : styles.dlOptStatusPending;
+                const statusClass = statusTone(j.status);
                 const statusText =
                   isRunning && j.progress > 0
                     ? `⚡ ${j.progress.toFixed(1)}%`

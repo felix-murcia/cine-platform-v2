@@ -1,0 +1,5 @@
+.toneOk { background: rgba(76, 175, 124, 0.15); color: var(--a-ok); }
+.toneInfo { background: rgba(91, 155, 213, 0.15); color: var(--a-info); }
+.toneWarn { background: rgba(230, 168, 23, 0.15); color: var(--a-warn); }
+.toneError { background: rgba(224, 83, 83, 0.15); color: var(--a-error); }
+.toneMuted { background: rgba(158, 158, 158, 0.15); color: #9e9e9e; }

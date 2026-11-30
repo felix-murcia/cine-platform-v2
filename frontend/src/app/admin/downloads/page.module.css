@@ -385,56 +385,6 @@
   flex-shrink: 0;
 }
 
-.dlStatusDownloading {
-  background: rgba(76, 175, 80, 0.2);
-  color: var(--a-ok);
-}
-
-.dlStatusCompleted {
-  background: rgba(33, 150, 243, 0.2);
-  color: var(--a-info);
-}
-
-.dlStatusPending {
-  background: rgba(255, 152, 0, 0.2);
-  color: var(--a-warn);
-}
-
-.dlStatusFailed {
-  background: rgba(244, 67, 54, 0.2);
-  color: var(--a-error);
-}
-
-.dlStatusStopped {
-  background: rgba(108, 117, 125, 0.2);
-  color: var(--a-text-2);
-}
-
-.dlStatusChecking {
-  background: rgba(33, 150, 243, 0.2);
-  color: var(--a-info);
-}
-
-.dlStatusCheckWait {
-  background: rgba(25, 118, 210, 0.15);
-  color: #1565c0;
-}
-
-.dlStatusDownloadWait {
-  background: rgba(255, 152, 0, 0.15);
-  color: #e65100;
-}
-
-.dlStatusSeedWait {
-  background: rgba(255, 193, 7, 0.15);
-  color: #f57f17;
-}
-
-.dlStatusSeeding {
-  background: rgba(3, 169, 244, 0.2);
-  color: #0288d1;
-}
-
 .dlInfoRow {
   display: flex;
   align-items: center;
@@ -699,21 +649,6 @@
   justify-content: flex-start;
 }
 
-.badgeOk {
-  background: rgba(76, 175, 125, 0.15);
-  color: #4caf7d;
-}
-
-.badgeFail {
-  background: rgba(220, 38, 38, 0.15);
-  color: #f87171;
-}
-
-.badgeWarn {
-  background: rgba(232, 160, 48, 0.15);
-  color: #e8a030;
-}
-
 .historyFacts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -946,31 +881,6 @@
   text-transform: uppercase;
   white-space: nowrap;
   flex-shrink: 0;
-}
-
-.dlOptStatusRunning {
-  background: rgba(99, 102, 241, 0.2);
-  color: #6366f1;
-}
-
-.dlOptStatusCompleted {
-  background: rgba(76, 175, 125, 0.2);
-  color: #4caf7d;
-}
-
-.dlOptStatusError {
-  background: rgba(244, 67, 54, 0.2);
-  color: #f44336;
-}
-
-.dlOptStatusPending {
-  background: rgba(255, 152, 0, 0.2);
-  color: #ff9800;
-}
-
-.dlOptStatusCancelled {
-  background: rgba(158, 158, 158, 0.2);
-  color: #9e9e9e;
 }
 
 .dlOptMeta {
