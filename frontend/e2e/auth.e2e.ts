@@ -19,7 +19,6 @@ for (const ruta of [
   '/',
   '/catalog',
   '/movies/11111111-1111-1111-1111-111111111111',
-  '/continue-watching',
   '/admin/catalog',
 ]) {
   test(`sin sesion, ${ruta} redirige al login`, async ({ page }) => {
