@@ -30,6 +30,7 @@ COPY infrastructure/ /app/infrastructure/
 COPY server.py /app/server.py
 COPY alembic.ini /app/alembic.ini
 COPY pyproject.toml /app/pyproject.toml
+COPY scripts/ /app/scripts/
 COPY scripts/docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh
 
