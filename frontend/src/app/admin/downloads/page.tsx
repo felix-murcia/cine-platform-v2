@@ -1465,7 +1465,7 @@ export default function DownloadsPage() {
                 const statusMeta = historyStatusMeta(h.status);
                 return (
                   <div key={h.id} className={styles.dlOptimizationCard}>
-                    <div className={`${styles.dlOptHeader} ${styles.historyHeader}`}>
+                    <div className={styles.dlOptHeader}>
                       <span className={styles.dlOptTitle}>{h.torrent_name || h.movie_name || "Optimización"}</span>
                       <span className={`${styles.dlOptStatus} ${statusMeta.className}`}>{statusMeta.label}</span>
                     </div>

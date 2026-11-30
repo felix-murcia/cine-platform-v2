@@ -1102,13 +1102,18 @@ describe('DownloadsPage - cards del Historial (hallazgo 130)', () => {
   })
 })
 
-describe('estilos de la cabecera del Historial (hallazgo 130)', () => {
-  it('el estado queda arriba a la derecha también en móvil', () => {
-    const css = readFileSync('src/app/admin/downloads/page.module.css', 'utf8')
+describe('estado arriba a la derecha en todas las cards (hallazgo 132)', () => {
+  it.each([
+    ['src/app/admin/downloads/page.module.css', 'dlDownloadHeader'],
+    ['src/app/admin/downloads/page.module.css', 'dlOptHeader'],
+    ['src/app/admin/manage/page.module.css', 'jobCardHeader'],
+  ])('%s: .%s no baja el estado de línea, tampoco en móvil', (ruta, clase) => {
+    const css = readFileSync(ruta, 'utf8')
+    const reglas = css.match(new RegExp(`\\.${clase}\\s*\\{[^}]*\\}`, 'g')) ?? []
 
-    expect(css).toMatch(
-      /\.dlOptHeader\.historyHeader\s*\{[^}]*flex-direction: row;[^}]*flex-wrap: nowrap;[^}]*align-items: flex-start/,
-    )
+    expect(reglas[0]).toMatch(/flex-wrap: nowrap/)
+    expect(reglas[0]).toMatch(/align-items: flex-start/)
+    expect(reglas.join()).not.toMatch(/flex-direction: column|flex-wrap: wrap/)
   })
 })
 
