@@ -1093,18 +1093,18 @@ export default function DownloadsPage() {
                         {isTorrentActive(t) ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
                         {isTorrentActive(t) ? "Pausar" : "Reanudar"}
                       </button>
-                      <button
-                        className={`${styles.optBtn} ${styles.optBtnDanger}`}
-                        onClick={() => handleRemove(t.id)}
-                        disabled={removeTorrent.isPending || !canRemoveTorrent(t)}
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                        Eliminar
-                      </button>
+                      {/* Va detrás de «Reanudar»: un doble toque nunca cae sobre «Eliminar». */}
+                      {canRemoveTorrent(t) && (
+                        <button
+                          className={`${styles.optBtn} ${styles.optBtnDanger}`}
+                          onClick={() => handleRemove(t.id)}
+                          disabled={removeTorrent.isPending}
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                          Eliminar
+                        </button>
+                      )}
                     </div>
-                    {!canRemoveTorrent(t) && (
-                      <p className={styles.dlRemoveHint}>Pausa la descarga para eliminarla</p>
-                    )}
                   </div>
                 </div>
               ))}

@@ -1547,7 +1547,6 @@
 .optBtnPrimary { background: var(--a-accent); border-color: var(--a-accent); color: #0A0A0F; }
 .optBtnDanger { background: transparent; border-color: var(--a-error); color: var(--a-error); }
 .optBtnWarn { background: transparent; border-color: var(--a-warn); color: var(--a-warn); }
-.dlRemoveHint { margin: 8px 0 0; font-size: 12px; color: var(--a-text-2); text-align: right; }
 .optBtnOk { background: transparent; border-color: var(--a-ok); color: var(--a-ok); }
 
 @media (max-width: 768px) {
