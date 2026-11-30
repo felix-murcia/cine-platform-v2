@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { FilmIcon, PhoneIcon } from '@/lib/icons'
 import { apiClient } from '@/lib/api'
+import { apiErrorDetail } from '@/lib/apiErrorDetail'
 import { useCastStore } from '@/stores/castStore'
 
 interface CastModalProps {
@@ -208,10 +209,10 @@ export function CastModal({
       }
       setCasting(deviceKey(device), true)
       setResult({ ok: true, message: `Enviado a ${device.name}` })
-    } catch (e: any) {
+    } catch (error) {
       setResult({
         ok: false,
-        message: e.response?.data?.detail || `No se pudo enviar a ${device.name}`,
+        message: apiErrorDetail(error) ?? `No se pudo enviar a ${device.name}`,
       })
     } finally {
       setSending(null)
@@ -228,8 +229,11 @@ export function CastModal({
       }
       setCasting(deviceKey(device), false)
       setResult({ ok: true, message: `Detenido en ${device.name}` })
-    } catch {
-      setResult({ ok: false, message: `No se pudo detener ${device.name}` })
+    } catch (error) {
+      setResult({
+        ok: false,
+        message: apiErrorDetail(error) ?? `No se pudo detener ${device.name}`,
+      })
     }
   }
 
