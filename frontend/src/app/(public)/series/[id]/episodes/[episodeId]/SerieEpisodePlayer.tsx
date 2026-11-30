@@ -9,6 +9,7 @@ interface Serie {
   id: string
   name: string
   poster?: string | null
+  episodes?: { id: string; season: number; episode_number: number; title?: string }[]
 }
 
 interface EpisodeStream {
@@ -17,6 +18,16 @@ interface EpisodeStream {
   title: string
   poster?: string | null
   expires_at: string
+}
+
+/** «Temporada 4 · Episodio 7 · Título»; el título solo si no repite el de la serie. */
+function episodeLabel(serie: Serie | undefined, episodeId: string): string {
+  const episode = serie?.episodes?.find((item) => item.id === episodeId)
+  if (!episode) return ''
+  const title = episode.title === serie?.name ? '' : episode.title
+  return [`Temporada ${episode.season}`, `Episodio ${episode.episode_number}`, title]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 export function SerieEpisodePlayer({
@@ -67,9 +78,8 @@ export function SerieEpisodePlayer({
 
   const header = (
     <header className="movie-header">
-      <h1>
-        {serie?.name} · Episodio {episodeId.slice(0, 6)}
-      </h1>
+      <h1>{serie?.name}</h1>
+      <p className="movie-meta meta-item">{episodeLabel(serie, episodeId)}</p>
     </header>
   )
 
