@@ -1022,3 +1022,27 @@ describe('DownloadsPage - «Actualizar» del Historial (hallazgo 121)', () => {
     expect(consultas()).toBeGreaterThan(antes)
   })
 })
+
+describe('DownloadsPage - refresco al optimizar un archivo (hallazgo 118)', () => {
+  it('vuelve a pedir la lista de optimizaciones al iniciar una', async () => {
+    const invalidar = vi.spyOn(queryClient, 'invalidateQueries')
+    renderWithQueryClient(<DownloadsPage />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^optimizar archivo$/i }))
+    })
+    fireEvent.change(screen.getByPlaceholderText('/ruta/absoluta/al/archivo.mkv'), {
+      target: { value: '/a.mkv' },
+    })
+    fireEvent.change(screen.getByPlaceholderText('/ruta/absoluta/de/salida.mkv'), {
+      target: { value: '/b.mkv' },
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /iniciar optimización/i }))
+    })
+
+    expect(invalidar).toHaveBeenCalledWith({ queryKey: ['optimization-jobs'] })
+    invalidar.mockRestore()
+  })
+})

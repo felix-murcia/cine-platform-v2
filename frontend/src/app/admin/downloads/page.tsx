@@ -496,7 +496,7 @@ export default function DownloadsPage() {
         text: "⚡ Optimización iniciada. El progreso aparece en la pestaña Optimizaciones.",
       });
       setActiveTab("optimizations");
-      queryClient.invalidateQueries({ queryKey: ["optimizer-jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["optimization-jobs"] });
       // Limpiar notificación tras 5 segundos
       setTimeout(() => setOptimizeNotification(null), 5000);
     } catch (err) {

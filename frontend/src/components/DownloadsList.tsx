@@ -73,7 +73,6 @@ export function useOptimizeTorrent() {
       return apiClient.post<OptimizeJob>(`/optimizer/optimize-torrent`, body);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['optimizer-jobs'] });
       queryClient.invalidateQueries({ queryKey: ['downloads'] });
       queryClient.invalidateQueries({ queryKey: ['optimization-jobs'] });
     },
