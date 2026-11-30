@@ -8,6 +8,7 @@ from src.player.adapters.incoming.media_params import require_media
 from src.player.adapters.incoming.schemas import (
     ProgressCreate,
     ProgressOut,
+    StreamProgressOut,
     StreamSourceOut,
 )
 from src.player.application.use_cases.complete_progress import (
@@ -28,6 +29,17 @@ from src.shared.kernel.authentication import Principal
 router = APIRouter(prefix="/player", tags=["player"])
 
 _token_service = stream_token_service()
+
+
+def _resume_out(p: Progress | None) -> StreamProgressOut | None:
+    if p is None:
+        return None
+    return StreamProgressOut(
+        position=p.position,
+        duration=p.duration,
+        is_completed=p.is_completed,
+        can_resume=True,
+    )
 
 
 def _progress_out(p: Progress) -> ProgressOut:
@@ -184,6 +196,6 @@ def stream_media(
             if source.poster_owner
             else None
         ),
-        progress=None,
+        progress=_resume_out(source.resume),
         expires_at=source.expires_at.isoformat(),
     )

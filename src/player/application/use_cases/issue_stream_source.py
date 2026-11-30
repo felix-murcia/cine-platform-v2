@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from src.player.domain.models import MediaType
+from src.player.domain.models import MediaType, Progress
 from src.player.domain.ports.out.services.stream_token_service import (
     STREAM_TOKEN_LIFETIME,
     IStreamTokenService,
@@ -18,6 +18,8 @@ class StreamSource:
     poster_owner: str | None
     token: str
     expires_at: datetime
+    # Solo películas a medias.
+    resume: Progress | None = None
 
 
 class IssueStreamSourceUseCase:
@@ -41,7 +43,16 @@ class IssueStreamSourceUseCase:
             poster_owner=poster_owner,
             token=token,
             expires_at=datetime.now(UTC) + STREAM_TOKEN_LIFETIME,
+            resume=self._resume(user_id, media_type, media_id),
         )
+
+    def _resume(self, user_id: str, media_type: str, media_id: str) -> Progress | None:
+        if media_type != MediaType.MOVIE.value:
+            return None
+        progress = self._uow.progress.get_by_user_and_media(
+            user_id, MediaType.MOVIE, media_id
+        )
+        return progress if progress and progress.is_resumable() else None
 
     def _describe(
         self, media_type: str, media_id: str

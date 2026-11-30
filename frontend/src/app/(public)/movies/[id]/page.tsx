@@ -106,11 +106,6 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
           <span className="meta-item rating">★ {movie.imdb_rating.toFixed(1)}</span>
         )}
       </div>
-      {canResume && (
-        <p className="resume-hint">
-          Continúa desde {Math.floor(resumePosition / 60)}:{String(Math.floor(resumePosition % 60)).padStart(2, '0')}
-        </p>
-      )}
     </header>
   )
 

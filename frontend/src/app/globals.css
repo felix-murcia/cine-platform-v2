@@ -2299,12 +2299,6 @@ img { display: block; max-width: 100%; }
   line-height: 1.2;
   color: var(--play-text-1);
 }
-.movie-header .resume-hint {
-  margin: var(--sp-3) 0 0;
-  color: var(--play-accent);
-  font-size: 0.875rem;
-}
-
 .movie-meta {
   display: flex;
   gap: var(--sp-5);

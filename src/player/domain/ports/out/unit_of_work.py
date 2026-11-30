@@ -62,6 +62,9 @@ class CardUnitOfWork(Protocol):
     @property
     def series(self) -> EpisodeCards: ...
 
+    @property
+    def progress(self) -> IProgressRepository: ...
+
 
 class ProgressUnitOfWork(Protocol):
     @property

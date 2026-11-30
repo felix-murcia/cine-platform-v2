@@ -265,3 +265,58 @@ describe('Doble toque (seek)', () => {
     expect(video.currentTime).toBe(100)
   })
 })
+
+describe('VideoPlayer: continuar viendo', () => {
+  const play = vi.fn(() => Promise.resolve())
+
+  beforeEach(() => {
+    mockUseAuthStore.mockImplementation((selector?: any) => {
+      const state = { user: mockUser }
+      return selector ? selector(state as any) : (state as any)
+    })
+    play.mockClear()
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(play)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const video = () => screen.getByTestId('video-player') as HTMLVideoElement
+
+  it('pregunta antes de reanudar, sin saltar por su cuenta', () => {
+    render(<VideoPlayer streamUrl="/s.mp4" initialTime={3725} />)
+    fireEvent.loadedMetadata(video())
+
+    const dialog = screen.getByRole('dialog', { name: '¿Continuar viendo?' })
+    expect(dialog).toHaveTextContent('Dejaste la película en 1:02:05')
+    expect(video().currentTime).toBe(0)
+    expect(play).not.toHaveBeenCalled()
+  })
+
+  it('«Continuar» reanuda donde se dejó', () => {
+    render(<VideoPlayer streamUrl="/s.mp4" initialTime={95} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    expect(video().currentTime).toBe(95)
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('«Desde el principio» empieza en cero', () => {
+    render(<VideoPlayer streamUrl="/s.mp4" initialTime={95} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desde el principio' }))
+
+    expect(video().currentTime).toBe(0)
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('no pregunta si no hay dónde reanudar', () => {
+    render(<VideoPlayer streamUrl="/s.mp4" initialTime={0} />)
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
