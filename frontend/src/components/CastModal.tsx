@@ -216,7 +216,7 @@ export function CastModal({
                       <button
                         className="cast-send-btn"
                         onClick={() => sendToDevice(device)}
-                        disabled={isSending !== null}
+                        disabled={sending !== null}
                       >
                         Enviar
                       </button>
@@ -277,7 +277,7 @@ export function CastModal({
                       <button
                         className="cast-send-btn"
                         onClick={() => sendToDevice(device)}
-                        disabled={isSending !== null}
+                        disabled={sending !== null}
                       >
                         Enviar
                       </button>
