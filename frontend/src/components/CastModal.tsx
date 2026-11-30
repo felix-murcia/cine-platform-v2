@@ -29,22 +29,61 @@ interface CastDevice {
 }
 
 interface DeviceRowProps {
-  icon: string
   name: string
   label: string
   disabled: boolean
   onClick: () => void
 }
 
+function TvIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <rect x="2" y="5" width="20" height="13" rx="2" />
+      <path d="M8 22h8" />
+    </svg>
+  )
+}
+
 /** Toda la tarjeta es el botón: envía o, si ya está emitiendo, detiene. */
-function DeviceRow({ icon, name, label, disabled, onClick }: DeviceRowProps) {
+function DeviceRow({ name, label, disabled, onClick }: DeviceRowProps) {
   return (
     <button type="button" className="cast-device-item" onClick={onClick} disabled={disabled}>
-      <span>
-        {icon} <span>{name}</span>
+      <span className="cast-device-name">
+        <TvIcon />
+        <span>{name}</span>
       </span>
       <span className="cast-send-btn">{label}</span>
     </button>
+  )
+}
+
+interface DevicePanelProps {
+  note: string
+  emptyText: string
+  loading: boolean
+  devices: CastDevice[]
+  onRefresh: () => void
+  renderDevice: (device: CastDevice) => React.ReactNode
+}
+
+/** Un solo estado a la vez: buscando, vacío o lista. */
+function DevicePanel({ note, emptyText, loading, devices, onRefresh, renderDevice }: DevicePanelProps) {
+  if (devices.length > 0) {
+    return (
+      <>
+        <p className="cast-note">{note}</p>
+        <div className="cast-device-list">{devices.map(renderDevice)}</div>
+      </>
+    )
+  }
+  if (loading) return <p className="cast-empty">Buscando dispositivos…</p>
+  return (
+    <div className="cast-empty">
+      <p>{emptyText}</p>
+      <button type="button" className="cast-btn-secondary" onClick={onRefresh}>
+        Refrescar búsqueda
+      </button>
+    </div>
   )
 }
 
@@ -136,6 +175,15 @@ export function CastModal({
     }
   }, [activeTab.id, discoverCc])
 
+  useEffect(() => {
+    if (!isOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [isOpen, onClose])
+
   const sendToDevice = async (device: CastDevice) => {
     if (!streamUrl) {
       setResult({ ok: false, message: 'No hay URL de stream disponible' })
@@ -195,17 +243,28 @@ export function CastModal({
 
   if (!isOpen) return null
 
-  const devices =
-    activeTab.id === 'dlna' ? dlnaDevices : activeTab.id === 'chromecast' ? ccDevices : []
-  const loading = activeTab.id === 'dlna' ? dlnaLoading : ccLoading
+  const renderDevice = (device: CastDevice) => (
+    <DeviceRow
+      key={device.location || device.uuid || device.host || device.name}
+      name={device.name}
+      label={actionLabel(device)}
+      disabled={sending !== null}
+      onClick={() => toggleDevice(device)}
+    />
+  )
 
   return (
     <div className="cast-modal">
-      <div className="cast-modal-content">
+      <div
+        className="cast-modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cast-modal-heading"
+      >
         {/* Header */}
         <div className="cast-modal-header">
           <div className="cast-modal-title">
-            <h3>Enviar a TV — {movieTitle}</h3>
+            <h3 id="cast-modal-heading">Enviar a TV — {movieTitle}</h3>
             {result && (
               <p
                 role="status"
@@ -215,7 +274,7 @@ export function CastModal({
               </p>
             )}
           </div>
-          <button className="cast-modal-close" onClick={onClose} aria-label="Cerrar">
+          <button type="button" className="cast-modal-close" onClick={onClose} aria-label="Cerrar" autoFocus>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
@@ -227,6 +286,8 @@ export function CastModal({
           {tabs.map((tab) => (
             <button
               key={tab.id}
+              type="button"
+              aria-pressed={activeTab.id === tab.id}
               className={`cast-tab${activeTab.id === tab.id ? ' cast-tab-active' : ''}`}
               onClick={() => setActiveTab(tab)}
             >
@@ -236,88 +297,43 @@ export function CastModal({
         </div>
 
         {/* Tab content */}
-        <div style={{ width: '100%' }}>
+        <div className="cast-panel">
           {activeTab.id === 'dlna' && (
-            <>
-              <p className="dlna-note">
-                {loading ? 'Buscando dispositivos Smart TV en la red…' : 'Encuentra dispositivos Smart TV en la misma red.'}
-              </p>
-              <div className="cast-device-list">
-                {devices.length === 0 && !loading && (
-                  <div className="cast-device-empty">
-                    No se encontraron dispositivos Smart TV en la red.
-                    <br />
-                    <button className="cast-refresh-btn" onClick={discoverDlna}>
-                      Refrescar búsqueda
-                    </button>
-                  </div>
-                )}
-                {devices.map((device) => (
-                  <DeviceRow
-                    key={device.location || device.uuid || device.name}
-                    icon={device.type === 'dlna' ? '📺' : '🔆'}
-                    name={device.name}
-                    label={actionLabel(device)}
-                    disabled={sending !== null}
-                    onClick={() => toggleDevice(device)}
-                  />
-                ))}
-              </div>
-              {loading && devices.length === 0 && (
-                <div className="cast-device-empty">Buscando dispositivos…</div>
-              )}
-            </>
+            <DevicePanel
+              note="Smart TV encontrados en tu red:"
+              emptyText="No se encontraron dispositivos Smart TV en la red."
+              loading={dlnaLoading}
+              devices={dlnaDevices}
+              onRefresh={discoverDlna}
+              renderDevice={renderDevice}
+            />
           )}
 
           {activeTab.id === 'qr' && (
             <>
-              <p className="qr-note">Enlace para compartir esta película:</p>
+              <p className="cast-note">Enlace para compartir esta película:</p>
               <div className="cast-qr-code">
                 <img
                   src={`${process.env.NEXT_PUBLIC_QR_API_URL}?size=200x200&data=${encodeURIComponent(shareUrl)}`}
                   alt="Código QR"
-                  className="qr-image"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none'
                   }}
                 />
               </div>
-              <p className="qr-note" style={{ marginTop: '12px', fontSize: '12px' }}>
-                Escanea con tu Smart TV o abre el enlace en su navegador.
-              </p>
+              <p className="cast-note">Escanea con tu Smart TV o abre el enlace en su navegador.</p>
             </>
           )}
 
           {activeTab.id === 'chromecast' && (
-            <>
-              <p className="chromecast-note">
-                {loading ? 'Buscando Chromecasts en la red…' : 'Dispositivos Chromecast encontrados:'}
-              </p>
-              <div className="cast-device-list">
-                {devices.length === 0 && !loading && (
-                  <div className="cast-device-empty">
-                    No se encontraron Chromecasts en la red.
-                    <br />
-                    <button className="cast-refresh-btn" onClick={discoverCc}>
-                      Refrescar búsqueda
-                    </button>
-                  </div>
-                )}
-                {devices.map((device) => (
-                  <DeviceRow
-                    key={device.uuid || device.host || device.name}
-                    icon={'📺'}
-                    name={device.name}
-                    label={actionLabel(device)}
-                    disabled={sending !== null}
-                    onClick={() => toggleDevice(device)}
-                  />
-                ))}
-              </div>
-              {loading && devices.length === 0 && (
-                <div className="cast-device-empty">Buscando dispositivos…</div>
-              )}
-            </>
+            <DevicePanel
+              note="Dispositivos Chromecast encontrados:"
+              emptyText="No se encontraron Chromecasts en la red."
+              loading={ccLoading}
+              devices={ccDevices}
+              onRefresh={discoverCc}
+              renderDevice={renderDevice}
+            />
           )}
         </div>
 
@@ -327,7 +343,6 @@ export function CastModal({
             src={posterUrl}
             alt={movieTitle || 'Poster'}
             className="cast-poster-preview"
-            style={{ maxWidth: '70px', maxHeight: 'auto' }}
           />
         )}
       </div>

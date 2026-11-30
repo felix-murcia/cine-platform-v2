@@ -106,3 +106,35 @@ describe('CastModal: encabezado', () => {
     expect(titulo.parentElement?.className).toBe('cast-modal-title')
   })
 })
+
+describe('CastModal: diseño y accesibilidad', () => {
+  beforeEach(() => {
+    useCastStore.setState({ casting: {} })
+    vi.mocked(apiClient.get).mockResolvedValue({ devices: [] })
+  })
+
+  it('es un diálogo con nombre que se cierra con Escape', async () => {
+    const onClose = vi.fn()
+    render(<CastModal isOpen onClose={onClose} streamUrl={STREAM} movieTitle="Alien" />)
+    expect(screen.getByRole('dialog', { name: 'Enviar a TV — Alien' })).toBeTruthy()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(onClose).toHaveBeenCalled()
+    await screen.findByText(/No se encontraron/)
+  })
+
+  it.each(['Smart TV (DLNA)', 'Chromecast'])(
+    'sin dispositivos en %s muestra un único estado vacío con su botón',
+    async (tab) => {
+      render(<CastModal isOpen onClose={() => {}} streamUrl={STREAM} />)
+      fireEvent.click(screen.getByRole('button', { name: tab }))
+
+      const boton = await screen.findByRole('button', { name: 'Refrescar búsqueda' })
+
+      expect(boton.className).toContain('cast-btn-secondary')
+      expect(screen.getByRole('button', { name: tab }).getAttribute('aria-pressed')).toBe('true')
+      expect(screen.queryByText(/encontrados:/)).toBeNull()
+    },
+  )
+})
