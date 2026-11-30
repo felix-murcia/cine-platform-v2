@@ -89,7 +89,10 @@ class PosterServiceAdapter(IPosterService):
                 # draft() reduce la decodificación de JPEG a la escala pedida:
                 # evita descomprimir 6 MP en memoria para luego reducirlos.
                 img.draft("RGB", _MAX_POSTER_SIZE)
-                if img.mode not in ("RGB", "RGBA") or img.mode == "RGBA":
+                if img.mode not in ("RGB", "RGBA"):
+                    # Su perfil (p. ej. CMYK, ~0,5 MB) no describe el RGB resultante.
+                    img.info.pop("icc_profile", None)
+                if img.mode != "RGB":
                     img = img.convert("RGB")
                 img.thumbnail(_MAX_POSTER_SIZE, Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
