@@ -984,3 +984,22 @@ describe('DownloadsPage - barra del Sincronizador (hallazgo 119)', () => {
     expect(boton).toBeEnabled()
   })
 })
+
+describe('DownloadsPage - «Actualizar» de Descargas (hallazgo 120)', () => {
+  it('tiene el estilo de las otras pestañas y vuelve a pedir las descargas', async () => {
+    renderWithQueryClient(<DownloadsPage />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: /^descargas/i }))
+    })
+    const consultas = () => mockGet.mock.calls.filter(([url]) => url === '/downloads/torrents').length
+    const antes = consultas()
+    const boton = screen.getByRole('button', { name: /^actualizar$/i })
+    expect(boton.className).toContain('optBtn')
+
+    await act(async () => {
+      fireEvent.click(boton)
+    })
+
+    expect(consultas()).toBeGreaterThan(antes)
+  })
+})

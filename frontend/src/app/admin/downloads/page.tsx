@@ -217,7 +217,7 @@ export default function DownloadsPage() {
   const prevPage = () => { if (currentPage > 1) setCurrentPage(currentPage - 1); };
   const nextPage = () => { if (currentPage < totalPages) setCurrentPage(currentPage + 1); };
 
-  const { data: torrents, isLoading: downloadsLoading, error: downloadsError } = useDownloads();
+  const { data: torrents, isLoading: downloadsLoading, error: downloadsError, refetch: refetchDownloads } = useDownloads();
   const { data: jobs, isLoading: jobsLoading, error: jobsError, refetch: refetchJobs } = useOptimizationJobs();
   const { data: history = [], isLoading: historyLoading, error: historyError } = useOptimizationHistory();
   const { data: syncMovies = [], isLoading: syncLoading } = useSyncMovies();
@@ -1015,9 +1015,12 @@ export default function DownloadsPage() {
       {/* TAB: DESCARGAS */}
       {activeTab === "downloads" && (
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
-          <div className={styles.dlSectionHeader}>
+          <div className={styles.optToolbar}>
             <h2 className={styles.cardHeaderTitle}>Descargas Activas</h2>
-            <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+            <button className={styles.optBtn} onClick={() => { void refetchDownloads(); }}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Actualizar
+            </button>
           </div>
           {downloadsLoading ? (
             <div className={styles.dlEmptyState}>
