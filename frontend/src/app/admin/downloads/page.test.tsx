@@ -739,7 +739,7 @@ describe('DownloadsPage - pestaña Optimizaciones', () => {
     })
     fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /\+ optimizar archivo/i }))
+      fireEvent.click(screen.getByRole('button', { name: /^optimizar archivo$/i }))
     })
 
     await waitFor(() => {
@@ -761,7 +761,7 @@ describe('DownloadsPage - pestaña Optimizaciones', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /\+ optimizar archivo/i }))
+      fireEvent.click(screen.getByRole('button', { name: /^optimizar archivo$/i }))
     })
 
     // Debe abrir el modal de optimización (patrón legacy), no el banner de error
@@ -862,7 +862,9 @@ describe('DownloadsPage - filtro español y aviso de descarga (112, 113)', () =>
       { ...searchResultWithMagnet, guid: 'la', title: 'Dune LAT', language: 'Latino', is_spain_spanish: false },
     ])
 
-    expect(await screen.findByText('Dune ES')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('checkbox', { name: /solo.*español/i }))
+
+    expect(screen.getByText('Dune ES')).toBeInTheDocument()
     expect(screen.queryByText('Dune LAT')).not.toBeInTheDocument()
   })
 
@@ -903,5 +905,120 @@ describe('DownloadsPage - tamaños en GB (hallazgo 115)', () => {
 
     expect(await screen.findByText('1.7 GB')).toBeInTheDocument()
     expect(screen.queryByText(/\d MB$/)).not.toBeInTheDocument()
+  })
+})
+
+describe('DownloadsPage - diseño de la pestaña Buscar (hallazgo 116)', () => {
+  const filtro = () => screen.getByRole('checkbox', { name: /solo.*español/i })
+
+  it('el filtro de español viene desactivado', () => {
+    renderWithQueryClient(<DownloadsPage />)
+
+    expect(filtro()).not.toBeChecked()
+  })
+
+  it('al activar el filtro se actualiza el número de resultados', async () => {
+    mockPost.mockResolvedValueOnce([
+      { ...searchResultWithMagnet, guid: 'es', is_spain_spanish: true },
+      { ...searchResultWithMagnet, guid: 'en', is_spain_spanish: false },
+    ] as any)
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.change(screen.getByPlaceholderText(/buscar película/i), { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+    expect(screen.getByText('2 resultado(s) encontrado(s).')).toBeInTheDocument()
+
+    fireEvent.click(filtro())
+
+    expect(screen.getByText('1 resultado(s) encontrado(s).')).toBeInTheDocument()
+  })
+
+  it('en móvil los modos y el campo de búsqueda no se apilan', () => {
+    const css = readFileSync('src/app/admin/downloads/page.module.css', 'utf8')
+
+    expect(css).toMatch(/\.searchTabs\s*\{[^}]*grid-template-columns: repeat\(3, 1fr\)/)
+    expect(css).not.toMatch(/\.search(Tabs|InputGroup)\s*\{[^}]*flex-direction: column/)
+  })
+})
+
+describe('DownloadsPage - botones de Optimizaciones (hallazgo 117)', () => {
+  const abrirPestana = async () => {
+    renderWithQueryClient(<DownloadsPage />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
+    })
+  }
+  const consultas = () => mockGet.mock.calls.filter(([url]) => url === '/optimizer/jobs').length
+
+  it('«Actualizar» vuelve a pedir la lista de optimizaciones', async () => {
+    await abrirPestana()
+    const antes = consultas()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^actualizar$/i }))
+    })
+
+    expect(consultas()).toBeGreaterThan(antes)
+  })
+
+  it('en móvil los botones van en fila, no apilados', () => {
+    const css = readFileSync('src/app/admin/downloads/page.module.css', 'utf8')
+
+    expect(css).toMatch(/\.optToolbar\s*\{[^}]*display: flex/)
+    expect(css).not.toMatch(/\.opt(Toolbar|Actions)\s*\{[^}]*flex-direction: column/)
+  })
+})
+
+describe('DownloadsPage - barra del Sincronizador (hallazgo 119)', () => {
+  it('usa la barra de búsqueda destacada y un «Actualizar» con aspecto activo', async () => {
+    renderWithQueryClient(<DownloadsPage />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: /sincronizador/i }))
+    })
+
+    const campo = screen.getByRole('searchbox', { name: /buscar película/i })
+    expect(campo.parentElement?.className).toContain('searchField')
+    const boton = screen.getByRole('button', { name: /^actualizar$/i })
+    expect(boton.className).toContain('optBtn')
+    expect(boton).toBeEnabled()
+  })
+})
+
+describe('DownloadsPage - «Actualizar» de Descargas (hallazgo 120)', () => {
+  it('tiene el estilo de las otras pestañas y vuelve a pedir las descargas', async () => {
+    renderWithQueryClient(<DownloadsPage />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: /^descargas/i }))
+    })
+    const consultas = () => mockGet.mock.calls.filter(([url]) => url === '/downloads/torrents').length
+    const antes = consultas()
+    const boton = screen.getByRole('button', { name: /^actualizar$/i })
+    expect(boton.className).toContain('optBtn')
+
+    await act(async () => {
+      fireEvent.click(boton)
+    })
+
+    expect(consultas()).toBeGreaterThan(antes)
+  })
+})
+
+describe('DownloadsPage - «Actualizar» del Historial (hallazgo 121)', () => {
+  it('tiene el estilo de las otras pestañas y vuelve a pedir el historial', async () => {
+    renderWithQueryClient(<DownloadsPage />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: /historial/i }))
+    })
+    const consultas = () => mockGet.mock.calls.filter(([url]) => url === '/optimization-history/').length
+    const antes = consultas()
+    const boton = screen.getByRole('button', { name: /^actualizar$/i })
+    expect(boton.className).toContain('optBtn')
+
+    await act(async () => {
+      fireEvent.click(boton)
+    })
+
+    expect(consultas()).toBeGreaterThan(antes)
   })
 })

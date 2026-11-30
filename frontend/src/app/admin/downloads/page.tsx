@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
-import { Search, Download, Sparkles, RefreshCw, History, Loader2 } from "lucide-react";
+import { Search, Download, Sparkles, RefreshCw, History, Loader2, Plus, Play, Trash2, Check, X } from "lucide-react";
 import styles from "./page.module.css";
 
 interface TorrentItem {
@@ -173,7 +173,7 @@ export default function DownloadsPage() {
   const [torrentUrl, setTorrentUrl] = useState("");
   const [fileName, setFileName] = useState("");
   const [category, setCategory] = useState("");
-  const [spanishOnly, setSpanishOnly] = useState(true);
+  const [spanishOnly, setSpanishOnly] = useState(false);
   const [status, setStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
   // El aviso flotante se retira solo; mientras se inicia la descarga permanece.
@@ -217,9 +217,9 @@ export default function DownloadsPage() {
   const prevPage = () => { if (currentPage > 1) setCurrentPage(currentPage - 1); };
   const nextPage = () => { if (currentPage < totalPages) setCurrentPage(currentPage + 1); };
 
-  const { data: torrents, isLoading: downloadsLoading, error: downloadsError } = useDownloads();
-  const { data: jobs, isLoading: jobsLoading, error: jobsError } = useOptimizationJobs();
-  const { data: history = [], isLoading: historyLoading, error: historyError } = useOptimizationHistory();
+  const { data: torrents, isLoading: downloadsLoading, error: downloadsError, refetch: refetchDownloads } = useDownloads();
+  const { data: jobs, isLoading: jobsLoading, error: jobsError, refetch: refetchJobs } = useOptimizationJobs();
+  const { data: history = [], isLoading: historyLoading, error: historyError, refetch: refetchHistory } = useOptimizationHistory();
   const { data: syncMovies = [], isLoading: syncLoading } = useSyncMovies();
 
   const filteredSyncMovies = syncMovies.filter(
@@ -257,6 +257,14 @@ export default function DownloadsPage() {
     } catch {
       setStatus({ type: "error", text: "No se pudieron obtener los resultados de búsqueda." });
     }
+  };
+
+  const toggleSpanishOnly = (checked: boolean) => {
+    setSpanishOnly(checked);
+    setCurrentPage(1);
+    if (results.length === 0) return;
+    const visible = checked ? results.filter((r) => r.is_spain_spanish).length : results.length;
+    setStatus({ type: "success", text: `${visible} resultado(s) encontrado(s).` });
   };
 
   const getDownloadSource = (r: SearchResultItem): string | null =>
@@ -840,15 +848,22 @@ export default function DownloadsPage() {
 
           {searchMode === "search" && (
             <div className={styles.searchInputGroup}>
-              <input
-                type="text"
-                className={styles.searchInput}
-                placeholder="Buscar película (ej: The Matrix 1999)..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") performSearch(); }}
-              />
-              <button className={styles.searchButton} onClick={performSearch}>Buscar</button>
+              <div className={styles.searchField}>
+                <Search size={18} aria-hidden="true" />
+                <input
+                  type="search"
+                  className={styles.searchInput}
+                  placeholder="Buscar película (ej: The Matrix 1999)..."
+                  aria-label="Título a buscar"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") performSearch(); }}
+                />
+              </div>
+              <button className={styles.searchButton} onClick={performSearch} aria-label="Buscar">
+                <Search size={18} aria-hidden="true" className={styles.searchButtonIcon} />
+                <span className={styles.searchButtonText}>Buscar</span>
+              </button>
             </div>
           )}
 
@@ -856,7 +871,7 @@ export default function DownloadsPage() {
             <div className={styles.searchInputGroup}>
               <input
                 type="text"
-                className={styles.searchInput}
+                className={`${styles.searchInput} ${styles.searchField}`}
                 placeholder="Pegar URL magnet o torrent..."
                 value={torrentUrl}
                 onChange={(e) => setTorrentUrl(e.target.value)}
@@ -886,7 +901,7 @@ export default function DownloadsPage() {
                 >
                   {torrentFile?.name || "Ningún archivo seleccionado"}
                 </span>
-                <button className={styles.searchButton} type="button" onClick={() => fileInputRef.current?.click()}>Elegir archivo</button>
+                <button className={styles.fileButton} type="button" onClick={() => fileInputRef.current?.click()}>Elegir archivo</button>
               </label>
               <button className={styles.searchButton} type="button" onClick={handleUpload}>Enviar</button>
             </div>
@@ -897,7 +912,7 @@ export default function DownloadsPage() {
               <input
                 type="checkbox"
                 checked={spanishOnly}
-                onChange={(e) => setSpanishOnly(e.target.checked)}
+                onChange={(e) => toggleSpanishOnly(e.target.checked)}
               />
               <span className={styles.filterSlider} />
               <span className={styles.filterLabel}>Mostrar solo resultados en español</span>
@@ -1000,9 +1015,12 @@ export default function DownloadsPage() {
       {/* TAB: DESCARGAS */}
       {activeTab === "downloads" && (
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
-          <div className={styles.dlSectionHeader}>
+          <div className={styles.optToolbar}>
             <h2 className={styles.cardHeaderTitle}>Descargas Activas</h2>
-            <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+            <button className={styles.optBtn} onClick={() => { void refetchDownloads(); }}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Actualizar
+            </button>
           </div>
           {downloadsLoading ? (
             <div className={styles.dlEmptyState}>
@@ -1107,17 +1125,19 @@ export default function DownloadsPage() {
       {/* TAB: OPTIMIZACIONES */}
       {activeTab === "optimizations" && (
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
-          <div className={styles.dlSectionHeader}>
+          <div className={styles.optToolbar}>
             <h2 className={styles.cardHeaderTitle}>Optimizaciones Activas</h2>
-            <div className={styles.dlSectionActions}>
-              <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
-              <button
-                className={`${styles.dlBtnAction} ${styles.dlBtnPrimary}`}
-                onClick={() => { void handleOptimizeFromOptimizationsTab(); }}
-              >
-                + Optimizar archivo
-              </button>
-            </div>
+            <button className={styles.optBtn} onClick={() => { void refetchJobs(); }}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Actualizar
+            </button>
+            <button
+              className={`${styles.optBtn} ${styles.optBtnPrimary}`}
+              onClick={() => { void handleOptimizeFromOptimizationsTab(); }}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Optimizar archivo
+            </button>
           </div>
           {optimizeNotification && (
             <div
@@ -1210,57 +1230,62 @@ export default function DownloadsPage() {
                         <span>{j.progress.toFixed(1)}%</span>
                       </div>
                     </div>
-                    <div className={styles.dlOptActions}>
+                    <div className={styles.optActions}>
                       {isCancelled ? (
                         <>
                           <button
                             onClick={() => handleResumeJob(String(j.id))}
                             disabled={false}
-                            className={`${styles.dlBtnAction} ${styles.dlBtnClose}`}
+                            className={`${styles.optBtn} ${styles.optBtnOk}`}
                             title="Reanudar optimización con los mismos datos"
                             aria-label="Reanudar optimización"
                           >
-                            ▶️ Reanudar
+                            <Play size={16} aria-hidden="true" />
+                            Reanudar
                           </button>
                           <button
                             onClick={() => handleDeleteJob(String(j.id))}
                             disabled={false}
-                            className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                            className={`${styles.optBtn} ${styles.optBtnDanger}`}
                             title="Eliminar optimización"
                             aria-label="Eliminar optimización"
                           >
-                            🗑 Eliminar
+                            <Trash2 size={16} aria-hidden="true" />
+                            Eliminar
                           </button>
                         </>
                       ) : isError ? (
                         <button
                           onClick={() => handleRetryJob(String(j.id), j)}
                           disabled={false}
-                          className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                          className={`${styles.optBtn} ${styles.optBtnDanger}`}
                           title="Reintentar optimización"
                           aria-label="Reintentar optimización"
                         >
-                          🔄 Reintentar
+                          <RefreshCw size={16} aria-hidden="true" />
+                          Reintentar
                         </button>
                       ) : isCompleted ? (
                         <button
                           onClick={() => handleCloseJob(String(j.id))}
                           disabled={false}
-                          className={`${styles.dlBtnAction} ${styles.dlBtnClose}`}
+                          className={`${styles.optBtn} ${styles.optBtnOk}`}
                           title="Cerrar y eliminar del historial"
                           aria-label="Cerrar y eliminar del historial"
                         >
-                          ✅ Cerrar
+                          <Check size={16} aria-hidden="true" />
+                          Cerrar
                         </button>
                       ) : (
                         <button
                           onClick={() => handleCancelJob(String(j.id))}
                           disabled={false}
-                          className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                          className={`${styles.optBtn} ${styles.optBtnDanger}`}
                           title="Cancelar optimización"
                           aria-label="Cancelar optimización"
                         >
-                          ❌ Cancelar
+                          <X size={16} aria-hidden="true" />
+                          Cancelar
                         </button>
                       )}
                     </div>
@@ -1283,23 +1308,26 @@ export default function DownloadsPage() {
       {/* TAB: SINCRONIZADOR */}
       {activeTab === "sync" && (
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
-          <div className={styles.dlSectionHeader}>
-            <h2 className={styles.cardHeaderTitle}>Sincronizador Automático de Subtítulos</h2>
-            <div className={styles.syncInputGroup}>
+          <h2 className={`${styles.cardHeaderTitle} ${styles.syncTitle}`}>Sincronizador Automático de Subtítulos</h2>
+          <div className={styles.syncToolbar}>
+            <div className={styles.searchField}>
+              <Search size={18} aria-hidden="true" />
               <input
-                type="text"
+                type="search"
                 placeholder="Buscar película..."
-                className={styles.dlSyncInput}
+                aria-label="Buscar película"
+                className={styles.searchInput}
                 value={syncQuery}
                 onChange={(e) => setSyncQuery(e.target.value)}
               />
-              <button
-                className={styles.dlBtnAction}
-                onClick={() => queryClient.invalidateQueries({ queryKey: ["catalog-sync-movies"] })}
-              >
-                Actualizar
-              </button>
             </div>
+            <button
+              className={styles.optBtn}
+              onClick={() => queryClient.invalidateQueries({ queryKey: ["catalog-sync-movies"] })}
+            >
+              <RefreshCw size={16} aria-hidden="true" />
+              Actualizar
+            </button>
           </div>
           {syncNotification && (
             <div
@@ -1392,9 +1420,12 @@ export default function DownloadsPage() {
       {/* TAB: HISTORIAL */}
       {activeTab === "history" && (
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
-          <div className={styles.dlSectionHeader}>
+          <div className={styles.optToolbar}>
             <h2 className={styles.cardHeaderTitle}>Historial</h2>
-            <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
+            <button className={styles.optBtn} onClick={() => { void refetchHistory(); }}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Actualizar
+            </button>
           </div>
           {historyLoading ? (
             <div className={styles.dlEmptyState}>
