@@ -17,6 +17,7 @@ from src.catalog.domain.ports.out.repositories import (
 )
 from src.shared.kernel.media_references import IMediaReferencePurger
 from src.shared.kernel.media_type import MediaType
+from src.shared.persistence.busqueda import contiene
 from src.shared.persistence.repository_base import PostgresRepository, id_value
 
 logger = logging.getLogger(__name__)
@@ -352,7 +353,7 @@ class PostgresMovieRepository(PostgresRepository, IMovieRepository):
         self, query: str, limit: int, offset: int
     ) -> tuple[list[Movie], int]:
         q = self._session.query(MovieModel).filter(
-            MovieModel.title.icontains(query, autoescape=True)
+            contiene(MovieModel.title, query)
         )
         q = q.options(*_WITHOUT_POSTER)
         total = q.count()

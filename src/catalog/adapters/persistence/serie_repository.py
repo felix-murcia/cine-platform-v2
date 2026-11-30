@@ -12,6 +12,7 @@ from src.catalog.domain.ports.out.repositories import (
 )
 from src.shared.kernel.media_references import IMediaReferencePurger
 from src.shared.kernel.media_type import MediaType
+from src.shared.persistence.busqueda import contiene
 from src.shared.persistence.repository_base import PostgresRepository, id_value
 
 
@@ -283,7 +284,7 @@ class PostgresSerieRepository(PostgresRepository, ISerieRepository):
     def search_paginated(
         self, query: str, limit: int, offset: int
     ) -> tuple[list[Serie], int]:
-        q = self._listing().filter(SerieModel.name.icontains(query, autoescape=True))
+        q = self._listing().filter(contiene(SerieModel.name, query))
         total = q.count()
         models = self._by_name(q).offset(offset).limit(limit).all()
         return [_serie_model_to_domain(m) for m in models], total

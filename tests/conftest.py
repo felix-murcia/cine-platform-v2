@@ -114,6 +114,8 @@ def engine():
     """Engine de la suite. El schema se crea una vez y se destruye al final."""
     url = _assert_safe_test_database(_TEST_DATABASE_URL)
     eng = create_engine(url, pool_pre_ping=True)
+    with eng.begin() as conn:
+        conn.execute(sa.text("CREATE EXTENSION IF NOT EXISTS unaccent"))
     Base.metadata.create_all(eng)
     yield eng
     Base.metadata.drop_all(eng)
