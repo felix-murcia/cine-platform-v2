@@ -336,32 +336,6 @@
   text-transform: uppercase;
 }
 
-.jobBadge.running {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
-}
-
-.jobBadge.pending {
-  background: var(--a-surface-3);
-  color: var(--a-text-2);
-}
-
-.jobBadge.completed {
-  background: rgba(62, 207, 142, 0.12);
-  color: var(--a-ok);
-}
-
-.jobBadge.failed,
-.jobBadge.error {
-  background: rgba(224, 83, 83, 0.12);
-  color: var(--a-error);
-}
-
-.jobBadge.cancelled {
-  background: var(--a-surface-3);
-  color: var(--a-text-3);
-}
-
 .progressWrap {
   height: 2px;
   background: var(--a-surface-3);

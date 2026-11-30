@@ -1,5 +1,6 @@
 "use client";
 
+import { statusTone } from "@/lib/statusTone";
 import { useState, useEffect } from "react";
 import {
   Film,
@@ -450,7 +451,7 @@ export default function AdminManagePage() {
                   <div key={job.id} className={styles.jobCard}>
                     <div className={styles.jobCardHeader}>
                       <span className={styles.jobName}>{job.name}</span>
-                      <span className={`${styles.jobBadge} ${styles[job.status]}`}>{job.status}</span>
+                      <span className={`${styles.jobBadge} ${statusTone(job.status)}`}>{job.status}</span>
                     </div>
                     <div className={styles.progressWrap}>
                       <div className={styles.progressFill} style={{ width: `${job.progress}%` }}></div>

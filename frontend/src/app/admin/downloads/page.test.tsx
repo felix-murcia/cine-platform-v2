@@ -1148,3 +1148,19 @@ describe('DownloadsPage - botones de cada descarga (hallazgo 131)', () => {
     expect(reanudar.compareDocumentPosition(eliminar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
+
+describe('color del estado en Descargas (hallazgo 133)', () => {
+  it.each([
+    ['seeding', 'Compartiendo', 'toneOk'],
+    ['downloading', 'Descargando', 'toneInfo'],
+    ['stopped', 'Detenido', 'toneWarn'],
+  ])('%s usa la regla común', async (status, texto, tono) => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/downloads/torrents' ? [{ ...torrentToPurge, status }] : []),
+    )
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.click(screen.getByRole('tab', { name: /^descargas/i }))
+
+    expect((await screen.findByText(texto)).className).toContain(tono)
+  })
+})
