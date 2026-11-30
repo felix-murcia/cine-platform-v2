@@ -82,3 +82,15 @@ def test_el_proxy_inverso_alcanza_el_frontend_de_produccion():
 
 def test_el_backend_de_produccion_es_accesible_desde_la_red_local():
     assert '"5003:5000"' in _servicio_prod("backend")
+
+
+def test_run_front_dev_reconstruye_solo_el_frontend_de_desarrollo():
+    script = _texto("run_front_dev.sh")
+    ordenes = re.findall(r"^compose (rm|up|build|down|stop|start)\b(.*)$", script, re.M)
+
+    assert "--env-file .env.dev --profile dev" in script
+    assert ordenes
+    for orden, argumentos in ordenes:
+        assert argumentos.removesuffix(" &&").split()[-1] == "frontend-dev", orden
+        if orden == "up":
+            assert "--no-deps" in argumentos
