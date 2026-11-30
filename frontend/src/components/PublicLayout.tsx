@@ -42,20 +42,25 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="min-h-screen bg-a-bg text-a-text-1 font-inter">
-      {/* Mobile hamburger */}
-      <button
-        onClick={() => (mobileOpen ? closeMenu() : openMenu())}
-        className="menu-toggle lg:hidden z-[999] bg-amber-700 hover:bg-amber-600 text-white p-2 rounded-lg shadow-lg"
-        aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
-        aria-expanded={mobileOpen}
-        aria-controls="public-side-menu"
-      >
-        <svg width="20" height="14" viewBox="0 0 20 14" fill="none" aria-hidden="true">
-          <line x1="0" y1="1" x2="20" y2="1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          <line x1="0" y1="7" x2="20" y2="7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          <line x1="0" y1="13" x2="20" y2="13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      </button>
+      {/* Barra superior móvil: se va con el scroll (hallazgo 107) */}
+      <header className="mobile-topbar">
+        <button
+          onClick={() => (mobileOpen ? closeMenu() : openMenu())}
+          className="menu-toggle"
+          aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-expanded={mobileOpen}
+          aria-controls="public-side-menu"
+        >
+          <svg width="20" height="14" viewBox="0 0 20 14" fill="none" aria-hidden="true">
+            <line x1="0" y1="1" x2="20" y2="1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            <line x1="0" y1="7" x2="20" y2="7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            <line x1="0" y1="13" x2="20" y2="13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </button>
+        <span className="mobile-topbar-brand">
+          Cine<span className="text-amber-400">Platform</span>
+        </span>
+      </header>
 
       {/* Mobile overlay */}
       {mobileOpen && (
