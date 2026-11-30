@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -33,6 +34,7 @@ const searchResultWithMagnet = {
   magnet_url: 'magnet:?xt=urn:btih:abc123',
   torrent_url: null,
   language: null,
+  is_spain_spanish: true,
 }
 
 const searchResultWithTorrentOnly = {
@@ -45,6 +47,7 @@ const searchResultWithTorrentOnly = {
   magnet_url: null,
   torrent_url: 'http://example.com/inception.torrent',
   language: null,
+  is_spain_spanish: true,
 }
 
 beforeEach(() => {
@@ -840,5 +843,40 @@ describe('DownloadsPage - resultados en móvil (hallazgo 111)', () => {
     expect(Array.from(row.querySelectorAll('td[data-label]'), (td) => td.getAttribute('data-label'))).toEqual([
       'Indexer', 'Seeders', 'Leechers', 'Tamaño',
     ])
+  })
+})
+
+describe('DownloadsPage - filtro español y aviso de descarga (112, 113)', () => {
+  async function buscar(results: object[]) {
+    mockPost.mockResolvedValueOnce(results as any)
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.change(screen.getByPlaceholderText(/buscar película/i), { target: { value: 'dune' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+  }
+
+  it('solo muestra los resultados que la API marca como español de España', async () => {
+    await buscar([
+      { ...searchResultWithMagnet, guid: 'es', title: 'Dune ES', is_spain_spanish: true },
+      { ...searchResultWithMagnet, guid: 'la', title: 'Dune LAT', language: 'Latino', is_spain_spanish: false },
+    ])
+
+    expect(await screen.findByText('Dune ES')).toBeInTheDocument()
+    expect(screen.queryByText('Dune LAT')).not.toBeInTheDocument()
+  })
+
+  it('el aviso de la descarga es una notificación flotante', async () => {
+    await buscar([{ ...searchResultWithMagnet, is_spain_spanish: true }])
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: /^descargar$/i }))
+    })
+
+    const aviso = screen.getByText(/descarga iniciada/i)
+    expect(aviso).toHaveAttribute('role', 'status')
+    expect(aviso.className).toContain('downloadToast')
+
+    const css = readFileSync('src/app/admin/downloads/page.module.css', 'utf8')
+    expect(css).toMatch(/\.downloadToast\s*\{[^}]*position: fixed/)
   })
 })
