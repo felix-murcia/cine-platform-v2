@@ -570,16 +570,6 @@
   color: white;
 }
 
-.dlBtnSync {
-  color: var(--a-success);
-}
-
-.dlBtnSync:hover {
-  background: var(--a-success);
-  border-color: var(--a-success);
-  color: #0A0A0F;
-}
-
 @keyframes dlSpin {
   to {
     transform: rotate(360deg);
@@ -1656,6 +1646,7 @@
 .optActions { display: flex; justify-content: flex-end; gap: 8px; }
 .optBtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; background: var(--a-surface-3); border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 10px; color: var(--a-text-1); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: opacity var(--a-dur) var(--a-ease); }
 .optBtn:hover { opacity: 0.85; }
+.optBtn:disabled { opacity: 0.45; cursor: not-allowed; }
 .optBtn:focus-visible { outline: 2px solid var(--a-accent); outline-offset: 2px; }
 .optBtnPrimary { background: var(--a-accent); border-color: var(--a-accent); color: #0A0A0F; }
 .optBtnDanger { background: transparent; border-color: var(--a-error); color: var(--a-error); }
@@ -1666,6 +1657,7 @@
   .optToolbar h2 { flex-basis: 100%; }
   .optToolbar .optBtn { flex: 1; }
   .optActions .optBtn { flex: 1; }
+  .syncRowAction .optBtn { flex: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

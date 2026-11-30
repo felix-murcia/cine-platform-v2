@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
-import { Search, Download, Sparkles, RefreshCw, History, Loader2, Plus, Play, Trash2, Check, X } from "lucide-react";
+import { Search, Download, Sparkles, RefreshCw, History, Loader2, Plus, Play, Trash2, Check, X, Music } from "lucide-react";
 import styles from "./page.module.css";
 
 interface TorrentItem {
@@ -1369,16 +1369,16 @@ export default function DownloadsPage() {
                   </div>
                   <div className={styles.syncRowAction}>
                     <button
-                      className={`${styles.dlBtnAction} ${styles.dlBtnSync}`}
+                      className={`${styles.optBtn} ${styles.optBtnOk}`}
                       onClick={() => handleSyncSubtitles(m.id)}
                       disabled={syncLoading || syncingMovieId !== null}
                     >
                       {syncingMovieId === m.id ? (
-                        <Loader2 size={14} className={styles.dlBtnSpin} aria-label="Sincronizando" />
+                        <Loader2 size={16} className={styles.dlBtnSpin} aria-label="Sincronizando" />
                       ) : syncedMovieIds.has(m.id) ? (
-                        "✅"
+                        <Check size={16} aria-label="Sincronizado" />
                       ) : (
-                        "🎵"
+                        <Music size={16} aria-hidden="true" />
                       )}
                       Sincronizar Subtítulos
                     </button>
