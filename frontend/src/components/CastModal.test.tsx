@@ -86,3 +86,23 @@ describe('CastModal (hallazgos 103, 105 y 106)', () => {
     expect(boton('Salón', 'Detener')).toBeTruthy()
   })
 })
+
+describe('CastModal: encabezado', () => {
+  it('muestra el título encima del aviso de envío', async () => {
+    useCastStore.setState({ casting: {} })
+    vi.mocked(apiClient.get).mockResolvedValue({
+      devices: [{ name: 'Salón', host: 'cc.local', port: 8009 }],
+    })
+    vi.mocked(apiClient.post).mockReset().mockResolvedValue({})
+    render(<CastModal isOpen onClose={() => {}} streamUrl={STREAM} movieTitle="Alien" />)
+    fireEvent.click(screen.getByText('Chromecast'))
+    fireEvent.click(await screen.findByText('Salón'))
+
+    const aviso = await screen.findByRole('status')
+    const titulo = screen.getByRole('heading', { name: 'Enviar a TV — Alien' })
+
+    expect(aviso.textContent).toContain('Enviado a Salón')
+    expect(titulo.nextElementSibling).toBe(aviso)
+    expect(titulo.parentElement?.className).toBe('cast-modal-title')
+  })
+})
