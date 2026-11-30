@@ -1,14 +1,26 @@
-import { Suspense } from 'react'
-import SerieDetailClient from '@/components/SerieDetailClient'
-import { getSerieServer, Serie } from '@/lib/server/series'
+'use client'
+
+import { useQuery } from '@tanstack/react-query'
+import SerieDetailClient, { type Serie } from '@/components/SerieDetailClient'
+import { apiClient } from '@/lib/api'
 
 interface SeriePageProps {
   params: { id: string }
 }
 
-export default async function SeriePage({ params }: SeriePageProps) {
-  const { id } = params
-  const serie = await getSerieServer(id)
+export default function SeriePage({ params }: SeriePageProps) {
+  const { data: serie, isPending } = useQuery({
+    queryKey: ['serie', params.id],
+    queryFn: () => apiClient.get<Serie>(`/catalog/series/${params.id}`),
+  })
+
+  if (isPending) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20">
+        <p className="text-cine-secondary-70">Cargando serie...</p>
+      </div>
+    )
+  }
 
   if (!serie) {
     return (
@@ -18,9 +30,5 @@ export default async function SeriePage({ params }: SeriePageProps) {
     )
   }
 
-  return (
-    <Suspense fallback={<div className="flex flex-col items-center justify-center py-20"><p className="text-cine-secondary-70">Cargando serie...</p></div>}>
-      <SerieDetailClient initialSerie={serie} />
-    </Suspense>
-  )
+  return <SerieDetailClient initialSerie={serie} />
 }

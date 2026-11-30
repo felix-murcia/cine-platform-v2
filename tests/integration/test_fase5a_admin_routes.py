@@ -269,11 +269,11 @@ class TestRutasAdministrativas:
             resp = client.put(f"/api/v1/users/{user_id}", json={"username": "nuevo2"})
             assert resp.status_code == status.HTTP_200_OK, resp.text
 
-    def test_ruta_no_protegida_sigue_accesible_sin_sesion(self):
-        """GET /movies (listado) no esta protegida: accesible sin sesion."""
+    def test_el_catalogo_requiere_sesion(self):
+        """GET /movies (listado) exige sesion (hallazgo 124)."""
         with _build_client(usuario=None) as client:
             resp = client.get("/api/v1/catalog/movies")
-            assert resp.status_code == status.HTTP_200_OK, resp.text
+            assert resp.status_code == status.HTTP_401_UNAUTHORIZED, resp.text
 
     def test_auth_me_sigue_requiriendo_auth_sin_sesion(self):
         """GET /auth/me no es administrativa, pero sigue requiriendo auth."""

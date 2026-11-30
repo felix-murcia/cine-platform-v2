@@ -52,7 +52,7 @@ from src.catalog.domain.ports.out.repositories import (
 )
 from src.catalog.domain.ports.out.unit_of_work import CatalogUnitOfWork
 from src.shared.adapters.incoming.auth_deps import (
-    get_current_user_optional,
+    get_current_user,
     require_admin,
     require_csrf,
 )
@@ -61,6 +61,9 @@ from src.shared.kernel.authentication import Principal
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 logger = logging.getLogger(__name__)
+
+# Las carátulas quedan fuera: una <img> no puede renovar la sesión (hallazgo 124).
+_SESION = [Depends(get_current_user)]
 
 
 def _commit_and_invalidate(uow: CatalogUnitOfWork) -> None:
@@ -138,7 +141,7 @@ def list_movies(
     sort: str = Query("created_at", pattern="^(title|year|created_at)$"),
     dir: str = Query("desc", pattern="^(asc|desc)$"),
     uow: CatalogUnitOfWork = Depends(get_uow),
-    current_user: Principal | None = Depends(get_current_user_optional),
+    current_user: Principal | None = Depends(get_current_user),
 ):
     return _list_movies(limit, offset, sort, dir, uow=uow, current_user=current_user)
 
@@ -147,7 +150,7 @@ def list_movies(
 def list_recent_movies(
     limit: int = Query(24, ge=1, le=100),
     uow: CatalogUnitOfWork = Depends(get_uow),
-    current_user: Principal | None = Depends(get_current_user_optional),
+    current_user: Principal | None = Depends(get_current_user),
 ):
     """Devuelve las películas más recientes (sección Novedades) sin poster Base64."""
     return _list_recent_movies(limit, uow, current_user)
@@ -268,7 +271,11 @@ def _stored_poster(
     return Response(content=poster.content, media_type=poster.mime, headers=headers)
 
 
-@router.get("/movies/by-genre", response_model=dict[str, list[MovieListItemOut]])
+@router.get(
+    "/movies/by-genre",
+    response_model=dict[str, list[MovieListItemOut]],
+    dependencies=_SESION,
+)
 def list_movies_by_genre(uow: CatalogUnitOfWork = Depends(get_uow)):
     """Devuelve todas las películas agrupadas por género sin posters Base64 en listado."""
     cache = catalog_cache()
@@ -287,7 +294,9 @@ def list_movies_by_genre(uow: CatalogUnitOfWork = Depends(get_uow)):
     )
 
 
-@router.get("/series/by-genre", response_model=dict[str, list[SerieOut]])
+@router.get(
+    "/series/by-genre", response_model=dict[str, list[SerieOut]], dependencies=_SESION
+)
 def list_series_by_genre(uow: CatalogUnitOfWork = Depends(get_uow)):
     """Devuelve todas las series agrupadas por género.
 
@@ -310,7 +319,7 @@ def list_series_by_genre(uow: CatalogUnitOfWork = Depends(get_uow)):
     )
 
 
-@router.get("/movies/search", response_model=MoviePage)
+@router.get("/movies/search", response_model=MoviePage, dependencies=_SESION)
 def search_movies(
     q: str = Query(..., min_length=1),
     limit: int = Query(20, ge=1, le=100),
@@ -329,7 +338,7 @@ def search_movies(
     )
 
 
-@router.get("/movies/filter", response_model=MoviePage)
+@router.get("/movies/filter", response_model=MoviePage, dependencies=_SESION)
 def filter_movies(
     genre: str | None = None,
     year: int | None = None,
@@ -350,7 +359,7 @@ def filter_movies(
     )
 
 
-@router.get("/movies/{movie_id}", response_model=MovieOut)
+@router.get("/movies/{movie_id}", response_model=MovieOut, dependencies=_SESION)
 def get_movie(movie_id: str, uow: CatalogUnitOfWork = Depends(get_uow)):
     try:
         movie = GetMovieDetailUseCase(uow.movies).execute(movie_id)
@@ -430,7 +439,7 @@ def list_series(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     uow: CatalogUnitOfWork = Depends(get_uow),
-    current_user: Principal | None = Depends(get_current_user_optional),
+    current_user: Principal | None = Depends(get_current_user),
 ):
     return _list_series(limit, offset, uow, current_user)
 
@@ -451,7 +460,7 @@ def _list_series(
     )
 
 
-@router.get("/series/search", response_model=SeriePage)
+@router.get("/series/search", response_model=SeriePage, dependencies=_SESION)
 def search_series(
     q: str = Query(..., min_length=1),
     limit: int = Query(20, ge=1, le=100),
@@ -474,7 +483,7 @@ def get_serie_poster(
     return _stored_poster(uow.series, serie_id, request, "Serie")
 
 
-@router.get("/series/{serie_id}", response_model=SerieOut)
+@router.get("/series/{serie_id}", response_model=SerieOut, dependencies=_SESION)
 def get_serie(serie_id: str, uow: CatalogUnitOfWork = Depends(get_uow)):
     serie = uow.series.get_with_episodes(serie_id)
     if serie is None:

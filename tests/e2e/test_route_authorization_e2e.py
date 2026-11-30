@@ -9,21 +9,8 @@ PUBLIC_ROUTES = {
     ("GET", "/"),
     ("GET", "/health"),
     ("GET", "/metrics"),
-    ("GET", "/api/v1/catalog/movies"),
-    ("GET", "/api/v1/catalog/movies/recent"),
-    ("GET", "/api/v1/catalog/movies/by-genre"),
-    ("GET", "/api/v1/catalog/movies/search"),
-    ("GET", "/api/v1/catalog/movies/filter"),
-    ("GET", "/api/v1/catalog/movies/{movie_id}"),
     ("GET", "/api/v1/catalog/movies/{movie_id}/poster"),
     ("GET", "/api/v1/catalog/series/{serie_id}/poster"),
-    ("GET", "/api/v1/catalog/series"),
-    ("GET", "/api/v1/catalog/series/by-genre"),
-    ("GET", "/api/v1/catalog/series/search"),
-    ("GET", "/api/v1/catalog/series/{serie_id}"),
-    ("GET", "/api/v1/comments/movie/{movie_id}"),
-    ("GET", "/api/v1/comments/{comment_id}"),
-    ("GET", "/api/v1/search"),  # include_torrents exige admin
     ("POST", "/api/v1/users/auth/login-url"),
     ("GET", "/api/v1/users/auth/callback"),
     ("POST", "/api/v1/users/auth/refresh"),
@@ -85,6 +72,3 @@ def test_busqueda_con_torrents_exige_sesion(client):
 
     assert response.status_code == 401
 
-
-def test_busqueda_de_catalogo_sigue_siendo_publica(client):
-    assert client.get("/api/v1/search", params={"q": "x"}).status_code == 200

@@ -12,7 +12,7 @@ export interface Episode {
   duration?: number | null;
 }
 
-interface Serie {
+export interface Serie {
   id: string;
   name: string;
   poster?: string | null;

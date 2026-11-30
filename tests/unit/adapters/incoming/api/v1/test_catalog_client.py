@@ -6,11 +6,13 @@ from unittest.mock import Mock, patch
 
 from src.catalog.adapters.incoming.catalog import router as catalog_router
 from src.bootstrap.deps import get_uow
+from src.shared.adapters.incoming.auth_deps import get_current_user
 
 
 def _build_app():
     app = FastAPI()
     app.include_router(catalog_router)
+    app.dependency_overrides[get_current_user] = lambda: Mock(id="u1")
     return app
 
 

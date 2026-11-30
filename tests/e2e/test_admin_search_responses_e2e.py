@@ -121,10 +121,10 @@ def test_auto_sync_de_subtitulos(admin_client):
     assert _auto_sync(admin_client, side_effect=RuntimeError).status_code == 500
 
 
-def test_busqueda_de_catalogo(client):
+def test_busqueda_de_catalogo(admin_client):
     _guardar(_pelicula(), SerieModel(id="cb32974c-66d7-5c16-8c97-b096a3d2a8f9", name="Alfa serie", path="/s"))
 
-    pelicula, serie = client.get("/api/v1/search?q=alfa").json()
+    pelicula, serie = admin_client.get("/api/v1/search?q=alfa").json()
 
     assert pelicula == {
         "type": "movie",

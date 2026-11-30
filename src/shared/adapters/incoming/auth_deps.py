@@ -66,25 +66,6 @@ def get_current_user(
         raise _no_autenticado(str(exc)) from exc
 
 
-def get_current_user_optional(
-    request: Request,
-    authorization: str | None = Header(None),
-    authenticator: IAuthenticator = Depends(authenticator),
-) -> Principal | None:
-    """Resuelve el usuario autenticado si hay token válido; si no, devuelve None.
-
-    No lanza 401: permite endpoints públicos que enriquecen la respuesta
-    con datos del usuario si está autenticado.
-    """
-    token = _extraer_token(request, authorization)
-    if token is None:
-        return None
-    try:
-        return authenticator.authenticate(token)
-    except AuthenticationError:
-        return None
-
-
 def require_admin(current_user: Principal = Depends(get_current_user)) -> Principal:
     """Exige usuario autenticado con rol ROLE_ADMIN.
 

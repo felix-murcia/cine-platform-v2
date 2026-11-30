@@ -191,7 +191,7 @@ class TestCORS:
 
     def test_get_sin_origen_no_rompe(self):
         with _build_client(usuario=None) as client:
-            resp = client.get("/api/v1/catalog/movies")
+            resp = client.get("/health")
             assert resp.status_code == 200, resp.text
 
 
