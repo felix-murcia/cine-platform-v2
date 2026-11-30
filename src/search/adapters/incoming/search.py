@@ -43,7 +43,7 @@ def require_admin_for_torrents(
     authorization: str | None = Header(None),
     auth: IAuthenticator = Depends(authenticator),
 ) -> None:
-    """La busqueda de catalogo es publica; la de torrents, solo admin."""
+    """La busqueda en indexadores de torrents es solo para admin."""
     if include_torrents:
         require_admin(get_current_user(request, authorization, auth))
 
@@ -51,7 +51,7 @@ def require_admin_for_torrents(
 @router.get(
     "",
     response_model=list[dict],
-    dependencies=[Depends(require_admin_for_torrents)],
+    dependencies=[Depends(get_current_user), Depends(require_admin_for_torrents)],
 )
 def search_content(
     q: str = Query(..., min_length=1, description="Término de búsqueda"),

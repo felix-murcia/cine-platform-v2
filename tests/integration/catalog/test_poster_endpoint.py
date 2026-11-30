@@ -3,8 +3,11 @@
 import base64
 from contextlib import contextmanager
 
+from types import SimpleNamespace
+
 import pytest
 from src.catalog.adapters.incoming import catalog
+from src.shared.adapters.incoming.auth_deps import get_current_user
 from src.catalog.adapters.incoming.schemas import MovieUpdate
 from src.catalog.application.use_cases.update_movie import UpdateMovieUseCase
 from src.bootstrap.deps import get_uow
@@ -29,6 +32,7 @@ def client(session):
     app = FastAPI()
     app.include_router(catalog.router)
     app.dependency_overrides[get_uow] = lambda: SqlAlchemyUnitOfWork(session)
+    app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id="u1")
     return TestClient(app)
 
 

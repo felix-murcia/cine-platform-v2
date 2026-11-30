@@ -1,11 +1,14 @@
 """Los pósters de las series se guardan y se sirven desde la BD (hallazgo 98)."""
 
+from types import SimpleNamespace
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from src.bootstrap.deps import get_uow
 from src.bootstrap.unit_of_work import SqlAlchemyUnitOfWork
 from src.catalog.adapters.incoming import catalog
+from src.shared.adapters.incoming.auth_deps import get_current_user
 from src.catalog.adapters.persistence.serie_repository import PostgresSerieRepository
 from src.catalog.domain.models import PosterImage, Serie
 
@@ -18,6 +21,7 @@ def client(session):
     app = FastAPI()
     app.include_router(catalog.router)
     app.dependency_overrides[get_uow] = lambda: SqlAlchemyUnitOfWork(session)
+    app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id="u1")
     return TestClient(app)
 
 

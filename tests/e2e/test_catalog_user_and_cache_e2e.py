@@ -5,12 +5,12 @@ from unittest.mock import patch
 
 import pytest
 from src.bootstrap.session import new_session
-from src.catalog.adapters.incoming.catalog import get_current_user_optional
 from src.catalog.adapters.outgoing.redis_catalog_cache_adapter import (
     RedisCatalogCacheAdapter,
 )
 from src.catalog.adapters.persistence.movie_model import MovieModel
 from src.player.adapters.persistence.progress_model import ProgressModel
+from src.shared.adapters.incoming.auth_deps import get_current_user
 from src.user.domain.models import User, UserRole
 
 MOVIES = "/api/v1/catalog/movies"
@@ -48,21 +48,23 @@ def cache():
         yield adaptador
 
 
+def _usuario(user_id):
+    return User(
+        id=user_id,
+        email=f"{user_id}@test.c",
+        username=user_id,
+        role=UserRole.USER,
+        is_active=True,
+    )
+
+
 def _como(client, user_id):
-    user = None
-    if user_id:
-        user = User(
-            id=user_id,
-            email=f"{user_id}@test.c",
-            username=user_id,
-            role=UserRole.USER,
-            is_active=True,
-        )
-    client.app.dependency_overrides[get_current_user_optional] = lambda: user
+    user = _usuario(user_id)
+    client.app.dependency_overrides[get_current_user] = lambda: user
 
 
 @pytest.fixture
-def peliculas(client):
+def peliculas(client, request):
     session = new_session()
     vistas = MovieModel(title="Alfa", year=2001)
     otra = MovieModel(title="Beta", year=2002)
@@ -75,8 +77,11 @@ def peliculas(client):
     )
     session.commit()
     session.close()
+    # "luis" no ha visto nada; no sustituye a la sesión de administrador.
+    if "sesion_admin" not in request.fixturenames:
+        _como(client, "luis")
     yield
-    client.app.dependency_overrides.pop(get_current_user_optional, None)
+    client.app.dependency_overrides.pop(get_current_user, None)
 
 
 def _vistas(response, items=lambda body: body["items"]):
@@ -101,7 +106,7 @@ def test_la_cache_de_listado_no_comparte_vistos_entre_usuarios(
     assert _vistas(client.get(MOVIES)) == {"Alfa": True, "Beta": False}
     assert cache._client.datos
 
-    _como(client, None)
+    _como(client, "luis")
     assert _vistas(client.get(MOVIES)) == {"Alfa": False, "Beta": False}
 
     _como(client, "ana")
@@ -112,7 +117,7 @@ def test_la_cache_de_recientes_no_comparte_vistos_entre_usuarios(
     client, cache, peliculas
 ):
     recientes = f"{MOVIES}/recent"
-    _como(client, None)
+    _como(client, "luis")
     client.get(recientes)
     assert cache._client.datos
 

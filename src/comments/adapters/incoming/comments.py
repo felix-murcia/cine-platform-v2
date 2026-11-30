@@ -76,10 +76,14 @@ def _no_es_autor() -> HTTPException:
     )
 
 
-# ---------- Lectura pública (sin auth) ----------
+# ---------- Lectura (requiere sesión) ----------
 
 
-@router.get("/movie/{movie_id}", response_model=CommentPage)
+@router.get(
+    "/movie/{movie_id}",
+    response_model=CommentPage,
+    dependencies=[Depends(get_current_user)],
+)
 def list_comments_by_movie(
     movie_id: str,
     limit: int = Query(20, ge=1, le=100),
@@ -97,7 +101,9 @@ def list_comments_by_movie(
     )
 
 
-@router.get("/{comment_id}", response_model=CommentOut)
+@router.get(
+    "/{comment_id}", response_model=CommentOut, dependencies=[Depends(get_current_user)]
+)
 def get_comment(
     comment_id: str, uow: CommentsUnitOfWork = Depends(get_uow, use_cache=True)
 ):
