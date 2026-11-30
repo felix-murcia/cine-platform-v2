@@ -880,3 +880,14 @@ describe('DownloadsPage - filtro español y aviso de descarga (112, 113)', () =>
     expect(css).toMatch(/\.downloadToast\s*\{[^}]*position: fixed/)
   })
 })
+
+describe('estilos de los resultados en móvil (hallazgo 110)', () => {
+  it('por debajo de 768px la tabla se apila y no desplaza en horizontal', () => {
+    const css = readFileSync('src/app/admin/downloads/page.module.css', 'utf8')
+    const block = css.slice(css.indexOf('/* ── RESULTADOS COMO TARJETAS'))
+
+    expect(block).toMatch(/@media \(max-width: 768px\)/)
+    expect(block).toMatch(/\.resultsTable\s*\{[^}]*min-width: 0/)
+    expect(block).toContain('content: attr(data-label)')
+  })
+})
