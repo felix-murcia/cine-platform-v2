@@ -359,10 +359,10 @@
 .dlDownloadHeader {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 10px;
   gap: 10px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .dlDownloadTitle {
@@ -714,13 +714,6 @@
   color: #e8a030;
 }
 
-/* El estado no se mueve de la esquina, tampoco en móvil (donde .dlOptHeader se apila). */
-.dlOptHeader.historyHeader {
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-}
-
 .historyFacts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -929,10 +922,10 @@
 .dlOptHeader {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 10px;
   gap: 10px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .dlOptTitle {
@@ -1105,12 +1098,6 @@
     padding: 14px;
   }
 
-  .dlDownloadHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
   .dlInfoRow {
     flex-direction: column;
     align-items: stretch;
@@ -1161,12 +1148,6 @@
 
   .dlOptimizationCard {
     padding: 14px 16px;
-  }
-
-  .dlOptHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
   }
 
   .dlOptMeta {
