@@ -1,8 +1,10 @@
 "use client"
 
-import { useState } from "react"
-import { RefreshCw, Download, AlertCircle } from "lucide-react"
+import { useEffect, useState } from "react"
+import { RefreshCw, Plus, Pencil, Trash2 } from "lucide-react"
 import { apiClient } from "@/lib/api"
+import { apiErrorDetail } from "@/lib/apiErrorDetail"
+import { statusTone } from "@/lib/statusTone"
 import styles from './page.module.css'
 
 interface SyncResult {
@@ -10,120 +12,127 @@ interface SyncResult {
   created?: number
   updated?: number
   skipped?: number
+  deleted?: number
+  imdb_success?: number
   imdb_failures?: number
   errors?: Array<{ file: string; error: string }>
-  error?: string
 }
+
+type Outcome = { result: SyncResult } | { failure: string }
 
 export const dynamic = "force-dynamic"
 
+const STEPS = [
+  { Icon: Plus, text: "Añade los archivos nuevos" },
+  { Icon: Pencil, text: "Completa datos y carátulas" },
+  { Icon: Trash2, text: "Quita lo que ya no está en disco" },
+]
+
+function useElapsed(running: boolean): string {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    if (!running) return
+    setSeconds(0)
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
+    return () => clearInterval(timer)
+  }, [running])
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+}
+
+function badgeFor(outcome: Outcome) {
+  if ("failure" in outcome) return { label: "Error", tone: statusTone("error") }
+  if (outcome.result.errors?.length) return { label: "Con errores", tone: statusTone("pending") }
+  return { label: "Completado", tone: statusTone("completed") }
+}
+
+function ResultSummary({ result }: { result: SyncResult }) {
+  const errors = result.errors ?? []
+  const figures = [
+    { label: "nuevas", value: result.created ?? 0 },
+    { label: "quitadas", value: result.deleted ?? 0 },
+    { label: "con error", value: errors.length },
+  ]
+  return (
+    <>
+      <div className={styles.figures}>
+        {figures.map((figure) => (
+          <div key={figure.label} className={styles.figure}>
+            <span className={styles.figureValue}>{figure.value}</span>
+            <span className={styles.figureLabel}>{figure.label}</span>
+          </div>
+        ))}
+      </div>
+      <p className={styles.detail}>
+        {`${result.processed ?? 0} revisados · ${result.skipped ?? 0} sin cambios · ${result.updated ?? 0} actualizados`}
+      </p>
+      <p className={styles.detail}>
+        {`Datos de IMDb: ${result.imdb_success ?? 0} bien, ${result.imdb_failures ?? 0} fallos`}
+      </p>
+      {errors.length > 0 && (
+        <details className={styles.errors}>
+          <summary>Ver errores</summary>
+          <ul>
+            {errors.map((e, i) => (
+              <li key={i}><strong>{e.file}:</strong> {e.error}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  )
+}
+
 export default function SyncPage() {
   const [isSyncing, setIsSyncing] = useState(false)
-  const [syncResult, setSyncResult] = useState<SyncResult | null>(null)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const elapsed = useElapsed(isSyncing)
 
   const handleSync = async () => {
     setIsSyncing(true)
-    setSyncResult(null)
-
+    setOutcome(null)
     try {
-      const result = (await apiClient.post('/admin/sync')) as SyncResult
-      setSyncResult(result)
+      setOutcome({ result: (await apiClient.post('/admin/sync')) as SyncResult })
     } catch (error) {
       console.error('Sync failed:', error)
-      setSyncResult({ error: 'Sync failed', processed: 0, created: 0, updated: 0, skipped: 0 })
+      setOutcome({ failure: apiErrorDetail(error) ?? "No se pudo completar la sincronización" })
     } finally {
       setIsSyncing(false)
     }
   }
 
+  const badge = outcome && badgeFor(outcome)
+
   return (
     <div className={styles.page}>
-      {/* Page topbar */}
-      <header className={styles.pageTopbar}>
-        <div className={styles.pageTopbarLeft}>
-          <span className={styles.pageLabel}>Sincronizar</span>
-          <h1 className={styles.pageHeading}>Sincronizar Catálogo</h1>
+      <h1 className={styles.heading}>Sincronizar catálogo</h1>
+
+      <section className={styles.card}>
+        <ul className={styles.steps}>
+          {STEPS.map(({ Icon, text }) => (
+            <li key={text}><Icon size={18} aria-hidden="true" />{text}</li>
+          ))}
+        </ul>
+        {isSyncing && (
+          <p className={styles.progress}>
+            Puede tardar varios minutos · <span role="timer">{elapsed}</span>
+          </p>
+        )}
+        <div className={styles.actions}>
+          <button className={styles.button} onClick={handleSync} disabled={isSyncing}>
+            <RefreshCw size={16} aria-hidden="true" className={isSyncing ? styles.spinner : undefined} />
+            {isSyncing ? 'Sincronizando...' : 'Sincronizar'}
+          </button>
         </div>
-      </header>
+      </section>
 
-      {/* Description */}
-      <p className={styles.description}>Sincroniza el catálogo con proveedores externos.</p>
-
-      {/* Sync Card */}
-      <article className={styles.syncCard}>
-        <header className={styles.syncCardHeader}>
-          <span className={styles.syncCardIcon} aria-hidden="true">
-            <Download size={20} />
-          </span>
-          <h2 className={styles.syncCardTitle}>Sincronizar Catálogo</h2>
-        </header>
-
-        <button
-          className={styles.syncButton}
-          onClick={handleSync}
-          disabled={isSyncing}
-        >
-          {isSyncing && (
-            <RefreshCw className={styles.syncButtonSpinner} size={18} />
-          )}
-          {isSyncing ? 'Sincronizando...' : 'Iniciar Sincronización'}
-        </button>
-      </article>
-
-      {/* Result Card */}
-      {syncResult && (
-        <article className={styles.resultCard}>
-          <header className={styles.resultCardHeader}>
-            <h3 className={styles.resultCardTitle}>Resultado de Sincronización</h3>
+      {outcome && badge && (
+        <section className={styles.card} aria-live="polite">
+          <header className={styles.cardHeader}>
+            <h2 className={styles.cardTitle}>Resultado</h2>
+            <span className={`${styles.badge} ${badge.tone}`}>{badge.label}</span>
           </header>
-
-          <div className={styles.resultCardContent}>
-            {syncResult.error ? (
-              <p className={styles.resultError}>
-                <AlertCircle size={16} style={{ display: "inline-block", marginRight: "8px", verticalAlign: "middle" }} />
-                Error: {syncResult.error}
-              </p>
-            ) : (
-              <>
-                <div className={styles.resultGrid}>
-                  <div className={styles.resultItem}>
-                    <span className={styles.resultItemLabel}>Archivos procesados</span>
-                    <span className={styles.resultItemValue}>{syncResult.processed || 0}</span>
-                  </div>
-                  <div className={styles.resultItem}>
-                    <span className={styles.resultItemLabel}>Nuevas entradas</span>
-                    <span className={styles.resultItemValue}>{syncResult.created || 0}</span>
-                  </div>
-                  <div className={styles.resultItem}>
-                    <span className={styles.resultItemLabel}>Actualizadas</span>
-                    <span className={styles.resultItemValue}>{syncResult.updated || 0}</span>
-                  </div>
-                  <div className={styles.resultItem}>
-                    <span className={styles.resultItemLabel}>Omitidas</span>
-                    <span className={styles.resultItemValue}>{syncResult.skipped || 0}</span>
-                  </div>
-                  <div className={styles.resultItem}>
-                    <span className={styles.resultItemLabel}>Fallos IMDB</span>
-                    <span className={styles.resultItemValue}>{syncResult.imdb_failures || 0}</span>
-                  </div>
-                </div>
-
-                {syncResult.errors && syncResult.errors.length > 0 && (
-                  <div className={styles.resultErrors}>
-                    <p className={styles.resultErrorsTitle}>Errores detectados</p>
-                    <ul className={styles.resultErrorsList}>
-                      {syncResult.errors.map((err: any, i: number) => (
-                        <li key={i}>
-                          <strong>{err.file}:</strong> {err.error}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </article>
+          {"failure" in outcome ? <p className={styles.detail}>{outcome.failure}</p> : <ResultSummary result={outcome.result} />}
+        </section>
       )}
     </div>
   )
