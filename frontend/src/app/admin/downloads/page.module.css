@@ -2156,3 +2156,67 @@
     transition: none !important;
   }
 }
+/* ── RESULTADOS COMO TARJETAS (móvil) ── */
+@media (max-width: 768px) {
+  /* Anula el margen negativo pensado para el desplazamiento horizontal. */
+  .tableWrapper {
+    margin: 0;
+    padding: 0;
+  }
+
+  .resultsTable {
+    display: block;
+    min-width: 0;
+    background: none;
+    border: none;
+  }
+
+  .resultsTable thead {
+    display: none;
+  }
+
+  .resultsTable tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .resultsTable tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+    padding: 14px;
+    background: var(--a-surface-2);
+    border: 1px solid var(--a-border);
+    border-radius: var(--a-r);
+  }
+
+  .resultsTable td,
+  .resultsTable tbody tr:hover td {
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+  }
+
+  /* Título y botón ocupan todo el ancho de la tarjeta. */
+  .resultsTable td:first-child,
+  .resultsTable td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .resultsTable td:first-child {
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .resultsTable td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--a-text-2);
+    font-size: 12px;
+  }
+}

@@ -305,10 +305,10 @@ export function SearchTab() {
               {results.map((r) => (
                 <tr key={r.guid}>
                   <td>{r.title}</td>
-                  <td>{r.indexer}</td>
-                  <td>{r.seeders}</td>
-                  <td>{r.leechers}</td>
-                  <td>{sizeMB(r.size)}</td>
+                  <td data-label="Indexer">{r.indexer}</td>
+                  <td data-label="Seeders">{r.seeders}</td>
+                  <td data-label="Leechers">{r.leechers}</td>
+                  <td data-label="Tamaño">{sizeMB(r.size)}</td>
                   <td>
                     <button
                       className={styles.btnDownload}

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { apiClient } from '@/lib/api'
 import { SearchTab } from './SearchTab'
@@ -149,5 +150,30 @@ describe('SearchTab — error del backend', () => {
         screen.getByText(/prowlarr no disponible: HTTP 400/)
       ).toBeInTheDocument()
     })
+  })
+})
+
+describe('SearchTab en móvil (hallazgo 110)', () => {
+  it('cada dato lleva su etiqueta para mostrarse como tarjeta', async () => {
+    mockPost.mockResolvedValue([
+      { guid: 'g1', title: 'Dune', indexer: 'idx', size: 1048576, seeders: 5, leechers: 2, magnet_url: 'magnet:?x', torrent_url: null },
+    ])
+    renderSearch()
+    fireEvent.change(screen.getByPlaceholderText(/buscar/i), { target: { value: 'Dune' } })
+    fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+
+    const row = (await screen.findByText('Dune')).closest('tr') as HTMLElement
+    expect(Array.from(row.querySelectorAll('td[data-label]'), (td) => td.getAttribute('data-label'))).toEqual([
+      'Indexer', 'Seeders', 'Leechers', 'Tamaño',
+    ])
+  })
+
+  it('por debajo de 768px la tabla se apila y no desplaza en horizontal', () => {
+    const css = readFileSync('src/app/admin/downloads/page.module.css', 'utf8')
+    const block = css.slice(css.indexOf('/* ── RESULTADOS COMO TARJETAS'))
+
+    expect(block).toMatch(/@media \(max-width: 768px\)/)
+    expect(block).toMatch(/\.resultsTable\s*\{[^}]*min-width: 0/)
+    expect(block).toContain('content: attr(data-label)')
   })
 })
