@@ -81,7 +81,7 @@ class TestChainedSubtitleService:
         os.makedirs(cache_dir, exist_ok=True)
 
         cache_key = hashlib.md5("/media/movie.mkv".encode()).hexdigest()[:12]
-        synced_path = os.path.join(cache_dir, f"sub_{cache_key}_es.vtt")
+        synced_path = os.path.join(cache_dir, f"sub_{cache_key}_es.synced.vtt")
         with open(synced_path, "w", encoding="utf-8") as f:
             f.write("WEBVTT\n\n00:00:01.000 --> 00:00:05.000\nSincronizado automáticamente\n")
 

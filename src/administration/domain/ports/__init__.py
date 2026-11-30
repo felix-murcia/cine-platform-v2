@@ -26,4 +26,6 @@ class OptimizationActivity(Protocol):
 
 
 class SubtitleAutoSync(Protocol):
-    def execute(self, media_type: str, media_id: str, language: str) -> str | None: ...
+    def execute(
+        self, media_type: str, media_id: str, language: str, force: bool = False
+    ) -> str | None: ...

@@ -72,7 +72,10 @@ class AlassSubtitleSyncAdapter(ISubtitleSynchronizer):
         self._align_with_alass(video_path, srt_input, srt_output)
 
         # Paso 3: convertir SRT sincronizado a WebVTT
-        self._srt_to_vtt(srt_output, output_path)
+        # Se escribe aparte y se renombra: nunca queda un .vtt a medias.
+        vtt_partial = output_path + ".tmp.vtt"
+        self._srt_to_vtt(srt_output, vtt_partial)
+        os.replace(vtt_partial, output_path)
 
         # Limpiar temporales
         self._cleanup(srt_input if srt_input != subtitle_path else None, srt_output)

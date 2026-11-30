@@ -39,6 +39,9 @@ def test_admin_subtitles_auto_sync_exito():
         )
 
     mock_uc.assert_called_once()
+    mock_uc.return_value.execute.assert_called_once_with(
+        "movie", movie_id, "es", force=True
+    )
     assert res["success"] is True
     assert res["movie_id"] == movie_id
     assert res["media_type"] == "movie"
