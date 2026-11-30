@@ -19,6 +19,7 @@ Plataforma multimedia con arquitectura hexagonal.
 
 Ambos usan el mismo proyecto, el puerto `3003` y el mismo volumen de PostgreSQL:
 arrancar uno sustituye al otro. **Nunca `docker compose down -v`.**
+`./run_front_dev.sh` reconstruye solo el frontend, con desarrollo ya levantado.
 
 Producción usa el rol `cine_prod`, que `run_prod.sh` crea o actualiza con la
 contraseña de `DATABASE_URL`. `.env.prod` necesita secretos propios
