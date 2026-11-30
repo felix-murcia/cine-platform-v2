@@ -12,6 +12,7 @@ Devuelve None si no hay subtítulos disponibles o si la sincronización falla.
 
 import logging
 import os
+import threading
 
 from src.player.domain.models import MediaType
 from src.player.domain.ports.out.services import IMediaStorage
@@ -24,6 +25,9 @@ from src.shared.exceptions import NotFoundException, ValidationException
 from src.shared.kernel.files import IFileSystem
 
 logger = logging.getLogger(__name__)
+
+# Un cerrojo por archivo de salida: el backend corre en un solo proceso.
+_LOCKS: dict[str, threading.Lock] = {}
 
 
 class AutoSyncSubtitlesUseCase:
@@ -50,9 +54,12 @@ class AutoSyncSubtitlesUseCase:
         media_type: str,
         media_id: str,
         language: str = "es",
+        force: bool = False,
     ) -> str | None:
         """
-        Descarga y sincroniza los subtítulos del medio indicado.
+        Devuelve los subtítulos sincronizados del medio, creándolos si faltan.
+
+        Con force=True se vuelven a descargar y sincronizar.
 
         Returns:
             Ruta del .vtt sincronizado, o None si no hay subtítulos.
@@ -67,11 +74,24 @@ class AutoSyncSubtitlesUseCase:
 
         entity, media_file = self._resolve_media(media_type, media_id)
 
+        cache_key = self._cache_key(media_file.path, language)
+        synced_path = os.path.join(
+            self._cache_dir, f"sub_{cache_key}_{language}.synced.vtt"
+        )
+        with _LOCKS.setdefault(synced_path, threading.Lock()):
+            if not force and self._files.exists(synced_path):
+                return synced_path
+            return self._download_and_sync(
+                entity, media_file, language, cache_key, synced_path
+            )
+
+    def _download_and_sync(
+        self, entity, media_file, language: str, cache_key: str, synced_path: str
+    ) -> str | None:
         # Metadatos del catálogo para búsqueda precisa en OpenSubtitles
         imdb_id = getattr(entity, "imdb_id", None)
 
         # 1. Descargar el subtítulo RAW (SRT) desde OpenSubtitles
-        cache_key = self._cache_key(media_file.path, language)
         raw_srt_path = os.path.join(
             self._cache_dir, f"sub_{cache_key}_{language}.raw.srt"
         )
@@ -86,7 +106,6 @@ class AutoSyncSubtitlesUseCase:
             return None
 
         # 2. Sincronizar con alass-cli (fallback ffsubsync) y guardar como VTT
-        synced_path = os.path.join(self._cache_dir, f"sub_{cache_key}_{language}.vtt")
         result = self._sync_service.sync_subtitle(
             raw_srt_path,
             synced_path,

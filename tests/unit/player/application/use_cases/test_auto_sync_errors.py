@@ -37,6 +37,7 @@ def test_contenido_inexistente_es_not_found(missing):
 
 def test_un_temporal_que_no_se_borra_queda_registrado(caplog):
     files = MagicMock()
+    files.exists.side_effect = lambda path: not path.endswith(".synced.vtt")
     files.remove.side_effect = OSError("ocupado")
     use_case, _, _ = _use_case(files)
 

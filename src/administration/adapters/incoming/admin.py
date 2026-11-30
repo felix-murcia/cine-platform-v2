@@ -181,7 +181,7 @@ def admin_subtitles_auto_sync(
 
     media_type = MediaType.MOVIE.value
     try:
-        synced_path = auto_sync.execute(media_type, movie_id, "es")
+        synced_path = auto_sync.execute(media_type, movie_id, "es", force=True)
     except RuntimeError as exc:
         logger.exception("[Admin] Error sincronizando subtitulos")
         raise HTTPException(

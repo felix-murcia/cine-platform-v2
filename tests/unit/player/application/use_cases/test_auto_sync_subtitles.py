@@ -213,7 +213,7 @@ class TestAutoSyncSubtitlesUseCase:
         filename = os.path.basename(result)
         assert not filename.startswith("sub_sync_"), f"Nombre incorrecto: {filename}"
         assert filename.startswith("sub_")
-        assert filename.endswith("_es.vtt")
+        assert filename.endswith("_es.synced.vtt")
 
     def test_requiere_media_type_y_media_id(self, tmp_path):
         """RED: si falta media_type o media_id, lanza ValueError."""
