@@ -173,7 +173,7 @@ export default function DownloadsPage() {
   const [torrentUrl, setTorrentUrl] = useState("");
   const [fileName, setFileName] = useState("");
   const [category, setCategory] = useState("");
-  const [spanishOnly, setSpanishOnly] = useState(true);
+  const [spanishOnly, setSpanishOnly] = useState(false);
   const [status, setStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<{ type: "loading" | "error" | "success"; text: string } | null>(null);
   // El aviso flotante se retira solo; mientras se inicia la descarga permanece.
@@ -257,6 +257,14 @@ export default function DownloadsPage() {
     } catch {
       setStatus({ type: "error", text: "No se pudieron obtener los resultados de búsqueda." });
     }
+  };
+
+  const toggleSpanishOnly = (checked: boolean) => {
+    setSpanishOnly(checked);
+    setCurrentPage(1);
+    if (results.length === 0) return;
+    const visible = checked ? results.filter((r) => r.is_spain_spanish).length : results.length;
+    setStatus({ type: "success", text: `${visible} resultado(s) encontrado(s).` });
   };
 
   const getDownloadSource = (r: SearchResultItem): string | null =>
@@ -840,15 +848,22 @@ export default function DownloadsPage() {
 
           {searchMode === "search" && (
             <div className={styles.searchInputGroup}>
-              <input
-                type="text"
-                className={styles.searchInput}
-                placeholder="Buscar película (ej: The Matrix 1999)..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") performSearch(); }}
-              />
-              <button className={styles.searchButton} onClick={performSearch}>Buscar</button>
+              <div className={styles.searchField}>
+                <Search size={18} aria-hidden="true" />
+                <input
+                  type="search"
+                  className={styles.searchInput}
+                  placeholder="Buscar película (ej: The Matrix 1999)..."
+                  aria-label="Título a buscar"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") performSearch(); }}
+                />
+              </div>
+              <button className={styles.searchButton} onClick={performSearch} aria-label="Buscar">
+                <Search size={18} aria-hidden="true" className={styles.searchButtonIcon} />
+                <span className={styles.searchButtonText}>Buscar</span>
+              </button>
             </div>
           )}
 
@@ -856,7 +871,7 @@ export default function DownloadsPage() {
             <div className={styles.searchInputGroup}>
               <input
                 type="text"
-                className={styles.searchInput}
+                className={`${styles.searchInput} ${styles.searchField}`}
                 placeholder="Pegar URL magnet o torrent..."
                 value={torrentUrl}
                 onChange={(e) => setTorrentUrl(e.target.value)}
@@ -886,7 +901,7 @@ export default function DownloadsPage() {
                 >
                   {torrentFile?.name || "Ningún archivo seleccionado"}
                 </span>
-                <button className={styles.searchButton} type="button" onClick={() => fileInputRef.current?.click()}>Elegir archivo</button>
+                <button className={styles.fileButton} type="button" onClick={() => fileInputRef.current?.click()}>Elegir archivo</button>
               </label>
               <button className={styles.searchButton} type="button" onClick={handleUpload}>Enviar</button>
             </div>
@@ -897,7 +912,7 @@ export default function DownloadsPage() {
               <input
                 type="checkbox"
                 checked={spanishOnly}
-                onChange={(e) => setSpanishOnly(e.target.checked)}
+                onChange={(e) => toggleSpanishOnly(e.target.checked)}
               />
               <span className={styles.filterSlider} />
               <span className={styles.filterLabel}>Mostrar solo resultados en español</span>

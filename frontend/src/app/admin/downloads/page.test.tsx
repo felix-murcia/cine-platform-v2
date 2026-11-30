@@ -862,7 +862,9 @@ describe('DownloadsPage - filtro español y aviso de descarga (112, 113)', () =>
       { ...searchResultWithMagnet, guid: 'la', title: 'Dune LAT', language: 'Latino', is_spain_spanish: false },
     ])
 
-    expect(await screen.findByText('Dune ES')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('checkbox', { name: /solo.*español/i }))
+
+    expect(screen.getByText('Dune ES')).toBeInTheDocument()
     expect(screen.queryByText('Dune LAT')).not.toBeInTheDocument()
   })
 
@@ -903,5 +905,39 @@ describe('DownloadsPage - tamaños en GB (hallazgo 115)', () => {
 
     expect(await screen.findByText('1.7 GB')).toBeInTheDocument()
     expect(screen.queryByText(/\d MB$/)).not.toBeInTheDocument()
+  })
+})
+
+describe('DownloadsPage - diseño de la pestaña Buscar (hallazgo 116)', () => {
+  const filtro = () => screen.getByRole('checkbox', { name: /solo.*español/i })
+
+  it('el filtro de español viene desactivado', () => {
+    renderWithQueryClient(<DownloadsPage />)
+
+    expect(filtro()).not.toBeChecked()
+  })
+
+  it('al activar el filtro se actualiza el número de resultados', async () => {
+    mockPost.mockResolvedValueOnce([
+      { ...searchResultWithMagnet, guid: 'es', is_spain_spanish: true },
+      { ...searchResultWithMagnet, guid: 'en', is_spain_spanish: false },
+    ] as any)
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.change(screen.getByPlaceholderText(/buscar película/i), { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+    expect(screen.getByText('2 resultado(s) encontrado(s).')).toBeInTheDocument()
+
+    fireEvent.click(filtro())
+
+    expect(screen.getByText('1 resultado(s) encontrado(s).')).toBeInTheDocument()
+  })
+
+  it('en móvil los modos y el campo de búsqueda no se apilan', () => {
+    const css = readFileSync('src/app/admin/downloads/page.module.css', 'utf8')
+
+    expect(css).toMatch(/\.searchTabs\s*\{[^}]*grid-template-columns: repeat\(3, 1fr\)/)
+    expect(css).not.toMatch(/\.search(Tabs|InputGroup)\s*\{[^}]*flex-direction: column/)
   })
 })
