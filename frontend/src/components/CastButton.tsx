@@ -1,6 +1,6 @@
 "use client"
 
-import { FilmIcon } from "@/lib/icons"
+import { Tv } from "lucide-react"
 import { CastModal } from "./CastModal"
 
 interface CastButtonProps {
@@ -10,9 +10,9 @@ interface CastButtonProps {
 /** Botón "Enviar a TV" estilo legacy (cast-btn). */
 export function CastButton({ onCast }: CastButtonProps) {
   return (
-    <button className="play-ctrl-btn cast-btn" onClick={onCast}>
-      <FilmIcon width={15} height={15} />
-      <span className="cast-text">Enviar a TV</span>
+    <button className="play-ctrl-btn cast-btn" onClick={onCast} aria-label="Enviar a TV">
+      <Tv aria-hidden="true" />
+      <span className="cast-text">TV</span>
     </button>
   )
 }

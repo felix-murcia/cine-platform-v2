@@ -4,6 +4,7 @@ import { moviePosterSrc } from '@/lib/poster'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api'
 import { VideoPlayer } from '@/components/VideoPlayer'
+import { CastRow, Synopsis } from '@/components/MediaDetails'
 import { CommentList } from '@/components/CommentList'
 import { CommentForm } from '@/components/CommentForm'
 import { useStreamSource } from '@/hooks/useStreamSource'
@@ -88,21 +89,37 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
   const movie = movieQuery.data
   const stream = streamQuery.data
 
-  const posterImgSrc = moviePosterSrc(id, movie.poster) ?? '/images/default.avif'
-  const videoPosterUrl = posterImgSrc
+  const videoPosterUrl = moviePosterSrc(id, movie.poster) ?? '/images/default.avif'
   const genres = movie.genre ? String(movie.genre).split(',').map(g => g.trim()).filter(Boolean) : []
   const actors = movie.actors ? String(movie.actors).split(',').map(s => s.trim()).slice(0, 8) : []
 
   const canResume = stream?.progress?.can_resume
   const resumePosition = stream?.progress?.position || 0
 
+  const header = (
+    <header className="movie-header">
+      <h1>{movie.title}</h1>
+      <div className="movie-meta">
+        {movie.year && <span className="meta-item">{movie.year}</span>}
+        {movie.runtime && <span className="meta-item">{movie.runtime} min</span>}
+        {movie.imdb_rating && (
+          <span className="meta-item rating">★ {movie.imdb_rating.toFixed(1)}</span>
+        )}
+      </div>
+      {canResume && (
+        <p className="resume-hint">
+          Continúa desde {Math.floor(resumePosition / 60)}:{String(Math.floor(resumePosition % 60)).padStart(2, '0')}
+        </p>
+      )}
+    </header>
+  )
+
   return (
     <div className="play-container">
-      <Link href="/catalog" className="text-cine-accent hover:underline inline-block">
-        ← Volver al catálogo
+      <Link href="/catalog" className="play-back">
+        ← Catálogo
       </Link>
 
-      {/* Video section: title row + video wrapper with controls overlay */}
       <section className="video-section">
         {stream ? (
           <VideoPlayer
@@ -112,84 +129,31 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
             mediaType="movie"
             initialTime={canResume ? resumePosition : 0}
             title={movie.title}
-          />
+          >
+            {header}
+          </VideoPlayer>
         ) : (
-          <div className="aspect-video flex items-center justify-center rounded-lg bg-black text-cine-secondary-40">
-            Inicia sesión para reproducir
-          </div>
+          <>
+            <div className="aspect-video flex items-center justify-center rounded-lg bg-black text-cine-secondary-40">
+              Inicia sesión para reproducir
+            </div>
+            {header}
+          </>
         )}
       </section>
 
-      {/* Movie info section */}
       <section className="movie-info">
-        <div className="info-header">
-          <div className="posterContainer">
-            {movie.poster ? (
-              <img
-                src={posterImgSrc}
-                alt={movie.title}
-                className="movie-poster"
-                loading="lazy"
-                onError={(e) => {
-                  e.currentTarget.src = '/images/default.avif'
-                }}
-              />
-            ) : (
-              <div className="movie-poster-placeholder">Sin imagen</div>
-            )}
-          </div>
-          <div className="movie-header">
-            <h2>
-              {movie.title}
-              {movie.year ? <span>  ({movie.year})</span> : null}
-            </h2>
+        {movie.plot && <Synopsis text={movie.plot} />}
 
-            {/* Meta row: runtime · rating */}
-            <div className="movie-meta">
-              {movie.runtime && <span className="meta-item">{movie.runtime} min</span>}
-              {movie.imdb_rating && (
-                <span className="meta-item rating">⭐ {movie.imdb_rating.toFixed(1)}</span>
-              )}
-            </div>
-
-            {/* Genre tags */}
-            {genres.length > 0 && (
-              <div className="genres">
-                {genres.map((g) => (
-                  <span key={g} className="genre-tag">{g}</span>
-                ))}
-              </div>
-            )}
-
-            {/* Plot */}
-            {movie.plot && <p className="plot">{movie.plot}</p>}
-          </div>
-        </div>
-
-        {/* Cast */}
-        {actors.length > 0 && (
-          <>
-            <div className="info-divider" />
-            <div className="cast-section">
-              <h3 className="cast-title">Reparto</h3>
-              <div className="cast-list">
-                {actors.map((actor, i) => (
-                  <span key={i} className="cast-item">{actor}</span>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Resume hint */}
-        {canResume && (
-          <div className="resume-hint">
-            <p>
-              Puedes continuar desde{' '}
-              {Math.floor(resumePosition / 60)}:{String(Math.floor(resumePosition % 60)).padStart(2, '0')}
-            </p>
+        {genres.length > 0 && (
+          <div className="genres">
+            {genres.map((g) => (
+              <span key={g} className="genre-tag">{g}</span>
+            ))}
           </div>
         )}
+
+        {actors.length > 0 && <CastRow names={actors} />}
       </section>
 
       {/* Comments */}
