@@ -127,6 +127,15 @@ def _get_watched_movie_ids(user: Principal | None, uow: CatalogUnitOfWork) -> se
     return uow.progress.get_watched_movie_ids(str(user.id))
 
 
+def _get_movie_progress(
+    user: Principal | None, uow: CatalogUnitOfWork
+) -> dict[str, int]:
+    """Porcentaje de las películas que el usuario tiene a medias."""
+    if user is None:
+        return {}
+    return uow.progress.get_movie_progress_percents(str(user.id))
+
+
 def _get_watched_serie_ids(user: Principal | None, uow: CatalogUnitOfWork) -> set[str]:
     """Obtiene IDs de series vistas (completadas) para un usuario."""
     if user is None:
@@ -169,6 +178,7 @@ def _list_movies(
     current_user: Principal | None = None,
 ) -> MovieListPage:
     watched_ids = _get_watched_movie_ids(current_user, uow)
+    percents = _get_movie_progress(current_user, uow)
     cache = catalog_cache()
 
     def build() -> MovieListPage:
@@ -190,9 +200,10 @@ def _list_movies(
         ),
         f"el listado de películas (limit={limit}, offset={offset})",
     )
-    # La caché se comparte entre usuarios: "visto" se aplica después de leerla.
+    # La caché se comparte entre usuarios: lo de cada uno se aplica al leerla.
     for item in result.items:
         item.is_watched = str(item.id) in watched_ids
+        item.progress_percent = percents.get(str(item.id), 0)
     return result
 
 
@@ -216,6 +227,7 @@ def _list_recent_movies(
 ) -> list[dict]:
     """Devuelve las películas más recientes (sección Novedades) sin poster Base64."""
     watched_ids = _get_watched_movie_ids(current_user, uow)
+    percents = _get_movie_progress(current_user, uow)
     cache = catalog_cache()
 
     def build() -> list[dict]:
@@ -228,7 +240,14 @@ def _list_recent_movies(
         lambda value: cache.set_movies_recent(limit, value),
         f"las películas recientes (limit={limit})",
     )
-    return [{**m, "is_watched": str(m.get("id")) in watched_ids} for m in movies]
+    return [
+        {
+            **m,
+            "is_watched": str(m.get("id")) in watched_ids,
+            "progress_percent": percents.get(str(m.get("id")), 0),
+        }
+        for m in movies
+    ]
 
 
 @router.get("/movies/{movie_id}/poster")

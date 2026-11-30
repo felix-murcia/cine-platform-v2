@@ -24,6 +24,9 @@ class IProgressRepository(ABC):
     def get_watched_movie_ids(self, user_id: str) -> set[str]: ...
 
     @abstractmethod
+    def get_movie_progress_percents(self, user_id: str) -> dict[str, int]: ...
+
+    @abstractmethod
     def get_watched_serie_ids(self, user_id: str) -> set[str]: ...
 
     @abstractmethod

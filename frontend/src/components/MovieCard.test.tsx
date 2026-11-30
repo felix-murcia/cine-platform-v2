@@ -320,3 +320,19 @@ describe('MovieCard watched indicator', () => {
     expect(screen.queryByTestId('watched-badge')).not.toBeInTheDocument()
   })
 })
+
+describe('MovieCard progress bar', () => {
+  it('muestra cuánto lleva una película a medias', () => {
+    renderCard(<MovieCard id="p1" title="A medias" progress_percent={40} />)
+
+    const bar = screen.getByRole('progressbar', { name: 'Película a medias' })
+    expect(bar).toHaveAttribute('aria-valuenow', '40')
+    expect(bar.firstElementChild).toHaveStyle({ width: '40%' })
+  })
+
+  it('no muestra barra si no está empezada', () => {
+    renderCard(<MovieCard id="p2" title="Nueva" />)
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+})

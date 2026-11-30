@@ -88,6 +88,7 @@ class MovieListItemOut(BaseModel):
     language: str | None = None
     created_at: datetime | None = None
     is_watched: bool = False
+    progress_percent: int = 0
 
     class Config:
         from_attributes = True

@@ -133,7 +133,7 @@ def test_list_recent_movies_cache_hit():
     cache.get_movies_recent.return_value = cached
     with patch("src.catalog.adapters.incoming.catalog.catalog_cache", return_value=cache):
         res = _list_recent_movies(limit=5, uow=uow, current_user=None)
-    assert res == [{"title": "T", "is_watched": False}]
+    assert res == [{"title": "T", "is_watched": False, "progress_percent": 0}]
 
 
 def test_list_recent_movies_cache_set_exception():
