@@ -294,7 +294,7 @@ describe('MovieCard watched indicator', () => {
     )
 
     expect(screen.getByTestId('watched-badge')).toBeInTheDocument()
-    expect(screen.getByTestId('watched-badge')).toHaveTextContent('Vista')
+    expect(screen.getByTestId('watched-badge')).toHaveAccessibleName('Vista')
   })
 
   it('does not show WatchedBadge when is_watched is false', () => {
