@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
-import { Search, Download, Sparkles, RefreshCw, History, Loader2, Plus, Play, Trash2, Check, X, Music, AlertTriangle } from "lucide-react";
+import { Search, Download, Sparkles, RefreshCw, History, Loader2, Plus, Play, Trash2, Check, X, Music, AlertTriangle, Pause, Rocket } from "lucide-react";
 import styles from "./page.module.css";
 
 interface TorrentItem {
@@ -1077,34 +1077,34 @@ export default function DownloadsPage() {
                     <div className={styles.dlActions}>
                       {isTorrentOptimizable(t) && (
                         <button
-                          className={`${styles.dlBtnAction} ${styles.dlBtnOptimize}`}
+                          className={`${styles.optBtn} ${styles.optBtnPrimary}`}
                           onClick={() => handleOptimize(t)}
                           disabled={optimizeTorrent.isPending}
-                          title="Optimizar"
-                          aria-label="Optimizar"
                         >
-                          🚀 Optimizar
+                          <Rocket size={16} aria-hidden="true" />
+                          Optimizar
                         </button>
                       )}
                       <button
-                        className={`${styles.dlBtnAction} ${styles.dlBtnPauseResume}`}
+                        className={`${styles.optBtn} ${isTorrentActive(t) ? "" : styles.optBtnWarn}`}
                         onClick={() => handleToggle(t)}
                         disabled={stopTorrent.isPending || startTorrent.isPending}
-                        title={isTorrentActive(t) ? "Pausar" : "Reanudar"}
-                        aria-label={isTorrentActive(t) ? "Pausar" : "Reanudar"}
                       >
-                        {isTorrentActive(t) ? "⏸️" : "▶️"}
+                        {isTorrentActive(t) ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+                        {isTorrentActive(t) ? "Pausar" : "Reanudar"}
                       </button>
                       <button
-                        className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                        className={`${styles.optBtn} ${styles.optBtnDanger}`}
                         onClick={() => handleRemove(t.id)}
                         disabled={removeTorrent.isPending || !canRemoveTorrent(t)}
-                        title={canRemoveTorrent(t) ? "Eliminar" : "Pausa la descarga para eliminarla"}
-                        aria-label="Eliminar"
                       >
-                        🗑️ Eliminar
+                        <Trash2 size={16} aria-hidden="true" />
+                        Eliminar
                       </button>
                     </div>
+                    {!canRemoveTorrent(t) && (
+                      <p className={styles.dlRemoveHint}>Pausa la descarga para eliminarla</p>
+                    )}
                   </div>
                 </div>
               ))}

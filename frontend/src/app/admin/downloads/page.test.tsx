@@ -1111,3 +1111,36 @@ describe('estilos de la cabecera del Historial (hallazgo 130)', () => {
     )
   })
 })
+
+describe('DownloadsPage - botones de cada descarga (hallazgo 131)', () => {
+  const abrir = async (status: string) => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/downloads/torrents' ? [{ ...torrentToPurge, status }] : []),
+    )
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.click(screen.getByRole('tab', { name: /^descargas/i }))
+    await screen.findByText('The Matrix 1999')
+  }
+  const aviso = () => screen.queryByText('Pausa la descarga para eliminarla')
+
+  it('mientras está activa, «Pausar» tiene texto y se explica cómo eliminar', async () => {
+    await abrir('seeding')
+
+    const pausar = screen.getByRole('button', { name: 'Pausar' })
+    expect(pausar.textContent).toBe('Pausar')
+    expect(pausar.className).toContain('optBtn')
+    expect(pausar.className).not.toContain('optBtnWarn')
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeDisabled()
+    expect(aviso()).not.toBeNull()
+  })
+
+  it('en pausa, el botón es naranja, no hay aviso y se puede eliminar', async () => {
+    await abrir('stopped')
+
+    const reanudar = screen.getByRole('button', { name: 'Reanudar' })
+    expect(reanudar.textContent).toBe('Reanudar')
+    expect(reanudar.className).toContain('optBtnWarn')
+    expect(screen.getByRole('button', { name: 'Eliminar' })).toBeEnabled()
+    expect(aviso()).toBeNull()
+  })
+})

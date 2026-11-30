@@ -503,43 +503,6 @@
   flex-wrap: wrap;
 }
 
-.dlBtnAction {
-  background: var(--a-surface-3);
-  border: 1px solid var(--a-border);
-  border-radius: var(--r-sm, 4px);
-  padding: 8px 12px;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  color: var(--a-text-2);
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.dlBtnAction:hover {
-  background: var(--a-accent);
-  border-color: var(--a-accent);
-  transform: translateY(-1px);
-}
-
-.dlBtnAction.btnCancel:hover {
-  background: var(--a-error);
-  border-color: var(--a-error);
-  color: white;
-}
-
-.dlBtnCancel {
-  color: var(--a-error);
-}
-
-.dlBtnCancel:hover {
-  background: var(--a-error);
-  border-color: var(--a-error);
-  color: white;
-}
-
 .dlBtnClose {
   color: var(--a-success);
 }
@@ -547,26 +510,6 @@
 .dlBtnClose:hover {
   background: var(--a-success);
   border-color: var(--a-success);
-  color: white;
-}
-
-.dlBtnOptimize {
-  color: #a855f7;
-}
-
-.dlBtnOptimize:hover {
-  background: #a855f7;
-  border-color: #a855f7;
-  color: white;
-}
-
-.dlBtnPauseResume {
-  color: #22c55e;
-}
-
-.dlBtnPauseResume:hover {
-  background: #22c55e;
-  border-color: #22c55e;
   color: white;
 }
 
@@ -1198,17 +1141,6 @@
     flex-direction: column;
   }
 
-  .dlActions .dlBtnAction {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .dlBtnAction {
-    padding: 8px 10px;
-    font-size: 0.8rem;
-    min-height: 44px;
-  }
-
   .resultsGrid {
     grid-template-columns: 1fr;
   }
@@ -1322,12 +1254,6 @@
     min-height: 44px;
   }
 
-  .dlOptimizeModal .dlBtnAction {
-    min-height: 44px;
-    font-size: 0.875rem;
-    padding: 10px 14px;
-  }
-
   .dlOptimizeModal .dlBtnPrimary {
     min-height: 44px;
     font-size: 0.875rem;
@@ -1363,11 +1289,6 @@
     gap: 6px;
   }
 
-  .dlBtnAction {
-    padding: 6px 10px;
-    font-size: 0.8rem;
-  }
-
   .dlOptimizationCard {
     padding: 14px 16px;
   }
@@ -1390,11 +1311,6 @@
 
   .tabIcon {
     margin-right: 2px;
-  }
-
-  .dlBtnAction {
-    padding: 8px 8px;
-    font-size: 0.75rem;
   }
 
   .dlStatItem {
@@ -1460,7 +1376,6 @@
 
 /* ── FOCUS VISIBLE FOR ACCESSIBILITY ── */
 .dlTab:focus-visible,
-.dlBtnAction:focus-visible,
 .searchPaginationBtn:focus-visible,
 .dlOptimizeModal select:focus-visible,
 .dlOptimizeModal input:focus-visible {
@@ -1471,7 +1386,6 @@
 /* ── REDUCED MOTION ── */
 @media (prefers-reduced-motion: reduce) {
   .dlTab,
-  .dlBtnAction,
   .dlProgressBar,
   .dlOptProgressBar,
   .dlBtnSpin {
@@ -1632,6 +1546,8 @@
 .optBtn:focus-visible { outline: 2px solid var(--a-accent); outline-offset: 2px; }
 .optBtnPrimary { background: var(--a-accent); border-color: var(--a-accent); color: #0A0A0F; }
 .optBtnDanger { background: transparent; border-color: var(--a-error); color: var(--a-error); }
+.optBtnWarn { background: transparent; border-color: var(--a-warn); color: var(--a-warn); }
+.dlRemoveHint { margin: 8px 0 0; font-size: 12px; color: var(--a-text-2); text-align: right; }
 .optBtnOk { background: transparent; border-color: var(--a-ok); color: var(--a-ok); }
 
 @media (max-width: 768px) {
@@ -1640,6 +1556,7 @@
   .optToolbar .optBtn { flex: 1; }
   .optActions .optBtn { flex: 1; }
   .syncRowAction .optBtn { flex: 1; }
+  .dlActions .optBtn { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
