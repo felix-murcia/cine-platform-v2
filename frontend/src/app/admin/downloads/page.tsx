@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
-import { Search, Download, Sparkles, RefreshCw, History, Loader2 } from "lucide-react";
+import { Search, Download, Sparkles, RefreshCw, History, Loader2, Plus, Play, Trash2, Check, X } from "lucide-react";
 import styles from "./page.module.css";
 
 interface TorrentItem {
@@ -218,7 +218,7 @@ export default function DownloadsPage() {
   const nextPage = () => { if (currentPage < totalPages) setCurrentPage(currentPage + 1); };
 
   const { data: torrents, isLoading: downloadsLoading, error: downloadsError } = useDownloads();
-  const { data: jobs, isLoading: jobsLoading, error: jobsError } = useOptimizationJobs();
+  const { data: jobs, isLoading: jobsLoading, error: jobsError, refetch: refetchJobs } = useOptimizationJobs();
   const { data: history = [], isLoading: historyLoading, error: historyError } = useOptimizationHistory();
   const { data: syncMovies = [], isLoading: syncLoading } = useSyncMovies();
 
@@ -1122,17 +1122,19 @@ export default function DownloadsPage() {
       {/* TAB: OPTIMIZACIONES */}
       {activeTab === "optimizations" && (
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
-          <div className={styles.dlSectionHeader}>
+          <div className={styles.optToolbar}>
             <h2 className={styles.cardHeaderTitle}>Optimizaciones Activas</h2>
-            <div className={styles.dlSectionActions}>
-              <button className={styles.dlBtnAction} onClick={() => {}}>Actualizar</button>
-              <button
-                className={`${styles.dlBtnAction} ${styles.dlBtnPrimary}`}
-                onClick={() => { void handleOptimizeFromOptimizationsTab(); }}
-              >
-                + Optimizar archivo
-              </button>
-            </div>
+            <button className={styles.optBtn} onClick={() => { void refetchJobs(); }}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Actualizar
+            </button>
+            <button
+              className={`${styles.optBtn} ${styles.optBtnPrimary}`}
+              onClick={() => { void handleOptimizeFromOptimizationsTab(); }}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Optimizar archivo
+            </button>
           </div>
           {optimizeNotification && (
             <div
@@ -1225,57 +1227,62 @@ export default function DownloadsPage() {
                         <span>{j.progress.toFixed(1)}%</span>
                       </div>
                     </div>
-                    <div className={styles.dlOptActions}>
+                    <div className={styles.optActions}>
                       {isCancelled ? (
                         <>
                           <button
                             onClick={() => handleResumeJob(String(j.id))}
                             disabled={false}
-                            className={`${styles.dlBtnAction} ${styles.dlBtnClose}`}
+                            className={`${styles.optBtn} ${styles.optBtnOk}`}
                             title="Reanudar optimización con los mismos datos"
                             aria-label="Reanudar optimización"
                           >
-                            ▶️ Reanudar
+                            <Play size={16} aria-hidden="true" />
+                            Reanudar
                           </button>
                           <button
                             onClick={() => handleDeleteJob(String(j.id))}
                             disabled={false}
-                            className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                            className={`${styles.optBtn} ${styles.optBtnDanger}`}
                             title="Eliminar optimización"
                             aria-label="Eliminar optimización"
                           >
-                            🗑 Eliminar
+                            <Trash2 size={16} aria-hidden="true" />
+                            Eliminar
                           </button>
                         </>
                       ) : isError ? (
                         <button
                           onClick={() => handleRetryJob(String(j.id), j)}
                           disabled={false}
-                          className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                          className={`${styles.optBtn} ${styles.optBtnDanger}`}
                           title="Reintentar optimización"
                           aria-label="Reintentar optimización"
                         >
-                          🔄 Reintentar
+                          <RefreshCw size={16} aria-hidden="true" />
+                          Reintentar
                         </button>
                       ) : isCompleted ? (
                         <button
                           onClick={() => handleCloseJob(String(j.id))}
                           disabled={false}
-                          className={`${styles.dlBtnAction} ${styles.dlBtnClose}`}
+                          className={`${styles.optBtn} ${styles.optBtnOk}`}
                           title="Cerrar y eliminar del historial"
                           aria-label="Cerrar y eliminar del historial"
                         >
-                          ✅ Cerrar
+                          <Check size={16} aria-hidden="true" />
+                          Cerrar
                         </button>
                       ) : (
                         <button
                           onClick={() => handleCancelJob(String(j.id))}
                           disabled={false}
-                          className={`${styles.dlBtnAction} ${styles.dlBtnCancel}`}
+                          className={`${styles.optBtn} ${styles.optBtnDanger}`}
                           title="Cancelar optimización"
                           aria-label="Cancelar optimización"
                         >
-                          ❌ Cancelar
+                          <X size={16} aria-hidden="true" />
+                          Cancelar
                         </button>
                       )}
                     </div>

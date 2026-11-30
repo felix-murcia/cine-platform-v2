@@ -739,7 +739,7 @@ describe('DownloadsPage - pestaña Optimizaciones', () => {
     })
     fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /\+ optimizar archivo/i }))
+      fireEvent.click(screen.getByRole('button', { name: /^optimizar archivo$/i }))
     })
 
     await waitFor(() => {
@@ -761,7 +761,7 @@ describe('DownloadsPage - pestaña Optimizaciones', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /\+ optimizar archivo/i }))
+      fireEvent.click(screen.getByRole('button', { name: /^optimizar archivo$/i }))
     })
 
     // Debe abrir el modal de optimización (patrón legacy), no el banner de error
@@ -939,5 +939,33 @@ describe('DownloadsPage - diseño de la pestaña Buscar (hallazgo 116)', () => {
 
     expect(css).toMatch(/\.searchTabs\s*\{[^}]*grid-template-columns: repeat\(3, 1fr\)/)
     expect(css).not.toMatch(/\.search(Tabs|InputGroup)\s*\{[^}]*flex-direction: column/)
+  })
+})
+
+describe('DownloadsPage - botones de Optimizaciones (hallazgo 117)', () => {
+  const abrirPestana = async () => {
+    renderWithQueryClient(<DownloadsPage />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: /optimizaciones/i }))
+    })
+  }
+  const consultas = () => mockGet.mock.calls.filter(([url]) => url === '/optimizer/jobs').length
+
+  it('«Actualizar» vuelve a pedir la lista de optimizaciones', async () => {
+    await abrirPestana()
+    const antes = consultas()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^actualizar$/i }))
+    })
+
+    expect(consultas()).toBeGreaterThan(antes)
+  })
+
+  it('en móvil los botones van en fila, no apilados', () => {
+    const css = readFileSync('src/app/admin/downloads/page.module.css', 'utf8')
+
+    expect(css).toMatch(/\.optToolbar\s*\{[^}]*display: flex/)
+    expect(css).not.toMatch(/\.opt(Toolbar|Actions)\s*\{[^}]*flex-direction: column/)
   })
 })
