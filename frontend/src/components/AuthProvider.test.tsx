@@ -8,7 +8,11 @@ vi.mock('@/lib/api', () => ({
   apiClient: { get: vi.fn() },
 }))
 
+const navegacion = vi.hoisted(() => ({ ruta: '/catalog' }))
+vi.mock('next/navigation', () => ({ usePathname: () => navegacion.ruta }))
+
 const mockGet = vi.mocked(apiClient.get)
+const replace = vi.fn()
 
 const userFixture = {
   id: 'u1',
@@ -22,6 +26,9 @@ describe('AuthProvider - rehidratacion de sesion', () => {
   beforeEach(() => {
     useAuthStore.setState({ user: null, isAuthenticated: false })
     mockGet.mockReset()
+    replace.mockReset()
+    navegacion.ruta = '/catalog'
+    vi.stubGlobal('location', { replace })
   })
 
   it('llamada a GET /users/auth/me al montar si no hay usuario en el store', async () => {
@@ -52,23 +59,57 @@ describe('AuthProvider - rehidratacion de sesion', () => {
     })
   })
 
-  it('no llama a /users/auth/me si ya hay usuario en el store', () => {
-    useAuthStore.setState({
-      user: userFixture,
-      isAuthenticated: true,
-    })
-
-    render(
+  it('vuelve a comprobar la sesion al cambiar de pantalla (123)', async () => {
+    mockGet.mockResolvedValue(userFixture)
+    const arbol = (
       <AuthProvider>
-        <span data-testid="hijo">hijo</span>
+        <span>hijo</span>
+      </AuthProvider>
+    )
+    const { rerender } = render(arbol)
+    await vi.waitFor(() => expect(useAuthStore.getState().user).toEqual(userFixture))
+
+    navegacion.ruta = '/movies/1'
+    rerender(
+      <AuthProvider>
+        <span>otra</span>
       </AuthProvider>,
     )
 
-    expect(mockGet).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2))
+  })
+
+  it('sin sesion lleva al login (123)', async () => {
+    useAuthStore.setState({ user: userFixture, isAuthenticated: true })
+    mockGet.mockRejectedValue(new Error('API error 401: {}'))
+
+    render(
+      <AuthProvider>
+        <span>hijo</span>
+      </AuthProvider>,
+    )
+
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/login'))
+    expect(useAuthStore.getState().user).toBeNull()
+  })
+
+  it('un fallo del servidor no cierra la sesion (123)', async () => {
+    useAuthStore.setState({ user: userFixture, isAuthenticated: true })
+    mockGet.mockRejectedValue(new Error('API error 502: '))
+
+    render(
+      <AuthProvider>
+        <span>hijo</span>
+      </AuthProvider>,
+    )
+
+    await vi.waitFor(() => expect(useAuthStore.getState().isLoading).toBe(false))
+    expect(replace).not.toHaveBeenCalled()
+    expect(useAuthStore.getState().user).toEqual(userFixture)
   })
 
   it('deja el store vacio cuando /users/auth/me falla (sin sesion)', async () => {
-    mockGet.mockRejectedValue(new Error('401'))
+    mockGet.mockRejectedValue(new Error('API error 401: {}'))
 
     render(
       <AuthProvider>
