@@ -825,3 +825,20 @@ describe('DownloadsPage - reintentar optimización', () => {
     expect(mockPost).toHaveBeenCalledWith('/optimizer/retry/j1')
   })
 })
+
+describe('DownloadsPage - resultados en móvil (hallazgo 111)', () => {
+  it('cada dato de la pantalla real lleva su etiqueta', async () => {
+    mockPost.mockResolvedValueOnce([searchResultWithMagnet as any])
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.change(screen.getByPlaceholderText(/buscar película/i), { target: { value: 'matrix' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^buscar$/i }))
+    })
+
+    const row = (await screen.findByText('The Matrix 1999')).closest('tr') as HTMLElement
+
+    expect(Array.from(row.querySelectorAll('td[data-label]'), (td) => td.getAttribute('data-label'))).toEqual([
+      'Indexer', 'Seeders', 'Leechers', 'Tamaño',
+    ])
+  })
+})

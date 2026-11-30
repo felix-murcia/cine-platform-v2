@@ -2219,4 +2219,10 @@
     color: var(--a-text-2);
     font-size: 12px;
   }
+
+  .resultsTable td:last-child button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
 }

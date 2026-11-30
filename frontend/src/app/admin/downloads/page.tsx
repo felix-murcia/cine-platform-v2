@@ -953,10 +953,10 @@ export default function DownloadsPage() {
                   {currentResults.map((r) => (
                     <tr key={r.guid}>
                       <td>{r.title}</td>
-                      <td>{r.indexer}</td>
-                      <td>{r.seeders}</td>
-                      <td>{r.leechers}</td>
-                      <td>{(r.size / 1024 / 1024).toFixed(2)} MB</td>
+                      <td data-label="Indexer">{r.indexer}</td>
+                      <td data-label="Seeders">{r.seeders}</td>
+                      <td data-label="Leechers">{r.leechers}</td>
+                      <td data-label="Tamaño">{(r.size / 1024 / 1024).toFixed(2)} MB</td>
                       <td>
                         <button
                           className={styles.searchButton}
