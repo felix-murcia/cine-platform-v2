@@ -1,5 +1,6 @@
 """Rutas de API v1 - Usuarios y autenticación OAuth2"""
 
+import logging
 from datetime import timedelta
 from secrets import token_urlsafe
 from urllib.parse import urlencode
@@ -53,8 +54,11 @@ from src.user.application.use_cases.update_user import (
     UpdateUserPayload,
     UpdateUserUseCase,
 )
+from src.user.domain.exceptions import InactiveUserError, OAuthLoginError
 from src.user.domain.models import User
 from src.user.domain.ports.out.unit_of_work import UserUnitOfWork
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -241,47 +245,50 @@ def _redirect_to_frontend(response: Response) -> Response:
     return new_response
 
 
+def _back_to_login(error: str) -> RedirectResponse:
+    """El callback es una navegación del navegador: sus fallos no devuelven JSON."""
+    return RedirectResponse(
+        f"{PUBLIC_FRONTEND_URL}/login?{urlencode({'error': error})}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
 @router.get("/auth/callback", tags=["auth"])
 def oauth2_callback(
     request: Request,
     response: Response,
     code: str | None = Query(None),
-    state: str = Query(...),
+    state: str = Query(""),
     error: str | None = Query(None),
     uow: UserUnitOfWork = Depends(get_uow),
 ):
     """Callback BFF: recibe code del servidor OAuth2, canjea por token,
     fija cookies de sesión y redirige al frontend."""
     if error:
-        query = urlencode({"error": error})
-        return RedirectResponse(
-            f"{PUBLIC_FRONTEND_URL}/login?{query}",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-
-    if not code:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Falta código de autorización",
-        )
+        return _back_to_login(error)
 
     # Recuperar code_verifier de la cookie httpOnly
     cv_cookie_name = f"cv_{state}"
     code_verifier = request.cookies.get(cv_cookie_name)
-    if not code_verifier:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="PKCE verifier expirado o inválido",
-        )
+    if not code or not code_verifier:
+        logger.warning("Retorno OAuth2 sin código o con el PKCE caducado")
+        return _back_to_login("login_failed")
 
-    tokens = CompleteOAuthLoginUseCase(
-        oauth2_client(),
-        uow.users,
-        uow.users,
-        uow.refresh_tokens,
-        jwt_service(),
-        REFRESH_TOKEN_TTL_DAYS,
-    ).execute(code, code_verifier)
+    try:
+        tokens = CompleteOAuthLoginUseCase(
+            oauth2_client(),
+            uow.users,
+            uow.users,
+            uow.refresh_tokens,
+            jwt_service(),
+            REFRESH_TOKEN_TTL_DAYS,
+        ).execute(code, code_verifier)
+    except InactiveUserError:
+        logger.warning("Inicio de sesión de una cuenta inactiva", exc_info=True)
+        return _back_to_login("inactive")
+    except OAuthLoginError:
+        logger.warning("Inicio de sesión OAuth2 fallido", exc_info=True)
+        return _back_to_login("login_failed")
 
     _set_login_cookies(response, tokens)
     # Borrar cookie PKCE
