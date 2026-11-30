@@ -969,3 +969,18 @@ describe('DownloadsPage - botones de Optimizaciones (hallazgo 117)', () => {
     expect(css).not.toMatch(/\.opt(Toolbar|Actions)\s*\{[^}]*flex-direction: column/)
   })
 })
+
+describe('DownloadsPage - barra del Sincronizador (hallazgo 119)', () => {
+  it('usa la barra de búsqueda destacada y un «Actualizar» con aspecto activo', async () => {
+    renderWithQueryClient(<DownloadsPage />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: /sincronizador/i }))
+    })
+
+    const campo = screen.getByRole('searchbox', { name: /buscar película/i })
+    expect(campo.parentElement?.className).toContain('searchField')
+    const boton = screen.getByRole('button', { name: /^actualizar$/i })
+    expect(boton.className).toContain('optBtn')
+    expect(boton).toBeEnabled()
+  })
+})

@@ -1305,23 +1305,26 @@ export default function DownloadsPage() {
       {/* TAB: SINCRONIZADOR */}
       {activeTab === "sync" && (
         <div className={`${styles.dlTabContent} ${styles.dlTabContentActive}`}>
-          <div className={styles.dlSectionHeader}>
-            <h2 className={styles.cardHeaderTitle}>Sincronizador Automático de Subtítulos</h2>
-            <div className={styles.syncInputGroup}>
+          <h2 className={`${styles.cardHeaderTitle} ${styles.syncTitle}`}>Sincronizador Automático de Subtítulos</h2>
+          <div className={styles.syncToolbar}>
+            <div className={styles.searchField}>
+              <Search size={18} aria-hidden="true" />
               <input
-                type="text"
+                type="search"
                 placeholder="Buscar película..."
-                className={styles.dlSyncInput}
+                aria-label="Buscar película"
+                className={styles.searchInput}
                 value={syncQuery}
                 onChange={(e) => setSyncQuery(e.target.value)}
               />
-              <button
-                className={styles.dlBtnAction}
-                onClick={() => queryClient.invalidateQueries({ queryKey: ["catalog-sync-movies"] })}
-              >
-                Actualizar
-              </button>
             </div>
+            <button
+              className={styles.optBtn}
+              onClick={() => queryClient.invalidateQueries({ queryKey: ["catalog-sync-movies"] })}
+            >
+              <RefreshCw size={16} aria-hidden="true" />
+              Actualizar
+            </button>
           </div>
           {syncNotification && (
             <div

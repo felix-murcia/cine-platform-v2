@@ -658,27 +658,6 @@
 }
 
 /* ── SYNC INPUT ── */
-.dlSyncInput {
-  flex: 1;
-  min-width: 0;
-  padding: 12px 14px;
-  background: var(--a-surface-2);
-  border: 1px solid var(--a-border);
-  border-radius: var(--a-r);
-  color: var(--a-text-1);
-  font-size: 16px;
-  min-height: 44px;
-}
-
-.dlSyncInput:focus {
-  outline: none;
-  border-color: var(--a-accent);
-  box-shadow: 0 0 0 3px var(--a-accent-dim);
-}
-
-.dlSyncInput::placeholder {
-  color: var(--a-text-3);
-}
 
 /* ── METRICS ── */
 .metricsGrid {
@@ -1030,14 +1009,6 @@
 
 /* Sincronizador de subtítulos (integrado en Descargas) */
 
-.syncInputGroup {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-
 /* ── LISTA DE OPTIMIZACIONES (patrón legacy: process-card) ── */
 .dlOptimizationList {
   display: flex;
@@ -1386,25 +1357,6 @@
     gap: 6px;
   }
 
-  .syncInputGroup {
-    flex-direction: column;
-    gap: 10px;
-    width: 100%;
-  }
-
-  .syncInputGroup .dlBtnAction {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .dlSyncInput {
-    width: 100%;
-    min-width: 0;
-    font-size: 16px;
-    padding: 12px 14px;
-    min-height: 44px;
-  }
-
   .searchPagination {
     flex-direction: column;
     gap: 10px;
@@ -1592,7 +1544,6 @@
 .dlTab:focus-visible,
 .dlBtnAction:focus-visible,
 .searchPaginationBtn:focus-visible,
-.dlSyncInput:focus-visible,
 .dlOptimizeModal select:focus-visible,
 .dlOptimizeModal input:focus-visible {
   outline: 2px solid var(--a-accent);
@@ -1774,3 +1725,7 @@
 @media (prefers-reduced-motion: reduce) {
   .optBtn { transition: none; }
 }
+
+/* ── PESTAÑA SINCRONIZADOR ── campo de búsqueda y recarga en una fila */
+.syncTitle { margin-bottom: 12px; }
+.syncToolbar { display: flex; gap: 8px; margin-bottom: 20px; }
