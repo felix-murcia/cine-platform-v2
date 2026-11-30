@@ -586,7 +586,7 @@ describe('DownloadsPage - pestaña Sincronizador', () => {
     await waitFor(() => {
       const btn = screen.getByRole('button', { name: /sincronizar/i })
       expect(btn).toBeEnabled()
-      expect(btn.textContent).toContain('✅')
+      expect(btn.querySelector('[aria-label="Sincronizado"]')).not.toBeNull()
     })
   })
 })
@@ -1044,5 +1044,25 @@ describe('DownloadsPage - refresco al optimizar un archivo (hallazgo 118)', () =
 
     expect(invalidar).toHaveBeenCalledWith({ queryKey: ['optimization-jobs'] })
     invalidar.mockRestore()
+  })
+})
+
+describe('DownloadsPage - botón de cada fila del Sincronizador (hallazgo 129)', () => {
+  it('tiene el estilo de las otras pestañas, con icono en vez de emoji', async () => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.startsWith('/catalog/movies/filter')
+          ? { items: [{ id: 'm1', title: 'Sinners', year: 2025 }], total: 1, limit: 100, offset: 0 }
+          : [],
+      ),
+    )
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.click(screen.getByRole('tab', { name: /sincronizador/i }))
+
+    const boton = await screen.findByRole('button', { name: /sincronizar subtítulos/i })
+
+    expect(boton.className).toContain('optBtn')
+    expect(boton.querySelector('svg')).not.toBeNull()
+    expect(boton.textContent).toBe('Sincronizar Subtítulos')
   })
 })
