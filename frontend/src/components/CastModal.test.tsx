@@ -25,7 +25,9 @@ describe('CastModal (hallazgo 103)', () => {
     fireEvent.click(screen.getByText(tab))
     await screen.findByText(device)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect(screen.getByRole('button', { name: new RegExp(`${device}.*Enviar`) })).toBeTruthy()
+    // Hallazgo 105: toda la fila envía, no solo la etiqueta.
+    fireEvent.click(screen.getByText(device))
 
     await waitFor(() =>
       expect(apiClient.post).toHaveBeenCalledWith(
