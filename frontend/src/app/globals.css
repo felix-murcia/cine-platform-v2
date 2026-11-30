@@ -779,6 +779,7 @@ img { display: block; max-width: 100%; }
 
 /* ── PAGE TOPBAR ── */
 .page-topbar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;

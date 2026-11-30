@@ -2,6 +2,7 @@
 
 import { Suspense } from "react"
 import UserDropdown from "@/components/UserDropdown"
+import { CatalogSearch } from "@/components/CatalogSearch"
 import { SeriesGrid } from "@/components/SeriesGrid"
 import { SeriesGridSkeleton } from "@/components/SeriesGridSkeleton"
 
@@ -14,6 +15,7 @@ export default function SeriesPage() {
           <h1 className="page-heading">Series</h1>
         </div>
         <div className="page-topbar-right flex items-center gap-4">
+          <CatalogSearch kind="series" />
           <UserDropdown />
         </div>
       </div>

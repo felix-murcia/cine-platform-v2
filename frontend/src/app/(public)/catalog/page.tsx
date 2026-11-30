@@ -2,6 +2,7 @@
 
 import { Suspense } from "react"
 import UserDropdown from "@/components/UserDropdown"
+import { CatalogSearch } from "@/components/CatalogSearch"
 import { MovieGrid } from "@/components/MovieGrid"
 import { MovieGridSkeleton } from "@/components/MovieGridSkeleton"
 
@@ -14,6 +15,7 @@ export default function CatalogPage() {
           <h1 className="page-heading">Películas</h1>
         </div>
         <div className="page-topbar-right flex items-center gap-4">
+          <CatalogSearch kind="movies" />
           <UserDropdown />
         </div>
       </div>
