@@ -58,29 +58,19 @@ describe('MovieCard estructura', () => {
     expect(screen.getByTestId('poster-placeholder')).toBeInTheDocument()
     expect(screen.getByTestId('poster-image')).toBeInTheDocument()
     expect(screen.getByTestId('media-title')).toHaveTextContent('Pelicula')
-    expect(screen.getByTestId('media-year')).toHaveTextContent('(2024)')
   })
 
-  it('muestra el año al lado del título: Pelicula (2024)', () => {
-    renderCard(
-      <MovieCard
-        id="m1"
-        title="Pelicula"
-        has_poster
-        year={2024}
-        genre="Drama"
-      />
-    )
+  it('en una película deja el título sin el año (155)', () => {
+    renderCard(<MovieCard id="m1" title="Pelicula" has_poster year={2024} />)
 
     expect(screen.getByTestId('media-title')).toHaveTextContent('Pelicula')
-    expect(screen.getByTestId('media-year')).toHaveTextContent('(2024)')
+    expect(screen.queryByTestId('media-year')).not.toBeInTheDocument()
   })
 
-  it('no muestra año cuando no lo hay', () => {
-    renderCard(<MovieCard id="m2" title="Sin año" has_poster={false} />)
+  it('en una serie conserva el año, que su detalle no muestra', () => {
+    renderCard(<MovieCard id="s1" title="Serie" has_poster year={2024} mediaType="serie" />)
 
-    expect(screen.getByTestId('media-title')).toHaveTextContent('Sin año')
-    expect(screen.queryByTestId('media-year')).not.toBeInTheDocument()
+    expect(screen.getByTestId('media-year')).toHaveTextContent('(2024)')
   })
 
   it('póster arriba, título abajo (orden visual correcto)', () => {

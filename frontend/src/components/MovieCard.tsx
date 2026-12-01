@@ -182,7 +182,7 @@ export const MovieCard = memo(function MovieCard({
           >
             {title}
           </h3>
-          {year && <span className={styles.year} data-testid="media-year">({year})</span>}
+          {mediaType === 'serie' && year && <span className={styles.year} data-testid="media-year">({year})</span>}
         </div>
 
         {user && !authLoading && (
