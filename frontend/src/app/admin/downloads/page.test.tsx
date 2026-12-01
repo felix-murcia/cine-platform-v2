@@ -471,72 +471,50 @@ describe('DownloadsPage - pestaña Sincronizador', () => {
     expect(titleScope).not.toContainElement(button)
   })
 
-  it('filtra peliculas por nombre', async () => {
-    mockGet.mockImplementation((url: string) => {
-      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
-      if (url === '/optimizer/jobs') return Promise.resolve([])
-      if (url.startsWith('/catalog/movies/filter')) {
-        return Promise.resolve({
-          items: [
-            { id: '11111111-1111-1111-1111-111111111111', title: 'Sinners', year: 2025, path: '/media/a/Sinners.mp4' },
-            { id: '22222222-2222-2222-2222-222222222222', title: 'Dune', year: 2021, path: '/media/b/Dune.mp4' },
-          ],
-          total: 2,
-          limit: 100,
-          offset: 0,
-        })
-      }
-      return Promise.resolve([])
-    })
+  const catalogo = Array.from({ length: 130 }, (_, i) => ({
+    id: `m${i + 1}`,
+    title: i === 129 ? 'Zulú' : `Película ${i + 1}`,
+    year: 2020,
+  }))
+  const servirCatalogo = (url: string) => {
+    if (!url.startsWith('/catalog/movies/')) return Promise.resolve([])
+    const { pathname, searchParams } = new URL(url, 'http://test')
+    const q = (searchParams.get('q') ?? '').toLowerCase()
+    const found = pathname.endsWith('/search')
+      ? catalogo.filter((m) => m.title.toLowerCase().includes(q))
+      : catalogo
+    const offset = Number(searchParams.get('offset'))
+    const limit = Number(searchParams.get('limit'))
+    return Promise.resolve({ items: found.slice(offset, offset + limit), total: found.length })
+  }
 
+  it('busca en todo el catálogo, no solo en la página cargada', async () => {
+    mockGet.mockImplementation(servirCatalogo)
     renderWithQueryClient(<DownloadsPage />)
-
     fireEvent.click(screen.getByRole('tab', { name: /sincronizador/i }))
-    await waitFor(() => {
-      expect(screen.getByText('Sinners (2025)')).toBeInTheDocument()
-    })
+    await screen.findByText('Película 1 (2020)')
 
-    fireEvent.change(screen.getByPlaceholderText('Buscar película...'), { target: { value: 'dune' } })
+    fireEvent.change(screen.getByPlaceholderText('Buscar película...'), { target: { value: 'zulú' } })
 
-    await waitFor(() => {
-      expect(screen.queryByText('Sinners (2025)')).not.toBeInTheDocument()
-      expect(screen.getByText('Dune (2021)')).toBeInTheDocument()
-    })
+    expect(await screen.findByText('Zulú (2020)')).toBeInTheDocument()
+    expect(screen.queryByText('Película 1 (2020)')).not.toBeInTheDocument()
   })
 
-  it('pagina la lista de 20 en 20', async () => {
-    const movies = Array.from({ length: 25 }, (_, i) => ({
-      id: `33333333-3333-3333-3333-${String(i + 1).padStart(12, '0')}`,
-      title: `Película ${i + 1}`,
-      year: 2020,
-      path: `/media/p/P${i + 1}.mp4`,
-    }))
-
-    mockGet.mockImplementation((url: string) => {
-      if (url.startsWith('/downloads/torrents')) return Promise.resolve([])
-      if (url === '/optimizer/jobs') return Promise.resolve([])
-      if (url.startsWith('/catalog/movies/filter')) {
-        return Promise.resolve({ items: movies, total: 25, limit: 100, offset: 0 })
-      }
-      return Promise.resolve([])
-    })
-
+  it('pagina todo el catálogo de 20 en 20 y la búsqueda vuelve a la primera', async () => {
+    mockGet.mockImplementation(servirCatalogo)
     renderWithQueryClient(<DownloadsPage />)
-
     fireEvent.click(screen.getByRole('tab', { name: /sincronizador/i }))
-    await waitFor(() => {
-      expect(screen.getAllByRole('button', { name: /sincronizar/i })).toHaveLength(20)
-    })
-    expect(screen.getByText('1 de 2')).toBeInTheDocument()
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
-    })
+    expect(await screen.findByText('1 de 7')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /sincronizar/i })).toHaveLength(20)
 
-    await waitFor(() => {
-      expect(screen.getAllByRole('button', { name: /sincronizar/i })).toHaveLength(5)
-      expect(screen.getByText('2 de 2')).toBeInTheDocument()
-    })
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(await screen.findByText('Película 21 (2020)')).toBeInTheDocument()
+    expect(screen.getByText('2 de 7')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByPlaceholderText('Buscar película...'), { target: { value: 'película' } })
+    expect(await screen.findByText('1 de 7')).toBeInTheDocument()
+    expect(await screen.findByText('Película 1 (2020)')).toBeInTheDocument()
   })
 
   it('muestra spinner al sincronizar y check verde al terminar', async () => {

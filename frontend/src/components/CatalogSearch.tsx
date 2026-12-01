@@ -5,13 +5,13 @@ import { useRouter } from 'next/navigation'
 import { KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
+import { useConPausa } from '@/hooks/useConPausa'
 import { apiClient } from '@/lib/api'
 import { moviePosterSrc } from '@/lib/poster'
 import { PosterImage } from './PosterImage'
 import styles from './CatalogSearch.module.css'
 
 const MIN_LETRAS = 2
-const PAUSA_MS = 250
 
 interface Resultado {
   id: string
@@ -25,15 +25,6 @@ interface Resultado {
 const SECCIONES = {
   movies: { etiqueta: 'Buscar películas', ruta: '/movies', poster: (r: Resultado) => moviePosterSrc(r.id, r.poster) },
   series: { etiqueta: 'Buscar series', ruta: '/series', poster: (r: Resultado) => r.poster },
-}
-
-function useConPausa(valor: string) {
-  const [estable, setEstable] = useState(valor)
-  useEffect(() => {
-    const espera = setTimeout(() => setEstable(valor), PAUSA_MS)
-    return () => clearTimeout(espera)
-  }, [valor])
-  return estable
 }
 
 export function CatalogSearch({ kind }: { kind: keyof typeof SECCIONES }) {
