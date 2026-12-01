@@ -18,6 +18,15 @@ class EpisodeLookup(Protocol):
     def get_episode_by_id(self, episode_id: str) -> PlayableMedia | None: ...
 
 
+class StoredMovie(Protocol):
+    id: UUID | None
+    path: str
+
+
+class MovieListing(Protocol):
+    def list_all(self) -> list[StoredMovie]: ...
+
+
 class MediaUnitOfWork(Protocol):
     @property
     def movies(self) -> MovieLookup: ...

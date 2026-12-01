@@ -3850,6 +3850,63 @@
         ]
       }
     },
+    "/api/v1/admin/subtitles/synced": {
+      "get": {
+        "description": "Películas que ya tienen subtítulos sincronizados en español.",
+        "operationId": "admin_synced_subtitles_api_v1_admin_subtitles_synced_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "title": "Response Admin Synced Subtitles Api V1 Admin Subtitles Synced Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Synced Subtitles",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/sync": {
       "post": {
         "description": "Ejecuta la sincronización completa del catálogo.",

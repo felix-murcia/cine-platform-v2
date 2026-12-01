@@ -642,6 +642,16 @@
   min-width: 0;
 }
 
+/* Marca de subtítulos sincronizados, arriba a la derecha */
+.syncedBadge {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 50%;
+  background: #15803d;
+  color: #fff;
+}
+
 /* Boton de accion bajo el titulo (pestaña Sincronizador) */
 .syncRowAction {
   margin-top: 12px;
