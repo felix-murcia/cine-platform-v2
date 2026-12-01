@@ -99,7 +99,8 @@ export function VideoPlayer({
   }, [userId, mediaId, mediaType])
 
   const scheduleSave = useCallback(() => {
-    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
+    // No se reinicia: `timeupdate` llega varias veces por segundo.
+    if (saveTimeoutRef.current) return
     saveTimeoutRef.current = setTimeout(() => {
       saveTimeoutRef.current = null
       void flushProgress()

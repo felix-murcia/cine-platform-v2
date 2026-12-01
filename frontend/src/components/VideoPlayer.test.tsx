@@ -107,6 +107,25 @@ describe('VideoPlayer', () => {
     })
   })
 
+  it('guarda el progreso mientras se reproduce, sin esperar a la pausa', () => {
+    vi.useFakeTimers()
+    render(<VideoPlayer streamUrl="/stream/movie/1.m3u8" mediaId="movie-1" mediaType="movie" />)
+    const video = screen.getByTestId('video-player') as HTMLVideoElement
+
+    // Como el navegador: varios timeupdate por segundo durante 7 s.
+    for (let step = 1; step <= 28; step++) {
+      video.currentTime = step / 4
+      fireEvent.timeUpdate(video)
+      vi.advanceTimersByTime(250)
+    }
+
+    const positions = mockPost.mock.calls
+      .filter(([url]) => url === '/player/progress')
+      .map(([, body]) => (body as { position: number }).position)
+    expect(positions).toEqual([3, 6])
+    vi.useRealTimers()
+  })
+
   it('no registra progreso cuando no hay usuario autenticado ni mediaId', () => {
     render(<VideoPlayer streamUrl="/stream/movie/1.m3u8" poster="/poster.jpg" />)
 
