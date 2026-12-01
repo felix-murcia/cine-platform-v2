@@ -63,6 +63,7 @@ services:
       - REDIS_URL=${DOCKER_REDIS_URL:?}
       - SERVER_HOST=${DOCKER_SERVER_HOST:?}
       - MOVIES_FOLDER=/media/movies
+      - SUBTITLE_CACHE_DIR=/shared/subtitles
       - SERIES_FOLDER=/media/series
       - FFMPEG_API_URL=${DOCKER_FFMPEG_API_URL:?}
     volumes:
@@ -70,6 +71,7 @@ services:
       - /mnt/DATA_2TB/audiovisual/series:/media/series:ro
       - /mnt/DATA_2TB/administracion-peliculas/downloads:/downloads:rw
       - /mnt/DATA_2TB/administracion-peliculas/ffmpeg/outputs:/shared/outputs:rw
+      - /mnt/DATA_2TB/administracion-peliculas/subtitles:/shared/subtitles:rw
     depends_on:
       postgres:
         condition: service_healthy
