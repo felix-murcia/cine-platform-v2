@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useConPausa } from "@/hooks/useConPausa";
 import { apiClient } from "@/lib/api";
 import { jobsPollInterval, torrentsPollInterval } from "@/lib/pollInterval";
 import { useAddTorrent, useStopTorrent, useStartTorrent, useRemoveTorrent, useOptimizeTorrent, useGpuStatus } from "@/components/DownloadsList";
@@ -114,15 +115,23 @@ function useOptimizationHistory() {
   });
 }
 
-function useSyncMovies() {
+const SYNC_PAGE_SIZE = 20;
+
+function useSyncMovies(query: string, page: number) {
   return useQuery({
-    queryKey: ["catalog-sync-movies"],
+    queryKey: ["catalog-sync-movies", query, page],
     queryFn: async () => {
-      const data = await apiClient.get<{ items?: CatalogMovie[] }>(
-        "/catalog/movies/filter?limit=100",
+      const params = new URLSearchParams({
+        limit: String(SYNC_PAGE_SIZE),
+        offset: String((page - 1) * SYNC_PAGE_SIZE),
+      });
+      if (query) params.set("q", query);
+      const data = await apiClient.get<{ items?: CatalogMovie[]; total?: number }>(
+        `/catalog/movies/${query ? "search" : "filter"}?${params}`,
       );
-      return data?.items ?? [];
+      return { items: data?.items ?? [], total: data?.total ?? 0 };
     },
+    placeholderData: keepPreviousData,
     retry: false,
   });
 }
@@ -219,22 +228,15 @@ export default function DownloadsPage() {
   const { data: torrents, isLoading: downloadsLoading, error: downloadsError, refetch: refetchDownloads } = useDownloads();
   const { data: jobs, isLoading: jobsLoading, error: jobsError, refetch: refetchJobs } = useOptimizationJobs();
   const { data: history = [], isLoading: historyLoading, error: historyError, refetch: refetchHistory } = useOptimizationHistory();
-  const { data: syncMovies = [], isLoading: syncLoading } = useSyncMovies();
+  const syncTerm = useConPausa(syncQuery.trim());
+  const { data: syncResults, isLoading: syncLoading } = useSyncMovies(syncTerm, syncPage);
   const { data: syncedMovieIds } = useSyncedSubtitles();
-
-  const filteredSyncMovies = syncMovies.filter(
-    (m) => !syncQuery.trim() || (m.title || "").toLowerCase().includes(syncQuery.trim().toLowerCase()),
-  );
-  const syncResultsPerPage = 20;
-  const syncTotalPages = Math.max(1, Math.ceil(filteredSyncMovies.length / syncResultsPerPage));
-  const paginatedSyncMovies = filteredSyncMovies.slice(
-    (syncPage - 1) * syncResultsPerPage,
-    syncPage * syncResultsPerPage,
-  );
+  const syncMovies = syncResults?.items ?? [];
+  const syncTotalPages = Math.max(1, Math.ceil((syncResults?.total ?? 0) / SYNC_PAGE_SIZE));
 
   useEffect(() => {
     setSyncPage(1);
-  }, [syncQuery]);
+  }, [syncTerm]);
   const queryClient = useQueryClient();
   const addTorrent = useAddTorrent();
   const stopTorrent = useStopTorrent();
@@ -1342,7 +1344,7 @@ export default function DownloadsPage() {
             <div className={styles.dlEmptyState}>
               <h3>Cargando películas...</h3>
             </div>
-          ) : filteredSyncMovies.length === 0 ? (
+          ) : syncMovies.length === 0 ? (
             <div className={styles.dlEmptyState} id="no-sync-movies">
               <svg className={styles.dlEmptyIcon} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -1356,7 +1358,7 @@ export default function DownloadsPage() {
             </div>
           ) : (
             <div className={styles.historyList} id="sync-list">
-              {paginatedSyncMovies.map((m) => (
+              {syncMovies.map((m) => (
                 <div key={m.id} className={styles.historyRow}>
                   <div className={styles.historyRowTop}>
                     <span className={styles.historyRowTitle} title={m.title}>
