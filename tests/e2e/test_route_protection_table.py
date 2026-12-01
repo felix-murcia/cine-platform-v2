@@ -46,6 +46,7 @@ PROTECCION = {
     "GET /api/v1/admin/services": "admin sesion",
     "GET /api/v1/admin/stats": "admin sesion",
     "POST /api/v1/admin/subtitles/auto-sync": "admin csrf sesion",
+    "GET /api/v1/admin/subtitles/synced": "admin sesion",
     "POST /api/v1/admin/sync": "admin csrf sesion",
     "GET /api/v1/cast/chromecast/devices": "csrf sesion",
     "POST /api/v1/cast/chromecast/play": "csrf sesion",

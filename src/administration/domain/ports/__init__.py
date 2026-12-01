@@ -29,3 +29,7 @@ class SubtitleAutoSync(Protocol):
     def execute(
         self, media_type: str, media_id: str, language: str, force: bool = False
     ) -> str | None: ...
+
+
+class SyncedSubtitles(Protocol):
+    def execute(self, language: str = "es") -> list[str]: ...

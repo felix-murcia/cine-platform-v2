@@ -10,6 +10,7 @@ Estrategia (idéntica a legacy):
 Devuelve None si no hay subtítulos disponibles o si la sincronización falla.
 """
 
+import hashlib
 import logging
 import os
 import threading
@@ -28,6 +29,17 @@ logger = logging.getLogger(__name__)
 
 # Un cerrojo por archivo de salida: el backend corre en un solo proceso.
 _LOCKS: dict[str, threading.Lock] = {}
+
+
+def _cache_key(file_path: str) -> str:
+    """Clave estable por ruta; coincide con la de ChainedSubtitleService paso 0."""
+    return hashlib.md5(file_path.encode()).hexdigest()[:12]
+
+
+def synced_subtitle_path(cache_dir: str, file_path: str, language: str) -> str:
+    """Dónde queda el .vtt sincronizado de un archivo de vídeo."""
+    name = f"sub_{_cache_key(file_path)}_{language}.synced.vtt"
+    return os.path.join(cache_dir, name)
 
 
 class AutoSyncSubtitlesUseCase:
@@ -74,10 +86,8 @@ class AutoSyncSubtitlesUseCase:
 
         entity, media_file = self._resolve_media(media_type, media_id)
 
-        cache_key = self._cache_key(media_file.path, language)
-        synced_path = os.path.join(
-            self._cache_dir, f"sub_{cache_key}_{language}.synced.vtt"
-        )
+        cache_key = _cache_key(media_file.path)
+        synced_path = synced_subtitle_path(self._cache_dir, media_file.path, language)
         with _LOCKS.setdefault(synced_path, threading.Lock()):
             if not force and self._files.exists(synced_path):
                 return synced_path
@@ -139,11 +149,3 @@ class AutoSyncSubtitlesUseCase:
         if media_type == MediaType.EPISODE.value:
             return self._uow.series.get_episode_by_id(media_id)
         return None
-
-    def _cache_key(self, file_path: str, language: str) -> str:
-        """Clave de caché estable basada en el path del archivo (sin idioma,
-        que ya va en el sufijo del nombre de fichero). Coincide con la
-        convención de ChainedSubtitleService paso 0."""
-        import hashlib
-
-        return hashlib.md5(file_path.encode()).hexdigest()[:12]

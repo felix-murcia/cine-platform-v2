@@ -23,6 +23,9 @@ from src.optimizer.application.use_cases.list_optimization_history import (
 from src.player.application.use_cases.auto_sync_subtitles import (
     AutoSyncSubtitlesUseCase,
 )
+from src.player.application.use_cases.list_synced_subtitles import (
+    ListSyncedSubtitlesUseCase,
+)
 from src.shared.adapters.local_file_system import LocalFileSystem
 from src.shared.config import SUBTITLE_CACHE_DIR
 
@@ -95,4 +98,13 @@ def subtitle_auto_sync(
         sync_service=subtitle_synchronizer(),
         cache_dir=SUBTITLE_CACHE_DIR,
         files=LocalFileSystem(),
+    )
+
+
+def synced_subtitles(
+    uow: SqlAlchemyUnitOfWork = Depends(get_uow),
+    storage=Depends(media_storage),
+) -> ListSyncedSubtitlesUseCase:
+    return ListSyncedSubtitlesUseCase(
+        uow.movies, storage, SUBTITLE_CACHE_DIR, LocalFileSystem()
     )

@@ -586,7 +586,41 @@ describe('DownloadsPage - pestaña Sincronizador', () => {
     await waitFor(() => {
       const btn = screen.getByRole('button', { name: /sincronizar/i })
       expect(btn).toBeEnabled()
-      expect(btn.querySelector('[aria-label="Sincronizado"]')).not.toBeNull()
+      expect(screen.queryByLabelText('Sincronizando')).not.toBeInTheDocument()
+    })
+  })
+
+  it('marca las películas sincronizadas según el servidor y tras sincronizar', async () => {
+    const synced = ['m1']
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/admin/subtitles/synced') return Promise.resolve({ movie_ids: [...synced] })
+      if (url.startsWith('/catalog/movies/filter')) {
+        return Promise.resolve({
+          items: [
+            { id: 'm1', title: 'Sinners', year: 2025 },
+            { id: 'm2', title: 'Dune', year: 2021 },
+          ],
+          total: 2,
+        })
+      }
+      return Promise.resolve([])
+    })
+    mockPost.mockImplementation(() => {
+      synced.push('m2')
+      return Promise.resolve({ success: true })
+    })
+    renderWithQueryClient(<DownloadsPage />)
+    fireEvent.click(screen.getByRole('tab', { name: /sincronizador/i }))
+
+    await screen.findByRole('img', { name: 'Sincronizada' })
+    expect(screen.getAllByRole('img', { name: 'Sincronizada' })).toHaveLength(1)
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /sincronizar/i })[1])
+    })
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('img', { name: 'Sincronizada' })).toHaveLength(2)
     })
   })
 })

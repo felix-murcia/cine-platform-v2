@@ -127,6 +127,17 @@ function useSyncMovies() {
   });
 }
 
+function useSyncedSubtitles() {
+  return useQuery({
+    queryKey: ["synced-subtitles"],
+    queryFn: async () => {
+      const data = await apiClient.get<{ movie_ids?: string[] }>("/admin/subtitles/synced");
+      return new Set(data?.movie_ids ?? []);
+    },
+    retry: false,
+  });
+}
+
 const CATEGORIES = ["Películas", "Series", "Documentales", "Animación", "Música", "Libros", "Software"];
 
 const DOWNLOAD_CATEGORY_DEFAULT = "Películas";
@@ -185,7 +196,6 @@ export default function DownloadsPage() {
   const [syncQuery, setSyncQuery] = useState("");
   const [syncPage, setSyncPage] = useState(1);
   const [syncingMovieId, setSyncingMovieId] = useState<string | null>(null);
-  const [syncedMovieIds, setSyncedMovieIds] = useState<Set<string>>(new Set());
   const [torrentFile, setTorrentFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isStartingOptimization, setIsStartingOptimization] = useState(false);
@@ -210,6 +220,7 @@ export default function DownloadsPage() {
   const { data: jobs, isLoading: jobsLoading, error: jobsError, refetch: refetchJobs } = useOptimizationJobs();
   const { data: history = [], isLoading: historyLoading, error: historyError, refetch: refetchHistory } = useOptimizationHistory();
   const { data: syncMovies = [], isLoading: syncLoading } = useSyncMovies();
+  const { data: syncedMovieIds } = useSyncedSubtitles();
 
   const filteredSyncMovies = syncMovies.filter(
     (m) => !syncQuery.trim() || (m.title || "").toLowerCase().includes(syncQuery.trim().toLowerCase()),
@@ -582,7 +593,7 @@ export default function DownloadsPage() {
       );
       if (result?.success) {
         setSyncNotification({ type: "success", text: "Subtítulos sincronizados correctamente." });
-        setSyncedMovieIds((prev) => new Set(prev).add(movieId));
+        await queryClient.invalidateQueries({ queryKey: ["synced-subtitles"] });
       } else {
         setSyncNotification({ type: "error", text: "No se pudo sincronizar los subtítulos." });
       }
@@ -1305,7 +1316,10 @@ export default function DownloadsPage() {
             </div>
             <button
               className={styles.optBtn}
-              onClick={() => queryClient.invalidateQueries({ queryKey: ["catalog-sync-movies"] })}
+              onClick={() => {
+                queryClient.invalidateQueries({ queryKey: ["catalog-sync-movies"] });
+                queryClient.invalidateQueries({ queryKey: ["synced-subtitles"] });
+              }}
             >
               <RefreshCw size={16} aria-hidden="true" />
               Actualizar
@@ -1348,6 +1362,11 @@ export default function DownloadsPage() {
                     <span className={styles.historyRowTitle} title={m.title}>
                       {m.title} {m.year ? `(${m.year})` : ""}
                     </span>
+                    {syncedMovieIds?.has(m.id) && (
+                      <span className={styles.syncedBadge} role="img" aria-label="Sincronizada" title="Sincronizada">
+                        <Check size={16} aria-hidden="true" />
+                      </span>
+                    )}
                   </div>
                   <div className={styles.syncRowAction}>
                     <button
@@ -1357,8 +1376,6 @@ export default function DownloadsPage() {
                     >
                       {syncingMovieId === m.id ? (
                         <Loader2 size={16} className={styles.dlBtnSpin} aria-label="Sincronizando" />
-                      ) : syncedMovieIds.has(m.id) ? (
-                        <Check size={16} aria-label="Sincronizado" />
                       ) : (
                         <Music size={16} aria-hidden="true" />
                       )}

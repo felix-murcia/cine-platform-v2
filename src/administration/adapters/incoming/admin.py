@@ -20,12 +20,14 @@ from src.administration.domain.ports import (
     CatalogSync,
     OptimizationActivity,
     SubtitleAutoSync,
+    SyncedSubtitles,
 )
 from src.administration.domain.ports.unit_of_work import AdminUnitOfWork
 from src.bootstrap.administration import (
     catalog_sync,
     optimization_activity,
     subtitle_auto_sync,
+    synced_subtitles,
 )
 from src.bootstrap.container import statistics_source
 from src.bootstrap.deps import get_session, get_uow
@@ -156,6 +158,15 @@ def admin_sync_endpoint(
     except Exception:
         logger.warning("No se pudo invalidar la caché de catálogo", exc_info=True)
     return result
+
+
+@router.get("/admin/subtitles/synced", response_model=dict[str, list[str]])
+def admin_synced_subtitles(
+    _admin=Depends(require_admin),
+    synced: SyncedSubtitles = Depends(synced_subtitles),
+):
+    """Películas que ya tienen subtítulos sincronizados en español."""
+    return {"movie_ids": synced.execute()}
 
 
 @router.post("/admin/subtitles/auto-sync", response_model=dict[str, Any])
