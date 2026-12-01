@@ -30,5 +30,7 @@ export function useStreamSource(movieId: string) {
       return apiClient.get<StreamSource>(`/player/stream/movie/${movieId}`);
     },
     enabled: !!movieId,
+    // La posición de reanudación cambia al ver: no se reutiliza al volver.
+    gcTime: 0,
   });
 }

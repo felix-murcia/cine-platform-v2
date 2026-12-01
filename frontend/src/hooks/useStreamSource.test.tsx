@@ -49,4 +49,19 @@ describe('useStreamSource', () => {
     render(<TestComponent movieId="" />, { wrapper })
     expect(mockGet).not.toHaveBeenCalled()
   })
+
+  it('no reutiliza la respuesta al volver: la posición habrá cambiado', async () => {
+    mockGet.mockResolvedValue({ stream_url: '/s' })
+    const client = new QueryClient()
+    const view = render(
+      <QueryClientProvider client={client}>
+        <TestComponent movieId="abc" />
+      </QueryClientProvider>
+    )
+    await waitFor(() => expect(screen.getByTestId('stream-url')).toHaveTextContent('/s'))
+
+    view.unmount()
+
+    await waitFor(() => expect(client.getQueryData(['stream', 'abc'])).toBeUndefined())
+  })
 })

@@ -55,12 +55,21 @@ class _FakeSerieReader:
         return self._episode
 
 
+class _FakeProgressReader:
+    def __init__(self, progress=None):
+        self._progress = progress
+
+    def get_by_user_and_media(self, user_id, media_type, media_id):
+        return self._progress
+
+
 class _FakeUoW:
     """UoW minimo: la emision lee la pelicula de uow.movies (R-002b)."""
 
-    def __init__(self, movie=None, episode=None):
+    def __init__(self, movie=None, episode=None, progress=None):
         self.movies = _FakeMovieReader(movie)
         self.series = _FakeSerieReader(episode)
+        self.progress = _FakeProgressReader(progress)
 
 
 def _build_client():
@@ -128,6 +137,27 @@ class TestStreamEmission:
         assert body["expires_at"].endswith("+00:00") or body["expires_at"].endswith("Z")
         assert body["movie_id"] == MOVIE_ID
         assert body["title"] == "Dune"
+
+    def test_pelicula_a_medias_devuelve_la_posicion(self):
+        from src.bootstrap.deps import get_uow
+        from src.player.domain.models import Progress
+        from src.shared.adapters.incoming.auth_deps import get_current_user
+
+        movie = type("Movie", (), {"title": "Dune", "has_poster": False})()
+        progress = Progress(position=600, duration=1000)
+        app.dependency_overrides[get_uow] = lambda: _FakeUoW(movie, progress=progress)
+        app.dependency_overrides[get_current_user] = lambda: USER
+        try:
+            resp = _build_client().get(_emission_url("movie", MOVIE_ID))
+        finally:
+            app.dependency_overrides.clear()
+
+        assert resp.json()["progress"] == {
+            "position": 600,
+            "duration": 1000,
+            "is_completed": False,
+            "can_resume": True,
+        }
 
     def test_user_id_en_query_es_400(self):
         client = _build_client()

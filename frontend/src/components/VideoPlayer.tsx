@@ -10,6 +10,7 @@ import { CastModal } from './CastModal'
 import { LikeButton } from './LikeButton'
 import { WatchlistButton } from './WatchlistButton'
 import { SubtitleSync } from './SubtitleSync'
+import { ResumeDialog } from './ResumeDialog'
 
 type MediaType = 'movie' | 'serie' | 'episode'
 
@@ -62,6 +63,17 @@ export function VideoPlayer({
   const touchIgnoreRef = useRef(false)
   const [seekFeedback, setSeekFeedback] = useState<{ text: string } | null>(null)
 
+  // Se decide al montar: un refresco de datos no vuelve a preguntar.
+  const [resumeAt, setResumeAt] = useState(initialTime ?? 0)
+
+  const startAt = (seconds: number) => {
+    const video = videoRef.current
+    setResumeAt(0)
+    if (!video) return
+    video.currentTime = seconds
+    void video.play()?.catch(() => {})
+  }
+
   const openCastModal = () => setCastModalOpen(true)
   const closeCastModal = () => setCastModalOpen(false)
 
@@ -98,11 +110,8 @@ export function VideoPlayer({
     const video = videoRef.current
     if (video) {
       durationRef.current = video.duration
-      if (initialTime && initialTime > 0 && !isCompletedRef.current) {
-        video.currentTime = initialTime
-      }
     }
-  }, [initialTime])
+  }, [])
 
   const handleTimeUpdate = useCallback(() => {
     const video = videoRef.current
@@ -298,6 +307,14 @@ export function VideoPlayer({
         )}
         Tu navegador no soporta la reproducción de video.
       </video>
+
+      {resumeAt > 0 && (
+        <ResumeDialog
+          position={resumeAt}
+          onContinue={() => startAt(resumeAt)}
+          onRestart={() => startAt(0)}
+        />
+      )}
 
       {seekFeedback && (
         <div
