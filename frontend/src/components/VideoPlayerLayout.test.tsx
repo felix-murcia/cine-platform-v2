@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { VideoPlayer } from './VideoPlayer'
 import { CastRow, Synopsis } from './MediaDetails'
 
+vi.mock('./WatchedToggle', () => ({ WatchedToggle: () => null }))
 vi.mock('@/lib/api', () => ({ apiClient: { get: vi.fn(), post: vi.fn(() => Promise.resolve()) } }))
 vi.mock('./LikeButton', () => ({ LikeButton: () => <button>Me gusta</button> }))
 vi.mock('./WatchlistButton', () => ({ WatchlistButton: () => <button>Guardar</button> }))

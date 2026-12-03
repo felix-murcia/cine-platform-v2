@@ -9,6 +9,7 @@ import { CastButton } from './CastButton'
 import { CastModal } from './CastModal'
 import { LikeButton } from './LikeButton'
 import { WatchlistButton } from './WatchlistButton'
+import { WatchedToggle, SavedProgress } from './WatchedToggle'
 import { SubtitleSync } from './SubtitleSync'
 import { ResumeDialog } from './ResumeDialog'
 
@@ -54,6 +55,8 @@ export function VideoPlayer({
   const lastSaveRef = useRef(0)
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isCompletedRef = useRef(false)
+  // Respuesta del servidor cuando da el contenido por visto.
+  const [savedWatched, setSavedWatched] = useState<SavedProgress>()
   const [castModalOpen, setCastModalOpen] = useState(false)
   const [trackVersion, setTrackVersion] = useState(0)
   const [syncing, setSyncing] = useState(false)
@@ -85,7 +88,7 @@ export function VideoPlayer({
     lastSaveRef.current = now
 
     try {
-      await apiClient.post('/player/progress', {
+      const saved = await apiClient.post<SavedProgress>('/player/progress', {
         media_type: mediaType,
         media_id: mediaId,
         position: Math.floor(position),
@@ -93,6 +96,7 @@ export function VideoPlayer({
         is_completed: isCompletedRef.current,
         watch_count: 1,
       })
+      if (saved?.is_completed) setSavedWatched(saved)
     } catch (err) {
       console.error('Error guardando progreso de reproducción:', err)
     }
@@ -129,6 +133,8 @@ export function VideoPlayer({
   const handleEnded = useCallback(() => {
     isCompletedRef.current = true
     void flushProgress()
+    // Ya enviado: si se vuelve a ver, decide de nuevo la posición.
+    isCompletedRef.current = false
   }, [flushProgress])
 
   /** Doble toque en el vídeo: izquierda retrocede 5s, derecha avanza 15s.
@@ -338,6 +344,7 @@ export function VideoPlayer({
             <LikeButton mediaId={mediaId} />
             <WatchlistButton mediaId={mediaId} mediaType={mediaType} />
             <CastButton onCast={openCastModal} />
+            {mediaType === 'movie' && <WatchedToggle movieId={mediaId} saved={savedWatched} />}
           </>
         )}
         <button

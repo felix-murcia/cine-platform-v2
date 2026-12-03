@@ -2,6 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { VideoPlayer } from '@/components/VideoPlayer'
 
+vi.mock('./WatchedToggle', () => ({
+  WatchedToggle: ({ saved }: { saved?: { is_completed: boolean } }) => (
+    <span>{saved?.is_completed ? 'marcada' : 'sin marcar'}</span>
+  ),
+}))
 vi.mock('@/lib/api', () => ({
   apiClient: {
     post: vi.fn(),
@@ -337,5 +342,29 @@ describe('VideoPlayer: continuar viendo', () => {
     render(<VideoPlayer streamUrl="/s.mp4" initialTime={0} />)
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('avisa al interruptor cuando el servidor la da por vista', async () => {
+    mockPost.mockResolvedValue({ is_completed: true })
+    render(<VideoPlayer streamUrl="/s" mediaId="m1" />)
+
+    fireEvent.pause(screen.getByTestId('video-player'))
+
+    expect(await screen.findByText('marcada')).toBeInTheDocument()
+  })
+
+  it('tras terminar, volver a verla no la marca desde el principio', () => {
+    render(<VideoPlayer streamUrl="/s" mediaId="m1" />)
+    const video = screen.getByTestId('video-player')
+
+    fireEvent.ended(video)
+    Object.defineProperty(video, 'currentTime', { value: 10, writable: true })
+    fireEvent.timeUpdate(video)
+    fireEvent.pause(video)
+
+    expect(mockPost).toHaveBeenLastCalledWith(
+      '/player/progress',
+      expect.objectContaining({ is_completed: false }),
+    )
   })
 })

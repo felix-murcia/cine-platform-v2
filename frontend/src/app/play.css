@@ -61,6 +61,7 @@
   .play-ctrl-btn,
   .cast-btn,
   .like-btn,
+  .watched-btn,
   .watchlist-btn {
     padding: var(--sp-2) var(--sp-3);
     font-size: 0;
@@ -68,12 +69,14 @@
   .play-ctrl-btn svg,
   .cast-btn svg,
   .like-btn svg,
+  .watched-btn svg,
   .watchlist-btn svg {
     width: 20px;
     height: 20px;
   }
   .cast-text,
   .like-text,
+  .watched-text,
   .watchlist-text {
     /* Oculto a la vista, no a los lectores de pantalla: nombra el botón. */
     position: absolute;
@@ -103,6 +106,7 @@
   .play-ctrl-btn,
   .cast-btn,
   .like-btn,
+  .watched-btn,
   .watchlist-btn {
     flex: 1;
     justify-content: center;
@@ -261,30 +265,6 @@
 .genre-tag:hover {
   color: var(--play-text-1);
   border-color: var(--play-border-hover);
-}
-
-/* Quitar la marca de vista */
-.unwatch-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2, 8px);
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--play-border);
-  background: transparent;
-  color: var(--play-text-2);
-  cursor: pointer;
-}
-
-.unwatch-btn:hover {
-  color: var(--play-text-1);
-  border-color: var(--play-border-hover);
-}
-
-.unwatch-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 /* Sinopsis */
@@ -806,6 +786,7 @@
 /* ── Botones de control (like / watchlist / cast) ── */
 .ctrl-btn,
 .like-btn,
+.watched-btn,
 .watchlist-btn,
 .cast-btn,
 .download-btn {
@@ -829,6 +810,7 @@
 }
 .ctrl-btn:hover,
 .like-btn:hover,
+.watched-btn:hover,
 .watchlist-btn:hover,
 .cast-btn:hover,
 .download-btn:hover {
@@ -842,6 +824,7 @@
 }
 .ctrl-btn svg,
 .like-btn svg,
+.watched-btn svg,
 .watchlist-btn svg,
 .cast-btn svg,
 .download-btn svg {
@@ -867,6 +850,13 @@
 
 /* Watchlist estado activo */
 .watchlist-btn.saved {
+  color: var(--play-accent);
+  border-color: var(--play-accent);
+  background: var(--play-accent-dim);
+}
+
+/* Vista activa */
+.watched-btn.on {
   color: var(--play-accent);
   border-color: var(--play-accent);
   background: var(--play-accent-dim);
