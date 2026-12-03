@@ -1216,7 +1216,11 @@ export interface paths {
         get: operations["get_progress_me_api_v1_player_progress_me__media_type___media_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Unwatch Me
+         * @description Deja el contenido como nunca visto para el usuario autenticado.
+         */
+        delete: operations["unwatch_me_api_v1_player_progress_me__media_type___media_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5416,6 +5420,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProgressOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unwatch_me_api_v1_player_progress_me__media_type___media_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                media_type: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

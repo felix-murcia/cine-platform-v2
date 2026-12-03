@@ -7763,6 +7763,65 @@
       }
     },
     "/api/v1/player/progress/me/{media_type}/{media_id}": {
+      "delete": {
+        "description": "Deja el contenido como nunca visto para el usuario autenticado.",
+        "operationId": "unwatch_me_api_v1_player_progress_me__media_type___media_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_type",
+            "required": true,
+            "schema": {
+              "title": "Media Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unwatch Me",
+        "tags": [
+          "player"
+        ]
+      },
       "get": {
         "description": "Progreso del usuario autenticado para un contenido (/me).",
         "operationId": "get_progress_me_api_v1_player_progress_me__media_type___media_id__get",

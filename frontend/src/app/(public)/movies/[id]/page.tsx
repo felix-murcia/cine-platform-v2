@@ -7,6 +7,7 @@ import { VideoPlayer } from '@/components/VideoPlayer'
 import { CastRow, Synopsis } from '@/components/MediaDetails'
 import { CommentList } from '@/components/CommentList'
 import { CommentForm } from '@/components/CommentForm'
+import { MarkUnwatchedButton } from '@/components/MarkUnwatchedButton'
 import { useStreamSource } from '@/hooks/useStreamSource'
 import { useAuthStore } from '@/stores/authStore'
 import Link from 'next/link'
@@ -138,6 +139,8 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
       </section>
 
       <section className="movie-info">
+        {userId && <MarkUnwatchedButton movieId={id} />}
+
         {movie.plot && <Synopsis text={movie.plot} />}
 
         {genres.length > 0 && (

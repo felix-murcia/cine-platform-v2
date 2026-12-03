@@ -1,9 +1,12 @@
 """C-12 y M-06: upsert atómico y mark_completed sin efectos sobre la entrada."""
 
+from dataclasses import replace
+
 import pytest
 from src.player.adapters.persistence.progress_repository import (
     PostgresProgressRepository,
 )
+from src.player.application.use_cases.unwatch import UnwatchUseCase
 from src.player.domain.models import MediaType, Progress
 from src.shared.exceptions import NotFoundException
 
@@ -70,3 +73,19 @@ def test_porcentaje_solo_de_las_peliculas_a_medias(session):
     assert repo.get_movie_progress_percents(user) == {
         "11111111-1111-1111-1111-111111111111": 25
     }
+
+
+def test_desmarcar_borra_solo_el_progreso_de_ese_usuario_y_contenido(session):
+    """Tarea 16: queda como nunca vista, sin punto de reanudación."""
+    repo = PostgresProgressRepository(session, auto_commit=False)
+    propio = repo.save(_progreso(95))
+    ajeno = repo.save(
+        replace(_progreso(40), user_id="11111111-1111-1111-1111-111111111111")
+    )
+    args = (str(propio.user_id), MediaType.MOVIE, str(propio.media_id))
+
+    UnwatchUseCase(repo).execute(*args)
+    UnwatchUseCase(repo).execute(*args)  # repetir no falla
+
+    assert repo.get_by_user_and_media(*args) is None
+    assert repo.find_by_user(str(ajeno.user_id)) != []
