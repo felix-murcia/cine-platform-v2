@@ -124,6 +124,14 @@ class PostgresProgressRepository(
         self._persist()
         return completed
 
+    def delete(self, user_id: str, media_type: MediaType, media_id: str) -> None:
+        self._session.query(ProgressModel).filter(
+            ProgressModel.user_id == user_id,
+            ProgressModel.media_type == media_type.value,
+            ProgressModel.media_id == media_id,
+        ).delete()
+        self._persist()
+
     def get_movie_progress_percents(self, user_id: str) -> dict[str, int]:
         """Porcentaje visto de cada película que el usuario tiene a medias."""
         return {

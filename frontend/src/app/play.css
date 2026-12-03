@@ -263,6 +263,30 @@
   border-color: var(--play-border-hover);
 }
 
+/* Quitar la marca de vista */
+.unwatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2, 8px);
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--play-border);
+  background: transparent;
+  color: var(--play-text-2);
+  cursor: pointer;
+}
+
+.unwatch-btn:hover {
+  color: var(--play-text-1);
+  border-color: var(--play-border-hover);
+}
+
+.unwatch-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* Sinopsis */
 .plot {
   font-size: 14px;

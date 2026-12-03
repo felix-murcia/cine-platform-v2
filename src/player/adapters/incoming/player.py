@@ -21,6 +21,7 @@ from src.player.application.use_cases.issue_stream_source import (
     IssueStreamSourceUseCase,
 )
 from src.player.application.use_cases.track_progress import TrackProgressUseCase
+from src.player.application.use_cases.unwatch import UnwatchUseCase
 from src.player.domain.models import MediaType, Progress
 from src.player.domain.ports.out.unit_of_work import CardUnitOfWork, ProgressUnitOfWork
 from src.shared.adapters.incoming.auth_deps import get_current_user, require_csrf
@@ -85,6 +86,23 @@ def get_progress_me(
             status_code=status.HTTP_404_NOT_FOUND, detail="Progress not found"
         )
     return _progress_out(p)
+
+
+@router.delete(
+    "/progress/me/{media_type}/{media_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def unwatch_me(
+    media_type: str,
+    media_id: str,
+    current_user: Principal = Depends(get_current_user),
+    uow: ProgressUnitOfWork = Depends(get_uow, use_cache=True),
+    _csrf=Depends(require_csrf),
+):
+    """Deja el contenido como nunca visto para el usuario autenticado."""
+    UnwatchUseCase(uow.progress).execute(
+        str(current_user.id), MediaType(media_type), media_id
+    )
 
 
 @router.post(

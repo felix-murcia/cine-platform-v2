@@ -109,6 +109,7 @@ PROTECCION = {
     "POST /api/v1/player/progress": "csrf sesion",
     "GET /api/v1/player/progress/me": "sesion",
     "GET /api/v1/player/progress/me/{media_type}/{media_id}": "sesion",
+    "DELETE /api/v1/player/progress/me/{media_type}/{media_id}": "csrf sesion",
     "POST /api/v1/player/progress/me/{media_type}/{media_id}/complete": "csrf sesion",
     "GET /api/v1/player/stream/{media_type}/{media_id}": "sesion",
     "GET /api/v1/proposals": "sesion",
