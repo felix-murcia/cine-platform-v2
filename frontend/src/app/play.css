@@ -922,3 +922,11 @@
 @keyframes likeSpin {
   to { transform: rotate(360deg); }
 }
+
+/* Mismo ancho en todos los botones de la barra, sea cual sea su contenido (156). */
+.video-controls > .play-ctrl-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  padding-inline: var(--sp-1, 4px);
+}
