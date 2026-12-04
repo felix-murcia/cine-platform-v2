@@ -22,7 +22,10 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/_next/static') ||
     pathname.startsWith('/_next/image') ||
     pathname === '/favicon.ico' ||
-    pathname === '/favicon.svg'
+    pathname === '/favicon.svg' ||
+    // El navegador pide el manifest sin cookies.
+    pathname === '/manifest.webmanifest' ||
+    pathname.startsWith('/images/icon-')
   ) {
     return NextResponse.next()
   }
