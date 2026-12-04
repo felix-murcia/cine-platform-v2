@@ -32,9 +32,7 @@ def _years(detail: dict) -> str | None:
     return f"{start}–{end}" if end else start
 
 
-def to_metadata(
-    detail: dict, is_serie: bool, image_url: str, watch_url: str
-) -> dict:
+def to_metadata(detail: dict, is_serie: bool, image_url: str, watch_url: str) -> dict:
     credits = detail.get("credits") or {}
     directors = (
         detail.get("created_by", [])
