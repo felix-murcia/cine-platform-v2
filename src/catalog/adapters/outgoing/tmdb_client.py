@@ -6,7 +6,12 @@ import httpx
 
 from src.catalog.adapters.outgoing.tmdb_format import to_metadata
 from src.catalog.domain.ports.out.services import IMetadataProvider
-from src.shared.config import ACCESS_TOKEN_TMDB_KEY, TMDB_API_URL, TMDB_IMAGE_URL
+from src.shared.config import (
+    ACCESS_TOKEN_TMDB_KEY,
+    TMDB_API_URL,
+    TMDB_IMAGE_URL,
+    TRAILER_WATCH_URL,
+)
 
 _LANGUAGE = "es-ES"
 _FALLBACK_LANGUAGE = "en-US"
@@ -47,11 +52,13 @@ class TMDBMetadataAdapter(IMetadataProvider):
         token: str = ACCESS_TOKEN_TMDB_KEY,
         api_url: str = TMDB_API_URL,
         image_url: str = TMDB_IMAGE_URL,
+        watch_url: str = TRAILER_WATCH_URL,
         transport: httpx.AsyncBaseTransport | None = None,
     ):
         self._token = token
         self._api_url = api_url
         self._image_url = image_url
+        self._watch_url = watch_url
         self._client = httpx.AsyncClient(
             timeout=15.0,
             transport=transport,
@@ -105,4 +112,4 @@ class TMDBMetadataAdapter(IMetadataProvider):
         if not detail.get("overview"):
             english = await self._get(path, language=_FALLBACK_LANGUAGE)
             detail["overview"] = english.get("overview")
-        return to_metadata(detail, is_serie, self._image_url)
+        return to_metadata(detail, is_serie, self._image_url, self._watch_url)

@@ -56,6 +56,7 @@ for _name in (
     "OPENSUBTITLES_API_URL",
     "TMDB_API_URL",
     "TMDB_IMAGE_URL",
+    "TRAILER_WATCH_URL",
 ):
     os.environ.setdefault(_name, "http://localhost:1")
 os.environ.setdefault(

@@ -57,6 +57,7 @@ def _adapter(routes, token="secreto"):
         token=token,
         api_url="http://tmdb.test/3",
         image_url="http://img.test/w500",
+        watch_url="http://video.test/watch?v={key}",
         transport=httpx.MockTransport(handler),
     )
     return adapter, seen
@@ -84,7 +85,7 @@ def test_por_imdb_id_devuelve_el_detalle_con_trailer_en_espanol():
     )
     assert data["Poster"] == "http://img.test/w500/m.jpg"
     assert data["imdbID"] == "tt0133093"
-    assert data["Trailer"] == "https://www.youtube.com/watch?v=es"
+    assert data["Trailer"] == "http://video.test/watch?v=es"
     assert all(r.headers["Authorization"] == "Bearer secreto" for r in seen)
     assert all("secreto" not in str(r.url) for r in seen)
 

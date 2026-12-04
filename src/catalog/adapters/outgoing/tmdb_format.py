@@ -8,7 +8,7 @@ def _names(items: list[dict], key: str = "name") -> str | None:
     return ", ".join(i[key] for i in items if i.get(key)) or None
 
 
-def trailer_url(videos: list[dict]) -> str | None:
+def trailer_url(videos: list[dict], watch_url: str) -> str | None:
     """Tráiler de YouTube: primero en español y, dentro de él, el oficial."""
     trailers = [
         v for v in videos if v.get("type") == "Trailer" and v.get("site") == "YouTube"
@@ -19,7 +19,7 @@ def trailer_url(videos: list[dict]) -> str | None:
         trailers,
         key=lambda v: (v.get("iso_639_1") == "es", bool(v.get("official"))),
     )
-    return f"https://www.youtube.com/watch?v={best['key']}"
+    return watch_url.format(key=best["key"])
 
 
 def _years(detail: dict) -> str | None:
@@ -32,7 +32,9 @@ def _years(detail: dict) -> str | None:
     return f"{start}–{end}" if end else start
 
 
-def to_metadata(detail: dict, is_serie: bool, image_url: str) -> dict:
+def to_metadata(
+    detail: dict, is_serie: bool, image_url: str, watch_url: str
+) -> dict:
     credits = detail.get("credits") or {}
     directors = (
         detail.get("created_by", [])
@@ -63,5 +65,7 @@ def to_metadata(detail: dict, is_serie: bool, image_url: str) -> dict:
         "Type": "series" if is_serie else "movie",
         "BoxOffice": None,
         "Production": _names(detail.get("production_companies", [])),
-        "Trailer": trailer_url((detail.get("videos") or {}).get("results", [])),
+        "Trailer": trailer_url(
+            (detail.get("videos") or {}).get("results", []), watch_url
+        ),
     }
