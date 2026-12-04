@@ -13,6 +13,7 @@ import { WatchedToggle, SavedProgress } from './WatchedToggle'
 import { TrailerButton } from './TrailerButton'
 import { TrailerStage } from './TrailerStage'
 import { useCinemaMode } from '@/hooks/useCinemaMode'
+import { useAutoHide } from '@/hooks/useAutoHide'
 import { SubtitleSync } from './SubtitleSync'
 import { ResumeDialog } from './ResumeDialog'
 
@@ -95,6 +96,9 @@ export function VideoPlayer({
     setSubtitlesOpen(false)
   }, [])
   const theater = useCinemaMode(layerRef, videoRef, leaveCinema)
+  const [playing, setPlaying] = useState(false)
+  // Como la línea de tiempo: fijos en pausa o mientras se ajustan los subtítulos.
+  const topBar = useAutoHide(!theater.isOpen || !playing || subtitlesOpen)
 
   const playInCinema = () => {
     theater.open()
@@ -339,7 +343,11 @@ export function VideoPlayer({
         style={{ aspectRatio: '16 / 9' }}
         onLoadedMetadata={handleLoadedMetadata}
         onTimeUpdate={handleTimeUpdate}
-        onPause={handlePause}
+        onPlaying={() => setPlaying(true)}
+        onPause={() => {
+          setPlaying(false)
+          handlePause()
+        }}
         onEnded={() => {
           handleEnded()
           if (theater.isOpen) theater.close()
@@ -395,15 +403,22 @@ export function VideoPlayer({
             className="cinema-layer"
             data-testid="cinema-layer"
             hidden={!theater.isOpen}
+            onPointerDown={topBar.reveal}
+            onMouseMove={topBar.reveal}
           >
-            <div className="cinema-bar">
-              <button type="button" className="play-ctrl-btn" onClick={theater.close}>
-                <ArrowLeft aria-hidden="true" />
-                <span>Volver</span>
-              </button>
-              {theater.isOpen && subtitlesButton}
+            <div
+              className={`cinema-top${topBar.visible ? '' : ' faded'}`}
+              data-testid="cinema-top"
+            >
+              <div className="cinema-bar">
+                <button type="button" className="play-ctrl-btn" onClick={theater.close}>
+                  <ArrowLeft aria-hidden="true" />
+                  <span>Volver</span>
+                </button>
+                {theater.isOpen && subtitlesButton}
+              </div>
+              {subtitlesPanel}
             </div>
-            {subtitlesPanel}
             {videoArea}
           </div>
         </>

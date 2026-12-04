@@ -982,6 +982,17 @@
   background: #000;
 }
 .cinema-layer[hidden] { display: none; }
+/* Superpuestos al vídeo: ocultarlos no cambia su tamaño. */
+.cinema-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 70;
+  transition: opacity 0.2s, visibility 0.2s;
+}
+.cinema-top.faded {
+  opacity: 0;
+  visibility: hidden;
+}
 .cinema-bar {
   display: flex;
   justify-content: space-between;
