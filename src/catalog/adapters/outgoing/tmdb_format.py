@@ -52,6 +52,7 @@ def to_metadata(detail: dict, is_serie: bool, image_url: str, watch_url: str) ->
     external = detail.get("external_ids") or detail
     return {
         "Title": detail.get("name" if is_serie else "title"),
+        "OriginalTitle": detail.get("original_name" if is_serie else "original_title"),
         "Year": _years(detail),
         "Rated": None,
         "Released": detail.get("release_date") or detail.get("first_air_date"),

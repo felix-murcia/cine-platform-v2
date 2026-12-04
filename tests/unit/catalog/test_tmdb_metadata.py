@@ -256,3 +256,72 @@ def test_un_guardado_fallido_deshace_la_transaccion():
         PostgresRepository(session, auto_commit=True)._persist()
 
     session.rollback.assert_called_once_with()
+
+
+def _search(results):
+    adapter, _ = _adapter(
+        {"/3/search/movie": {"results": results}, "/3/movie/603": MOVIE}
+    )
+    return adapter
+
+
+def test_con_el_anio_erroneo_se_acepta_un_unico_titulo_exacto():
+    adapter = _search([{"id": 603, "title": "Matrix", "release_date": "1999-03-31"}])
+
+    assert _fetch(adapter, year=2026) is not None
+
+
+def test_con_el_anio_erroneo_no_se_adivina_entre_homonimos_ni_titulos_parecidos():
+    homonyms = [{"id": 603, "title": "Matrix"}, {"id": 1, "title": "Matrix"}]
+
+    assert _fetch(_search(homonyms), year=2026) is None
+    assert _fetch(_search([{"id": 603, "title": "Matrix 2"}]), year=2026) is None
+
+
+def test_si_tmdb_no_conoce_el_imdb_id_se_busca_por_titulo():
+    adapter, _ = _adapter(
+        {
+            "/3/find/tt9": {"movie_results": []},
+            "/3/search/movie": {"results": [{"id": 603, "title": "Matrix"}]},
+            "/3/movie/603": MOVIE,
+        }
+    )
+
+    assert _fetch(adapter, imdb_id="tt9") is not None
+
+
+def test_el_titulo_exacto_manda_sobre_el_anio():
+    results = [
+        {"id": 1, "title": "Matrix 2", "release_date": "2026-01-01"},
+        {"id": 603, "title": "Matrix", "release_date": "1999-03-31"},
+    ]
+
+    assert _fetch(_search(results), year=2026) is not None
+
+
+def test_entre_homonimos_decide_el_anio():
+    results = [
+        {"id": 1, "title": "Matrix", "release_date": "1975-01-01"},
+        {"id": 603, "title": "Matrix", "release_date": "1999-03-31"},
+    ]
+
+    assert _fetch(_search(results), year=1999) is not None
+    assert _fetch(_search(results), year=2026) is None
+
+
+@pytest.mark.parametrize(("title", "expected"), [("The Matrix", 1999), ("Otra", 2026)])
+def test_el_anio_solo_se_corrige_si_el_titulo_es_exacto(title, expected):
+    movie = Movie(title=title, year=2026, plot="p", trailer_url="http://t")
+    movies, series, provider = MagicMock(), MagicMock(), AsyncMock()
+    movies.list_all.return_value = [movie]
+    series.list_all.return_value = []
+    provider.fetch_metadata.return_value = {
+        "Title": "Matrix",
+        "OriginalTitle": "The Matrix",
+        "Year": "1999",
+    }
+    use_case = CompleteMetadataUseCase(movies, series, provider, delay_seconds=0)
+
+    asyncio.run(use_case.execute(fix_years=True))
+
+    assert movie.year == expected

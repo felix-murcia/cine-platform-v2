@@ -1,11 +1,10 @@
 """Adaptador de salida TMDB (ADR-033)."""
 
-import re
-
 import httpx
 
 from src.catalog.adapters.outgoing.tmdb_format import to_metadata
 from src.catalog.domain.ports.out.services import IMetadataProvider
+from src.catalog.domain.titles import same_title
 from src.shared.config import (
     ACCESS_TOKEN_TMDB_KEY,
     TMDB_API_URL,
@@ -17,10 +16,6 @@ _LANGUAGE = "es-ES"
 _FALLBACK_LANGUAGE = "en-US"
 
 
-def _normalize(text: str) -> str:
-    return re.sub(r"[\W_]", "", text.casefold())
-
-
 def _year_matches(item: dict, wanted: int | None) -> bool:
     """Tolerancia de un año."""
     if wanted is None:
@@ -29,19 +24,17 @@ def _year_matches(item: dict, wanted: int | None) -> bool:
     return found.isdigit() and abs(int(found) - wanted) <= 1
 
 
+def _has_title(item: dict, title: str) -> bool:
+    keys = ("title", "name", "original_title", "original_name")
+    return any(same_title(item.get(key), title) for key in keys)
+
+
 def _best_match(results: list[dict], title: str, year: int | None) -> dict | None:
-    candidates = [r for r in results if _year_matches(r, year)]
-    wanted = _normalize(title)
-    exact = (
-        c
-        for c in candidates
-        if wanted
-        in {
-            _normalize(c.get(key) or "")
-            for key in ("title", "name", "original_title", "original_name")
-        }
-    )
-    return next(exact, candidates[0] if candidates else None)
+    """El título exacto manda; el año decide entre homónimos o parecidos."""
+    exact = [r for r in results if _has_title(r, title)]
+    if len(exact) == 1:
+        return exact[0]
+    return next((r for r in exact or results if _year_matches(r, year)), None)
 
 
 class TMDBMetadataAdapter(IMetadataProvider):
@@ -83,7 +76,8 @@ class TMDBMetadataAdapter(IMetadataProvider):
         if imdb_id:
             found = await self._get(f"/find/{imdb_id}", external_source="imdb_id")
             results = found.get("tv_results" if is_serie else "movie_results") or []
-            return results[0]["id"] if results else None
+            if results:
+                return results[0]["id"]
         kind = "tv" if is_serie else "movie"
         found = await self._get(f"/search/{kind}", query=title, language=_LANGUAGE)
         match = _best_match(found.get("results", []), title, year)
