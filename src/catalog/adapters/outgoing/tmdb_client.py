@@ -14,14 +14,22 @@ from src.shared.config import (
 
 _LANGUAGE = "es-ES"
 _FALLBACK_LANGUAGE = "en-US"
+_EXACT_MARGIN = 5
 
 
-def _year_matches(item: dict, wanted: int | None) -> bool:
-    """Tolerancia de un año."""
+def _release_year(item: dict) -> str:
+    return (item.get("release_date") or item.get("first_air_date") or "")[:4]
+
+
+def _has_year(item: dict) -> bool:
+    return _release_year(item).isdigit()
+
+
+def _year_within(item: dict, wanted: int | None, margin: int) -> bool:
     if wanted is None:
         return True
-    found = (item.get("release_date") or item.get("first_air_date") or "")[:4]
-    return found.isdigit() and abs(int(found) - wanted) <= 1
+    found = _release_year(item)
+    return found.isdigit() and abs(int(found) - wanted) <= margin
 
 
 def _has_title(item: dict, title: str) -> bool:
@@ -32,9 +40,12 @@ def _has_title(item: dict, title: str) -> bool:
 def _best_match(results: list[dict], title: str, year: int | None) -> dict | None:
     """El título exacto manda; el año decide entre homónimos o parecidos."""
     exact = [r for r in results if _has_title(r, title)]
-    if len(exact) == 1:
+    # Un único exacto admite un año guardado erróneo, pero no cualquiera (162).
+    if len(exact) == 1 and (
+        not _has_year(exact[0]) or _year_within(exact[0], year, _EXACT_MARGIN)
+    ):
         return exact[0]
-    return next((r for r in exact or results if _year_matches(r, year)), None)
+    return next((r for r in exact or results if _year_within(r, year, 1)), None)
 
 
 class TMDBMetadataAdapter(IMetadataProvider):
