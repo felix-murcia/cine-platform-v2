@@ -31,6 +31,11 @@ class PostgresRepository[T]:
     def _persist(self) -> None:
         """Persiste cambios según el modo transaccional configurado."""
         if self._auto_commit:
-            self._session.commit()
+            try:
+                self._session.commit()
+            except Exception:
+                # Sin esto la sesión queda inservible para la siguiente operación.
+                self._session.rollback()
+                raise
         else:
             self._session.flush()
