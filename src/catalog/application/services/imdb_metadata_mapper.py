@@ -67,7 +67,7 @@ class ImdbMetadataMapper:
             "box_office": metadata.get("BoxOffice"),
             "production": metadata.get("Production"),
             "poster": metadata.get("Poster"),
-            "trailer": metadata.get("Trailer"),
+            "trailer_url": metadata.get("Trailer"),
         }
         changed = ImdbMetadataMapper.apply_fields(movie, mapping)
 
@@ -128,7 +128,7 @@ class ImdbMetadataMapper:
             "creator": metadata.get("Director"),
             "actors": metadata.get("Actors"),
             "poster": metadata.get("Poster"),
-            "trailer": metadata.get("Trailer"),
+            "trailer_url": metadata.get("Trailer"),
         }
         changed = ImdbMetadataMapper.apply_fields(serie, mapping)
 

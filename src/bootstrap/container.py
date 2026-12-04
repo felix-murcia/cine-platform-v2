@@ -17,11 +17,15 @@ from src.bootstrap.session import (
     discarded_session,  # noqa: F401 - lo usa scripts/
     new_session,
 )
+from src.catalog.adapters.outgoing.fallback_metadata import (
+    FallbackMetadataAdapter,
+)
 from src.catalog.adapters.outgoing.imdb_client import IMDBMetadataAdapter
 from src.catalog.adapters.outgoing.poster_service import PosterServiceAdapter
 from src.catalog.adapters.outgoing.redis_catalog_cache_adapter import (
     RedisCatalogCacheAdapter,
 )
+from src.catalog.adapters.outgoing.tmdb_client import TMDBMetadataAdapter
 from src.download.adapters.outgoing.category_folders import FilesystemCategoryFolders
 from src.download.adapters.outgoing.transmission_client import TransmissionClientAdapter
 from src.optimizer.adapters.outgoing.downloaded_files_remover import (
@@ -269,9 +273,13 @@ def torrent_client() -> TransmissionClientAdapter:
     )
 
 
+def _new_metadata_provider() -> FallbackMetadataAdapter:
+    return FallbackMetadataAdapter(TMDBMetadataAdapter(), IMDBMetadataAdapter())
+
+
 @cache
-def metadata_provider() -> IMDBMetadataAdapter:
-    return IMDBMetadataAdapter()
+def metadata_provider() -> FallbackMetadataAdapter:
+    return _new_metadata_provider()
 
 
 @cache
@@ -279,9 +287,9 @@ def poster_service() -> PosterServiceAdapter:
     return PosterServiceAdapter()
 
 
-def sync_clients() -> tuple[IMDBMetadataAdapter, PosterServiceAdapter]:
+def sync_clients() -> tuple[FallbackMetadataAdapter, PosterServiceAdapter]:
     """Clientes propios de una sincronización, que los cierra al terminar."""
-    return IMDBMetadataAdapter(), PosterServiceAdapter()
+    return _new_metadata_provider(), PosterServiceAdapter()
 
 
 @cache

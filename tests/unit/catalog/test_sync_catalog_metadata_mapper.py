@@ -104,9 +104,7 @@ def test_apply_imdb_movie_maps_fields_and_parses_year_rating_runtime():
     assert movie.box_office == "$1"
     assert movie.production == "Studio"
     assert movie.poster == "http://p"
-    # Characterization: mapping uses "trailer" key but Movie model has trailer_url;
-    # _apply_fields skips missing attrs, so trailer_url remains unchanged here.
-    assert movie.trailer_url is None
+    assert movie.trailer_url == "http://t"
     assert movie.year == 2024
     assert movie.imdb_rating == 8.5
     assert movie.runtime == 120
@@ -147,8 +145,7 @@ def test_apply_imdb_serie_maps_fields_and_parses_year_start_and_rating():
     assert serie.creator == "Creator Name"
     assert serie.actors == "A1"
     assert serie.poster == "http://p"
-    # Characterization: Serie has trailer_url attr, mapping targets trailer -> skipped.
-    assert serie.trailer_url is None
+    assert serie.trailer_url == "http://t"
     assert serie.year_start == 2010
     assert serie.imdb_rating == 9.1
 

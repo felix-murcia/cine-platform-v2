@@ -54,6 +54,9 @@ for _name in (
     "IMDB_GRAPHQL_URL",
     "IMDB_ORIGIN",
     "OPENSUBTITLES_API_URL",
+    "TMDB_API_URL",
+    "TMDB_IMAGE_URL",
+    "TRAILER_WATCH_URL",
 ):
     os.environ.setdefault(_name, "http://localhost:1")
 os.environ.setdefault(
