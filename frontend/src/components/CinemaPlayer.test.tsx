@@ -114,4 +114,41 @@ describe('película en modo cine', () => {
     atras()
     expect(unlock).toHaveBeenCalled()
   })
+
+  it('Volver y Subtítulos se ocultan al reproducir y reaparecen al tocar', () => {
+    vi.useFakeTimers()
+    montar()
+    abrir()
+    const video = screen.getByTestId('video-player')
+    const barra = screen.getByTestId('cinema-top')
+    const pasan = () => act(() => void vi.advanceTimersByTime(3000))
+
+    pasan()
+    expect(barra.className).not.toContain('faded') // en pausa se quedan
+
+    fireEvent.playing(video)
+    pasan()
+    expect(barra.className).toContain('faded')
+
+    fireEvent.pointerDown(video)
+    expect(barra.className).not.toContain('faded')
+    pasan()
+    expect(barra.className).toContain('faded')
+
+    fireEvent.pause(video)
+    expect(barra.className).not.toContain('faded')
+    vi.useRealTimers()
+  })
+
+  it('no se ocultan con el panel de subtítulos abierto', () => {
+    vi.useFakeTimers()
+    montar()
+    abrir()
+    fireEvent.playing(screen.getByTestId('video-player'))
+    fireEvent.click(screen.getByRole('button', { name: 'Subtítulos' }))
+    act(() => void vi.advanceTimersByTime(3000))
+
+    expect(screen.getByTestId('cinema-top').className).not.toContain('faded')
+    vi.useRealTimers()
+  })
 })
