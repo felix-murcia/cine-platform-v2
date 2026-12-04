@@ -1,5 +1,6 @@
 """Lo que el reproductor necesita de la unidad de trabajo."""
 
+from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID
 
@@ -24,7 +25,7 @@ class StoredMovie(Protocol):
 
 
 class MovieListing(Protocol):
-    def list_all(self) -> list[StoredMovie]: ...
+    def list_all(self) -> Sequence[StoredMovie]: ...
 
 
 class MediaUnitOfWork(Protocol):
