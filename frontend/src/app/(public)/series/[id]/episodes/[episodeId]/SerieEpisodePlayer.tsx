@@ -9,6 +9,7 @@ interface Serie {
   id: string
   name: string
   poster?: string | null
+  trailer_url?: string | null
   episodes?: { id: string; season: number; episode_number: number; title?: string }[]
 }
 
@@ -101,6 +102,7 @@ export function SerieEpisodePlayer({
             mediaId={episodeId}
             mediaType="episode"
             title={serie?.name}
+            trailerUrl={serie?.trailer_url}
           >
             {header}
           </VideoPlayer>

@@ -1,5 +1,6 @@
 "use client";
 
+import { trailerEmbedUrl } from '@/lib/trailer';
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./SerieDetail.module.css";
@@ -35,13 +36,6 @@ interface Season {
 
 interface SerieDetailClientProps {
   initialSerie: Serie;
-}
-
-/** IMDb devuelve un embedUrl completo; si llega solo el ID, se construye la URL de YouTube. */
-function trailerSrc(trailerUrl?: string | null): string | null {
-  if (!trailerUrl) return null;
-  if (trailerUrl.startsWith("http")) return trailerUrl;
-  return `${process.env.NEXT_PUBLIC_VIDEO_EMBED_URL}/${trailerUrl}?rel=0`;
 }
 
 export default function SerieDetailClient({ initialSerie }: SerieDetailClientProps) {
@@ -81,7 +75,7 @@ export default function SerieDetailClient({ initialSerie }: SerieDetailClientPro
     : [];
 
   const activeSeason = selectedSeason ?? seasons[0] ?? null;
-  const embedUrl = trailerSrc(serie.trailer_url);
+  const embedUrl = trailerEmbedUrl(serie.trailer_url);
 
   return (
     <div className={styles.container}>
