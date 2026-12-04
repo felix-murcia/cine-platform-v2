@@ -10,6 +10,7 @@ import { CastModal } from './CastModal'
 import { LikeButton } from './LikeButton'
 import { WatchlistButton } from './WatchlistButton'
 import { WatchedToggle, SavedProgress } from './WatchedToggle'
+import { TrailerButton } from './TrailerButton'
 import { SubtitleSync } from './SubtitleSync'
 import { ResumeDialog } from './ResumeDialog'
 
@@ -22,6 +23,7 @@ interface VideoPlayerProps {
   mediaType?: MediaType
   initialTime?: number
   title?: string
+  trailerUrl?: string | null
   /** Ficha del contenido: va entre el vídeo y las acciones. */
   children?: ReactNode
 }
@@ -44,6 +46,7 @@ export function VideoPlayer({
   mediaType = 'movie',
   initialTime,
   title,
+  trailerUrl,
   children,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -347,6 +350,7 @@ export function VideoPlayer({
             {mediaType === 'movie' && <WatchedToggle movieId={mediaId} saved={savedWatched} />}
           </>
         )}
+        <TrailerButton url={trailerUrl} title={title} onOpen={() => videoRef.current?.pause()} />
         <button
           type="button"
           className="play-ctrl-btn"

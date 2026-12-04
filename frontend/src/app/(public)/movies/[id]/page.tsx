@@ -23,6 +23,7 @@ interface MovieDetail {
   actors?: string | null
   runtime?: number | null
   imdb_rating?: number | null
+  trailer_url?: string | null
 }
 
 interface MovieDetailPageProps {
@@ -124,6 +125,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
             mediaType="movie"
             initialTime={canResume ? resumePosition : 0}
             title={movie.title}
+            trailerUrl={movie.trailer_url}
           >
             {header}
           </VideoPlayer>

@@ -62,6 +62,7 @@
   .cast-btn,
   .like-btn,
   .watched-btn,
+  .trailer-btn,
   .watchlist-btn {
     padding: var(--sp-2) var(--sp-3);
     font-size: 0;
@@ -70,6 +71,7 @@
   .cast-btn svg,
   .like-btn svg,
   .watched-btn svg,
+  .trailer-btn svg,
   .watchlist-btn svg {
     width: 20px;
     height: 20px;
@@ -77,6 +79,7 @@
   .cast-text,
   .like-text,
   .watched-text,
+  .trailer-text,
   .watchlist-text {
     /* Oculto a la vista, no a los lectores de pantalla: nombra el botón. */
     position: absolute;
@@ -107,6 +110,7 @@
   .cast-btn,
   .like-btn,
   .watched-btn,
+  .trailer-btn,
   .watchlist-btn {
     flex: 1;
     justify-content: center;
@@ -929,4 +933,21 @@
   min-width: 0;
   justify-content: center;
   padding-inline: var(--sp-1, 4px);
+}
+
+/* ── Ventana del tráiler ── */
+.cast-modal-content.trailer-modal {
+  width: min(92vw, 880px);
+  max-width: none;
+}
+.trailer-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: #000;
+}
+.trailer-credit {
+  font-size: 12px;
+  color: var(--play-text-2);
 }
