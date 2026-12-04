@@ -29,19 +29,18 @@ def _year_matches(item: dict, wanted: int | None) -> bool:
     return found.isdigit() and abs(int(found) - wanted) <= 1
 
 
+def _has_title(item: dict, title: str) -> bool:
+    keys = ("title", "name", "original_title", "original_name")
+    return _normalize(title) in {_normalize(item.get(key) or "") for key in keys}
+
+
 def _best_match(results: list[dict], title: str, year: int | None) -> dict | None:
     candidates = [r for r in results if _year_matches(r, year)]
-    wanted = _normalize(title)
-    exact = (
-        c
-        for c in candidates
-        if wanted
-        in {
-            _normalize(c.get(key) or "")
-            for key in ("title", "name", "original_title", "original_name")
-        }
-    )
-    return next(exact, candidates[0] if candidates else None)
+    if candidates:
+        return next((c for c in candidates if _has_title(c, title)), candidates[0])
+    # El año guardado puede estar mal: solo vale un título exacto sin homónimos.
+    exact = [r for r in results if _has_title(r, title)]
+    return exact[0] if len(exact) == 1 else None
 
 
 class TMDBMetadataAdapter(IMetadataProvider):
@@ -83,7 +82,8 @@ class TMDBMetadataAdapter(IMetadataProvider):
         if imdb_id:
             found = await self._get(f"/find/{imdb_id}", external_source="imdb_id")
             results = found.get("tv_results" if is_serie else "movie_results") or []
-            return results[0]["id"] if results else None
+            if results:
+                return results[0]["id"]
         kind = "tv" if is_serie else "movie"
         found = await self._get(f"/search/{kind}", query=title, language=_LANGUAGE)
         match = _best_match(found.get("results", []), title, year)
