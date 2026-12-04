@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Clapperboard, X } from 'lucide-react'
 import { trailerEmbedUrl } from '@/lib/trailer'
+import { TMDB_CREDIT } from './TrailerStage'
 
 interface TrailerButtonProps {
   url?: string | null
@@ -70,10 +71,7 @@ export function TrailerButton({ url, title, onOpen }: TrailerButtonProps) {
               allow="autoplay; encrypted-media; picture-in-picture"
               allowFullScreen
             />
-            <p className="trailer-credit">
-              Datos de TMDB. Este producto usa la API de TMDB, pero no está avalado ni
-              certificado por TMDB.
-            </p>
+            <p className="trailer-credit">{TMDB_CREDIT}</p>
           </div>
         </div>
       )}
