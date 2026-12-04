@@ -151,6 +151,10 @@ IMDB_GRAPHQL_URL = os.getenv("IMDB_GRAPHQL_URL", "")
 IMDB_SUGGESTIONS_URL = os.getenv("IMDB_SUGGESTIONS_URL", "")
 IMDB_ORIGIN = os.getenv("IMDB_ORIGIN", "")
 OPENSUBTITLES_API_URL = os.getenv("OPENSUBTITLES_API_URL", "")
+TMDB_API_URL = os.getenv("TMDB_API_URL", "")
+TMDB_IMAGE_URL = os.getenv("TMDB_IMAGE_URL", "")
+# Token de lectura de TMDB. Opcional: sin él solo se consulta IMDb (ADR-033).
+ACCESS_TOKEN_TMDB_KEY = os.getenv("ACCESS_TOKEN_TMDB_KEY", "")
 
 
 # FFmpeg API configuration
@@ -190,6 +194,8 @@ _REQUIRED_ADDRESSES = (
     "IMDB_SUGGESTIONS_URL",
     "IMDB_ORIGIN",
     "OPENSUBTITLES_API_URL",
+    "TMDB_API_URL",
+    "TMDB_IMAGE_URL",
 )
 
 
