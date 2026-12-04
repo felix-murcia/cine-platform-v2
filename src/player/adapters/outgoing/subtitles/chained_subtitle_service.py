@@ -47,7 +47,9 @@ class ChainedSubtitleService(ISubtitleSource):
         #    Si ya existe un VTT sincronizado, servirlo directamente sin
         #    volver a pasar por FFmpeg ni OpenSubtitles.
         cache_key = hashlib.md5(file_path.encode()).hexdigest()[:12]
-        synced_vtt_path = os.path.join(cache_dir, f"sub_{cache_key}_{lang_code}.synced.vtt")
+        synced_vtt_path = os.path.join(
+            cache_dir, f"sub_{cache_key}_{lang_code}.synced.vtt"
+        )
         if os.path.exists(synced_vtt_path):
             logger.info(
                 "Subtítulo servido desde caché sincronizado (auto-sync): %s",

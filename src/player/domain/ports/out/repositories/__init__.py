@@ -36,9 +36,7 @@ class IProgressRepository(ABC):
     def mark_completed(self, progress: Progress) -> Progress: ...
 
     @abstractmethod
-    def delete(
-        self, user_id: str, media_type: MediaType, media_id: str
-    ) -> None: ...
+    def delete(self, user_id: str, media_type: MediaType, media_id: str) -> None: ...
 
 
 class IProgressWriter(ABC):

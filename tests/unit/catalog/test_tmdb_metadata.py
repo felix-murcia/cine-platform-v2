@@ -268,7 +268,7 @@ def _search(results):
 def test_con_el_anio_erroneo_se_acepta_un_unico_titulo_exacto():
     adapter = _search([{"id": 603, "title": "Matrix", "release_date": "1999-03-31"}])
 
-    assert _fetch(adapter, year=2026) is not None
+    assert _fetch(adapter, year=2003) is not None
 
 
 def test_con_el_anio_erroneo_no_se_adivina_entre_homonimos_ni_titulos_parecidos():
@@ -292,11 +292,11 @@ def test_si_tmdb_no_conoce_el_imdb_id_se_busca_por_titulo():
 
 def test_el_titulo_exacto_manda_sobre_el_anio():
     results = [
-        {"id": 1, "title": "Matrix 2", "release_date": "2026-01-01"},
+        {"id": 1, "title": "Matrix 2", "release_date": "2003-01-01"},
         {"id": 603, "title": "Matrix", "release_date": "1999-03-31"},
     ]
 
-    assert _fetch(_search(results), year=2026) is not None
+    assert _fetch(_search(results), year=2003) is not None
 
 
 def test_entre_homonimos_decide_el_anio():
@@ -325,3 +325,10 @@ def test_el_anio_solo_se_corrige_si_el_titulo_es_exacto(title, expected):
     asyncio.run(use_case.execute(fix_years=True))
 
     assert movie.year == expected
+
+
+def test_un_titulo_exacto_a_mas_de_cinco_anios_no_se_elige():
+    results = [{"id": 603, "title": "Matrix", "release_date": "2019-01-01"}]
+
+    assert _fetch(_search(results), year=2012) is None
+    assert _fetch(_search(results), year=2014) is not None

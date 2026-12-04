@@ -352,9 +352,7 @@ class PostgresMovieRepository(PostgresRepository, IMovieRepository):
     def search_paginated(
         self, query: str, limit: int, offset: int
     ) -> tuple[list[Movie], int]:
-        q = self._session.query(MovieModel).filter(
-            contiene(MovieModel.title, query)
-        )
+        q = self._session.query(MovieModel).filter(contiene(MovieModel.title, query))
         q = q.options(*_WITHOUT_POSTER)
         total = q.count()
         models = self._by_title(q).offset(offset).limit(limit).all()
