@@ -193,3 +193,30 @@ def test_completar_en_simulacion_no_escribe_y_un_fallo_no_detiene_el_resto():
 
     movies.update.assert_not_called()
     assert (result.updated, result.failed) == (1, 1)
+
+
+def _completion(titles, side_effect):
+    movies, series, provider = MagicMock(), MagicMock(), AsyncMock()
+    movies.list_all.return_value = [Movie(title=t) for t in titles]
+    series.list_all.return_value = [Serie(name="s")]
+    provider.fetch_metadata.side_effect = side_effect
+    use_case = CompleteMetadataUseCase(movies, series, provider, delay_seconds=0)
+    return use_case, provider
+
+
+def test_completar_se_detiene_tras_tres_fallos_seguidos():
+    use_case, provider = _completion("abcde", RuntimeError("429"))
+
+    result = asyncio.run(use_case.execute())
+
+    assert provider.fetch_metadata.await_count == 3
+    assert (result.failed, result.aborted) == (3, True)
+
+
+def test_completar_con_limite_no_consulta_mas_titulos():
+    use_case, provider = _completion("abcde", [None, None])
+
+    result = asyncio.run(use_case.execute(limit=2))
+
+    assert provider.fetch_metadata.await_count == 2
+    assert result.aborted is False

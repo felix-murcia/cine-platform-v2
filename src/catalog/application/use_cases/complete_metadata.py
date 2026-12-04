@@ -2,8 +2,9 @@
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from itertools import islice
 
 from src.catalog.application.services.imdb_metadata_mapper import (
     ImdbMetadataMapper,
@@ -16,6 +17,9 @@ from src.catalog.domain.ports.out.services import IMetadataProvider
 
 logger = logging.getLogger(__name__)
 
+# Un bloqueo o una cuota agotada no se arreglan insistiendo.
+_MAX_FAILURES_IN_A_ROW = 3
+
 
 @dataclass
 class CompletionResult:
@@ -23,6 +27,7 @@ class CompletionResult:
     unchanged: int = 0
     not_found: int = 0
     failed: int = 0
+    aborted: bool = False
 
 
 class CompleteMetadataUseCase:
@@ -33,36 +38,40 @@ class CompleteMetadataUseCase:
         movies: IMovieRepository,
         series: ISerieRepository,
         provider: IMetadataProvider,
-        delay_seconds: float = 0.3,
+        delay_seconds: float = 1.0,
     ):
         self._movies = movies
         self._series = series
         self._provider = provider
         self._delay = delay_seconds
 
-    async def execute(self, dry_run: bool = False) -> CompletionResult:
+    async def execute(
+        self, dry_run: bool = False, limit: int | None = None
+    ) -> CompletionResult:
         result = CompletionResult()
+        failures_in_a_row = 0
+        for item, query, apply, save in islice(self._pending(), limit):
+            failed_before = result.failed
+            await self._complete(item, query, apply, None if dry_run else save, result)
+            failed = result.failed > failed_before
+            failures_in_a_row = failures_in_a_row + 1 if failed else 0
+            if failures_in_a_row == _MAX_FAILURES_IN_A_ROW:
+                result.aborted = True
+                logger.error("Detenido tras %d fallos seguidos", failures_in_a_row)
+                break
+        return result
+
+    def _pending(self) -> Iterator[tuple]:
         for movie in self._movies.list_all():
             if movie.trailer_url and not ImdbMetadataMapper.needs_backfill_movie(movie):
                 continue
-            await self._complete(
-                movie,
-                (movie.title, movie.imdb_id, "movie", movie.year),
-                ImdbMetadataMapper.apply_imdb_movie,
-                None if dry_run else self._movies.update,
-                result,
-            )
+            query = (movie.title, movie.imdb_id, "movie", movie.year)
+            yield movie, query, ImdbMetadataMapper.apply_imdb_movie, self._movies.update
         for serie in self._series.list_all():
             if serie.trailer_url and not ImdbMetadataMapper.needs_backfill_serie(serie):
                 continue
-            await self._complete(
-                serie,
-                (serie.name, serie.imdb_id, "serie", serie.year_start),
-                ImdbMetadataMapper.apply_imdb_serie,
-                None if dry_run else self._series.update,
-                result,
-            )
-        return result
+            query = (serie.name, serie.imdb_id, "serie", serie.year_start)
+            yield serie, query, ImdbMetadataMapper.apply_imdb_serie, self._series.update
 
     async def _complete(
         self,
