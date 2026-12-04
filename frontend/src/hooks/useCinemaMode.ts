@@ -3,6 +3,14 @@ import { flushSync } from 'react-dom'
 
 type IosVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
 
+/** `lock` no está en los tipos del DOM ni en todos los navegadores. */
+type Orientation = { lock?: (to: string) => Promise<void>; unlock?: () => void }
+
+const orientation = () => window.screen.orientation as unknown as Orientation | undefined
+
+/** Solo funciona en pantalla completa; en escritorio el navegador lo rechaza. */
+const lockLandscape = () => orientation()?.lock?.('landscape').catch(() => {})
+
 /**
  * Capa de reproducción a pantalla completa. Abrirla añade una entrada al
  * historial para que «atrás» vuelva a la ficha.
@@ -21,7 +29,7 @@ export function useCinemaMode(
     window.history.pushState({ ...window.history.state, cinema: true }, '')
     const layer = layerRef.current
     if (layer?.requestFullscreen) {
-      layer.requestFullscreen().catch(() => {})
+      layer.requestFullscreen().then(lockLandscape).catch(() => {})
     } else {
       ;(videoRef.current as IosVideo | null)?.webkitEnterFullscreen?.()
     }
@@ -36,6 +44,7 @@ export function useCinemaMode(
     const leave = () => {
       setIsOpen(false)
       onClose()
+      orientation()?.unlock?.()
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     }
     const leftFullscreen = () => {

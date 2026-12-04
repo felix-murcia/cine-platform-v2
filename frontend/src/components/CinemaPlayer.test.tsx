@@ -98,4 +98,20 @@ describe('película en modo cine', () => {
     abrir()
     expect(screen.getByRole('dialog').textContent).toContain('5:00')
   })
+
+  it('gira a horizontal al reproducir y lo libera al volver', async () => {
+    const lock = vi.fn(() => Promise.resolve())
+    const unlock = vi.fn()
+    Object.defineProperty(window.screen, 'orientation', {
+      configurable: true,
+      value: { lock, unlock },
+    })
+    montar()
+    await act(async () => abrir())
+
+    expect(lock).toHaveBeenCalledWith('landscape')
+
+    atras()
+    expect(unlock).toHaveBeenCalled()
+  })
 })
