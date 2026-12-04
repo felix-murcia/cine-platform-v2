@@ -9,4 +9,6 @@ def _normalize(title: str) -> str:
 
 def same_title(first: str | None, second: str | None) -> bool:
     """Iguales sin atender a mayúsculas, espacios ni puntuación."""
-    return bool(first and second) and _normalize(first) == _normalize(second)
+    if not first or not second:
+        return False
+    return _normalize(first) == _normalize(second)
