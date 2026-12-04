@@ -10,6 +10,7 @@ import { CommentForm } from '@/components/CommentForm'
 import { useStreamSource } from '@/hooks/useStreamSource'
 import { useAuthStore } from '@/stores/authStore'
 import Link from 'next/link'
+import { mainCast } from '@/lib/cast'
 
 interface MovieDetail {
   id: string
@@ -92,7 +93,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
 
   const videoPosterUrl = moviePosterSrc(id, movie.poster) ?? '/images/default.avif'
   const genres = movie.genre ? String(movie.genre).split(',').map(g => g.trim()).filter(Boolean) : []
-  const actors = movie.actors ? String(movie.actors).split(',').map(s => s.trim()).slice(0, 8) : []
+  const actors = mainCast(movie.actors)
 
   const canResume = stream?.progress?.can_resume
   const resumePosition = stream?.progress?.position || 0
