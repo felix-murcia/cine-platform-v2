@@ -14,6 +14,7 @@ from src.catalog.domain.ports.out.repositories import (
     ISerieRepository,
 )
 from src.catalog.domain.ports.out.services import IMetadataProvider
+from src.catalog.domain.titles import same_title
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +31,22 @@ class CompletionResult:
     aborted: bool = False
 
 
+def _apply_with_year(movie, metadata: dict) -> bool:
+    """Completa huecos y corrige el año, solo si el título coincide exactamente."""
+    changed = ImdbMetadataMapper.apply_imdb_movie(movie, metadata)
+    year, _ = ImdbMetadataMapper.parse_year_range(metadata.get("Year"))
+    titles = (metadata.get("Title"), metadata.get("OriginalTitle"))
+    if not year or year == movie.year:
+        return changed
+    if not any(same_title(title, movie.title) for title in titles):
+        return changed
+    logger.info("Año de '%s': %s -> %s", movie.title, movie.year, year)
+    movie.year = year
+    return True
+
+
 class CompleteMetadataUseCase:
-    """Solo escribe campos vacíos. Los pósters no se tocan."""
+    """Escribe campos vacíos y, si se pide, corrige años. No toca pósters."""
 
     def __init__(
         self,
@@ -46,11 +61,14 @@ class CompleteMetadataUseCase:
         self._delay = delay_seconds
 
     async def execute(
-        self, dry_run: bool = False, limit: int | None = None
+        self,
+        dry_run: bool = False,
+        limit: int | None = None,
+        fix_years: bool = False,
     ) -> CompletionResult:
         result = CompletionResult()
         failures_in_a_row = 0
-        for item, query, apply, save in islice(self._pending(), limit):
+        for item, query, apply, save in islice(self._pending(fix_years), limit):
             failed_before = result.failed
             await self._complete(item, query, apply, None if dry_run else save, result)
             failed = result.failed > failed_before
@@ -61,13 +79,20 @@ class CompleteMetadataUseCase:
                 break
         return result
 
-    def _pending(self) -> Iterator[tuple]:
+    def _pending(self, fix_years: bool) -> Iterator[tuple]:
+        """Con `fix_years` se revisan todas las películas y ninguna serie."""
+        apply_movie = (
+            _apply_with_year if fix_years else ImdbMetadataMapper.apply_imdb_movie
+        )
         for movie in self._movies.list_all():
-            if movie.trailer_url and not ImdbMetadataMapper.needs_backfill_movie(movie):
+            complete = movie.trailer_url and not (
+                ImdbMetadataMapper.needs_backfill_movie(movie)
+            )
+            if complete and not fix_years:
                 continue
             query = (movie.title, movie.imdb_id, "movie", movie.year)
-            yield movie, query, ImdbMetadataMapper.apply_imdb_movie, self._movies.update
-        for serie in self._series.list_all():
+            yield movie, query, apply_movie, self._movies.update
+        for serie in [] if fix_years else self._series.list_all():
             if serie.trailer_url and not ImdbMetadataMapper.needs_backfill_serie(serie):
                 continue
             query = (serie.name, serie.imdb_id, "serie", serie.year_start)

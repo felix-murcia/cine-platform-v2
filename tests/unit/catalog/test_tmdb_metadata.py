@@ -288,3 +288,40 @@ def test_si_tmdb_no_conoce_el_imdb_id_se_busca_por_titulo():
     )
 
     assert _fetch(adapter, imdb_id="tt9") is not None
+
+
+def test_el_titulo_exacto_manda_sobre_el_anio():
+    results = [
+        {"id": 1, "title": "Matrix 2", "release_date": "2026-01-01"},
+        {"id": 603, "title": "Matrix", "release_date": "1999-03-31"},
+    ]
+
+    assert _fetch(_search(results), year=2026) is not None
+
+
+def test_entre_homonimos_decide_el_anio():
+    results = [
+        {"id": 1, "title": "Matrix", "release_date": "1975-01-01"},
+        {"id": 603, "title": "Matrix", "release_date": "1999-03-31"},
+    ]
+
+    assert _fetch(_search(results), year=1999) is not None
+    assert _fetch(_search(results), year=2026) is None
+
+
+@pytest.mark.parametrize(("title", "expected"), [("The Matrix", 1999), ("Otra", 2026)])
+def test_el_anio_solo_se_corrige_si_el_titulo_es_exacto(title, expected):
+    movie = Movie(title=title, year=2026, plot="p", trailer_url="http://t")
+    movies, series, provider = MagicMock(), MagicMock(), AsyncMock()
+    movies.list_all.return_value = [movie]
+    series.list_all.return_value = []
+    provider.fetch_metadata.return_value = {
+        "Title": "Matrix",
+        "OriginalTitle": "The Matrix",
+        "Year": "1999",
+    }
+    use_case = CompleteMetadataUseCase(movies, series, provider, delay_seconds=0)
+
+    asyncio.run(use_case.execute(fix_years=True))
+
+    assert movie.year == expected
