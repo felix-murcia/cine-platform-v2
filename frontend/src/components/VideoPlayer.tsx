@@ -2,7 +2,7 @@
 
 import { moviePosterSrc } from '@/lib/poster'
 import { useEffect, useRef, useCallback, useState, ReactNode } from 'react'
-import { Captions } from 'lucide-react'
+import { ArrowLeft, Captions } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { apiClient } from '@/lib/api'
 import { CastButton } from './CastButton'
@@ -11,6 +11,8 @@ import { LikeButton } from './LikeButton'
 import { WatchlistButton } from './WatchlistButton'
 import { WatchedToggle, SavedProgress } from './WatchedToggle'
 import { TrailerButton } from './TrailerButton'
+import { TrailerStage } from './TrailerStage'
+import { useCinemaMode } from '@/hooks/useCinemaMode'
 import { SubtitleSync } from './SubtitleSync'
 import { ResumeDialog } from './ResumeDialog'
 
@@ -24,6 +26,8 @@ interface VideoPlayerProps {
   initialTime?: number
   title?: string
   trailerUrl?: string | null
+  /** Ficha de película: tráiler a la vista y película a pantalla completa. */
+  cinema?: boolean
   /** Ficha del contenido: va entre el vídeo y las acciones. */
   children?: ReactNode
 }
@@ -47,6 +51,7 @@ export function VideoPlayer({
   initialTime,
   title,
   trailerUrl,
+  cinema = false,
   children,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -78,6 +83,22 @@ export function VideoPlayer({
     if (!video) return
     video.currentTime = seconds
     void video.play()?.catch(() => {})
+  }
+
+  const layerRef = useRef<HTMLDivElement>(null)
+  const leaveCinema = useCallback(() => {
+    const video = videoRef.current
+    if (!video) return
+    video.pause()
+    // La próxima vez se pregunta desde donde se quedó.
+    setResumeAt(video.ended ? 0 : video.currentTime)
+    setSubtitlesOpen(false)
+  }, [])
+  const theater = useCinemaMode(layerRef, videoRef, leaveCinema)
+
+  const playInCinema = () => {
+    theater.open()
+    if (resumeAt === 0) void videoRef.current?.play()?.catch(() => {})
   }
 
   const openCastModal = () => setCastModalOpen(true)
@@ -282,8 +303,22 @@ export function VideoPlayer({
     return () => clearTimeout(timer)
   }, [seekFeedback])
 
-  return (
-    <>
+  const subtitlesButton = (
+    <button
+      type="button"
+      className="play-ctrl-btn"
+      aria-expanded={subtitlesOpen}
+      onClick={() => setSubtitlesOpen(!subtitlesOpen)}
+    >
+      <Captions aria-hidden="true" />
+      <span>Subtítulos</span>
+    </button>
+  )
+  const subtitlesPanel = subtitlesOpen && (
+    <SubtitleSync videoRef={videoRef} onShift={shiftSubtitles} />
+  )
+
+  const videoArea = (
     <div
       ref={videoWrapperRef}
       className="video-wrapper"
@@ -297,6 +332,7 @@ export function VideoPlayer({
         preload="metadata"
         poster={playerPosterUrl(poster, mediaId, mediaType)}
         controls
+        controlsList={cinema ? 'nofullscreen' : undefined}
         crossOrigin="anonymous"
         playsInline
         className="w-full block"
@@ -304,7 +340,10 @@ export function VideoPlayer({
         onLoadedMetadata={handleLoadedMetadata}
         onTimeUpdate={handleTimeUpdate}
         onPause={handlePause}
-        onEnded={handleEnded}
+        onEnded={() => {
+          handleEnded()
+          if (theater.isOpen) theater.close()
+        }}
       >
         <source src={streamUrl} type="video/mp4" />
         {subtitlesUrl && (
@@ -338,6 +377,39 @@ export function VideoPlayer({
       )}
 
     </div>
+  )
+
+  return (
+    <>
+      {cinema ? (
+        <>
+          <TrailerStage
+            trailerUrl={trailerUrl}
+            poster={playerPosterUrl(poster, mediaId, mediaType)}
+            title={title}
+            playing={theater.isOpen}
+            onPlay={playInCinema}
+          />
+          <div
+            ref={layerRef}
+            className="cinema-layer"
+            data-testid="cinema-layer"
+            hidden={!theater.isOpen}
+          >
+            <div className="cinema-bar">
+              <button type="button" className="play-ctrl-btn" onClick={theater.close}>
+                <ArrowLeft aria-hidden="true" />
+                <span>Volver</span>
+              </button>
+              {theater.isOpen && subtitlesButton}
+            </div>
+            {subtitlesPanel}
+            {videoArea}
+          </div>
+        </>
+      ) : (
+        videoArea
+      )}
 
       {children}
 
@@ -350,19 +422,15 @@ export function VideoPlayer({
             {mediaType === 'movie' && <WatchedToggle movieId={mediaId} saved={savedWatched} />}
           </>
         )}
-        <TrailerButton url={trailerUrl} title={title} onOpen={() => videoRef.current?.pause()} />
-        <button
-          type="button"
-          className="play-ctrl-btn"
-          aria-expanded={subtitlesOpen}
-          onClick={() => setSubtitlesOpen(!subtitlesOpen)}
-        >
-          <Captions aria-hidden="true" />
-          <span>Subtítulos</span>
-        </button>
+        {!cinema && (
+          <>
+            <TrailerButton url={trailerUrl} title={title} onOpen={() => videoRef.current?.pause()} />
+            {subtitlesButton}
+          </>
+        )}
       </div>
 
-      {subtitlesOpen && <SubtitleSync videoRef={videoRef} onShift={shiftSubtitles} />}
+      {!cinema && subtitlesPanel}
 
       {castModalOpen && (
         <CastModal

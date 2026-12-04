@@ -119,6 +119,7 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
       <section className="video-section">
         {stream ? (
           <VideoPlayer
+            cinema
             streamUrl={stream.stream_url}
             poster={videoPosterUrl}
             mediaId={id}
