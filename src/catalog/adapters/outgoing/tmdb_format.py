@@ -4,8 +4,15 @@ _CAST_LIMIT = 20
 _ENDED = {"Ended", "Canceled"}
 
 
-def _names(items: list[dict], key: str = "name") -> str | None:
-    return ", ".join(i[key] for i in items if i.get(key)) or None
+def _names(items: list[dict], key: str = "name", limit: int = 255) -> str | None:
+    """Nombres completos separados por comas, sin superar `limit` caracteres."""
+    joined = ""
+    for name in (i[key] for i in items if i.get(key)):
+        candidate = f"{joined}, {name}" if joined else name
+        if len(candidate) > limit:
+            break
+        joined = candidate
+    return joined or None
 
 
 def trailer_url(videos: list[dict], watch_url: str) -> str | None:
@@ -49,13 +56,13 @@ def to_metadata(detail: dict, is_serie: bool, image_url: str, watch_url: str) ->
         "Rated": None,
         "Released": detail.get("release_date") or detail.get("first_air_date"),
         "Runtime": f"{runtime} min" if runtime else None,
-        "Genre": _names(detail.get("genres", [])),
+        "Genre": _names(detail.get("genres", []), limit=100),
         "Director": _names(directors),
         "Writer": None,
         "Actors": _names(credits.get("cast", [])[:_CAST_LIMIT]),
         "Plot": detail.get("overview") or None,
-        "Language": _names(detail.get("spoken_languages", []), "english_name"),
-        "Country": _names(detail.get("production_countries", [])),
+        "Language": _names(detail.get("spoken_languages", []), "english_name", 50),
+        "Country": _names(detail.get("production_countries", []), limit=100),
         "Awards": None,
         "Poster": f"{image_url}{poster}" if poster else None,
         "imdbRating": f"{rating:.1f}" if rating else None,

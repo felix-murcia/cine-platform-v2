@@ -4,12 +4,14 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
 import httpx
+import pytest
 from src.catalog.adapters.outgoing.fallback_metadata import FallbackMetadataAdapter
 from src.catalog.adapters.outgoing.tmdb_client import TMDBMetadataAdapter
 from src.catalog.application.use_cases.complete_metadata import (
     CompleteMetadataUseCase,
 )
 from src.catalog.domain.models import Movie, Serie
+from src.shared.persistence.repository_base import PostgresRepository
 
 MOVIE = {
     "id": 603,
@@ -220,3 +222,37 @@ def test_completar_con_limite_no_consulta_mas_titulos():
 
     assert provider.fetch_metadata.await_count == 2
     assert result.aborted is False
+
+
+def test_las_listas_caben_en_sus_columnas_sin_partir_nombres():
+    largos = [
+        {"english_name": f"Language{i}", "name": f"Nombre{i:02d}" * 3}
+        for i in range(30)
+    ]
+    detail = {
+        **MOVIE,
+        "spoken_languages": largos,
+        "genres": largos,
+        "production_countries": largos,
+        "production_companies": largos,
+    }
+    adapter, _ = _adapter(
+        {"/3/find/tt1": {"movie_results": [{"id": 603}]}, "/3/movie/603": detail}
+    )
+
+    data = _fetch(adapter, imdb_id="tt1", media_type="movie")
+
+    limits = {"Language": 50, "Genre": 100, "Country": 100, "Production": 255}
+    for key, limit in limits.items():
+        assert 0 < len(data[key]) <= limit
+    assert data["Language"].split(", ")[-1] == "Language3"
+
+
+def test_un_guardado_fallido_deshace_la_transaccion():
+    session = MagicMock()
+    session.commit.side_effect = RuntimeError("valor demasiado largo")
+
+    with pytest.raises(RuntimeError):
+        PostgresRepository(session, auto_commit=True)._persist()
+
+    session.rollback.assert_called_once_with()
