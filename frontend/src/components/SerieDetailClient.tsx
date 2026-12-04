@@ -1,5 +1,6 @@
 "use client";
 
+import { mainCast } from '@/lib/cast';
 import { trailerEmbedUrl } from '@/lib/trailer';
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -67,12 +68,7 @@ export default function SerieDetailClient({ initialSerie }: SerieDetailClientPro
         .filter(Boolean)
     : [];
 
-  const cast = serie.actors
-    ? String(serie.actors)
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : [];
+  const cast = mainCast(serie.actors);
 
   const activeSeason = selectedSeason ?? seasons[0] ?? null;
   const embedUrl = trailerEmbedUrl(serie.trailer_url);
