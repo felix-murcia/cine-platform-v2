@@ -220,6 +220,12 @@
   border-bottom: 1px solid var(--play-border);
   padding-bottom: 3%;  
 }
+/* Ficha de película: los datos forman un bloque con el título. */
+.movie-meta.movie-meta--title {
+  margin: var(--sp-2) 0 0;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
 .meta-item + .meta-item::before {
   content: '·';
   margin-right: var(--sp-5);
