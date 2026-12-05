@@ -4,7 +4,7 @@ Plataforma multimedia con arquitectura hexagonal.
 
 - Backend: FastAPI, SQLAlchemy, Alembic, PostgreSQL y Redis (`server.py`, `src/`).
 - Frontend: Next.js, React y TypeScript (`frontend/`).
-- Arquitectura: `doc/ARCHITECTURE.md` y `doc/adr/`.
+- Arquitectura: `docs/ARCHITECTURE.md` y `docs/adr/`.
 - Composición de dependencias: `src/bootstrap/`.
 - Pruebas: `pytest` en la raíz y `npm test` en `frontend/`.
 
