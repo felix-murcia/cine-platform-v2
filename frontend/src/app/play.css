@@ -12,9 +12,6 @@
 }
 @media (max-width: 768px) {
   .play-container { padding: 0; }
-  .cinema-play-btn {
-    max-width: none;
-  }  
 }
 
 /* ── Video section ── */
@@ -62,9 +59,6 @@
     padding: var(--sp-2) var(--sp-3);
     gap: var(--sp-2);
   }
-  .cinema-play-btn {
-    max-width: none;
-  }   
   .play-ctrl-btn,
   .cast-btn,
   .like-btn,
@@ -113,9 +107,6 @@
 }
 
 @media (max-width: 480px) {
-  .cinema-play-btn {
-    max-width: none;
-  }
   .play-ctrl-btn,
   .cast-btn,
   .like-btn,
@@ -155,9 +146,6 @@
 }
 @media (max-width: 768px) {
   .info-header { flex-direction: column; align-items: center; text-align: center; }
-  .cinema-play-btn {
-    max-width: none;
-  }  
 }
 
 /* Ocultar póster en móvil para evitar duplicado con el poster del video player */
@@ -165,9 +153,6 @@
   .posterContainer {
     display: none;
   }
-  .cinema-play-btn {
-    max-width: none;
-  }  
 }
 
 .movie-poster {
@@ -801,16 +786,10 @@
   .comment-actions { gap: var(--sp-2); }
   .reply-options, .edit-options { flex-direction: column; align-items: flex-start; }
   .reply-buttons, .edit-buttons { width: 100%; justify-content: flex-end; }
-  .cinema-play-btn {
-    max-width: none;
-  }  
 }
 @media (max-width: 480px) {
   .comment-avatar { width: 24px; height: 24px; }
   .btn-primary { width: 100%; }
-  .cinema-play-btn {
-    max-width: none;
-  }  
 }
 
 /* ── Botones de control (like / watchlist / cast) ── */
@@ -998,7 +977,9 @@
   color: #000;
   font-weight: 700;
   cursor: pointer;
-  max-width: 20%;
+}
+@media (min-width: 769px) {
+  .cinema-play-btn { max-width: 20%; }
 }
 .cinema-layer {
   position: fixed;
