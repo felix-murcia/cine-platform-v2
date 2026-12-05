@@ -27,25 +27,38 @@ const antes = (a: Element, b: Element) =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 describe('SerieDetailClient', () => {
-  it('muestra por defecto los episodios de la primera temporada', async () => {
+  it('empieza con las temporadas colapsadas', () => {
     render(<SerieDetailClient initialSerie={fullSerie} />)
 
-    expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
-    expect(screen.getByText('Temporadas')).toBeInTheDocument()
-    expect(screen.getByText('Temporada 1')).toBeInTheDocument()
-    expect(screen.getByText('Pilot')).toBeInTheDocument()
-    expect(screen.getByText("Cat's in the Bag")).toBeInTheDocument()
-    expect(screen.queryByText('Peekaboo')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Capítulo/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Temporada 1/ })).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('cambia de episodios al seleccionar otra temporada', async () => {
+  it('al pulsar una temporada se expande, cambia con otra y al repetir se colapsa', async () => {
     render(<SerieDetailClient initialSerie={fullSerie} />)
+    const primera = screen.getByRole('button', { name: /Temporada 1/ })
+    const segunda = screen.getByRole('button', { name: /Temporada 2/ })
 
-    expect(screen.getByText('Pilot')).toBeInTheDocument()
+    await userEvent.click(primera)
+    expect(primera).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getAllByRole('link', { name: /Capítulo/ })).toHaveLength(2)
 
-    await userEvent.click(screen.getByText('Temporada 2'))
+    await userEvent.click(segunda)
+    expect(primera).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getAllByRole('link', { name: /Capítulo/ })).toHaveLength(1)
 
-    expect(screen.getByText('Peekaboo')).toBeInTheDocument()
+    await userEvent.click(segunda)
+    expect(screen.queryByRole('link', { name: /Capítulo/ })).not.toBeInTheDocument()
+  })
+
+  it('nombra cada capítulo por su número y enlaza a su pantalla', async () => {
+    render(<SerieDetailClient initialSerie={fullSerie} />)
+    await userEvent.click(screen.getByRole('button', { name: /Temporada 1/ }))
+
+    expect(screen.getByRole('link', { name: /Capítulo 2/ })).toHaveAttribute(
+      'href',
+      '/series/s1/episodes/e2',
+    )
     expect(screen.queryByText('Pilot')).not.toBeInTheDocument()
   })
 
@@ -56,7 +69,7 @@ describe('SerieDetailClient', () => {
       screen.getByRole('heading', { level: 1, name: 'Breaking Bad' }),
       screen.getByText('2008–2013'),
       screen.getByTitle('Tráiler de Breaking Bad'),
-      screen.getByRole('link', { name: /Pilot/ }),
+      screen.getByRole('button', { name: /Temporada 1/ }),
       screen.getByText(fullSerie.plot),
       screen.getByText('Drama'),
       screen.getByText('Bryan Cranston'),
@@ -65,17 +78,6 @@ describe('SerieDetailClient', () => {
     orden.slice(1).forEach((elemento, i) => expect(antes(orden[i]!, elemento)).toBe(true))
     expect(screen.getByText('5 temporadas')).toBeInTheDocument()
     expect(screen.getByText('★ 9.5')).toBeInTheDocument()
-  })
-
-  it('cada episodio enlaza a su pantalla y la temporada activa queda marcada', () => {
-    render(<SerieDetailClient initialSerie={fullSerie} />)
-
-    expect(screen.getByRole('link', { name: /Pilot/ })).toHaveAttribute(
-      'href',
-      '/series/s1/episodes/e1',
-    )
-    expect(screen.getByRole('button', { name: /Temporada 1/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: /Temporada 2/ })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('incrusta el tráiler sin botón de reproducir ni póster', () => {

@@ -1055,7 +1055,7 @@
 }
 .season-tab small { font-size: 12px; }
 .season-tab:hover { border-color: var(--play-border-hover); color: var(--play-text-1); }
-.season-tab[aria-pressed="true"] {
+.season-tab[aria-expanded="true"] {
   border-color: var(--play-accent);
   color: var(--play-accent);
 }
@@ -1075,6 +1075,5 @@
   font-size: 14px;
 }
 .episode-link:hover { background: var(--play-surface); }
-.episode-number { min-width: 2ch; color: var(--play-accent); font-weight: 600; }
 .episode-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .episode-duration { color: var(--play-text-2); font-size: 12px; white-space: nowrap; }

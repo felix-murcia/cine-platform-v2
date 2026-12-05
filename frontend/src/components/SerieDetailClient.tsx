@@ -51,7 +51,7 @@ function groupBySeason(episodes: Episode[]): Season[] {
 export default function SerieDetailClient({ initialSerie: serie }: { initialSerie: Serie }) {
   const seasons = groupBySeason(serie.episodes ?? []);
   const [selected, setSelected] = useState<number | null>(null);
-  const activeSeason = seasons.find((season) => season.number === selected) ?? seasons[0];
+  const openSeason = seasons.find((season) => season.number === selected);
 
   const years = [serie.year_start, serie.year_end].filter(Boolean).join("–");
   const genres = (serie.genre ?? "").split(",").map((g) => g.trim()).filter(Boolean);
@@ -86,7 +86,7 @@ export default function SerieDetailClient({ initialSerie: serie }: { initialSeri
         />
       </section>
 
-      {activeSeason && (
+      {seasons.length > 0 && (
         <section className="seasons">
           <h2 className="cast-title">Temporadas</h2>
           <div className="season-tabs">
@@ -95,27 +95,28 @@ export default function SerieDetailClient({ initialSerie: serie }: { initialSeri
                 key={season.number}
                 type="button"
                 className="season-tab"
-                aria-pressed={season === activeSeason}
-                onClick={() => setSelected(season.number)}
+                aria-expanded={season === openSeason}
+                onClick={() => setSelected(season === openSeason ? null : season.number)}
               >
                 <span>Temporada {season.number}</span>
                 <small>{season.episodes.length} episodios</small>
               </button>
             ))}
           </div>
-          <ul className="episode-list">
-            {activeSeason.episodes.map((episode) => (
-              <li key={episode.id}>
-                <Link href={`/series/${serie.id}/episodes/${episode.id}`} className="episode-link">
-                  <span className="episode-number">{episode.episode_number}</span>
-                  <span className="episode-title">{episode.title}</span>
-                  {episode.duration && (
-                    <span className="episode-duration">{episode.duration} min</span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {openSeason && (
+            <ul className="episode-list">
+              {openSeason.episodes.map((episode) => (
+                <li key={episode.id}>
+                  <Link href={`/series/${serie.id}/episodes/${episode.id}`} className="episode-link">
+                    <span className="episode-title">Capítulo {episode.episode_number}</span>
+                    {episode.duration && (
+                      <span className="episode-duration">{episode.duration} min</span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 
