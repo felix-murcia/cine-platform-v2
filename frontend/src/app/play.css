@@ -1020,3 +1020,14 @@
   height: 100%;
   object-fit: contain;
 }
+
+/* Reparto: los cuatro protagonistas siempre en una línea. */
+.cast-section .cast-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 96px));
+  gap: var(--sp-2);
+}
+.cast-section .cast-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
