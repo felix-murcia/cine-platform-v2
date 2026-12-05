@@ -26,6 +26,21 @@ contraseña de `DATABASE_URL`. `.env.prod` necesita secretos propios
 (`SECRET_KEY`, `JWT_SECRET_KEY`, `STREAM_SIGNING_KEY`, `OAUTH2_CLIENT_SECRET`) y
 `CORS_ALLOWED_ORIGINS`.
 
+## Documentación
+
+| Carpeta o fichero | Contenido |
+|---|---|
+| `docs/ARCHITECTURE.md`, `docs/architecture/`, `docs/adr/` | Arquitectura y decisiones |
+| `docs/domain/`, `docs/mvp/`, `docs/MVP.md` | Dominio y alcance |
+| `docs/design/` | Diseños aprobados |
+| `docs/api/`, `docs/security/`, `docs/observability/` | API, seguridad y observabilidad |
+| `docs/audits/`, `docs/planes/`, `docs/OPEN_RISKS.md` | Auditorías, planes y riesgos |
+
+## Comandos
+
+`make help` lista las tareas (`test`, `lint`, `format`, `migrate`…). En `frontend/`:
+`npm test`, `npm run typecheck` y `npm run lint`.
+
 ## 🔧 Troubleshooting — Development Frontend
 
 ### Frontend changes not visible after edit
@@ -57,7 +72,6 @@ If build errors persist after config changes:
 
 ```bash
 docker compose rm -sf frontend-dev
-docker volume rm cine-platform-v2_frontend-node_modules 2>/dev/null; true
 docker compose up -d --build frontend-dev
 ```
 
