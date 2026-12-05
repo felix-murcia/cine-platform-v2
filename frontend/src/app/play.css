@@ -1034,31 +1034,22 @@
 
 /* ── Ficha de serie: temporadas y episodios ── */
 .seasons { margin-bottom: var(--sp-8); }
-.season-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-4);
-}
-.season-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: 44px;
-  padding: var(--sp-2) var(--sp-4);
-  background: transparent;
+.season-select {
+  width: 100%;
+  max-width: 320px;
+  min-height: 48px;
+  margin-bottom: var(--sp-3);
+  padding: 0 var(--sp-3);
+  background: var(--play-surface);
   border: 1px solid var(--play-border);
-  border-radius: var(--r-sm);
-  color: var(--play-text-2);
-  font-size: 13px;
+  border-radius: var(--r-md);
+  color: var(--play-text-1);
+  font: inherit;
+  font-size: 14px;
+  color-scheme: dark;
   cursor: pointer;
 }
-.season-tab small { font-size: 12px; }
-.season-tab:hover { border-color: var(--play-border-hover); color: var(--play-text-1); }
-.season-tab[aria-expanded="true"] {
-  border-color: var(--play-accent);
-  color: var(--play-accent);
-}
+.season-select:focus-visible { outline: 2px solid var(--play-accent); outline-offset: 2px; }
 .episode-list {
   list-style: none;
   margin: 0;

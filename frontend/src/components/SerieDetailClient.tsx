@@ -88,21 +88,19 @@ export default function SerieDetailClient({ initialSerie: serie }: { initialSeri
 
       {seasons.length > 0 && (
         <section className="seasons">
-          <h2 className="cast-title">Temporadas</h2>
-          <div className="season-tabs">
+          <select
+            className="season-select"
+            aria-label="Temporada"
+            value={selected ?? ""}
+            onChange={(e) => setSelected(e.target.value === "" ? null : Number(e.target.value))}
+          >
+            <option value="">Selecciona una temporada</option>
             {seasons.map((season) => (
-              <button
-                key={season.number}
-                type="button"
-                className="season-tab"
-                aria-expanded={season === openSeason}
-                onClick={() => setSelected(season === openSeason ? null : season.number)}
-              >
-                <span>Temporada {season.number}</span>
-                <small>{season.episodes.length} episodios</small>
-              </button>
+              <option key={season.number} value={season.number}>
+                Temporada {season.number}
+              </option>
             ))}
-          </div>
+          </select>
           {openSeason && (
             <ul className="episode-list">
               {openSeason.episodes.map((episode) => (
