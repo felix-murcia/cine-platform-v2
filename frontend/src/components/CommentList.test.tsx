@@ -56,6 +56,13 @@ const comentariosMock = {
 }
 
 describe('CommentList', () => {
+  it('sin comentarios no muestra nada', async () => {
+    mockGet.mockResolvedValue({ items: [], total: 0 })
+    const { container } = renderWithQueryClient(<CommentList movieId="vacia" />)
+
+    await waitFor(() => expect(container.innerHTML).toBe(''))
+  })
+
   it('renderiza lista de comentarios de una película', async () => {
     mockGet.mockResolvedValue(comentariosMock as any)
 
@@ -71,21 +78,6 @@ describe('CommentList', () => {
     expect(mockGet).toHaveBeenCalledWith(
       expect.stringContaining('/comments/movie/m1')
     )
-  })
-
-  it('muestra estado vacío cuando no hay comentarios', async () => {
-    mockGet.mockResolvedValue({
-      items: [],
-      total: 0,
-      limit: 20,
-      offset: 0,
-    } as any)
-
-    renderWithQueryClient(<CommentList movieId="m1" />)
-
-    await waitFor(() => {
-      expect(screen.getByText(/no hay comentarios/i)).toBeInTheDocument()
-    })
   })
 
   it('usuario autor ve botones editar y borrar en su propio comentario', async () => {

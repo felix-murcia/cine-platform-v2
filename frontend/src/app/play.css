@@ -728,16 +728,6 @@
   padding: var(--sp-3) var(--sp-4);
 }
 
-/* Estado vacío */
-.no-comments {
-  text-align: center;
-  padding: var(--sp-12) var(--sp-5);
-  color: var(--play-text-3);
-  font-size: 14px;
-  background: var(--play-surface);
-  border-radius: var(--r-md);
-}
-
 /* Cargar más */
 #loadMoreComments,
 .load-more-comments {
