@@ -2077,7 +2077,6 @@ img { display: block; max-width: 100%; }
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: var(--sp-3);
-  max-width: 480px;
   margin: var(--sp-5) 0;
 }
 

@@ -98,17 +98,14 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
   const canResume = stream?.progress?.can_resume
   const resumePosition = stream?.progress?.position || 0
 
-  const header = (
-    <header className="movie-header">
-      <h1>{movie.title}</h1>
-      <div className="movie-meta">
-        {movie.year && <span className="meta-item">{movie.year}</span>}
-        {movie.runtime && <span className="meta-item">{movie.runtime} min</span>}
-        {movie.imdb_rating && (
-          <span className="meta-item rating">★ {movie.imdb_rating.toFixed(1)}</span>
-        )}
-      </div>
-    </header>
+  const meta = (
+    <div className="movie-meta">
+      {movie.year && <span className="meta-item">{movie.year}</span>}
+      {movie.runtime && <span className="meta-item">{movie.runtime} min</span>}
+      {movie.imdb_rating && (
+        <span className="meta-item rating">★ {movie.imdb_rating.toFixed(1)}</span>
+      )}
+    </div>
   )
 
   return (
@@ -116,6 +113,10 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
       <Link href="/catalog" className="play-back">
         ← Catálogo
       </Link>
+
+      <header className="movie-header">
+        <h1>{movie.title}</h1>
+      </header>
 
       <section className="video-section">
         {stream ? (
@@ -129,14 +130,14 @@ export default function MovieDetailPage({ params }: MovieDetailPageProps) {
             title={movie.title}
             trailerUrl={movie.trailer_url}
           >
-            {header}
+            {meta}
           </VideoPlayer>
         ) : (
           <>
             <div className="aspect-video flex items-center justify-center rounded-lg bg-black text-cine-secondary-40">
               Inicia sesión para reproducir
             </div>
-            {header}
+            {meta}
           </>
         )}
       </section>
