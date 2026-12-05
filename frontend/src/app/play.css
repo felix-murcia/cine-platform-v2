@@ -419,6 +419,11 @@
   border-top: 1px solid var(--play-border);
   padding-top: 5%;
 }
+/* Sin comentarios la lista no se pinta y el formulario queda primero. */
+.comment-form-container:first-child {
+  margin-top: 0;
+  border-top: 0;
+}
 .comment-form-container textarea {
   width: 100%;
   padding: var(--sp-3) var(--sp-4);
