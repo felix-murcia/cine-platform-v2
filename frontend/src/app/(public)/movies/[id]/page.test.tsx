@@ -34,6 +34,14 @@ describe('ficha de película', () => {
 
     expect(antes(screen.getByRole('link', { name: '← Catálogo' }), titulo)).toBe(true)
     expect(antes(titulo, screen.getByTestId('trailer'))).toBe(true)
-    expect(antes(screen.getByTestId('trailer'), screen.getByText('1999'))).toBe(true)
+  })
+
+  it('pone los datos de la película entre el título y el tráiler', () => {
+    render(<MovieDetailPage params={{ id: 'm1' }} />)
+    const titulo = screen.getByRole('heading', { level: 1, name: 'Matrix' })
+    const año = screen.getByText('1999')
+
+    expect(antes(titulo, año)).toBe(true)
+    expect(antes(año, screen.getByTestId('trailer'))).toBe(true)
   })
 })
