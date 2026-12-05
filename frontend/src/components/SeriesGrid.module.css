@@ -26,8 +26,10 @@
 /* Controls wrapper for sorting / pagination */
 .controls {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
+  gap: 0.5rem;
+  padding-right: 2%;
   margin-bottom: 1rem;
 }
 
@@ -37,6 +39,7 @@
     flex-direction: column;
     align-items: stretch;
     gap: 0.5rem;
+    padding-right: 0;
   }
 
   .sortLabel {
