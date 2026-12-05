@@ -250,30 +250,7 @@ export function CommentList({ movieId, currentUser }: CommentListProps) {
 
   const items = data?.items ?? []
 
-  if (items.length === 0) {
-    return (
-      <div className="no-comments">
-        {currentUser ? (
-          <>
-            <p className="text-cine-secondary-70">No hay comentarios todavía</p>
-            <p className="text-cine-secondary-70 text-sm">
-              Sé el primero en comentar.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="text-cine-secondary-70">No hay comentarios todavía</p>
-            <p className="text-cine-secondary-70 text-sm">
-              Inicia sesión para comentar.
-            </p>
-            <Link href="/login" className="text-cine-accent hover:underline">
-              Iniciar sesión
-            </Link>
-          </>
-        )}
-      </div>
-    )
-  }
+  if (items.length === 0) return null
 
   return (
     <>
