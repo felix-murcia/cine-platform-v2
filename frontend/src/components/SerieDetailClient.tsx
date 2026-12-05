@@ -59,7 +59,7 @@ export default function SerieDetailClient({ initialSerie: serie }: { initialSeri
 
   return (
     <div className="play-container">
-      <Link href="/catalog" className="play-back">
+      <Link href="/series" className="play-back">
         ← Catálogo
       </Link>
 
