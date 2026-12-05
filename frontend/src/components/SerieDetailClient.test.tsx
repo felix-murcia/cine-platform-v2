@@ -27,33 +27,35 @@ const antes = (a: Element, b: Element) =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 describe('SerieDetailClient', () => {
-  it('empieza con las temporadas colapsadas', () => {
+  const selector = () => screen.getByRole('combobox', { name: 'Temporada' })
+
+  it('ofrece un selector de temporadas sin capítulos a la vista', () => {
     render(<SerieDetailClient initialSerie={fullSerie} />)
 
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Selecciona una temporada',
+      'Temporada 1',
+      'Temporada 2',
+    ])
     expect(screen.queryByRole('link', { name: /Capítulo/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Temporada 1/ })).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('al pulsar una temporada se expande, cambia con otra y al repetir se colapsa', async () => {
+  it('muestra los capítulos de la temporada elegida y los oculta al volver al inicio', async () => {
     render(<SerieDetailClient initialSerie={fullSerie} />)
-    const primera = screen.getByRole('button', { name: /Temporada 1/ })
-    const segunda = screen.getByRole('button', { name: /Temporada 2/ })
 
-    await userEvent.click(primera)
-    expect(primera).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.selectOptions(selector(), 'Temporada 1')
     expect(screen.getAllByRole('link', { name: /Capítulo/ })).toHaveLength(2)
 
-    await userEvent.click(segunda)
-    expect(primera).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.selectOptions(selector(), 'Temporada 2')
     expect(screen.getAllByRole('link', { name: /Capítulo/ })).toHaveLength(1)
 
-    await userEvent.click(segunda)
+    await userEvent.selectOptions(selector(), 'Selecciona una temporada')
     expect(screen.queryByRole('link', { name: /Capítulo/ })).not.toBeInTheDocument()
   })
 
   it('nombra cada capítulo por su número y enlaza a su pantalla', async () => {
     render(<SerieDetailClient initialSerie={fullSerie} />)
-    await userEvent.click(screen.getByRole('button', { name: /Temporada 1/ }))
+    await userEvent.selectOptions(selector(), 'Temporada 1')
 
     expect(screen.getByRole('link', { name: /Capítulo 2/ })).toHaveAttribute(
       'href',
@@ -69,7 +71,7 @@ describe('SerieDetailClient', () => {
       screen.getByRole('heading', { level: 1, name: 'Breaking Bad' }),
       screen.getByText('2008–2013'),
       screen.getByTitle('Tráiler de Breaking Bad'),
-      screen.getByRole('button', { name: /Temporada 1/ }),
+      screen.getByRole('combobox', { name: 'Temporada' }),
       screen.getByText(fullSerie.plot),
       screen.getByText('Drama'),
       screen.getByText('Bryan Cranston'),
