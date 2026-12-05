@@ -3,10 +3,6 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import SerieDetailClient from '@/components/SerieDetailClient'
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}))
-
 const fullSerie = {
   id: 's1',
   name: 'Breaking Bad',
@@ -27,11 +23,8 @@ const fullSerie = {
   ],
 }
 
-/** Cabecera = contenedor del póster dos niveles arriba (posterContainer -> headerSection). */
-function getHeader(): HTMLElement {
-  const poster = screen.getByAltText('Breaking Bad')
-  return poster.parentElement?.parentElement as HTMLElement
-}
+const antes = (a: Element, b: Element) =>
+  Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 describe('SerieDetailClient', () => {
   it('muestra por defecto los episodios de la primera temporada', async () => {
@@ -56,66 +49,58 @@ describe('SerieDetailClient', () => {
     expect(screen.queryByText('Pilot')).not.toBeInTheDocument()
   })
 
-  it('renderiza cabecera con póster, título, metadatos y géneros reales', async () => {
+  it('sigue el orden de la ficha de película, con los episodios tras el tráiler', () => {
+    render(<SerieDetailClient initialSerie={fullSerie} />)
+    const orden = [
+      screen.getByRole('link', { name: '← Catálogo' }),
+      screen.getByRole('heading', { level: 1, name: 'Breaking Bad' }),
+      screen.getByText('2008–2013'),
+      screen.getByTitle('Tráiler de Breaking Bad'),
+      screen.getByRole('link', { name: /Pilot/ }),
+      screen.getByText(fullSerie.plot),
+      screen.getByText('Drama'),
+      screen.getByText('Bryan Cranston'),
+    ]
+
+    orden.slice(1).forEach((elemento, i) => expect(antes(orden[i]!, elemento)).toBe(true))
+    expect(screen.getByText('5 temporadas')).toBeInTheDocument()
+    expect(screen.getByText('★ 9.5')).toBeInTheDocument()
+  })
+
+  it('cada episodio enlaza a su pantalla y la temporada activa queda marcada', () => {
     render(<SerieDetailClient initialSerie={fullSerie} />)
 
-    expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Pilot/ })).toHaveAttribute(
+      'href',
+      '/series/s1/episodes/e1',
+    )
+    expect(screen.getByRole('button', { name: /Temporada 1/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Temporada 2/ })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('incrusta el tráiler sin botón de reproducir ni póster', () => {
+    render(<SerieDetailClient initialSerie={fullSerie} />)
+
+    expect(screen.getByTitle('Tráiler de Breaking Bad')).toHaveAttribute(
+      'src',
+      expect.stringContaining('youtube.com/embed/dQw4w9WgXcQ'),
+    )
+    expect(screen.queryByRole('button', { name: /Reproducir/ })).not.toBeInTheDocument()
+    expect(screen.queryByAltText('Breaking Bad')).not.toBeInTheDocument()
+  })
+
+  it('sin tráiler muestra el póster en su lugar', () => {
+    const { container } = render(
+      <SerieDetailClient initialSerie={{ ...fullSerie, trailer_url: null }} />,
+    )
+
     expect(screen.getByAltText('Breaking Bad')).toHaveAttribute('src', '/bb.jpg')
-    expect(screen.getByText('⭐ 9.5')).toBeInTheDocument()
-    expect(screen.getByText('5 Temporadas')).toBeInTheDocument()
-    expect(screen.getByText('Drama, Crimen')).toBeInTheDocument()
-
-    const header = getHeader()
-    expect(within(header).getByText(/Breaking Bad/)).toBeInTheDocument()
-    expect(within(header).getByText('Drama, Crimen')).toBeInTheDocument()
-  })
-
-  it('muestra sinopsis y reparto fuera de la cabecera, a ancho completo', async () => {
-    render(<SerieDetailClient initialSerie={fullSerie} />)
-
-    const plot = 'Un profesor de química se convierte en fabricante de metanfetamina.'
-
-    expect(screen.getByText(plot)).toBeInTheDocument()
-    expect(screen.getByText('REPARTO')).toBeInTheDocument()
-    expect(screen.getByText('Bryan Cranston')).toBeInTheDocument()
-    expect(screen.getByText('Aaron Paul')).toBeInTheDocument()
-    expect(screen.getByText('Anna Gunn')).toBeInTheDocument()
-
-    const header = getHeader()
-    expect(within(header).queryByText(plot)).not.toBeInTheDocument()
-    expect(within(header).queryByText('REPARTO')).not.toBeInTheDocument()
-  })
-
-  it('renderiza el iframe del tráiler dentro de la cabecera cuando existe trailer_url', async () => {
-        const { container } = render(<SerieDetailClient initialSerie={fullSerie} />)
-
-    expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
-
-    const iframe = container.querySelector('iframe[src*="youtube.com/embed/dQw4w9WgXcQ"]')
-    expect(iframe).toBeInTheDocument()
-    expect(iframe).toHaveAttribute('src', expect.stringContaining('rel=0'))
-
-    const header = getHeader()
-    expect(within(header).getByTitle('Trailer')).toBeInTheDocument()
-  })
-
-  it('no renderiza iframe y muestra aviso cuando no hay trailer_url', async () => {
-    const serie = { ...fullSerie, trailer_url: null }
-
-    const { container } = render(<SerieDetailClient initialSerie={serie} />)
-
-    expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
-    expect(screen.getByText('No hay tráiler disponible')).toBeInTheDocument()
     expect(container.querySelector('iframe')).not.toBeInTheDocument()
   })
 
-  it('renderiza el reparto vacío cuando no hay actores', async () => {
-    const serie = { ...fullSerie, actors: null }
+  it('sin actores no muestra el reparto', () => {
+    render(<SerieDetailClient initialSerie={{ ...fullSerie, actors: null }} />)
 
-    render(<SerieDetailClient initialSerie={serie} />)
-
-    expect(screen.getByText(/Breaking Bad/)).toBeInTheDocument()
-    expect(screen.getByText('REPARTO')).toBeInTheDocument()
-    expect(screen.queryByText('Bryan Cranston')).not.toBeInTheDocument()
+    expect(screen.queryByText('Reparto')).not.toBeInTheDocument()
   })
 })

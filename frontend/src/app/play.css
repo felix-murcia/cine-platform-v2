@@ -1031,3 +1031,50 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* ── Ficha de serie: temporadas y episodios ── */
+.seasons { margin-bottom: var(--sp-8); }
+.season-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+.season-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-4);
+  background: transparent;
+  border: 1px solid var(--play-border);
+  border-radius: var(--r-sm);
+  color: var(--play-text-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+.season-tab small { font-size: 12px; }
+.season-tab:hover { border-color: var(--play-border-hover); color: var(--play-text-1); }
+.season-tab[aria-pressed="true"] {
+  border-color: var(--play-accent);
+  color: var(--play-accent);
+}
+.episode-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.episode-link {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--play-border);
+  color: var(--play-text-1);
+  font-size: 14px;
+}
+.episode-link:hover { background: var(--play-surface); }
+.episode-number { min-width: 2ch; color: var(--play-accent); font-weight: 600; }
+.episode-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.episode-duration { color: var(--play-text-2); font-size: 12px; white-space: nowrap; }

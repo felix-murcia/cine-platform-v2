@@ -9,12 +9,13 @@ interface TrailerStageProps {
   poster: string
   title?: string
   /** Mientras suena la película el tráiler se desmonta. */
-  playing: boolean
-  onPlay: () => void
+  playing?: boolean
+  /** Sin él no hay botón: la ficha de serie reproduce desde sus episodios. */
+  onPlay?: () => void
 }
 
-/** Hueco principal de la ficha: tráiler (o póster) y botón de reproducción. */
-export function TrailerStage({ trailerUrl, poster, title, playing, onPlay }: TrailerStageProps) {
+/** Hueco principal de la ficha: tráiler (o póster) y, si procede, botón de reproducción. */
+export function TrailerStage({ trailerUrl, poster, title, playing = false, onPlay }: TrailerStageProps) {
   const embedUrl = trailerEmbedUrl(trailerUrl)
   return (
     <div className="trailer-stage">
@@ -32,10 +33,12 @@ export function TrailerStage({ trailerUrl, poster, title, playing, onPlay }: Tra
       ) : (
         <img className="trailer-frame trailer-poster" src={poster} alt={title} />
       )}
-      <button type="button" className="cinema-play-btn" onClick={onPlay}>
-        <Play aria-hidden="true" />
-        Reproducir película
-      </button>
+      {onPlay && (
+        <button type="button" className="cinema-play-btn" onClick={onPlay}>
+          <Play aria-hidden="true" />
+          Reproducir película
+        </button>
+      )}
     </div>
   )
 }
