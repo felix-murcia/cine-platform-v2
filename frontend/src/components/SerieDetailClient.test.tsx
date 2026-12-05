@@ -82,6 +82,12 @@ describe('SerieDetailClient', () => {
     expect(screen.getByText('★ 9.5')).toBeInTheDocument()
   })
 
+  it('vuelve a la lista de series, no a la de películas', () => {
+    render(<SerieDetailClient initialSerie={fullSerie} />)
+
+    expect(screen.getByRole('link', { name: '← Catálogo' })).toHaveAttribute('href', '/series')
+  })
+
   it('incrusta el tráiler sin botón de reproducir ni póster', () => {
     render(<SerieDetailClient initialSerie={fullSerie} />)
 
