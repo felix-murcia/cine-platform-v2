@@ -12,6 +12,9 @@
 }
 @media (max-width: 768px) {
   .play-container { padding: 0; }
+  .cinema-play-btn {
+    max-width: none;
+  }  
 }
 
 /* ── Video section ── */
@@ -47,6 +50,7 @@
   align-items: center;
   border-top: 1px solid var(--play-border);
   flex-wrap: wrap;
+  margin-top: 3%;
 }
 .video-controls-spacer {
   flex: 1;
@@ -58,6 +62,9 @@
     padding: var(--sp-2) var(--sp-3);
     gap: var(--sp-2);
   }
+  .cinema-play-btn {
+    max-width: none;
+  }   
   .play-ctrl-btn,
   .cast-btn,
   .like-btn,
@@ -106,6 +113,9 @@
 }
 
 @media (max-width: 480px) {
+  .cinema-play-btn {
+    max-width: none;
+  }
   .play-ctrl-btn,
   .cast-btn,
   .like-btn,
@@ -145,6 +155,9 @@
 }
 @media (max-width: 768px) {
   .info-header { flex-direction: column; align-items: center; text-align: center; }
+  .cinema-play-btn {
+    max-width: none;
+  }  
 }
 
 /* Ocultar póster en móvil para evitar duplicado con el poster del video player */
@@ -152,6 +165,9 @@
   .posterContainer {
     display: none;
   }
+  .cinema-play-btn {
+    max-width: none;
+  }  
 }
 
 .movie-poster {
@@ -215,7 +231,9 @@
   font-size: 14px;
   flex-direction: row;
   align-content: center;
-  justify-content: center;  
+  justify-content: center; 
+  border-bottom: 1px solid var(--play-border);
+  padding-bottom: 3%;  
 }
 .meta-item + .meta-item::before {
   content: '·';
@@ -253,6 +271,8 @@
   align-items: center;
   flex-direction: row;
   justify-content: center;
+  border-bottom: 1px solid var(--play-border);
+  padding-bottom: 3%;  
 }
 .genre-tag {
   padding: 4px 12px;
@@ -781,10 +801,16 @@
   .comment-actions { gap: var(--sp-2); }
   .reply-options, .edit-options { flex-direction: column; align-items: flex-start; }
   .reply-buttons, .edit-buttons { width: 100%; justify-content: flex-end; }
+  .cinema-play-btn {
+    max-width: none;
+  }  
 }
 @media (max-width: 480px) {
   .comment-avatar { width: 24px; height: 24px; }
   .btn-primary { width: 100%; }
+  .cinema-play-btn {
+    max-width: none;
+  }  
 }
 
 /* ── Botones de control (like / watchlist / cast) ── */
@@ -972,6 +998,7 @@
   color: #000;
   font-weight: 700;
   cursor: pointer;
+  max-width: 20%;
 }
 .cinema-layer {
   position: fixed;
