@@ -25,6 +25,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/cine_platform_test
+      PYTHONPATH: .
     steps:
       - uses: actions/checkout@v4
 
@@ -42,7 +43,7 @@ jobs:
         run: alembic upgrade head
 
       - name: Ejecutar tests contra Postgres real
-        run: python -m pytest tests -q
+        run: pytest tests -q
 
       - name: Verificar reversibilidad de migraciones (downgrade base)
         run: alembic downgrade base
