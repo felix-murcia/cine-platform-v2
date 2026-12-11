@@ -1,6 +1,20 @@
+[![CI](https://github.com/felix-murcia/cine-platform-v2/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/felix-murcia/cine-platform-v2/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.12-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/fastapi-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Next.js](https://img.shields.io/badge/next.js-14-black?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/typescript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/postgresql-16-blue?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Redis](https://img.shields.io/badge/redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io/)
+[![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![OAuth2 / PKCE](https://img.shields.io/badge/auth-OAuth2%20%2B%20PKCE-orange?logo=openid&logoColor=white)](docs/adr/ADR-026-oauth2-login.md)
+[![Architecture](https://img.shields.io/badge/architecture-hexagonal-blueviolet)](docs/ARCHITECTURE.md)
+[![FFmpeg](https://img.shields.io/badge/ffmpeg-powered-007808?logo=ffmpeg&logoColor=white)](https://ffmpeg.org/)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
+
 # Cine Platform V2
 
-Plataforma multimedia con arquitectura hexagonal.
+Plataforma multimedia con arquitectura hexagonal. Licencia MIT (`LICENSE`).
 
 - Backend: FastAPI, SQLAlchemy, Alembic, PostgreSQL y Redis (`server.py`, `src/`).
 - Frontend: Next.js, React y TypeScript (`frontend/`).
