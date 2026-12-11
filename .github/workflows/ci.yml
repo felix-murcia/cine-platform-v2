@@ -80,7 +80,9 @@ jobs:
         run: npm run typecheck
       - name: Lint
         working-directory: ./frontend
-        run: npm run lint
+        run: |
+          set -a; . ../.env.e2e.example; set +a
+          npm run lint
       - name: Unit tests
         working-directory: ./frontend
         run: npm test -- --coverage
