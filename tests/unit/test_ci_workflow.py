@@ -16,7 +16,7 @@ def test_las_variables_del_job_se_declaran_con_env():
 def test_el_job_e2e_arranca_los_servicios_antes_de_probar():
     job = WORKFLOW.read_text().split("\n  e2e-tests:\n")[1]
     pasos = [
-        "playwright install --with-deps chromium firefox",
+        "playwright install --with-deps chromium",
         "./scripts/start_e2e.sh",
         "npm run test:e2e",
     ]
