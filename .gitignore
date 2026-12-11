@@ -81,3 +81,18 @@ CLAUDE.md
 .config
 # Volcados de base de datos
 backup_antes_del_reset.sql
+
+# Material de desarrollo que no se publica
+.codegraph/
+.opencode/
+AGENTS.md
+docs/*
+!docs/ARCHITECTURE.md
+scripts/*
+!scripts/docker-entrypoint.sh
+!scripts/ensure_prod_db_role.sh
+!scripts/sync_catalog.py
+!scripts/export_openapi.py
+!scripts/seed_e2e.py
+!scripts/start_e2e.sh
+!scripts/stop_e2e.sh
