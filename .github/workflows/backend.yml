@@ -42,7 +42,7 @@ jobs:
         run: alembic upgrade head
 
       - name: Ejecutar tests contra Postgres real
-        run: pytest tests -q
+        run: python -m pytest tests -q
 
       - name: Verificar reversibilidad de migraciones (downgrade base)
         run: alembic downgrade base

@@ -54,7 +54,7 @@ jobs:
           python3 scripts/export_openapi.py
           git diff --exit-code openapi.json
       - name: Run tests
-        run: pytest -q --cov=src --cov-report=term-missing
+        run: python -m pytest -q --cov=src --cov-report=term-missing
 
   # Frontend tests
   frontend-tests:
