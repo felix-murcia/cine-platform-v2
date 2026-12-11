@@ -96,3 +96,6 @@ scripts/*
 !scripts/seed_e2e.py
 !scripts/start_e2e.sh
 !scripts/stop_e2e.sh
+tests/integration/catalog/test_backfill_posters.py
+tests/unit/scripts/test_caracterizacion_75.py
+tests/unit/scripts/test_catalog_scripts_composition.py
