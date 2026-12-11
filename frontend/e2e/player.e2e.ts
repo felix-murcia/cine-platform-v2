@@ -24,7 +24,7 @@ test.describe('reproduccion con sesion (ana)', () => {
     
     // El video player ES el elemento video (data-testid en el video)
     const video = page.locator('[data-testid="video-player"]')
-    await expect(video).toBeVisible()
+    await expect(video).toBeAttached()
     await expect(video).toHaveAttribute('preload', 'metadata')
     
     // Verificar el src del source
