@@ -13,7 +13,7 @@ const pages = [
 
 for (const p of pages) {
   test(`frontend ${p.path}`, async ({ page }) => {
-    await page.goto(`http://100.91.167.17:3001${p.path}`)
+    await page.goto(`http://localhost:3001${p.path}`)
     await expect(page.locator('body')).toBeVisible()
     await page.screenshot({ path: `docs/evidence/sprint5c/${p.name}-fresh.png`, fullPage: true })
   })
