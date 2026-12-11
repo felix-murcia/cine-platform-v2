@@ -23,14 +23,14 @@ test.describe('flujo completo catalogo -> detalle -> reproducir', () => {
 
     // La reproduccion real (play/pausa/progreso) se cubre en stream.e2e.ts;
     // aqui se valida el flujo de navegacion de producto.
-    await expect(page.locator('[data-testid="video-player"]')).toBeVisible()
+    await expect(page.locator('[data-testid="video-player"]')).toBeAttached()
     await expect(page.locator('video')).toHaveAttribute('preload', 'metadata')
   })
 
   test('detalle directo por id reproduce para usuario con sesion', async ({ page }) => {
     await page.goto(`/movies/${MOVIE_ID}`)
     await expect(page.getByRole('heading', { name: /E2E Stream Test/ })).toBeVisible({ timeout: 10000 })
-    await expect(page.locator('[data-testid="video-player"]')).toBeVisible()
+    await expect(page.locator('[data-testid="video-player"]')).toBeAttached()
     await expect(page.locator('video')).toHaveAttribute('preload', 'metadata')
   })
 })

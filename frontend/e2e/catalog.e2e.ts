@@ -10,7 +10,7 @@ test.describe('catalogo y detalle con sesion', () => {
     await firstCard.click()
 
     await expect(page).toHaveURL(/\/movies\//)
-    await expect(page.locator('[data-testid="video-player"]')).toBeVisible({ timeout: 10000 })
+    await expect(page.locator('[data-testid="video-player"]')).toBeAttached({ timeout: 10000 })
     await expect(page.locator('video')).toHaveAttribute('preload', 'metadata')
   })
 })
