@@ -18,6 +18,8 @@ Plataforma multimedia autoalojada para gestionar y ver tu propia biblioteca de p
 
 **Público objetivo:** quien quiere montar su propia videoteca en casa con inicio de sesión centralizado, y quien busca un ejemplo de FastAPI y Next.js con arquitectura hexagonal y TDD.
 
+![Catálogo de películas](docs/images/catalog.webp)
+
 ---
 
 ## Funcionalidades
@@ -33,6 +35,14 @@ Plataforma multimedia autoalojada para gestionar y ver tu propia biblioteca de p
 - **Autenticación OAuth2 con PKCE** contra [OAuth2Server](https://github.com/felix-murcia/OAuth2Server), el servidor de autenticación que utiliza la aplicación para el inicio de sesión.
 - **Pósters servidos desde la base de datos**, nunca desde URLs externas.
 - **Diseño adaptado a móvil** y tema oscuro.
+
+---
+
+## Capturas
+
+| Panel de administración | Descargas y optimización |
+|---|---|
+| ![Panel de administración](docs/images/panel-admin.webp) | ![Descargas y optimización](docs/images/descargas-optimizacion.webp) |
 
 ---
 
