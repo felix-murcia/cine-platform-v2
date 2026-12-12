@@ -88,6 +88,8 @@ backup_antes_del_reset.sql
 AGENTS.md
 docs/*
 !docs/ARCHITECTURE.md
+!docs/images/
+!docs/images/*
 scripts/*
 !scripts/docker-entrypoint.sh
 !scripts/ensure_prod_db_role.sh
